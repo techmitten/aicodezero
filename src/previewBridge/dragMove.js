@@ -41,7 +41,11 @@ export default `  // --- Drag to move ------------------------------------------
   var DRAG_SETTLE_MS = 180;
   var DRAG_SHADOW_CSS = 'background:rgba(37,99,235,0.12);outline:2px dashed rgba(37,99,235,0.75);outline-offset:-2px;' +
     'box-shadow:inset 0 0 18px rgba(37,99,235,0.18);';
-  var DRAG_CSS = '* { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; } [data-orion-drag], [data-orion-drag] * { pointer-events: none !important; }';
+  // overflow-anchor: moving the shadow changes the height of content above
+  // the browser's scroll anchor, and scroll anchoring would then scroll the
+  // page to compensate. The page slides under the pointer, the drop re-aims,
+  // the shadow moves again and the page flickers between the two.
+  var DRAG_CSS = '* { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; overflow-anchor: none !important; } [data-orion-drag], [data-orion-drag] * { pointer-events: none !important; }';
   var PHRASING_PARENT_ROLES = { heading: 1, text: 1, link: 1, button: 1 };
   var REPLACED_TAGS = { IMG: 1, SVG: 1, PICTURE: 1, VIDEO: 1, CANVAS: 1, IFRAME: 1 };
   var STRUCTURED_TAGS = { LI: 1, DT: 1, DD: 1, TR: 1, TD: 1, TH: 1, THEAD: 1, TBODY: 1, TFOOT: 1, OPTION: 1 };
