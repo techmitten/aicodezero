@@ -975,7 +975,7 @@ export default function App({ coldStart = false }) {
   pageNavRef.current = pageNav;
 
   const {
-    requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot,
+    requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
     replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState: frameNavState, goBack: frameGoBack, goForward: frameGoForward, scrollToHash,
@@ -1270,6 +1270,13 @@ export default function App({ coldStart = false }) {
     setPrompt((current) => (current.trim() ? `${current}\n${request}` : request));
     setMobileView('chat');
   }, [insertMenu, activeCode, activePage, files, chatMode, prompt, attachment, closeInsertMenu]);
+  // Navigate: follows the right-clicked link as if editing were off (another
+  // page of the site, a #section, or a new tab); editing stays on.
+  const handleMenuNavigate = useCallback(() => {
+    if (!insertMenu?.link) return;
+    followMenuLink();
+    closeInsertMenu();
+  }, [insertMenu, followMenuLink, closeInsertMenu]);
   const handleInsertText = useCallback((text) => insertAtSpot(insertMenu, { kind: 'text', text }), [insertMenu, insertAtSpot]);
   const handleInsertImage = useCallback(async (file) => {
     const menu = insertMenu;
@@ -3498,6 +3505,7 @@ export default function App({ coldStart = false }) {
                     containerLock={containerLock}
                     onElementAction={handleMenuElementAction}
                     onAskAI={handleMenuAskAI}
+                    onNavigate={handleMenuNavigate}
                     onAddText={handleInsertText}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search,
+  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 
@@ -22,7 +22,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -148,10 +148,27 @@ export default function InsertMenu({
     >
       {mode === 'menu' ? (
         <div role="menu" aria-label={subject ? 'Edit or add to the page' : 'Add to the page'} onKeyDown={onMenuKeyDown}>
+          {menu.link && (
+            <>
+              <button
+                ref={firstRef}
+                type="button"
+                role="menuitem"
+                className="insert-menu-item"
+                title={menu.link.href}
+                onClick={() => onNavigate?.()}
+              >
+                <Navigation size={15} />
+                <span>Navigate</span>
+                <span className="insert-menu-item-meta">{menu.link.href}</span>
+              </button>
+              <div className="insert-menu-divider" role="separator" />
+            </>
+          )}
           {subject && (
             <>
               <div className="insert-menu-heading">{SUBJECT_LABELS[subject.role] || 'Element'}</div>
-              {item('cut', Scissors, 'Cut', { focus: true })}
+              {item('cut', Scissors, 'Cut', { focus: !menu.link })}
               {item('copy', Copy, 'Copy')}
             </>
           )}
@@ -212,7 +229,7 @@ export default function InsertMenu({
           )}
           <div className="insert-menu-divider" role="separator" />
           <button
-            ref={subject ? undefined : firstRef}
+            ref={subject || menu.link ? undefined : firstRef}
             type="button"
             role="menuitem"
             className="insert-menu-item"

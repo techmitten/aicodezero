@@ -18,6 +18,30 @@ export default `  // -----------------------------------------------------------
   var insertLine = null;
   var insertSubject = null;
   var insertMenuOpen = false;
+  // The link (or link button) right-clicked, which the menu's Navigate
+  // follows. followingLink lets that one click past click-to-edit's own
+  // click handling (editOnClick, onLinkClick) so it behaves like a click
+  // with editing off: another page, a #section, or a new tab.
+  var menuLinkEl = null;
+  var followingLink = false;
+
+  function menuLinkAt(target) {
+    var a = null;
+    try { a = target && target.closest ? target.closest('a[href], area[href], button[href], [role="button"][href]') : null; } catch (linkErr) { a = null; }
+    if (!a || isBridgeNode(a)) return null;
+    var raw = (a.getAttribute('href') || '').trim();
+    if (!raw || /^javascript:/i.test(raw)) return null;
+    return a;
+  }
+
+  function followMenuLink() {
+    var a = menuLinkEl;
+    menuLinkEl = null;
+    if (!a || !document.body || !document.body.contains(a)) return;
+    followingLink = true;
+    try { a.click(); } catch (clickErr) { /* the page's handler threw */ }
+    followingLink = false;
+  }
   // What the menu's Cut / Copy / Duplicate / Delete act on: text and images,
   // not the containers around them.
   var INSERT_SUBJECT_ROLES = { text: 1, heading: 1, image: 1 };
@@ -59,6 +83,7 @@ export default `  // -----------------------------------------------------------
     if (inlineEdit && inlineEdit.el.contains(e.target)) return;
     if (drag || marquee || pendingCommits.length) return;
     var subject = insertSubjectAt(e.clientX, e.clientY);
+    menuLinkEl = menuLinkAt(e.target);
     if (!editingActive && !(imageContextMenuActive && subject && detectRole(subject) === 'image')) return;
     e.preventDefault();
     e.stopPropagation();
@@ -88,6 +113,11 @@ export default `  // -----------------------------------------------------------
       // Off text and images: the block right-clicked (a card, a section),
       // so Ask AI can name the area by its source.
       container: area ? describeLite(area) : null,
+      // A link or link button under the pointer, for Navigate.
+      link: menuLinkEl ? {
+        href: String(menuLinkEl.getAttribute('href') || '').trim().slice(0, 500),
+        text: String(menuLinkEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80)
+      } : null,
       scroll: { x: window.pageXOffset || 0, y: window.pageYOffset || 0 }
     });
   }

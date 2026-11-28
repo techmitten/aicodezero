@@ -48,7 +48,7 @@ const FIXTURE = `<!DOCTYPE html>
   </section>
   <section class="hero">
     <div class="backdrop"><div class="blob"></div></div>
-    <div class="hero-inner"><h2>Welcome</h2><p class="hero-copy">Hello there.</p></div>
+    <div class="hero-inner"><h2>Welcome</h2><p class="hero-copy">Hello there. <a class="btn" href="about.html">About us</a> <a class="ext" href="https://example.com/x">Docs</a></p></div>
   </section>
   <div class="tall"></div>
 </body>
@@ -72,8 +72,10 @@ try {
   window.__menus = [];
   window.__dismissed = 0;
   window.__selections = [];
+  window.__navs = [];
   window.addEventListener('message', (e) => {
     if (!e.data) return;
+    if (e.data.type === 'navigate-page' || e.data.type === 'open-link') window.__navs.push({ type: e.data.type, ...e.data.payload });
     if (e.data.type === 'insert-menu') window.__menus.push(e.data.payload);
     if (e.data.type === 'insert-menu-dismissed') window.__dismissed++;
     if (e.data.type === 'element-selected') window.__selections.push(e.data.payload);
@@ -182,6 +184,39 @@ try {
     check('a right-click on a section backdrop targets the content under it, not the backdrop',
       menu?.spot?.target?.tag === 'p' && menu?.spot?.target?.attributes?.class === 'hero-copy',
       `${menu?.spot?.target?.tag}.${menu?.spot?.target?.attributes?.class} ${menu?.spot?.position}`);
+  }
+
+  // --- Navigate follows the right-clicked link while editing stays on --------
+  await fresh();
+  {
+    const btn = await rectOf('.hero a.btn');
+    const [menu] = await rightClick(btn.left + 4, btn.top + 4);
+    check('a right-clicked link is reported for Navigate', menu?.link?.href === 'about.html' && menu?.link?.text === 'About us', JSON.stringify(menu?.link));
+    await page.evaluate(() => { window.__navs = []; window.__selections = []; });
+    await page.evaluate(() => window.__send('insert-navigate', {}));
+    await page.waitForTimeout(80);
+    const navs = await page.evaluate(() => window.__navs.slice());
+    check('Navigate asks the parent for that page', navs.length === 1 && navs[0].type === 'navigate-page' && navs[0].href === 'about.html', JSON.stringify(navs));
+    check('and selects nothing', (await page.evaluate(() => window.__selections.length)) === 0);
+    await page.evaluate(() => { window.__navs = []; });
+    await page.evaluate(() => window.__send('insert-navigate', {}));
+    await page.waitForTimeout(50);
+    check('Navigate is used up once followed', (await page.evaluate(() => window.__navs.length)) === 0);
+
+    const ext = await rectOf('.hero a.ext');
+    await rightClick(ext.left + 4, ext.top + 4);
+    await page.evaluate(() => window.__send('insert-navigate', {}));
+    await page.waitForTimeout(80);
+    const opened = await page.evaluate(() => window.__navs.slice());
+    check('an external link opens through the parent', opened.length === 1 && opened[0].type === 'open-link' && opened[0].url === 'https://example.com/x', JSON.stringify(opened));
+
+    await page.mouse.click(btn.left + 4, btn.top + 4);
+    await page.waitForTimeout(80);
+    check('a plain click while editing still selects instead of navigating',
+      (await page.evaluate(() => window.__navs.length)) === 1 && (await page.evaluate(() => window.__selections.length)) === 1);
+    const plain = await rectOf('.hero h2');
+    const [noLink] = await rightClick(plain.left + 4, plain.top + 4);
+    check('no link is reported off links', noLink?.link === null, JSON.stringify(noLink?.link));
   }
 
   // --- parent clears the spot; scrolling dismisses -----------------------------

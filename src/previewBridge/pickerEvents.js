@@ -36,7 +36,7 @@ export default `  function editOnMouseOver(e) {
       e.stopPropagation();
       return;
     }
-    if (!editingActive) return;
+    if (!editingActive || followingLink) return;
     var el = e.target;
     if (el && el.ownerSVGElement) el = el.ownerSVGElement;
     if (inlineEdit) {

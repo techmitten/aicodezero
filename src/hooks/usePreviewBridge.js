@@ -353,7 +353,7 @@ export default function usePreviewBridge({
       // pixels; the device zoom scales them, so they are mapped onto the
       // iframe's on-screen box here.
       else if (data.type === 'insert-menu' && onInsertMenuRef.current) {
-        const { x, y, viewportWidth, spot, element, container, scroll } = data.payload || {};
+        const { x, y, viewportWidth, spot, element, container, scroll, link } = data.payload || {};
         if (![x, y, viewportWidth].every(Number.isFinite) || viewportWidth <= 0) return;
         const validSpot = spot && typeof spot === 'object' && spot.target && typeof spot.target === 'object'
           && (spot.position === 'before' || spot.position === 'after');
@@ -366,6 +366,10 @@ export default function usePreviewBridge({
           element: element && typeof element === 'object' && typeof element.tag === 'string' ? element : null,
           container: container && typeof container === 'object' && typeof container.tag === 'string' ? container : null,
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,
+          // The link under the pointer, for Navigate.
+          link: link && typeof link.href === 'string' && link.href.trim()
+            ? { href: link.href.slice(0, 500), text: typeof link.text === 'string' ? link.text.slice(0, 80) : '' }
+            : null,
         });
       }
       else if (data.type === 'insert-menu-dismissed' && onInsertMenuRef.current) onInsertMenuRef.current(null, { reason: data.payload?.reason });
@@ -493,6 +497,11 @@ export default function usePreviewBridge({
     sendRef.current('insert-clear', {});
   }, []);
 
+  // The menu's Navigate: the frame follows the link it was opened on.
+  const followMenuLink = useCallback(() => {
+    sendRef.current('insert-navigate', {});
+  }, []);
+
   // Verdict on a committed in-place text edit (editId echoes the committed
   // payload so the frame restores exactly the right element when several
   // edits are in flight). ok=false (or a bridge-side timeout) reverts the
@@ -549,7 +558,7 @@ export default function usePreviewBridge({
   const goForward = useCallback(() => sendRef.current('nav-forward', {}), []);
 
   return {
-    requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot,
+    requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
     replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState, goBack, goForward, scrollToHash,

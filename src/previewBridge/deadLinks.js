@@ -26,7 +26,7 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
   } catch (err) { /* keep going without the pin */ }
 
   function onLinkClick(e) {
-    if (e.defaultPrevented || editingActive) return;
+    if (e.defaultPrevented || (editingActive && !followingLink)) return;
     var t = e.target;
     var a = t && t.closest ? t.closest('a[href], area[href], button[href], [role="button"][href]') : null;
     if (!a) return;
@@ -81,7 +81,7 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
   // handled would navigate the frame away, so cancel it and hand it to the
   // router shim (codebase/routerShim.js) when there is one.
   function onUnhandledRouteClick(e) {
-    if (e.defaultPrevented || editingActive) return;
+    if (e.defaultPrevented || (editingActive && !followingLink)) return;
     var a = e.target && e.target.closest ? e.target.closest('a[href], area[href]') : null;
     if (!a) return;
     var raw = (a.getAttribute('href') || '').trim();

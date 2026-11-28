@@ -76,6 +76,8 @@ export default `  // -----------------------------------------------------------
       clearSelection(false);
     } else if (d.type === 'insert-clear') {
       clearInsertSpot();
+    } else if (d.type === 'insert-navigate') {
+      followMenuLink();
     } else if (d.type === 'inline-format') {
       applyInlineFormat(d.payload && d.payload.styles, d.payload && d.payload.fontGoogle);
     } else if (d.type === 'inline-undo' || d.type === 'inline-redo') {

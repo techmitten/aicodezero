@@ -1048,6 +1048,17 @@
 }
 .insert-menu-item-active svg { color: currentColor; }
 .insert-menu-check { margin-left: auto; }
+/* Navigate's destination, after the label: muted, cut short. */
+.insert-menu-item-meta {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--color-slate-500);
+}
 
 /* Names what Cut / Copy / Duplicate / Delete act on. */
 .insert-menu-heading {
