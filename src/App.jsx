@@ -40,7 +40,7 @@ import { slugifyName } from './lib/helpers';
 import { savePendingJob, clearPendingJob, loadPendingJob } from './lib/pendingJob';
 import {
   applyDirectEdit, removeElements, buildElementEditPrompt, buildElementsEditPrompt, describeDirectEditFailure,
-  copyElementSource, buildSpotEditPrompt,
+  copyElementSource, buildSpotEditPrompt, describeTarget,
 } from './lib/directEdits';
 import { computeSourceSync } from './lib/sourcePositions';
 import {
@@ -405,6 +405,8 @@ export default function App({ coldStart = false }) {
   // asked for -- 'app' | 'website' | 'game' | 'import' -- or null.
   const [pendingLeave, setPendingLeave] = useState(null);
   const [isChatResetConfirmOpen, setIsChatResetConfirmOpen] = useState(false);
+  // A drag-to-move drop from the preview, waiting for the user to confirm it.
+  const [pendingDrop, setPendingDrop] = useState(null);
 
   // --- Mobile Layout ---
   const [mobileView, setMobileView] = useState('chat'); // 'chat' | 'preview'
@@ -1194,11 +1196,22 @@ export default function App({ coldStart = false }) {
   }, [selectedElement, handleApplyElementEdit]);
   elementActionRef.current = handleElementAction;
 
-  // Drag-to-move in the preview: a `moveTo` direct edit. The dragged
-  // element need not be the selected one, so failures select it to offer
-  // the AI path with the reason.
-  const handleElementDrop = useCallback(({ element, target, position, preserveSize, cleanupWrapper }) => {
+  // Drag-to-move in the preview: a `moveTo` direct edit, applied only once
+  // the user confirms it (the frame has already put the element back, so
+  // cancelling leaves the page as it was). The dragged element need not be
+  // the selected one, so failures select it to offer the AI path with the
+  // reason.
+  const handleElementDrop = useCallback((drop) => {
     if (isGeneratingRef.current) return;
+    setPendingDrop(drop);
+  }, []);
+  elementDropRef.current = handleElementDrop;
+
+  const handleConfirmDrop = useCallback(() => {
+    const drop = pendingDrop;
+    setPendingDrop(null);
+    if (!drop || isGeneratingRef.current) return;
+    const { element, target, position, preserveSize, cleanupWrapper } = drop;
     const moveTo = {
       target,
       position,
@@ -1214,8 +1227,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(element);
     setElementEditError(`${describeDirectEditFailure(result.reason)} Describe where it should go below to move it with AI.`);
     setSelectionKey((n) => n + 1);
-  }, [applyElementChangesToSource]);
-  elementDropRef.current = handleElementDrop;
+  }, [pendingDrop, applyElementChangesToSource]);
 
   // Right-click insert menu: a new text container or uploaded image written
   // straight into the page source beside the spot the frame marked, as an
@@ -3412,6 +3424,21 @@ export default function App({ coldStart = false }) {
               The AI is still working on this project. Reloading now will stop the build. If you keep building, the page reloads by itself once the build finishes.
             </span>
           </div>
+        </ConfirmModal>
+      )}
+
+      {pendingDrop && (
+        <ConfirmModal
+          title="Move this element?"
+          subtitle="You can undo the move afterwards."
+          onClose={() => setPendingDrop(null)}
+          onConfirm={handleConfirmDrop}
+          confirmLabel="Move"
+          confirmClass="brand-fill-text inline-flex items-center gap-1.5 rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+        >
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Move the {describeTarget(pendingDrop.element)} {pendingDrop.position === 'inside' ? 'into' : pendingDrop.position} the {describeTarget(pendingDrop.target)}.
+          </p>
         </ConfirmModal>
       )}
 

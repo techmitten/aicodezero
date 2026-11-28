@@ -1264,7 +1264,7 @@ const stripIds = (html) => {
   return out + html.slice(last);
 };
 
-const describeTarget = (element) => {
+export const describeTarget = (element) => {
   const label = ROLE_LABELS[element.role] || 'element';
   const text = String(element.text || '').trim();
   // A section's text is all of its content; its first words name it enough.

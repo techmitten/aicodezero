@@ -330,12 +330,13 @@ export default function usePreviewBridge({
         if (ELEMENT_SHORTCUT_ACTIONS.has(action)) onElementShortcutRef.current(action);
       }
       // Drag-to-move: the dragged element's snapshot, a lite snapshot of the
-      // element it was dropped against, and which side. Untrusted shapes are
+      // element it was dropped against, and which side (or 'inside', for an
+      // image dropped into an empty box). Untrusted shapes are
       // dropped here; the direct-edit engine re-validates the rest.
       else if (data.type === 'element-drop' && onElementDropRef.current) {
         const { element, target, position, preserveSize, cleanupWrapper } = data.payload || {};
         if (element && typeof element === 'object' && target && typeof target === 'object'
-          && (position === 'before' || position === 'after')) {
+          && (position === 'before' || position === 'after' || position === 'inside')) {
           onElementDropRef.current({
             element,
             target,
