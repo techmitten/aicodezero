@@ -10,6 +10,7 @@ const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
 const PreviewPane = lazy(() => import('./components/PreviewPane'));
 const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
+import { getTourState } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const NamingModal = lazy(() => import('./components/NamingModal'));
@@ -2859,6 +2860,21 @@ export default function App({ coldStart = false }) {
     }
   };
 
+  // A first-time visitor gets the home tour straight away, once nothing else
+  // is in front of the home page (AI setup, the terms, Settings, a resuming
+  // project). Finishing or closing it marks it seen, so it runs only once.
+  const homeTourReady = showHero && !tourPart && !desktopOnboarding && !isResumingProject && !isGenerating
+    && !isSettingsOpen && !needsAgreement(legalAgreement, legalDates) && getTourState('home') == null;
+  useEffect(() => {
+    if (!homeTourReady) return;
+    // Let the home page settle so the first spotlight lands on the composer.
+    const timer = setTimeout(() => {
+      tourLayoutRef.current = null;
+      setTourPart('home');
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [homeTourReady]);
+
   if (desktopOnboarding?.loading) {
     return (
       <>
@@ -3001,9 +3017,10 @@ export default function App({ coldStart = false }) {
     <>
     <div className="app-shell fixed inset-0 overflow-hidden bg-slate-50 flex flex-col font-sans">
 
-      {!isResumingProject && (
+      {/* The home tour starts on its own (homeTourReady); only the build tour is offered. */}
+      {!isResumingProject && !showHero && (
         <Suspense fallback={null}>
-          <TourInvitation key={showHero ? 'home' : 'build'} part={showHero ? 'home' : 'build'} onStart={startTour} building={isGenerating} />
+          <TourInvitation part="build" onStart={startTour} building={isGenerating} />
         </Suspense>
       )}
       {tourPart && (

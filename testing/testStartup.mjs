@@ -22,6 +22,7 @@ try {
       if (localStorage.getItem('startup-test-seeded')) return;
       localStorage.setItem('startup-test-seeded', 'true');
       localStorage.setItem('appblips-web-provider', JSON.stringify({ onboardingComplete: true }));
+      localStorage.setItem('appblips-tour-home-v1', 'dismissed');
       localStorage.setItem('orion-projects', JSON.stringify([project]));
       localStorage.setItem('orion-current-project-id', project.id);
       localStorage.setItem('orion-pending-job', JSON.stringify({

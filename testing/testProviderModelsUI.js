@@ -7,6 +7,7 @@ try {
   const page = await browser.newPage();
   await page.addInitScript(() => {
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

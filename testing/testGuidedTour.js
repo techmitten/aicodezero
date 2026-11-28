@@ -35,11 +35,7 @@ try {
 
     await page.goto(url, { waitUntil: 'networkidle' });
 
-    // Part one: the home tour, offered on the home page before any build.
-    const homeInvite = page.locator('.tour-invite');
-    await homeInvite.waitFor();
-    assert.match(await homeInvite.textContent(), /tour of the basics/);
-    await page.getByRole('button', { name: 'Start tour', exact: true }).click();
+    // Part one: the home tour, started on its own on a first visit to the home page.
     await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
     const homeSteps = await page.locator('.tour-dot').count();
     assert.equal(homeSteps, viewport.width >= 1024 ? 5 : 4, `Home tour steps at ${viewport.width}x${viewport.height}`);
@@ -150,8 +146,9 @@ try {
     // Both parts are done: a reload offers neither again.
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('#prompt').waitFor();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(1000);
     assert.equal(await page.locator('.tour-invite').count(), 0);
+    assert.equal(await page.locator('.tour-card').count(), 0, 'The home tour does not start again once seen');
     assert.deepEqual(errors, []);
     console.log(`Tour passed at ${viewport.width} × ${viewport.height}`);
     await context.close();

@@ -48,6 +48,7 @@ try {
   const context = await browser.newContext({ permissions: ['microphone'] });
   await context.addInitScript(() => {
     localStorage.setItem('appblips-web-provider', JSON.stringify({ onboardingComplete: true }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
   });
   const offsite = [];
   context.on('request', (request) => {

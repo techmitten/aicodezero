@@ -22,6 +22,7 @@ const newPage = async () => {
     if (window !== window.top) return;
     localStorage.setItem('orion-reasoning-effort-build', 'high');
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
   });
   await page.goto(process.env.IMPORT_TEST_URL || 'http://127.0.0.1:5184');
   await page.getByRole('button', { name: /Import a site/ }).first().click();

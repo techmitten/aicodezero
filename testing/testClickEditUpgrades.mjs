@@ -135,6 +135,7 @@ try {
       sessionStorage.setItem('__test_seeded', 'true');
       sessionStorage.setItem('orion-app-session-started', 'true');
       localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
+      localStorage.setItem('appblips-tour-home-v1', 'dismissed');
       localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
       localStorage.setItem('orion-projects', JSON.stringify([row]));
       localStorage.setItem('orion-current-project-id', row.id);

@@ -121,6 +121,7 @@ try {
     await page.addInitScript(() => {
       if (window !== window.top) return;
       localStorage.setItem('appblips-tour-v1', 'dismissed');
+      localStorage.setItem('appblips-tour-home-v1', 'dismissed');
       localStorage.setItem('orion-show-code-view', 'true');
       const code = '<!doctype html><html><body style="margin:0;background:#e0f2fe"><h1>Responsive fixture</h1><button onclick="this.textContent=123">Try it</button></body></html>';
       localStorage.setItem('orion-projects', JSON.stringify([{ id: 'responsive-fixture', name: 'A very long project name for mobile layout verification', updatedAt: new Date().toISOString(), data: { versions: [0, 1].map(id => ({ id: String(id), code, prompt: 'A long unbroken string: ' + 'example'.repeat(40), reply: 'Ready to preview.', timestamp: '12:00', chatSessionId: 'fixture' })), currentVersionIndex: 1 } }]));
