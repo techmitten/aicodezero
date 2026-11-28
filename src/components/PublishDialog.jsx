@@ -8,6 +8,7 @@ import {
   surgeLogin, surgePublish, surgeSignOut, surgeStatus, surgeUnpublish,
 } from '../lib/surge';
 import { addNoIndex } from '../lib/seo';
+import { inlineTailwind } from '../lib/tailwindBuild';
 import { buildPwaManifest, buildServiceWorker, defaultPwaIconBase64, injectPwaPrompt } from '../lib/pwa';
 import { MIN_GATE_PASSWORD_LENGTH, checkGatePassword } from '../lib/passwordGate';
 import { shareLinks } from '../lib/share';
@@ -358,7 +359,8 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     setBusy(true);
     setError('');
     if (from === 'ready') setStep('publishing');
-    const pages = await buildFiles();
+    // Swap the Tailwind CDN for the CSS it generates (lib/tailwindBuild.js).
+    const pages = await inlineTailwind(await buildFiles());
     if (!searchable || locked) {
       for (const name of Object.keys(pages)) if (name.endsWith('.html')) pages[name] = addNoIndex(pages[name]);
     }
