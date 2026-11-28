@@ -1124,3 +1124,36 @@ check('fallbackInnerHtml updates multi-span formatted text when flat splice cann
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.match(result.code, /<p id="p">Totally <span style="font-weight:700;">rewritten<\/span> phrase<\/p>/);
 });
+
+check('wrapLink links exactly the highlighted occurrence, past tags and entities', () => {
+  const code = '<body>\n  <p id="p">Bread &amp; cakes. <strong>Bread</strong> rolls and Bread loaves.</p>\n</body>';
+  const para = {
+    tag: 'p', role: 'text', srcId: 0, srcFingerprint: sourceFingerprint(code), text: 'Bread & cakes. Bread rolls and Bread loaves.',
+    attributes: { id: 'p' }, outerHTML: '<p id="p">Bread &amp; cakes. <strong>Bread</strong> rolls and Bread loaves.</p>',
+  };
+  // Third "Bread", counted text node by text node: "Bread & cakes." (1), <strong> (2), then this one.
+  const result = applyDirectEdit(code, para, { wrapLink: { text: 'Bread', occurrence: 2, href: 'menu.html', newTab: false } });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /rolls and <a href="menu\.html" style="text-decoration: underline; text-underline-offset: 2px;">Bread<\/a> loaves\./);
+  assert.match(result.code, /^<body>\n {2}<p id="p">Bread &amp; cakes\. <strong>Bread<\/strong>/);
+
+  const amp = applyDirectEdit(code, para, { wrapLink: { text: 'Bread & cakes', occurrence: 0, href: 'https://example.com/?a=1&b=2', newTab: true } });
+  assert.ok(amp.ok, `expected ok, got: ${amp.reason}`);
+  assert.match(amp.code, /<a href="https:\/\/example\.com\/\?a=1&amp;b=2" style="[^"]*underline[^"]*" target="_blank" rel="noopener noreferrer">Bread &amp; cakes<\/a>\./);
+
+  const missing = applyDirectEdit(code, para, { wrapLink: { text: 'Bread', occurrence: 5, href: 'menu.html' } });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.reason, 'link-text-not-found');
+  assert.equal(applyDirectEdit(code, para, { wrapLink: { text: 'Bread', occurrence: 0, href: 'javascript:alert(1)' } }).ok, false);
+});
+
+check('wrapLink borrows the classes of a link inside running text, never a button\'s', () => {
+  const code = '<body>\n  <nav><a href="/" class="font-bold text-amber-700">Home</a></nav>\n  <a href="#order" class="rounded-full bg-amber-500 px-4 py-2">Order</a>\n  <p id="q">Ask <a href="faq.html" class="text-amber-700 underline hover:no-underline">our FAQ</a>.</p>\n  <p id="p">Visit the shop today.</p>\n</body>';
+  const para = {
+    tag: 'p', role: 'text', srcId: 0, srcFingerprint: sourceFingerprint(code), text: 'Visit the shop today.',
+    attributes: { id: 'p' }, outerHTML: '<p id="p">Visit the shop today.</p>',
+  };
+  const result = applyDirectEdit(code, para, { wrapLink: { text: 'the shop', occurrence: 0, href: 'shop.html' } });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /Visit <a href="shop\.html" class="text-amber-700 underline hover:no-underline">the shop<\/a> today\./);
+});

@@ -34,6 +34,69 @@ export default `  // -----------------------------------------------------------
     return a;
   }
 
+  // Highlighted plain text right-clicked, for Add link: the words, which
+  // occurrence of them they are in their block (counted text node by text
+  // node, as directEdits.js counts the source's text runs) and the block.
+  // { unsupported: true } when the highlight crosses other markup or sits
+  // in a link already; null when there is no highlight under the pointer.
+  function textSelectionAt(x, y) {
+    var sel = null;
+    try { sel = window.getSelection(); } catch (selErr) { return null; }
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    var range = sel.getRangeAt(0);
+    var under = false;
+    try {
+      var rects = range.getClientRects();
+      for (var r = 0; r < rects.length && !under; r++) {
+        under = x >= rects[r].left - 2 && x <= rects[r].right + 2 && y >= rects[r].top - 2 && y <= rects[r].bottom + 2;
+      }
+    } catch (rectErr) { under = false; }
+    if (!under || !String(range.toString()).trim()) return null;
+    // The one text node the highlight covers. A drag to the end of a line,
+    // or up to a link, often ends the range on the parent element instead
+    // of the text, so the covered text nodes are counted rather than the
+    // range's two containers compared; whitespace-only ones at the edges
+    // don't count.
+    var root = range.commonAncestorContainer;
+    if (root.nodeType === 3) root = root.parentNode;
+    var node = null;
+    var start = 0;
+    var end = 0;
+    var tw = document.createTreeWalker(root, 4, null);
+    for (var tn = tw.nextNode(); tn; tn = tw.nextNode()) {
+      if (!range.intersectsNode(tn)) continue;
+      var s0 = tn === range.startContainer ? range.startOffset : 0;
+      var e0 = tn === range.endContainer ? range.endOffset : tn.data.length;
+      if (!tn.data.slice(s0, e0).trim()) continue;
+      if (node) return { unsupported: true };
+      node = tn;
+      start = s0;
+      end = e0;
+    }
+    if (!node || !node.parentElement) return { unsupported: true };
+    var parent = node.parentElement;
+    if (isBridgeNode(parent) || (parent.closest && parent.closest('a[href]'))) return { unsupported: true };
+    var block = promoteToBlock(parent);
+    if (!isMovable(block) || !INSERT_SUBJECT_ROLES[detectRole(block)] || detectRole(block) === 'image') return { unsupported: true };
+    var data = node.data;
+    while (start < end && /\\s/.test(data.charAt(start))) start++;
+    while (end > start && /\\s/.test(data.charAt(end - 1))) end--;
+    var words = data.slice(start, end);
+    if (!words) return null;
+    var count = 0;
+    var walker = document.createTreeWalker(block, 4, null);
+    for (var t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (t.parentElement && isBridgeNode(t.parentElement)) continue;
+      var at = t.data.indexOf(words);
+      while (at !== -1 && (t !== node || at < start)) {
+        count++;
+        at = t.data.indexOf(words, at + words.length);
+      }
+      if (t === node) break;
+    }
+    return { block: block, text: words, occurrence: count };
+  }
+
   function followMenuLink() {
     var a = menuLinkEl;
     menuLinkEl = null;
@@ -79,9 +142,16 @@ export default `  // -----------------------------------------------------------
   }
 
   function editOnContextMenu(e) {
-    // Text being typed keeps the browser's own menu (spelling, paste).
-    if (inlineEdit && inlineEdit.el.contains(e.target)) return;
     if (drag || marquee || pendingCommits.length) return;
+    var picked = editingActive ? textSelectionAt(e.clientX, e.clientY) : null;
+    // Text being typed keeps the browser's own menu (spelling, paste),
+    // unless words are highlighted in a session with nothing typed yet:
+    // that session ends so the menu opens, with Add link (or, for a
+    // highlight it can't link, the reason why).
+    if (inlineEdit && inlineEdit.el.contains(e.target)) {
+      if (!picked || !inlineEditUntouched(inlineEdit)) return;
+      abortInlineEdit();
+    }
     var subject = insertSubjectAt(e.clientX, e.clientY);
     menuLinkEl = menuLinkAt(e.target);
     if (!editingActive && !(imageContextMenuActive && subject && detectRole(subject) === 'image')) return;
@@ -113,8 +183,16 @@ export default `  // -----------------------------------------------------------
       // Off text and images: the block right-clicked (a card, a section),
       // so Ask AI can name the area by its source.
       container: area ? describeLite(area) : null,
-      // A link or link button under the pointer, for Navigate.
+      // A link or link button under the pointer, for Navigate and Edit
+      // link (which rewrites it in the source, so it is fully described).
+      textSelection: picked ? (picked.unsupported ? { unsupported: true } : {
+        element: buildElementDescription(picked.block),
+        text: picked.text.slice(0, 500),
+        occurrence: picked.occurrence
+      }) : null,
       link: menuLinkEl ? {
+        element: buildElementDescription(menuLinkEl),
+        target: String(menuLinkEl.getAttribute('target') || ''),
         href: String(menuLinkEl.getAttribute('href') || '').trim().slice(0, 500),
         text: String(menuLinkEl.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80)
       } : null,

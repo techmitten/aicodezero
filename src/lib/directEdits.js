@@ -774,6 +774,102 @@ const rewriteLocatedOpenTag = (code, element, rewrite, notFoundReason) => {
   return { ok: true, code: spliceOpenTag(code, range, nextOpen) };
 };
 
+// Add link (click-to-edit's right-click menu on highlighted text): wraps one
+// stretch of plain text inside an element in <a href>. The preview reports
+// the words and which occurrence they are, counted text node by text node,
+// so the same count over the source's text runs (the text between tags,
+// entities decoded) finds them again. The words must sit inside one run:
+// a highlight across other markup isn't offered.
+const TEXT_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntityAt = (code, i) => {
+  const m = /^&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]{2,8});/i.exec(code.slice(i, i + 12));
+  if (!m) return null;
+  const name = m[1];
+  let ch = null;
+  if (name[0] === '#') {
+    const n = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    try { ch = String.fromCodePoint(n); } catch { ch = null; }
+  } else {
+    ch = TEXT_ENTITIES[name.toLowerCase()] ?? null;
+  }
+  return ch === null ? null : { ch, length: m[0].length };
+};
+
+// The text runs between tags in code[from, to): each decoded, with the source
+// index of every character (plus one past the end).
+const textRunsIn = (code, from, to) => {
+  const runs = [];
+  let i = from;
+  while (i < to) {
+    if (code[i] === '<') {
+      const end = code.startsWith('<!--', i) ? code.indexOf('-->', i) + 3 : code.indexOf('>', i) + 1;
+      i = end > i ? end : to;
+      continue;
+    }
+    let text = '';
+    const map = [];
+    while (i < to && code[i] !== '<') {
+      const entity = code[i] === '&' ? decodeEntityAt(code, i) : null;
+      map.push(i);
+      if (entity) {
+        text += entity.ch;
+        i += entity.length;
+      } else {
+        text += code[i];
+        i += 1;
+      }
+    }
+    map.push(i);
+    runs.push({ text, map });
+  }
+  return runs;
+};
+
+// How the new link looks. Generated sites load Tailwind, whose base styles
+// make a bare <a> look like the text around it, so the link borrows the
+// classes of a link the page already has inside running text (not a button),
+// or else gets an underline in the text's own colour.
+const BUTTON_LIKE_CLASS = /(^|\s)(btn|button|cta|inline-flex|flex|block|inline-block)(\s|$)|(^|\s)(bg-|px-|py-|p-\d|rounded|shadow|border)/;
+const TEXT_LINK_STYLE = 'text-decoration: underline; text-underline-offset: 2px;';
+const textLinkLook = (code) => {
+  const blocks = /<(p|li|td|dd|figcaption|blockquote)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  for (const block of String(code).matchAll(blocks)) {
+    for (const [open] of block[2].matchAll(/<a\b[^>]*>/gi)) {
+      const cls = String(readAttr(open, 'class') || '').trim();
+      if (cls && !/["<>]/.test(cls) && !BUTTON_LIKE_CLASS.test(cls)) return ` class="${cls}"`;
+    }
+  }
+  return ` style="${TEXT_LINK_STYLE}"`;
+};
+
+const applyWrapLink = (code, element, wrap) => {
+  const words = String(wrap?.text ?? '');
+  const occurrence = Number.isInteger(wrap?.occurrence) && wrap.occurrence >= 0 ? wrap.occurrence : -1;
+  const href = String(wrap?.href ?? '').trim();
+  if (!words.trim() || occurrence < 0 || !href || /^javascript:/i.test(href)) return { ok: false, reason: 'invalid' };
+  const range = locateElement(code, element);
+  if (!range.ok) return { ok: false, reason: range.reason === 'element-not-found' ? 'link-text-not-found' : range.reason };
+  let seen = 0;
+  for (const run of textRunsIn(code, range.openEnd, range.closeStart)) {
+    let at = run.text.indexOf(words);
+    while (at !== -1) {
+      if (seen === occurrence) {
+        const start = run.map[at];
+        const end = run.map[at + words.length];
+        const open = `<a href="${escapeAttrValue(href)}"${textLinkLook(code)}${wrap.newTab ? ` target="_blank" rel="${NEW_TAB_REL.join(' ')}"` : ''}>`;
+        return {
+          ok: true,
+          code: `${code.slice(0, start)}${open}${code.slice(start, end)}</a>${code.slice(end)}`,
+          summary: `linked "${truncate(words, 40)}" to "${truncate(href, 60)}"`,
+        };
+      }
+      seen += 1;
+      at = run.text.indexOf(words, at + words.length);
+    }
+  }
+  return { ok: false, reason: 'link-text-not-found' };
+};
+
 // Attribute edits (src / href / alt / title). An existing value is swapped
 // by searching the exact serialized `attr="value"` pair, so the match is
 // anchored to the attribute, not the bare URL (which could appear in link
@@ -1410,6 +1506,7 @@ export const applyDirectEdit = (code, element, changes) => {
     ['title', () => applyAttributeChange(working, workingElement, 'title', changes.title)],
     ['href', () => applyAttributeChange(working, workingElement, 'href', changes.href)],
     ['target', () => applyTargetChange(working, workingElement, changes.target)],
+    ['wrapLink', () => applyWrapLink(working, workingElement, changes.wrapLink)],
     ['backgroundColor', () => applyBackgroundColorChange(working, workingElement, changes.backgroundColor)],
     ['backgroundImage', () => applyBackgroundImageChange(working, workingElement, changes.backgroundImage)],
   ];
@@ -1478,6 +1575,7 @@ const FAILURE_MESSAGES = {
   'invalid-image-url': 'That image URL cannot be used as a background (it contains quotes, brackets or line breaks).',
   'no-op': 'Nothing changed.',
   'no-changes': 'Nothing changed.',
+  'link-text-not-found': 'Those words couldn’t be found in the page’s code. Try highlighting fewer words.',
 };
 
 /** User-facing explanation for an `applyDirectEdit` failure reason. */

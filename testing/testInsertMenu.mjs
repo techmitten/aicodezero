@@ -219,6 +219,79 @@ try {
     check('no link is reported off links', noLink?.link === null, JSON.stringify(noLink?.link));
   }
 
+  // --- highlighted words in a text session: Add link --------------------------
+  await fresh();
+  {
+    const wordBox = (selector, word) => frame.evaluate(([sel, w]) => {
+      const el = document.querySelector(sel);
+      const walker = document.createTreeWalker(el, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const i = t.data.indexOf(w);
+        if (i === -1) continue;
+        const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + w.length);
+        const b = r.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }
+      return null;
+    }, [selector, word]);
+    const fast = await wordBox('.card:nth-child(1) p', 'blink');
+    await page.mouse.dblclick(fast.x, fast.y);
+    await page.waitForTimeout(150);
+    const [menu] = await rightClick(fast.x, fast.y);
+    check('highlighted words are reported for Add link',
+      menu?.textSelection?.text === 'blink' && menu?.textSelection?.occurrence === 0 && menu?.textSelection?.element?.tag === 'p',
+      JSON.stringify(menu?.textSelection && { t: menu.textSelection.text, o: menu.textSelection.occurrence, tag: menu.textSelection.element?.tag }));
+    check('the untouched text session ends so the menu can open', await frame.evaluate(() => !document.querySelector('[contenteditable]')));
+    const wrapped = menu?.textSelection && applyDirectEdit(FIXTURE, menu.textSelection.element,
+      { wrapLink: { text: menu.textSelection.text, occurrence: menu.textSelection.occurrence, href: 'speed.html' } });
+    check('and linked in the source', wrapped?.ok && /Loads in a <a href="speed\.html"[^>]*>blink<\/a>\./.test(wrapped.code), wrapped?.reason);
+
+    // A second highlight in a paragraph that has links, recorded the way a
+    // drag up to a link records it: ending on the <p>, not in the text.
+    await fresh();
+    const hello = await wordBox('.hero-copy', 'Hello');
+    await page.mouse.dblclick(hello.x, hello.y);
+    await page.waitForTimeout(150);
+    await frame.evaluate(() => {
+      const p = document.querySelector('.hero-copy');
+      const r = document.createRange(); r.setStart(p.firstChild, 0); r.setEnd(p, 1);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    });
+    const [nextToLink] = await rightClick(hello.x, hello.y);
+    check('a highlight ending on its paragraph, beside a link, is still offered',
+      nextToLink?.textSelection?.text === 'Hello there.' && nextToLink?.textSelection?.occurrence === 0, JSON.stringify(nextToLink?.textSelection && { t: nextToLink.textSelection.text, u: nextToLink.textSelection.unsupported }));
+
+    // In a text session, a highlight that can't be linked still opens the menu (with the reason).
+    await page.mouse.click(5, 650);
+    await page.waitForTimeout(80);
+    const lede0 = await wordBox('p.lede', 'We');
+    await page.mouse.dblclick(lede0.x, lede0.y);
+    await page.waitForTimeout(150);
+    await frame.evaluate(() => {
+      const p = document.querySelector('p.lede');
+      const r = document.createRange(); r.setStart(p.firstChild, 0); r.setEnd(p.lastChild, 3);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    });
+    const [inSession] = await rightClick(lede0.x, lede0.y);
+    check('in a text session, a highlight across bold text opens the menu with the reason', inSession?.textSelection?.unsupported === true, JSON.stringify(inSession?.textSelection));
+    await frame.evaluate(() => getSelection().removeAllRanges());
+
+    // Across markup ("really" sits in <strong>): offered, but explained, not applied.
+    const lede = await frame.evaluate(() => {
+      const p = document.querySelector('p.lede');
+      const r = document.createRange(); r.setStart(p.firstChild, 3); r.setEnd(p.lastChild, 3);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      const b = r.getClientRects()[0];
+      return { x: b.left + 4, y: b.top + b.height / 2 };
+    });
+    const [across] = await rightClick(lede.x, lede.y);
+    check('a highlight across bold text is reported as unsupported', across?.textSelection?.unsupported === true, JSON.stringify(across?.textSelection));
+    await frame.evaluate(() => getSelection().removeAllRanges());
+    const h2 = await rectOf('#features h2');
+    const [none] = await rightClick(h2.left + 10, h2.top + 6);
+    check('no highlight, no Add link', none?.textSelection === null, JSON.stringify(none?.textSelection));
+  }
+
   // --- parent clears the spot; scrolling dismisses -----------------------------
   await fresh();
   {

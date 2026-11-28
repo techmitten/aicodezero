@@ -353,7 +353,7 @@ export default function usePreviewBridge({
       // pixels; the device zoom scales them, so they are mapped onto the
       // iframe's on-screen box here.
       else if (data.type === 'insert-menu' && onInsertMenuRef.current) {
-        const { x, y, viewportWidth, spot, element, container, scroll, link } = data.payload || {};
+        const { x, y, viewportWidth, spot, element, container, scroll, link, textSelection } = data.payload || {};
         if (![x, y, viewportWidth].every(Number.isFinite) || viewportWidth <= 0) return;
         const validSpot = spot && typeof spot === 'object' && spot.target && typeof spot.target === 'object'
           && (spot.position === 'before' || spot.position === 'after');
@@ -366,9 +366,23 @@ export default function usePreviewBridge({
           element: element && typeof element === 'object' && typeof element.tag === 'string' ? element : null,
           container: container && typeof container === 'object' && typeof container.tag === 'string' ? container : null,
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,
+          // Highlighted words under the pointer, for Add link.
+          textSelection: textSelection && typeof textSelection === 'object'
+            ? (textSelection.unsupported === true
+              ? { unsupported: true }
+              : (typeof textSelection.text === 'string' && textSelection.text.trim() && Number.isInteger(textSelection.occurrence)
+                && textSelection.element && typeof textSelection.element === 'object' && typeof textSelection.element.tag === 'string'
+                ? { text: textSelection.text.slice(0, 500), occurrence: textSelection.occurrence, element: textSelection.element }
+                : null))
+            : null,
           // The link under the pointer, for Navigate.
           link: link && typeof link.href === 'string' && link.href.trim()
-            ? { href: link.href.slice(0, 500), text: typeof link.text === 'string' ? link.text.slice(0, 80) : '' }
+            ? {
+              href: link.href.slice(0, 500),
+              text: typeof link.text === 'string' ? link.text.slice(0, 80) : '',
+              newTab: link.target === '_blank',
+              element: link.element && typeof link.element === 'object' && typeof link.element.tag === 'string' ? link.element : null,
+            }
             : null,
         });
       }

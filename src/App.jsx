@@ -51,7 +51,7 @@ import {
 } from './lib/previewStorage';
 import { sanitizeHtmlResponse, extractLeadingReply } from './lib/edits';
 import { extractStreamedEditCode } from './lib/helpers';
-import { LANDING_PAGE, checkFilesLimits, collectLinkTargets, getLanding, mapPages, pageNames, versionFiles } from './lib/pages';
+import { LANDING_PAGE, checkFilesLimits, collectLinkTargets, getLanding, mapPages, pageLabel, pageNames, pageTitle, versionFiles } from './lib/pages';
 import { MAX_TEXT_FILE_BYTES, formatBytes, utf8Length } from './lib/codebase/paths';
 import { AUTO_FIX_PROMPT, AUTO_FIX_REPLY, AUTO_FIX_FAILURE, automaticRepairStatus, isAutomaticRepair } from './lib/buildMessages';
 import {
@@ -1277,6 +1277,46 @@ export default function App({ coldStart = false }) {
     followMenuLink();
     closeInsertMenu();
   }, [insertMenu, followMenuLink, closeInsertMenu]);
+  // Edit link: the right-clicked link (a button or a link inside text) now
+  // goes to one of the site's pages or a web address, as one direct edit.
+  const linkPages = useMemo(() => (insertMenu?.link || insertMenu?.textSelection
+    ? pageNames(files).map((name) => ({ value: name, label: pageLabel(name), title: pageTitle(files[name]), current: name === activePage }))
+    : []), [insertMenu, files, activePage]);
+  const handleMenuEditLink = useCallback(({ href, newTab }) => {
+    const link = insertMenu?.link;
+    if (!link?.element) return { error: 'Right-click a link to change it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const changes = {};
+    if (href !== link.href) changes.href = href;
+    if (newTab !== link.newTab) changes.target = newTab ? '_blank' : null;
+    if (!Object.keys(changes).length) {
+      closeInsertMenu();
+      return { ok: true };
+    }
+    const result = applyElementChangesToSource(link.element, changes);
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, applyElementChangesToSource, closeInsertMenu]);
+  // Add link: the highlighted words become a link, written into the source
+  // around exactly those words (applyWrapLink in directEdits.js).
+  const handleMenuAddLink = useCallback(({ href, newTab }) => {
+    const picked = insertMenu?.textSelection;
+    if (!picked?.element) return { error: 'Highlight some text, then right-click it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const result = applyElementChangesToSource(picked.element, {
+      wrapLink: { text: picked.text, occurrence: picked.occurrence, href, newTab },
+    });
+    if (!result.ok) return { error: describeDirectEditFailure(result.reason) };
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, applyElementChangesToSource, closeInsertMenu]);
   const handleInsertText = useCallback((text) => insertAtSpot(insertMenu, { kind: 'text', text }), [insertMenu, insertAtSpot]);
   const handleInsertImage = useCallback(async (file) => {
     const menu = insertMenu;
@@ -3506,6 +3546,9 @@ export default function App({ coldStart = false }) {
                     onElementAction={handleMenuElementAction}
                     onAskAI={handleMenuAskAI}
                     onNavigate={handleMenuNavigate}
+                    onEditLink={handleMenuEditLink}
+                    onAddLink={handleMenuAddLink}
+                    linkPages={linkPages}
                     onAddText={handleInsertText}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}

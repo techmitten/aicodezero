@@ -972,6 +972,25 @@
   background: #1b1e2b;
 }
 .insert-menu-text { width: 19rem; padding: 0.75rem; }
+.insert-menu-text.insert-menu-link { width: 21rem; }
+/* Edit link: page / web address switch, the page list, the new-tab switch. */
+.insert-menu-link-kinds { display: flex; }
+.insert-menu-link-kinds .nav-segmented-btn { flex: 1; justify-content: center; gap: 0.35rem; }
+.insert-menu-link-pages {
+  max-height: 14rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -0.35rem;
+}
+.insert-menu-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--color-slate-700);
+  cursor: pointer;
+}
+.insert-menu-switch input { width: 1rem; height: 1rem; accent-color: var(--color-brand); }
 .insert-menu-text.insert-menu-photos {
   width: 22rem;
   max-height: calc(100vh - 16px);

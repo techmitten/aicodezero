@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation,
+  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation, Link2, Globe, FileText,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 
@@ -22,7 +22,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -68,7 +68,7 @@ export default function InsertMenu({
 
   // Focus moves out of the frame so Escape and the arrow keys reach the menu.
   useEffect(() => {
-    if (mode === 'text' || mode === 'ai' || mode === 'photos' || mode === 'add-photo') textRef.current?.focus();
+    if (['text', 'ai', 'photos', 'add-photo', 'link', 'add-link'].includes(mode)) textRef.current?.focus();
     else firstRef.current?.focus();
   }, [mode]);
 
@@ -142,12 +142,33 @@ export default function InsertMenu({
   return createPortal(
     <div
       ref={rootRef}
-      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}${mode === 'photos' || mode === 'add-photo' ? ' insert-menu-photos' : ''}`}
+      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}${mode === 'photos' || mode === 'add-photo' ? ' insert-menu-photos' : ''}${mode === 'link' || mode === 'add-link' ? ' insert-menu-link' : ''}`}
       style={pos}
       onContextMenu={(e) => e.preventDefault()}
     >
       {mode === 'menu' ? (
         <div role="menu" aria-label={subject ? 'Edit or add to the page' : 'Add to the page'} onKeyDown={onMenuKeyDown}>
+          {menu.textSelection && onAddLink && (
+            <>
+              <button
+                ref={menu.link ? undefined : firstRef}
+                type="button"
+                role="menuitem"
+                className="insert-menu-item"
+                disabled={busy || menu.textSelection.unsupported}
+                title={menu.textSelection.unsupported ? 'Highlight words inside one piece of plain text, without bold, italics or a link in between.' : undefined}
+                onClick={() => { setError(null); setMode('add-link'); }}
+              >
+                <Link2 size={15} />
+                <span>Add link</span>
+                {!menu.textSelection.unsupported && <span className="insert-menu-item-meta">“{menu.textSelection.text}”</span>}
+              </button>
+              {menu.textSelection.unsupported && (
+                <p className="insert-menu-note">To add a link, highlight words inside one piece of plain text, without bold, italics or a link in between.</p>
+              )}
+              {!menu.link && <div className="insert-menu-divider" role="separator" />}
+            </>
+          )}
           {menu.link && (
             <>
               <button
@@ -162,13 +183,25 @@ export default function InsertMenu({
                 <span>Navigate</span>
                 <span className="insert-menu-item-meta">{menu.link.href}</span>
               </button>
+              {menu.link.element && onEditLink && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="insert-menu-item"
+                  disabled={busy}
+                  onClick={() => { setError(null); setMode('link'); }}
+                >
+                  <Link2 size={15} />
+                  <span>Edit link</span>
+                </button>
+              )}
               <div className="insert-menu-divider" role="separator" />
             </>
           )}
           {subject && (
             <>
               <div className="insert-menu-heading">{SUBJECT_LABELS[subject.role] || 'Element'}</div>
-              {item('cut', Scissors, 'Cut', { focus: !menu.link })}
+              {item('cut', Scissors, 'Cut', { focus: !menu.link && !menu.textSelection })}
               {item('copy', Copy, 'Copy')}
             </>
           )}
@@ -229,7 +262,7 @@ export default function InsertMenu({
           )}
           <div className="insert-menu-divider" role="separator" />
           <button
-            ref={subject || menu.link ? undefined : firstRef}
+            ref={subject || menu.link || menu.textSelection ? undefined : firstRef}
             type="button"
             role="menuitem"
             className="insert-menu-item"
@@ -289,6 +322,25 @@ export default function InsertMenu({
           inputRef={textRef}
           element={subject}
           onPick={onPickPhoto}
+          onCancel={onClose}
+          setError={setError}
+        />
+      ) : mode === 'add-link' ? (
+        <LinkEditor
+          heading={`Link “${menu.textSelection.text.length > 40 ? `${menu.textSelection.text.slice(0, 40)}…` : menu.textSelection.text}” to`}
+          link={{ href: '', newTab: false }}
+          pages={linkPages}
+          inputRef={textRef}
+          onSave={onAddLink}
+          onCancel={onClose}
+          setError={setError}
+        />
+      ) : mode === 'link' ? (
+        <LinkEditor
+          link={menu.link}
+          pages={linkPages}
+          inputRef={textRef}
+          onSave={onEditLink}
           onCancel={onClose}
           setError={setError}
         />
@@ -515,6 +567,127 @@ function PhotoPicker({ adding = false, inputRef, element, onPick, onCancel, setE
         >
           {applying && <Loader2 size={14} className="animate-spin" />}
           <span>{adding ? 'Add' : 'Replace'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// The page an href points at, when it is one of the site's pages
+// ("about.html", "./about.html#team"), else ''.
+const pageOfHref = (href, pages) => {
+  const path = String(href || '').trim().replace(/^\.\//, '').split(/[?#]/)[0];
+  return pages.some((p) => p.value === path) ? path : '';
+};
+const isWebAddress = (href) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(String(href || '').trim());
+
+// A typed web address as an href: kept as written when it names its scheme
+// (https:, mailto:, tel:), otherwise read as a site name ("example.com").
+// -> the href, or null when it can't be one.
+const normalizeWebAddress = (value) => {
+  const text = String(value || '').trim();
+  if (!text || /\s/.test(text)) return null;
+  if (/^javascript:/i.test(text)) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return text;
+  if (text.startsWith('//')) return `https:${text}`;
+  return /^[^/]+\.[^/]+/.test(text) ? `https://${text}` : null;
+};
+
+// Edit link / Add link: points the right-clicked link (or the highlighted
+// words) at one of the site's pages or at a web address, and sets whether it
+// opens in a new tab.
+function LinkEditor({ heading = 'Link to', link, pages, inputRef, onSave, onCancel, setError }) {
+  const currentPage = pageOfHref(link.href, pages);
+  const [kind, setKind] = useState(currentPage || !isWebAddress(link.href) ? 'page' : 'web');
+  const [page, setPage] = useState(currentPage);
+  const [address, setAddress] = useState(isWebAddress(link.href) ? link.href : '');
+  const [newTab, setNewTab] = useState(Boolean(link.newTab));
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    if (saving) return;
+    let href;
+    if (kind === 'page') {
+      if (!page) { setError('Pick a page.'); return; }
+      href = page;
+    } else {
+      href = normalizeWebAddress(address);
+      if (!href) { setError('Enter a web address, like https://example.com.'); return; }
+    }
+    setError(null);
+    setSaving(true);
+    try {
+      const result = await onSave?.({ href, newTab });
+      if (result?.error) setError(result.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="insert-menu-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <span className="insert-menu-label">{heading}</span>
+      <div className="nav-segmented-group insert-menu-link-kinds" role="radiogroup" aria-label="Link to">
+        {[['page', FileText, 'A page'], ['web', Globe, 'A web address']].map(([value, Icon, label]) => (
+          <button
+            key={value}
+            ref={value === kind ? inputRef : undefined}
+            type="button"
+            role="radio"
+            aria-checked={kind === value}
+            className={`nav-segmented-btn${kind === value ? ' nav-segmented-btn-active' : ''}`}
+            onClick={() => { setKind(value); setError(null); }}
+          >
+            <Icon size={14} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      {kind === 'page' ? (
+        <div className="insert-menu-link-pages" role="radiogroup" aria-label="Pages">
+          {pages.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              role="radio"
+              aria-checked={page === p.value}
+              className={`insert-menu-item${page === p.value ? ' insert-menu-item-active' : ''}`}
+              onClick={() => { setPage(p.value); setError(null); }}
+            >
+              <FileText size={15} />
+              <span>{p.label}{p.current ? ' (this page)' : ''}</span>
+              {p.title && p.title.toLowerCase() !== p.label.toLowerCase() && <span className="insert-menu-item-meta">{p.title}</span>}
+              {page === p.value && <Check size={14} className="insert-menu-check" aria-hidden="true" />}
+            </button>
+          ))}
+          {pages.length <= 1 && <p className="insert-menu-note">This site has one page. Ask the AI to add more pages.</p>}
+        </div>
+      ) : (
+        <input
+          type="text"
+          inputMode="url"
+          className="element-bar-input"
+          aria-label="Web address"
+          placeholder="https://example.com"
+          spellCheck={false}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          autoFocus
+        />
+      )}
+      <label className="insert-menu-switch">
+        <input type="checkbox" checked={newTab} onChange={(e) => setNewTab(e.target.checked)} />
+        <span>Open in a new tab</span>
+      </label>
+      <div className="insert-menu-actions">
+        <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
+        <button
+          type="submit"
+          className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={saving || (kind === 'page' ? !page : !address.trim())}
+        >
+          {saving && <Loader2 size={14} className="animate-spin" />}
+          <span>Apply</span>
         </button>
       </div>
     </form>
