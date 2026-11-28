@@ -193,6 +193,9 @@ export default `  // --- Drag to move ------------------------------------------
     if (isOutOfFlow(el)) return false;
     var box = el.getBoundingClientRect();
     var sibs = [inFlowSibling(el, -1), inFlowSibling(el, 1)];
+    // The dragged element is collapsed while the shadow stands in for it, so
+    // the shadow is the neighbour that makes a grid or flex row a row.
+    if (drag && drag.shadow && drag.shadow.parentNode === el.parentNode) sibs.push(drag.shadow);
     for (var i = 0; i < sibs.length; i++) {
       if (!sibs[i]) continue;
       var other = sibs[i].getBoundingClientRect();

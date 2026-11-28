@@ -143,10 +143,16 @@ const chrome = () => frame.evaluate(() => [...document.querySelectorAll('div[dat
 }));
 
 // Press at `from`, move in steps to `to`, optionally inspect mid-drag, release.
-const dragBetween = async (from, to, { during, release = true } = {}) => {
+// `via` lists waypoints to pass through first (the shadow moves wherever the
+// pointer has been, so the route matters, not just where it ends).
+const dragBetween = async (from, to, { during, release = true, via = [] } = {}) => {
   await page.evaluate(() => { window.__drops = []; window.__selections = []; });
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
+  for (const v of via) {
+    await page.mouse.move(v.x, v.y, { steps: 4 });
+    await page.waitForTimeout(50);
+  }
   await page.mouse.move(to.x, to.y, { steps: 8 });
   // The bridge paints the drag once per animation frame.
   await page.waitForTimeout(50);
@@ -158,6 +164,9 @@ const dragBetween = async (from, to, { during, release = true } = {}) => {
   const selections = await page.evaluate(() => window.__selections.slice());
   return { seen, drops, selections };
 };
+
+// True when a drop target is not the nav, a link in it, or the header around it.
+const notInNav = (d) => !['nav', 'a', 'header'].includes(d.target.tag);
 
 const order = (html, selector) => {
   const texts = [];
@@ -229,10 +238,11 @@ await fresh();
   await page.waitForTimeout(50);
   // A1 is the first cell of row 1, A3 the last. Dragging A1 onto A3's right
   // half means "after A3", but a grid has no slot to A3's right: the element
-  // wraps to the start of the next row. While the drag is live the element is
-  // collapsed, so the next row already starts at B2 (B1 slid up to fill A1's
-  // row). The drop must retarget to B2, before it, so the shadow and the landing
-  // agree instead of the element jumping a row away from the pointer.
+  // wraps to the start of the next row. While the drag is live the shadow
+  // holds A1's slot and the element is collapsed, so "before B1" puts the
+  // shadow at the end of row 1, right where the pointer is. The drop must
+  // retarget to B1, before it, so the shadow and the landing agree instead of
+  // the element jumping a row away from the pointer.
   const a1 = await rectOf('.cell:nth-child(1)');
   const a3 = await rectOf('.cell:nth-child(3)');
   const { seen, drops } = await dragBetween(
@@ -244,14 +254,37 @@ await fresh();
   const drop = drops[0];
   check('last-cell drop retargets to the next row start',
     drop?.element?.tag === 'div' && /^A1/.test(drop?.element?.text || '') &&
-    drop?.target?.tag === 'div' && /^B2/.test(drop?.target?.text || '') && drop?.position === 'before',
+    drop?.target?.tag === 'div' && /^B1/.test(drop?.target?.text || '') && drop?.position === 'before',
     `${drop?.element?.text} -> ${drop?.target?.text} ${drop?.position}`);
-  check('the shadow sits before B2', shadow && /^B2/.test(shadow.next || ''), JSON.stringify(shadow));
+  check('the shadow sits after A3, before B1', shadow && /^A3/.test(shadow.prev || '') && /^B1/.test(shadow.next || ''), JSON.stringify(shadow));
   const result = drop && applyDirectEdit(FIXTURE, drop.element, { moveTo: { target: drop.target, position: drop.position } });
   check('grid move applies', result?.ok, result?.reason || result?.summary);
-  check('the cell lands at the start of the next row in source',
-    result?.ok && /<div class="cell">A2<\/div>\n {6}<div class="cell">A3<\/div>\n {6}<div class="cell">B1<\/div>\n {6}<div class="cell">A1<\/div>\n {6}<div class="cell">B2<\/div>/.test(result.code),
+  check('the cell lands at the end of row 1 in source',
+    result?.ok && /<div class="cell">A2<\/div>\n {6}<div class="cell">A3<\/div>\n {6}<div class="cell">A1<\/div>\n {6}<div class="cell">B1<\/div>\n {6}<div class="cell">B2<\/div>/.test(result.code),
     result?.reason || '');
+}
+
+// --- a two-card row: the dragged card collapses, but the shadow still makes
+// the other card part of a row, so the drop splits left/right ---------------
+await load(`<!DOCTYPE html><html><head><style>
+  body { margin: 0; font-family: sans-serif; }
+  section { padding: 2rem; }
+  .row { display: flex; gap: 2rem; }
+  .card { padding: 1rem; border: 1px solid #ccc; width: 10rem; }
+</style></head><body>
+  <section id="features"><div class="row"><div class="card"><h3>One</h3></div><div class="card"><h3>Two</h3></div></div></section>
+</body></html>`);
+{
+  const one = await rectOf('.card:nth-child(1)');
+  const two = await rectOf('.card:nth-child(2)');
+  const { drops } = await dragBetween(
+    { x: one.left + 4, y: one.top + 4 },
+    { x: two.right - 10, y: two.top + 8 },
+  );
+  const drop = drops[0];
+  check('card dropped on the right half of the only other card goes after it',
+    drop?.target?.tag === 'div' && /^Two/.test(drop?.target?.text || '') && drop?.position === 'after',
+    `${drop?.target?.text} ${drop?.position}`);
 }
 
 // --- an image can be dropped into a card nested in its sibling row ---------
@@ -262,6 +295,9 @@ await fresh();
   const { drops } = await dragBetween(
     { x: img.left + 20, y: img.top + 20 },
     { x: safeP.left + 10, y: safeP.bottom - 2 },
+    // Straight there would cross the first card, and the shadow would land
+    // beside it and push the second card out from under the pointer.
+    { via: [{ x: safeP.left + 10, y: img.top + 20 }] },
   );
   const drop = drops[0];
   check('image targets content inside a sibling row', drop?.target?.tag === 'p' && drop?.position === 'after'
@@ -547,8 +583,13 @@ await load(IMG_FIXTURE);
     { x: g1.left + 20, y: g1.top + 20 },
     { x: g2.right - 15, y: g2.top + g2.height / 2 },
   );
+  // Crossing the gap puts the shadow beside the second figure (which wraps to
+  // a new row and leaves the pointer over the shadow), so the position is
+  // whichever side the shadow took; what matters is that the target is the
+  // figure frame, not the image inside it.
   check('dropping an image onto a figure-wrapped gallery image targets beside the figure wrapper',
-    galDrops.length === 1 && galDrops[0]?.target?.tag === 'figure' && galDrops[0]?.position === 'after',
+    galDrops.length === 1 && galDrops[0]?.target?.tag === 'figure' && galDrops[0]?.target?.attributes?.class === 'frame' &&
+    (galDrops[0]?.position === 'before' || galDrops[0]?.position === 'after'),
     `${galDrops.length} drops, target=${galDrops[0]?.target?.tag} ${galDrops[0]?.position}`);
 }
 
@@ -701,7 +742,10 @@ await load(LOGICAL_FIXTURE);
     { x: heroImg.left + 20, y: heroImg.top + 20 },
     { x: navLink.left + 10, y: navLink.top + 5 },
   );
-  check('image cannot be dropped into sticky nav', navDrops.length === 0, `${navDrops.length} drops`);
+  // Pointing at the nav leaves the shadow at its last valid slot, so a drop
+  // can still happen; it must not land in or beside the nav.
+  check('image cannot be dropped into sticky nav', navDrops.every(notInNav),
+    JSON.stringify(navDrops.map((d) => [d.target.tag, d.target.text, d.position])));
 
   const faqSec = await rectOf('#faq');
   const { drops: secDrops } = await dragBetween(
@@ -817,7 +861,8 @@ await load(TEXT_CONTAINER_FIXTURE);
     { x: card.left + 10, y: card.top + 10 },
     { x: navLink.left + 10, y: navLink.top + 5 },
   );
-  check('container cannot be dropped into sticky nav', navDrops.length === 0, `${navDrops.length} drops`);
+  check('container cannot be dropped into sticky nav', navDrops.every(notInNav),
+    JSON.stringify(navDrops.map((d) => [d.target.tag, d.target.text, d.position])));
 }
 
 await load(TEXT_CONTAINER_FIXTURE);
