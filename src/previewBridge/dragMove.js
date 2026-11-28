@@ -591,16 +591,55 @@ export default `  // --- Drag to move ------------------------------------------
     return r.width > 0 && r.height > 0 && pointInRect(d.x, d.y, r);
   }
 
-  // Re-aims the drop at the pointer. Over the shadow nothing changes; over
-  // the element's own spot the shadow goes home; over nowhere valid it
-  // stays where it is.
-  function retarget(d) {
-    if (pointerOnShadow(d)) return;
+  // Where the shadow sits, as its parent and the content element before it
+  // (the collapsed element and bridge chrome do not count), so two targets
+  // that put it in the same place ("after A", "before B") compare equal.
+  function shadowSpot(d) {
+    var sh = d.shadow;
+    if (!sh || !sh.parentNode) return null;
+    var prev = sh.previousElementSibling;
+    while (prev && (prev === d.el || isBridgeNode(prev))) prev = prev.previousElementSibling;
+    return { parent: sh.parentNode, prev: prev };
+  }
+
+  function sameSpot(a, b) {
+    return !!a && !!b && a.parent === b.parent && a.prev === b.prev;
+  }
+
+  // Aims the drop at what is under the pointer in the current layout and
+  // moves the shadow there; returns false when the pointer is over nowhere
+  // valid (the shadow stays put).
+  function aimAtPointer(d) {
     var out = {};
     var t = resolveDrop(d.x, d.y, d.el, out);
-    if (t) d.target = t;
-    else if (out.home) d.target = null;
-    else return;
+    if (!t && !out.home) return false;
+    d.target = t;
+    placeShadow(d);
+    return true;
+  }
+
+  // Re-aims the drop at the pointer. Over the shadow nothing changes; over
+  // the element's own spot the shadow goes home; over nowhere valid it
+  // stays where it is. A move the new layout would undo is not made: with
+  // the pointer in a gap between two cards, the shadow joining the row can
+  // push the nearer card away, so the pointer now aims back where the
+  // shadow came from, and the two would swap on every pointer move. That
+  // check runs before the browser paints, so the trial move never shows.
+  function retarget(d) {
+    if (pointerOnShadow(d)) return;
+    var sh = d.shadow;
+    var fromSpot = shadowSpot(d);
+    var fromTarget = d.target;
+    var fromParent = sh ? sh.parentNode : null;
+    var fromNext = sh ? sh.nextSibling : null;
+    if (!aimAtPointer(d) || !fromSpot || sameSpot(fromSpot, shadowSpot(d)) || pointerOnShadow(d)) return;
+    var toTarget = d.target;
+    if (aimAtPointer(d) && sameSpot(fromSpot, shadowSpot(d))) {
+      d.target = fromTarget;
+      try { fromParent.insertBefore(sh, fromNext && fromNext.parentNode === fromParent ? fromNext : null); } catch (backErr) { placeShadow(d); }
+      return;
+    }
+    d.target = toTarget;
     placeShadow(d);
   }
 
