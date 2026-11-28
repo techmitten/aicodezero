@@ -35,7 +35,7 @@ const MAX_TRACK = 30;
 const CACHE_MS = 60 * 60 * 1000;
 const CACHE_SIZE = 500;
 const HOUR_MS = 60 * 60 * 1000;
-export const DEFAULT_SEARCHES_PER_VISITOR_HOUR = 30;
+export const DEFAULT_SEARCHES_PER_VISITOR_HOUR = 50;
 
 const BUSY = 'The photo library has had too many searches this hour. Try again later.';
 const UNAVAILABLE = 'The photo library is unavailable right now.';
