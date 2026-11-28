@@ -66,3 +66,7 @@ The renderer in `src/` is identical everywhere. What differs is who answers `/ap
 ## Docs
 
 `docs/` is the Mintlify user documentation site. It is published when it changes on `master`, and nothing keeps it in sync with the app. Any change a user would notice needs a matching docs update.
+
+## README translations
+
+`README.md` is the English source. Translations sit beside it in the repo root: `README_CN.md` (简体中文), `README_DE.md` (Deutsch), `README_ES.md` (Español), `README_IN.md` (हिन्दी), `README_JP.md` (日本語) and `README_ML.md` (Malti). Each file carries the same language switcher at the top. When `README.md` changes in a way a reader would notice (features, install steps, links, badges), make the matching change in every translation, and keep the switcher in sync when a language is added or removed.

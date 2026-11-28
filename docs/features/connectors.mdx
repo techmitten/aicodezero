@@ -18,6 +18,7 @@ AppBlips has no partnership or affiliate deal with these services. Each is a sep
 - **[Google Sheets Backend](#google-sheets-backend) (beta):** saves RSVPs, votes and scores in your own Google Sheet.
 - **[Puter](#puter) (beta):** adds AI features, saved data and file uploads, with no key.
 - **[Pixabay](#pixabay):** finds free stock photos.
+- **[AI Images](#ai-images):** makes pictures from a description with your own Gemini, OpenAI or OpenRouter key.
 - **[Tavily](#tavily):** lets the AI search the web for facts.
 - **[Surge](#surge):** the free hosting that Publish uses.
 
@@ -25,7 +26,7 @@ SEO and My images are built into the app instead. See [Tools](/features/tools).
 
 <Accordion title="Which studios use which extensions?">
   - The **Website studio** and **App studio** use all of them.
-  - The **Game studio** uses Umami, Plausible, Pollinations, Google Sheets Backend, Puter and Tavily.
+  - The **Game studio** uses Umami, Plausible, Pollinations, Google Sheets Backend, Puter, Pixabay, AI Images and Tavily. It doesn't use Web3Forms, tawk.to or Square.
   - **Imported sites** (React + Vite projects) only use Tavily.
 </Accordion>
 
@@ -300,6 +301,33 @@ To add photos:
 You can also search from **Settings → Tools → My images** with **Find free photos on Pixabay**.
 
 Photos are free to use, including commercially, under the [Pixabay Content License](https://pixabay.com/service/license-summary/). Crediting is optional. Photos are copied into your project, so they keep working after you publish or export. If you see "Pixabay is busy", wait a minute. Click **Remove key** to disconnect.
+
+## AI Images
+
+**Use it for:** making a picture from a description, such as "a cozy bakery counter with fresh bread, warm morning light". The pictures are added to your project's [My images](/features/tools#my-images-beta), where you and the AI use them like pictures you uploaded.
+
+AI Images runs on your own account with [Google Gemini](https://aistudio.google.com/apikey), [OpenAI](https://platform.openai.com/api-keys) or [OpenRouter](https://openrouter.ai/settings/keys). Each image is billed by that provider to you, at its prices. AppBlips doesn't charge for it. This is separate from the AI that builds your projects, which doesn't make images itself.
+
+1. Click **Settings**, **Extensions** and the **AI Images** card.
+2. Click the switch next to **Enable AI Images**.
+3. Under **API keys**, paste a key for one or more providers and click **Save key**. AppBlips checks it with the provider first. The page says "Connected with the key ending in …" when it works.
+4. If you saved more than one key, choose a **Default provider**. You can pick another each time you make an image.
+
+To make an image:
+
+1. Open a project, then click **Settings**, **Tools** and **My images**.
+2. Click **Generate an image with AI** and describe the picture.
+3. Choose a **Provider** and a **Shape**: Square, Wide, Landscape, Portrait or Tall. Click **Generate**. Click **Stop** to cancel.
+4. Look at the preview. Click **Add to My images** to keep it, or **Discard**. Nothing is saved until you add it.
+5. Mention the image's name in the chat, for example "use bakery-counter as the hero background".
+
+In [click-to-edit](/features/editing-apps#the-right-click-menu), you can also right-click the page and choose **Add AI image**, or right-click a picture and choose **Replace Image → AI image**. The shape starts close to the picture's own. The image is saved to My images too, and you can undo the change.
+
+- Keys are encrypted: with your system keychain on desktop, the Android Keystore on Android, and in the browser version with a key the browser won't export. They go only to the provider they belong to, and are never written into your projects. On Linux without a keychain, the protection is weak, and AppBlips warns you.
+- OpenAI only makes images for verified organizations. If it says so, verify yours in the OpenAI dashboard.
+- If a provider says it's limiting requests, wait a minute and try again.
+- Each provider is a separate service with its own terms and limits.
+- Imported codebases don't use it, since they don't have My images.
 
 ## Tavily
 
