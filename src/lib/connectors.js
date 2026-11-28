@@ -210,6 +210,10 @@ const ANALYTICS_NOTES = (name) => [
   `${name} is a separate service with its own plans and limits.`,
 ];
 
+// The providers the AI Images extension takes a key for (lib/aiImages.js has
+// their names and links).
+export const AI_IMAGE_PROVIDER_IDS = ['gemini', 'openai', 'openrouter'];
+
 export const CONNECTOR_DEFINITIONS = {
   web3forms: {
     id: 'web3forms',
@@ -681,6 +685,40 @@ export const CONNECTOR_DEFINITIONS = {
       ],
     },
   },
+  // Images made with the user's own Gemini, OpenAI or OpenRouter key
+  // (`aiImages: true`). The keys live behind /api/images/ai
+  // (electron/server/imageGenApi.js), encrypted per host; the state here is
+  // only whether it is on, the last four characters of each key (`keys`) and
+  // the default provider. The AI never uses it: the images go into My images,
+  // from its Generate box or the right-click menu in Edit Mode, so there are
+  // no `prompts` and CONNECTOR_DIRECTIVES has no entry.
+  'ai-images': {
+    id: 'ai-images',
+    name: 'AI Images',
+    tagline: 'Make images with your own Gemini, OpenAI or OpenRouter key',
+    description: 'Describe an image and have it made with your own key from Google Gemini, OpenAI or OpenRouter. The images are added to My images in the project you have open, ready to use on your pages.',
+    aiImages: true,
+    page: {
+      enableDescription: 'Make images from a description with your own key. Each image is billed by the provider to your account.',
+    },
+    about: {
+      what: 'AI Images makes pictures from a description, using your own account with Google Gemini, OpenAI or OpenRouter. The pictures are added to the open project’s My images, so you can use them on your pages like any image you upload.',
+      steps: [
+        'Turn on AI Images here, then add an API key for one or more providers. Each key is checked with its provider before it is saved.',
+        'Open a project. On the My images page (Settings → Tools), click Generate an image with AI, describe the picture, choose a shape and click Generate.',
+        'Look at the preview. Click Add to My images to keep it, or Discard to throw it away. Nothing is saved until you add it.',
+        'In Edit Mode, you can also right-click the page and choose Add AI image, or right-click an image and choose Replace with AI image. The image is saved to My images too, and Undo reverts the change.',
+      ],
+      notes: [
+        'Each image is billed by the provider to your own account, at that provider’s prices. AppBlips doesn’t charge for it.',
+        'Your keys are encrypted: with your system keychain on desktop, the Android Keystore on Android, and in the browser version with a key the browser won’t export. They go only to the provider they belong to, and are never written into your projects.',
+        'OpenAI only makes images for verified organizations. Verify yours in the OpenAI dashboard if it says so.',
+        'The AI that builds your projects doesn’t make images itself. Add them here, then ask it to use them by name.',
+        'Imported codebases don’t use it, since they don’t have My images.',
+        'Each provider is a separate service with its own terms and limits.',
+      ],
+    },
+  },
   ...Object.fromEntries(PROVIDER_SEARCH_CONNECTORS.map((def) => [def.id, def])),
   // The one native connector (`native: true`): no service and no key. Only the
   // on/off switch is global; the answers are per project (lib/seo.js) and reach
@@ -790,7 +828,16 @@ export const loadConnectors = () => {
     ...(CONNECTOR_DEFINITIONS[id].serverKey ? {
       keyHint: typeof stored[id]?.keyHint === 'string' ? stored[id].keyHint : '',
     } : {}),
+    ...(CONNECTOR_DEFINITIONS[id].aiImages ? cleanAiImages(stored[id]) : {}),
   }]));
+};
+
+// AI Images: { keys: { gemini, openai, openrouter } (last four characters, ''
+// for none), defaultProvider } (always a provider that has a key, or '').
+const cleanAiImages = (stored) => {
+  const keys = Object.fromEntries(AI_IMAGE_PROVIDER_IDS.map((id) => [id, typeof stored?.keys?.[id] === 'string' ? stored.keys[id].slice(-4) : '']));
+  const preferred = keys[stored?.defaultProvider] ? stored.defaultProvider : '';
+  return { keys, defaultProvider: preferred || AI_IMAGE_PROVIDER_IDS.find((id) => keys[id]) || '' };
 };
 
 const listeners = new Set();
@@ -826,6 +873,7 @@ export const connectorStatus = (id, connectors = loadConnectors()) => {
   if (!enabled) return 'off';
   if (CONNECTOR_DEFINITIONS[id].native || CONNECTOR_DEFINITIONS[id].providerSearch || CONNECTOR_DEFINITIONS[id].keyless) return 'connected';
   if (CONNECTOR_DEFINITIONS[id].serverKey) return keyHint ? 'connected' : 'needs-key';
+  if (CONNECTOR_DEFINITIONS[id].aiImages) return Object.values(connectors[id].keys || {}).some(Boolean) ? 'connected' : 'needs-key';
   if (CONNECTOR_DEFINITIONS[id].signIn) return account ? 'connected' : 'needs-sign-in';
   return CONNECTOR_DEFINITIONS[id].isValidKey(key.trim()) ? 'connected' : 'needs-key';
 };
@@ -837,7 +885,7 @@ export const connectorStatus = (id, connectors = loadConnectors()) => {
 // 'site', or 'none' (site key chosen but not added yet: no AI features).
 export const getActiveConnectors = (connectors = loadConnectors()) => CONNECTOR_IDS
   .filter((id) => !CONNECTOR_DEFINITIONS[id].native && !CONNECTOR_DEFINITIONS[id].serverKey && !CONNECTOR_DEFINITIONS[id].providerSearch
-    && connectorStatus(id, connectors) === 'connected')
+    && !CONNECTOR_DEFINITIONS[id].aiImages && connectorStatus(id, connectors) === 'connected')
   .map((id) => ({ id, key: id === 'pollinations' ? pollinationsAiMode(connectors) : CONNECTOR_DEFINITIONS[id].keyless ? '' : connectors[id].key.trim() }));
 
 const pollinationsAiMode = (connectors) => {
@@ -889,6 +937,15 @@ export const saveTavilyKeyHint = (keyHint) => {
   const next = { ...connectors, tavily: { ...connectors.tavily, keyHint } };
   saveConnectors(next);
   return next;
+};
+
+// Turns My images on, as adding an image from Pixabay or AI Images does, so
+// the AI can use the image that was just added. -> true when it was off.
+export const enableMyImages = () => {
+  const connectors = loadConnectors();
+  if (connectors.images.enabled) return false;
+  saveConnectors({ ...connectors, images: { ...connectors.images, enabled: true } });
+  return true;
 };
 
 export const savePollinationsAccount = (account) => {

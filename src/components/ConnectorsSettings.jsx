@@ -2,7 +2,7 @@ import { ConfirmedLink } from './ExternalLinkConfirm';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, Camera, Check, Cloud, CircleCheck, CircleAlert, Copy, ExternalLink, Globe, Images, Info, MessagesSquare, Plus, Search, PackagePlus,
+  ArrowLeft, Camera, Check, Cloud, CircleCheck, CircleAlert, Copy, ExternalLink, Globe, Images, ImageUp, Info, MessagesSquare, Plus, Search, PackagePlus,
 } from 'lucide-react';
 import { SettingRow, Switch, FIELD_CLASS } from './SettingControls';
 import ConnectorInfoModal from './ConnectorInfoModal';
@@ -16,6 +16,7 @@ import SeoConnector from './SeoConnector';
 import SheetsConnector from './SheetsConnector';
 import PuterConnector from './PuterConnector';
 import ImagesConnector from './ImagesConnector';
+import AiImagesConnector from './AiImagesConnector';
 import PublishDialog from './PublishDialog';
 import {
   CONNECTOR_DEFINITIONS, CONNECTOR_IDS, PROVIDER_SEARCH_CONNECTORS, connectorStatus, loadConnectors, saveConnectors,
@@ -46,7 +47,9 @@ import { SheetsLogo, SquareLogo } from './serviceLogos';
 // its own page too (PixabayConnector.jsx); its photo search adds to the same
 // gallery, and is also offered on the My images page. Tavily keeps its key the
 // same way and uses the plain server-key page (ServerKeyConnector.jsx); the AI
-// searches with it (lib/webSearch.js). Google Sheets Backend has its own page
+// searches with it (lib/webSearch.js). AI Images has its own page
+// (AiImagesConnector.jsx): keys for several image providers, whose images go
+// into My images; it is opened from the My images page too. Google Sheets Backend has its own page
 // too (SheetsConnector.jsx): its setup steps come before the URL box.
 // Puter has no key (`keyless`): its page (PuterConnector.jsx) is a switch and
 // a note that Puter features are tested on the published site.
@@ -74,6 +77,7 @@ const ICONS = {
   tawkto: tinted(MessagesSquare, 'text-[#03a84e]'),
   pixabay: tinted(Camera, 'text-[#2ec66d]'),
   tavily: tinted(Globe, 'text-[#468bff]'),
+  'ai-images': ImageUp,
   // Puter: no bundled logo either.
   puter: tinted(Cloud, 'text-[#2563eb]'),
   square: SquareLogo,
@@ -396,6 +400,8 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
                 galleryProject={galleryProject}
                 pixabayConnected={connectorStatus('pixabay', connectors) === 'connected'}
                 onOpenPixabay={() => openPage('pixabay')}
+                aiImages={connectors['ai-images']}
+                onOpenAiImages={() => openPage('ai-images')}
               />
             )
             : CONNECTOR_DEFINITIONS[openId].native
@@ -404,6 +410,8 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
               ? <PollinationsConnector key={openId} state={connectors[openId]} onChange={(fields) => update(openId, fields)} />
               : CONNECTOR_DEFINITIONS[openId].providerSearch
                 ? <ProviderSearchConnector key={openId} id={openId} state={connectors[openId]} onChange={(fields) => update(openId, fields)} inUse={inUse.available ? inUse.provider : ''} connectors={connectors} />
+              : openId === 'ai-images'
+                ? <AiImagesConnector key={openId} state={connectors[openId]} onChange={(fields) => update(openId, fields)} />
               : openId === 'tavily'
                 ? <ServerKeyConnector key={openId} id={openId} api={TAVILY_API} state={connectors[openId]} onChange={(fields) => update(openId, fields)} />
               : CONNECTOR_DEFINITIONS[openId].serverKey

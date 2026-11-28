@@ -25,6 +25,8 @@ import { handleSurgeApi } from './server/surgeApi.js';
 import { handlePollinationsApi } from './server/pollinationsApi.js';
 import { handlePixabayApi } from './server/pixabayApi.js';
 import { handleTavilyApi } from './server/tavilyApi.js';
+import { handleImageGenApi } from './server/imageGenApi.js';
+import { createImageKeyStore } from './imageKeyStore.js';
 import { handleWebToolsApi } from './server/webToolsApi.js';
 import { createAppUnsplashApi } from './server/unsplashApi.js';
 
@@ -62,6 +64,7 @@ let surgeStore;
 let pollinationsStore;
 let pixabayStore;
 let tavilyStore;
+let imageKeyStore;
 let updater;
 // Set once queued project writes are on disk, so the next quit goes ahead.
 let flushed = false;
@@ -225,6 +228,12 @@ async function handleAppRequest(request) {
       case '/api/tavily/key':
       case '/api/tavily/search':
         return withSecurityHeaders(await handleTavilyApi(request, process.env, tavilyStore));
+      // AI Images (Settings → Extensions), with the image keys from imageKeyStore.js.
+      case '/api/images/ai':
+      case '/api/images/ai/key':
+      case '/api/images/ai/default':
+      case '/api/images/ai/generate':
+        return withSecurityHeaders(await handleImageGenApi(request, process.env, imageKeyStore));
       // DeepSeek web search for the AI, with the same saved key as /api/chat.
       case '/api/web/status':
       case '/api/web/search':
@@ -575,6 +584,10 @@ app.whenReady().then(() => {
     file: join(app.getPath('userData'), 'tavily.json'),
     crypto: safeStorage,
     label: 'Tavily',
+  });
+  imageKeyStore = createImageKeyStore({
+    file: join(app.getPath('userData'), 'image-keys.json'),
+    crypto: safeStorage,
   });
   // AppBlips AI Credits and the agent computer were removed; delete the
   // sign-in token and install ID older versions saved, so nothing is left

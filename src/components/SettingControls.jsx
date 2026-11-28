@@ -60,7 +60,9 @@ export function Switch({ checked, onChange, labelledBy, describedBy, disabled = 
 
 // Tab panel beside a TabList. Fixed height on wider screens so the modal
 // doesn't resize between tabs.
-export const TAB_PANEL_CLASS = 'flex-1 min-w-0 px-6 py-5 overflow-y-auto custom-scrollbar sm:h-[26rem] focus-visible:outline-none';
+// The scrollbar's room is always kept, so content that starts or stops
+// scrolling (a switch showing more fields) doesn't change the width and rewrap the text.
+export const TAB_PANEL_CLASS = 'flex-1 min-w-0 px-6 py-5 overflow-y-auto [scrollbar-gutter:stable] custom-scrollbar sm:h-[26rem] focus-visible:outline-none';
 
 // Vertical tab sidebar; under 640px a single row of pills above the panel
 // that scrolls sideways, with edge fades where more tabs are out of view and

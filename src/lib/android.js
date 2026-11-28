@@ -30,6 +30,7 @@ import { handleSurgeApi } from '../../electron/server/surgeApi.js';
 import { handlePollinationsApi } from '../../electron/server/pollinationsApi.js';
 import { handlePixabayApi } from '../../electron/server/pixabayApi.js';
 import { handleTavilyApi } from '../../electron/server/tavilyApi.js';
+import { handleImageGenApi } from '../../electron/server/imageGenApi.js';
 import { handleWebToolsApi } from '../../electron/server/webToolsApi.js';
 import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
@@ -60,6 +61,49 @@ async function createSecureKeyStore(name) {
     },
     async clear() {
       state = { id: '', key: '' };
+      await persist();
+    },
+  };
+}
+
+// The AI Images keys (one per image provider, plus the default provider) as
+// one Keystore entry, in imageGenApi.js's async store interface.
+const IMAGE_PROVIDERS = ['gemini', 'openai', 'openrouter'];
+async function createSecureImageKeyStore(name) {
+  let state = { defaultProvider: '', keys: {} };
+  try {
+    const saved = JSON.parse((await SecureStoragePlugin.get({ key: name })).value);
+    if (saved && typeof saved === 'object') {
+      const keys = {};
+      for (const id of IMAGE_PROVIDERS) if (typeof saved.keys?.[id] === 'string' && saved.keys[id]) keys[id] = saved.keys[id];
+      state = { defaultProvider: IMAGE_PROVIDERS.includes(saved.defaultProvider) ? saved.defaultProvider : '', keys };
+    }
+  } catch { /* nothing saved yet, or unreadable (not logged: it holds keys) */ }
+  const persist = async () => {
+    if (Object.keys(state.keys).length) await SecureStoragePlugin.set({ key: name, value: JSON.stringify(state) });
+    else await SecureStoragePlugin.remove({ key: name }).catch(() => {});
+  };
+  return {
+    describe: async () => ({
+      keys: Object.fromEntries(IMAGE_PROVIDERS.map((id) => [id, state.keys[id] ? state.keys[id].slice(-4) : ''])),
+      defaultProvider: state.defaultProvider,
+      protection: 'keystore',
+    }),
+    keyFor: async (id) => state.keys[id] || '',
+    async save(id, key) {
+      if (!IMAGE_PROVIDERS.includes(id)) return;
+      state = { ...state, keys: { ...state.keys, [id]: key } };
+      await persist();
+    },
+    async clear(id) {
+      const keys = { ...state.keys };
+      delete keys[id];
+      state = { defaultProvider: state.defaultProvider === id ? '' : state.defaultProvider, keys };
+      await persist();
+    },
+    async setDefault(id) {
+      if (!IMAGE_PROVIDERS.includes(id)) return;
+      state = { ...state, defaultProvider: id };
       await persist();
     },
   };
@@ -116,13 +160,15 @@ async function nativeFetch(input, init = {}) {
 const ENV = {};
 
 export async function installAndroidApi() {
-  const [keys, surgeTokens, pollinationsKeys, pixabayKeys, tavilyKeys] = await Promise.all([
+  const [keys, surgeTokens, pollinationsKeys, pixabayKeys, tavilyKeys, imageKeys] = await Promise.all([
     createSecureKeyStore('provider-key'),
     createSecureKeyStore('surge-token'),
     createSecureKeyStore('pollinations-key'),
     createSecureKeyStore('pixabay-key'),
     createSecureKeyStore('tavily-key'),
+    createSecureImageKeyStore('image-keys'),
   ]);
+  const webFetch = window.fetch.bind(window);
 
   const unsplashApi = createAppUnsplashApi({ fetch: nativeFetch });
 
@@ -134,6 +180,9 @@ export async function installAndroidApi() {
     ['/api/pollinations', (request) => handlePollinationsApi(request, ENV, pollinationsKeys, { fetch: nativeFetch })],
     ['/api/pixabay', (request) => handlePixabayApi(request, ENV, pixabayKeys, { fetch: nativeFetch })],
     ['/api/tavily', (request) => handleTavilyApi(request, ENV, tavilyKeys, { fetch: nativeFetch })],
+    // Gemini, OpenAI and OpenRouter answer CORS, so images come straight to
+    // the WebView (large base64 replies don't cross the native bridge).
+    ['/api/images/ai', (request) => handleImageGenApi(request, ENV, imageKeys, { fetch: webFetch })],
     ['/api/web', (request) => withSavedProvider(request, keys).then((r) => handleWebToolsApi(r, ENV, { fetch: nativeFetch }))],
     // The photo library, through AppBlips' hosted server (unsplashApi.js).
     ['/api/unsplash', (request) => unsplashApi(request, ENV)],
@@ -143,7 +192,6 @@ export async function installAndroidApi() {
     ? routes.find(([path]) => url.pathname === path || url.pathname.startsWith(`${path}/`))?.[1]
     : undefined);
 
-  const webFetch = window.fetch.bind(window);
   window.fetch = (input, init) => {
     let url;
     try {

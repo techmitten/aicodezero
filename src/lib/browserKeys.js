@@ -30,6 +30,8 @@ const SLOTS = [
   ['/api/pollinations', 'pollinations'],
   ['/api/pixabay', 'pixabay'],
   ['/api/tavily', 'tavily'],
+  // AI Images: several keys, encrypted in this browser (encryptedKeyStore.js).
+  ['/api/images/ai', 'images-ai'],
 ];
 
 // Used only where storage is blocked (some private windows): keys then last
@@ -69,7 +71,7 @@ const sessionId = () => {
 // inside the page (browserDirect.js), straight to the provider. Chat and web
 // search requests without a provider of the user's own still go to the
 // server (which says to choose one), without any key.
-const DIRECT_SLOTS = new Set(['provider', 'tavily', 'pixabay']);
+const DIRECT_SLOTS = new Set(['provider', 'tavily', 'pixabay', 'images-ai']);
 let directApi = null;
 
 // Tiny local decoder for GET /api/provider so startup never has to load

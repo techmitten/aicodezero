@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation, Link2, Globe, FileText,
+  Type, ImagePlus, FolderOpen, ChevronLeft, ChevronRight, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation, Link2, Globe, FileText, Wand2,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
+import { AI_IMAGE_ASPECTS, aiImageProviderName, aiImageProvidersWithKey, aspectForRect } from '../lib/aiImages';
+import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
+import { useAiImageGenerator } from '../hooks/useAiImageGenerator';
 
 const EDGE = 8;
 
@@ -14,7 +17,10 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // be dragged; already on, it just closes the menu), or on an image, toggle
 // Container lock (shrinking an image smaller than its container shrinks the
 // container with it), or, when the server has the photo library, Replace
-// with Unsplash: search Unsplash, pick one of the results, then replace. Anywhere: Ask AI (a request for this spot, which App
+// with Unsplash: search Unsplash, pick one of the results, then replace. With
+// the AI Images extension set up (`aiImages`), Replace with AI image on an image
+// and Add AI image elsewhere: describe it, generate, then replace or add (the
+// image also goes into My images). Anywhere: Ask AI (a request for this spot, which App
 // quotes from the source), or paste what was copied, or add
 // a text container or an uploaded image, at the spot the frame marked with
 // its insertion line. Opens at the pointer (screen coordinates from
@@ -22,7 +28,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -60,15 +66,16 @@ export default function InsertMenu({
     return () => observer.disconnect();
   }, [menu.x, menu.y, mode, error]);
 
-  // The Unsplash pickers stay open while the page scrolls.
+  // The Unsplash pickers and the AI image panels stay open while the page scrolls.
+  const isPicker = ['photos', 'add-photo', 'ai-image', 'add-ai-image', 'my-images'].includes(mode);
   useEffect(() => {
-    onPinnedChange?.(mode === 'photos' || mode === 'add-photo');
-  }, [mode, onPinnedChange]);
+    onPinnedChange?.(isPicker);
+  }, [isPicker, onPinnedChange]);
   useEffect(() => () => onPinnedChange?.(false), [onPinnedChange]);
 
   // Focus moves out of the frame so Escape and the arrow keys reach the menu.
   useEffect(() => {
-    if (['text', 'ai', 'photos', 'add-photo', 'link', 'add-link'].includes(mode)) textRef.current?.focus();
+    if (['text', 'ai', 'photos', 'add-photo', 'link', 'add-link', 'ai-image', 'add-ai-image'].includes(mode)) textRef.current?.focus();
     else firstRef.current?.focus();
   }, [mode]);
 
@@ -142,7 +149,7 @@ export default function InsertMenu({
   return createPortal(
     <div
       ref={rootRef}
-      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}${mode === 'photos' || mode === 'add-photo' ? ' insert-menu-photos' : ''}${mode === 'link' || mode === 'add-link' ? ' insert-menu-link' : ''}`}
+      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}${isPicker ? ' insert-menu-photos' : ''}${mode === 'link' || mode === 'add-link' ? ' insert-menu-link' : ''}`}
       style={pos}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -224,25 +231,15 @@ export default function InsertMenu({
                   <button
                     type="button"
                     role="menuitem"
+                    aria-haspopup="menu"
                     className="insert-menu-item"
                     disabled={busy}
-                    onClick={() => onReplaceImage?.()}
+                    onClick={() => { setError(null); setMode('replace'); }}
                   >
-                    <Upload size={15} />
+                    <ImagePlus size={15} />
                     <span>Replace Image</span>
+                    <ChevronRight size={14} className="insert-menu-item-meta" aria-hidden="true" />
                   </button>
-                  {photoLibrary && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="insert-menu-item"
-                      disabled={busy}
-                      onClick={() => { setError(null); setMode('photos'); }}
-                    >
-                      <Images size={15} />
-                      <span>Replace with Unsplash</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     role="menuitemcheckbox"
@@ -304,6 +301,18 @@ export default function InsertMenu({
               <span>Add Unsplash image</span>
             </button>
           )}
+          {aiImages && subject?.role !== 'image' && (
+            <button
+              type="button"
+              role="menuitem"
+              className="insert-menu-item"
+              disabled={!canAdd || busy}
+              onClick={() => { setError(null); setMode('add-ai-image'); }}
+            >
+              <Wand2 size={15} />
+              <span>Add AI image</span>
+            </button>
+          )}
           <input
             ref={fileRef}
             type="file"
@@ -317,6 +326,45 @@ export default function InsertMenu({
           />
           {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. Right-click next to some text or an image.</p>}
         </div>
+      ) : mode === 'replace' ? (
+        <div role="menu" aria-label="Replace image" onKeyDown={onMenuKeyDown}>
+          <div className="insert-menu-heading">Replace Image</div>
+          <button ref={firstRef} type="button" role="menuitem" className="insert-menu-item" onClick={() => onReplaceImage?.()}>
+            <Upload size={15} />
+            <span>From device</span>
+          </button>
+          {galleryImages.length > 0 && onPickGalleryImage && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('my-images'); }}>
+              <FolderOpen size={15} />
+              <span>My Images</span>
+            </button>
+          )}
+          {photoLibrary && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('photos'); }}>
+              <Images size={15} />
+              <span>Unsplash</span>
+            </button>
+          )}
+          {aiImages && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('ai-image'); }}>
+              <Wand2 size={15} />
+              <span>AI image</span>
+            </button>
+          )}
+          <div className="insert-menu-divider" role="separator" />
+          <button type="button" role="menuitem" className="insert-menu-item" onClick={() => setMode('menu')}>
+            <ChevronLeft size={15} />
+            <span>Back</span>
+          </button>
+        </div>
+      ) : mode === 'my-images' ? (
+        <MyImagesPicker
+          images={galleryImages}
+          bytesVersion={galleryBytesVersion}
+          onPick={onPickGalleryImage}
+          onCancel={onClose}
+          setError={setError}
+        />
       ) : mode === 'photos' ? (
         <PhotoPicker
           inputRef={textRef}
@@ -350,6 +398,16 @@ export default function InsertMenu({
           inputRef={textRef}
           element={null}
           onPick={onAddPhoto}
+          onCancel={onClose}
+          setError={setError}
+        />
+      ) : mode === 'ai-image' || mode === 'add-ai-image' ? (
+        <AiImagePanel
+          adding={mode === 'add-ai-image'}
+          inputRef={textRef}
+          element={mode === 'ai-image' ? subject : null}
+          aiImages={aiImages}
+          onApply={mode === 'ai-image' ? onReplaceWithAiImage : onAddAiImage}
           onCancel={onClose}
           setError={setError}
         />
@@ -564,6 +622,171 @@ function PhotoPicker({ adding = false, inputRef, element, onPick, onCancel, setE
           className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={!picked || applying}
           onClick={() => apply()}
+        >
+          {applying && <Loader2 size={14} className="animate-spin" />}
+          <span>{adding ? 'Add' : 'Replace'}</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// "My Images" under Replace Image: the project's My images library as a grid;
+// pick one, then Replace (double-click does both).
+function MyImagesPicker({ images, bytesVersion, onPick, onCancel, setError }) {
+  const thumbs = useGalleryThumbnails(images, bytesVersion);
+  const [picked, setPicked] = useState(null);
+  const [applying, setApplying] = useState(false);
+
+  const apply = async (image = picked) => {
+    if (!image || applying) return;
+    setPicked(image);
+    setApplying(true);
+    setError(null);
+    try {
+      const result = await onPick?.(image);
+      if (result?.error) setError(result.error);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="insert-menu-label">Replace with My Images</div>
+      {picked && thumbs[picked.hash] && (
+        <figure className="insert-menu-image-preview">
+          <img src={thumbs[picked.hash]} alt={`Preview of ${picked.name}`} draggable={false} />
+          <figcaption>
+            <span className="insert-menu-image-preview-name">{picked.name}</span>
+            {picked.width && picked.height ? <span>{picked.width} × {picked.height}</span> : null}
+          </figcaption>
+        </figure>
+      )}
+      <div className="insert-menu-photo-grid insert-menu-my-images-grid" role="radiogroup" aria-label="My images">
+        {images.map((image) => (
+          <button
+            key={image.hash}
+            type="button"
+            role="radio"
+            aria-checked={picked?.hash === image.hash}
+            aria-label={image.name}
+            title={image.name}
+            className={`insert-menu-photo${picked?.hash === image.hash ? ' is-picked' : ''}`}
+            onClick={() => setPicked(image)}
+            onDoubleClick={() => apply(image)}
+          >
+            {thumbs[image.hash] && <img src={thumbs[image.hash]} alt="" draggable={false} />}
+            {picked?.hash === image.hash && <Check size={14} className="insert-menu-photo-check" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      <p className="insert-menu-hint">Pick an image to preview it, then select Replace.</p>
+      <div className="insert-menu-actions">
+        <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
+        <button
+          type="button"
+          className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={!picked || applying}
+          onClick={() => apply()}
+        >
+          {applying && <Loader2 size={14} className="animate-spin" />}
+          <span>Replace</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// "Replace with AI image" and "Add AI image" (`adding`): describe the image
+// (when replacing, starting from its alt text, in its on-page shape), make it
+// with the AI Images extension's provider, look at it, then replace or add. The
+// page changes only on that click; generating again replaces the preview.
+function AiImagePanel({ adding = false, inputRef, element, aiImages, onApply, onCancel, setError }) {
+  const providers = aiImageProvidersWithKey(aiImages);
+  const [prompt, setPrompt] = useState(String(element?.attributes?.alt || '').trim().slice(0, 300));
+  const [provider, setProvider] = useState(aiImages.defaultProvider || providers[0]?.id || '');
+  const [aspect, setAspect] = useState(() => (element?.rect ? aspectForRect(element.rect) : '16:9'));
+  const [applying, setApplying] = useState(false);
+  const { result, generating, error, generate, cancel } = useAiImageGenerator();
+
+  useEffect(() => { setError(error || null); }, [error, setError]);
+
+  const run = () => {
+    if (generating || !prompt.trim()) return;
+    setError(null);
+    generate({ provider, prompt, aspect });
+  };
+
+  const apply = async () => {
+    if (!result || applying) return;
+    setApplying(true);
+    setError(null);
+    try {
+      const alt = prompt.replace(/\s+/g, ' ').trim().slice(0, 125);
+      const outcome = await onApply?.({ file: result.file, note: result.note, alt });
+      if (outcome?.error) setError(outcome.error);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  return (
+    <form className="insert-menu-form" onSubmit={(e) => { e.preventDefault(); run(); }}>
+      <label className="insert-menu-label" htmlFor="insert-menu-ai-image">{adding ? 'Add AI image' : 'Replace with AI image'}</label>
+      <textarea
+        id="insert-menu-ai-image"
+        ref={inputRef}
+        className="element-bar-input insert-menu-textarea"
+        rows={3}
+        maxLength={2000}
+        placeholder="e.g. a cozy bakery counter with fresh bread, warm light, photo"
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            run();
+          }
+        }}
+      />
+      <div className="insert-menu-ai-image-options">
+        {providers.length > 1 && (
+          <select className="element-bar-input" aria-label="Provider" value={provider} onChange={(e) => setProvider(e.target.value)} disabled={generating}>
+            {providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
+        <select className="element-bar-input" aria-label="Shape" value={aspect} onChange={(e) => setAspect(e.target.value)} disabled={generating}>
+          {AI_IMAGE_ASPECTS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+        </select>
+        {generating
+          ? <button type="button" className="nav-btn nav-btn-secondary element-bar-btn" onClick={cancel}>Stop</button>
+          : (
+            <button type="submit" className="nav-btn nav-btn-secondary element-bar-btn" disabled={!prompt.trim()}>
+              <Wand2 size={14} />
+              <span>{result ? 'Again' : 'Generate'}</span>
+            </button>
+          )}
+      </div>
+      {generating && (
+        <p className="insert-menu-hint" role="status">
+          <Loader2 size={12} className="animate-spin inline-block align-[-2px] mr-1" />
+          {`${aiImageProviderName(provider)} is making your image. This can take up to a minute.`}
+        </p>
+      )}
+      {result && !generating && (
+        <img className="insert-menu-ai-image-preview" src={result.url} alt={prompt} />
+      )}
+      <p className="insert-menu-hint">
+        {result ? `Made with ${aiImageProviderName(result.provider)}. It will also be saved to My images.` : 'Billed to your own key. The image is also saved to My images.'}
+      </p>
+      <div className="insert-menu-actions">
+        <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
+        <button
+          type="button"
+          className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={!result || generating || applying}
+          onClick={apply}
         >
           {applying && <Loader2 size={14} className="animate-spin" />}
           <span>{adding ? 'Add' : 'Replace'}</span>

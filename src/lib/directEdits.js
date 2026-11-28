@@ -912,6 +912,11 @@ const applyAttributeChange = (code, element, attrName, nextValueRaw) => {
   return result;
 };
 
+// Lazy-loading scripts copy these into src (and srcset) once the image
+// scrolls into view, which would put the old picture back; a replaced image
+// drops them.
+const LAZY_SOURCES_CLEARED = { 'data-src': null, 'data-srcset': null, 'data-lazy-src': null, 'data-original': null };
+
 // Swapping an <img> src is defeated by a surviving srcset (browsers prefer
 // it), so when one is present it must be removed in the same operation.
 const applyImageSrcChange = (code, element, nextSrc) => {
@@ -920,7 +925,7 @@ const applyImageSrcChange = (code, element, nextSrc) => {
     const byLocated = rewriteLocatedOpenTag(
       code,
       element,
-      (open) => setOpenTagAttributes(open, { src: String(nextSrc ?? '').trim(), ...(srcset ? { srcset: null } : {}) }),
+      (open) => setOpenTagAttributes(open, { src: String(nextSrc ?? '').trim(), ...(srcset ? { srcset: null } : {}), ...LAZY_SOURCES_CLEARED }),
       'src-not-found',
     );
     if (byLocated.ok) return { ...byLocated, summary: 'replaced image' };
@@ -939,6 +944,58 @@ const applyImageSrcChange = (code, element, nextSrc) => {
   const result = applyAttributeChange(working, element, 'src', nextSrc);
   if (!result.ok) return result;
   return { ...result, summary: 'replaced image' };
+};
+
+// An image inside a <picture> is selected as the <picture> (the bridge moves
+// and selects it whole), but the <picture> tag has no src or alt: the picture
+// shown is its <img>, and its <source>s win over that <img>'s src. So
+// replacing the image rewrites the <img> (src, alt, no srcset) and drops the
+// <source>s, which would otherwise keep showing the old picture.
+const applyPictureImageChange = (code, element, { src, alt }) => {
+  const range = locateElement(code, element);
+  if (!range.ok) return { ok: false, reason: range.reason === 'element-not-found' ? 'src-not-found' : range.reason };
+  let block = code.slice(range.start, range.end);
+  const img = /<img\b[^>]*>/i.exec(maskNonMarkup(block));
+  if (!img) return { ok: false, reason: 'src-not-found' };
+  const open = block.slice(img.index, img.index + img[0].length);
+  const attrs = {};
+  if (src !== undefined) Object.assign(attrs, { src: String(src ?? '').trim(), srcset: null, ...LAZY_SOURCES_CLEARED });
+  if (alt !== undefined) attrs.alt = alt;
+  const nextOpen = setOpenTagAttributes(open, attrs);
+  if (!nextOpen) return { ok: false, reason: 'src-not-found' };
+  block = block.slice(0, img.index) + nextOpen + block.slice(img.index + open.length);
+  if (src !== undefined) {
+    const sources = [...maskNonMarkup(block).matchAll(/<source\b[^>]*>/gi)];
+    for (const source of sources.reverse()) block = block.slice(0, source.index) + block.slice(source.index + source[0].length);
+  }
+  const summaries = [];
+  if (src !== undefined) summaries.push('replaced image');
+  if (alt !== undefined) summaries.push('updated alt text');
+  return { ok: true, code: code.slice(0, range.start) + block + code.slice(range.end), summary: summaries.join(', ') };
+};
+
+// Click-to-edit also treats an inline <svg>, a <video> and a <canvas> as an
+// image, but none of them shows a src. Replacing one swaps the whole element
+// for an <img>, keeping its id, classes, title, inline style and numeric size
+// so it takes the same place in the layout.
+const NON_IMG_IMAGE_TAGS = new Set(['svg', 'video', 'canvas']);
+const applyElementToImg = (code, element, { src, alt }) => {
+  const range = locateElement(code, element);
+  if (!range.ok) return { ok: false, reason: range.reason === 'element-not-found' ? 'src-not-found' : range.reason };
+  const nextSrc = String(src ?? '').trim();
+  if (!nextSrc || /[\s"'<>]/.test(nextSrc)) return { ok: false, reason: 'invalid' };
+  const keep = ['id', 'class', 'title'].map((name) => [name, readAttr(range.open, name)]).filter(([, value]) => value);
+  const size = ['width', 'height'].map((name) => [name, readAttr(range.open, name)]).filter(([, value]) => /^\d+$/.test(value || ''));
+  const style = readAttr(range.open, 'style') || 'max-width: 100%; height: auto;';
+  const label = alt !== undefined ? alt : (readAttr(range.open, 'aria-label') || '');
+  const attrs = [['src', nextSrc], ['alt', label], ...keep, ...size, ['style', style]]
+    .map(([name, value]) => ` ${name}="${escapeAttrValue(value)}"`)
+    .join('');
+  return {
+    ok: true,
+    code: `${code.slice(0, range.start)}<img${attrs}>${code.slice(range.end)}`,
+    summary: alt !== undefined ? 'replaced image, updated alt text' : 'replaced image',
+  };
 };
 
 // "Fit to new image": keep the width the page gives the <img> and let the
@@ -1496,6 +1553,18 @@ export const applyDirectEdit = (code, element, changes) => {
         : { outerHTML: '' },
     );
     if (failure) return failure;
+  }
+  // A <picture> takes src and alt on its <img>, not on its own tag; an
+  // <svg>, <video> or <canvas> given a new src becomes an <img>.
+  const imageTag = String(workingElement.tag || '').toLowerCase();
+  if (imageTag === 'picture' && (changes.src !== undefined || changes.alt !== undefined)) {
+    const failure = run(applyPictureImageChange(working, workingElement, changes));
+    if (failure) return failure;
+    changes = { ...changes, src: undefined, alt: undefined };
+  } else if (NON_IMG_IMAGE_TAGS.has(imageTag) && changes.src !== undefined) {
+    const failure = run(applyElementToImg(working, workingElement, changes));
+    if (failure) return failure;
+    changes = { ...changes, src: undefined, alt: undefined };
   }
   // Before src: it locates the element by its original markup.
   const steps = [

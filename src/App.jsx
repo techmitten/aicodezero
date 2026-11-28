@@ -65,6 +65,7 @@ import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_C
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
 import { refreshPhotoLibrary, photoLibraryAvailable, reportPhotoUsed } from './lib/unsplash';
+import { loadAiImages, syncAiImagesStatus, aiImagesReady } from './lib/aiImages';
 import useVisualViewport from './hooks/useVisualViewport';
 import useChatFont from './hooks/useChatFont';
 import useProjects from './hooks/useProjects';
@@ -77,7 +78,7 @@ import { injectSheetsHelper } from './lib/sheetsHelper';
 import { injectPuterScript } from './lib/puterHelper';
 import { collectSiteImages, inlineImages, pointAtCopies } from './lib/siteImages';
 import { loadExportPageTransform } from './lib/exportPages';
-import { getPollinationsHelperOptions, getSheetsScriptUrl } from './lib/connectors';
+import { getPollinationsHelperOptions, getSheetsScriptUrl, onConnectorsChange, enableMyImages } from './lib/connectors';
 import {
   SEO_APPLY_PROMPT, buildSeoNote, hashSeoForm, crawlExtraFiles, isSeoEnabled, normalizeSeoForm, seoExtraFiles, seoPending,
 } from './lib/seo';
@@ -103,6 +104,11 @@ export default function App({ coldStart = false }) {
   const [activeTab, setActiveTab] = useState('preview'); // 'preview' or 'code'
   const [showCodeView, setShowCodeView] = useState(loadShowCodeView);
   const [askClarifyingQuestions, setAskClarifyingQuestions] = useState(loadAskClarifyingQuestions);
+  // The AI Images extension (Settings → Extensions): on/off and the last four
+  // characters of each provider key, so the right-click menu knows whether to
+  // offer it. It is the connector's saved state, reloaded when Settings
+  // changes it. The keys themselves stay behind /api/images/ai.
+  const [aiImages, setAiImages] = useState(loadAiImages);
   const [promptSuggestions, setPromptSuggestions] = useState(loadPromptSuggestions);
   const [gameEngineRouter, setGameEngineRouter] = useState(loadGameEngineRouter);
   const [websiteAddonRouter, setWebsiteAddonRouter] = useState(loadWebsiteAddonRouter);
@@ -957,8 +963,14 @@ export default function App({ coldStart = false }) {
 
   // Click-to-edit (preview toolbar key): off by default, so clicks go to the
   // page and its buttons and links can be tested. Turned on (Website Studio
-  // only), clicking selects an element to edit.
-  const [isEditMode, setIsEditMode] = useState(false);
+  // only), clicking selects an element to edit. It stays on (across projects
+  // and reloads) until the user turns it off.
+  const [isEditMode, setIsEditMode] = useState(() => {
+    try { return localStorage.getItem('orion-edit-mode') === 'true'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('orion-edit-mode', String(isEditMode)); } catch { /* storage blocked */ }
+  }, [isEditMode]);
   const isPreviewEditing = studioMode === 'website' && !isGenerating && isEditMode;
   // The frame drops its selection when editing turns off without reporting
   // it, so the parent's editor state is cleared here to match.
@@ -1353,6 +1365,27 @@ export default function App({ coldStart = false }) {
     setElementEditError(null);
     return { ok: true };
   }, [insertMenu, closeInsertMenu]);
+  // Replace Image > My Images: a picture already in the project's library
+  // becomes the image's src, as one direct edit. Alt text is kept unless empty.
+  const handlePickGalleryImage = useCallback((image) => {
+    const element = insertMenu?.element;
+    if (!element || element.role !== 'image') return { error: 'Right-click an image to replace it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    if (!image) return { error: 'Pick an image first.' };
+    const changes = { src: galleryPath(image) };
+    if (!String(element.attributes?.alt || '').trim()) {
+      const alt = String(image.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      if (alt) changes.alt = alt;
+    }
+    const result = applyElementChangesRef.current(element, changes);
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, closeInsertMenu]);
   // Add Unsplash image: the picked photo written in at the menu's spot like
   // an uploaded image, sized by the 1600px-wide address the library gives.
   const handleAddLibraryPhoto = useCallback((photo) => {
@@ -1369,6 +1402,45 @@ export default function App({ coldStart = false }) {
     if (result.ok) reportPhotoUsed(photo.id);
     return result;
   }, [insertMenu, insertAtSpot]);
+  // AI Images from the right-click menu: the made image is added to My images
+  // (with its description as the note), then written in at the menu's spot,
+  // or, on an image, becomes its src. One direct edit, so Undo reverts it.
+  const handleAddAiImage = useCallback(async ({ file, note, alt }) => {
+    const menu = insertMenu;
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const { images, errors, list } = await gallery.addFiles([file], { notes: [note] });
+    const image = images[0];
+    if (!image) return { error: errors[0] || 'The image couldn’t be added to My images.' };
+    const result = insertAtSpot(menu, {
+      kind: 'image',
+      src: galleryPath(image),
+      alt: alt || '',
+      width: image.width,
+      height: image.height,
+    }, { imagesToSave: list });
+    // The image is in My images now, so the AI should be able to use it.
+    enableMyImages();
+    return result;
+  }, [insertMenu, insertAtSpot, gallery]);
+  const handleReplaceWithAiImage = useCallback(async ({ file, note, alt }) => {
+    const element = insertMenu?.element;
+    if (!element || element.role !== 'image') return { error: 'Right-click an image to replace it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const { images, errors, list } = await gallery.addFiles([file], { notes: [note] });
+    const image = images[0];
+    if (!image) return { error: errors[0] || 'The image couldn’t be added to My images.' };
+    const changes = { src: galleryPath(image) };
+    if (alt) changes.alt = alt;
+    enableMyImages();
+    const result = applyElementChangesRef.current(element, changes, { imagesToSave: list });
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, gallery, closeInsertMenu]);
   const replaceImageInputRef = useRef(null);
   const replaceImageTargetRef = useRef(null);
   const handleTriggerReplaceImage = useCallback(() => {
@@ -1707,6 +1779,13 @@ export default function App({ coldStart = false }) {
   useEffect(() => {
     localStorage.setItem(ASK_CLARIFYING_QUESTIONS_KEY, askClarifyingQuestions);
   }, [askClarifyingQuestions]);
+
+  useEffect(() => onConnectorsChange(() => setAiImages(loadAiImages())), []);
+  // Saved keys can disappear behind the page's back (cleared site data, a
+  // new computer), so the key store has the last word once per start.
+  useEffect(() => {
+    if (loadAiImages().enabled) syncAiImagesStatus();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(PROMPT_SUGGESTIONS_KEY, promptSuggestions);
@@ -2886,7 +2965,6 @@ export default function App({ coldStart = false }) {
     setTempProjectName('');
     setShouldGenerateAfterNaming(false);
     setIsNamingModalOpen(false);
-    setIsEditMode(false);
     setSelectedElement(null);
     setElementEditError(null);
     setStudioMode(nextStudioMode);
@@ -3552,9 +3630,15 @@ export default function App({ coldStart = false }) {
                     onAddText={handleInsertText}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}
+                    galleryImages={galleryImages}
+                    galleryBytesVersion={gallery.bytesVersion}
+                    onPickGalleryImage={handlePickGalleryImage}
                     photoLibrary={photoLibraryAvailable()}
                     onPickPhoto={handlePickLibraryPhoto}
                     onAddPhoto={handleAddLibraryPhoto}
+                    aiImages={aiImagesReady(aiImages) ? aiImages : null}
+                    onAddAiImage={handleAddAiImage}
+                    onReplaceWithAiImage={handleReplaceWithAiImage}
                     onPinnedChange={setInsertMenuPinned}
                     onClose={closeInsertMenu}
                   />

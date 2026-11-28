@@ -5,7 +5,8 @@
 //
 // The handlers are the same Fetch-only ones server.js, electron/main.js and
 // android.js use (one implementation, no drift); here they run with the page's
-// own fetch. Every AI provider preset, Tavily and Pixabay answer CORS for any
+// own fetch. Every AI provider preset, Tavily, Pixabay and the AI Images
+// providers (Gemini, OpenAI, OpenRouter) answer CORS for any
 // origin. What still goes to AppBlips' server: Surge and Pollinations, whose
 // APIs don't allow browser requests, and chat or web search requests without
 // a provider (the server says to choose one).
@@ -18,6 +19,8 @@ import { handleProviderApi } from '../../electron/server/providerApi.js';
 import { handleWebToolsApi } from '../../electron/server/webToolsApi.js';
 import { handleTavilyApi } from '../../electron/server/tavilyApi.js';
 import { handlePixabayApi } from '../../electron/server/pixabayApi.js';
+import { handleImageGenApi } from '../../electron/server/imageGenApi.js';
+import { createEncryptedKeyStore } from './encryptedKeyStore.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
 
@@ -83,12 +86,16 @@ export function createDirectApi({ fetchImpl, read, write }) {
     return stores.get(slot);
   };
   const direct = pageFetch(fetchImpl);
+  let imageKeys = null;
 
   return async function handle(slot, request) {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
 
     if (slot === 'tavily') return handleTavilyApi(request, {}, storeFor(slot), { fetch: direct });
     if (slot === 'pixabay') return handlePixabayApi(request, {}, storeFor(slot), { fetch: direct });
+    // AI Images keep their keys AES-GCM encrypted (encryptedKeyStore.js), not
+    // in browserKeys.js's slots.
+    if (slot === 'images-ai') return handleImageGenApi(request, {}, imageKeys ??= createEncryptedKeyStore(), { fetch: direct });
     if (slot !== 'provider') return null;
 
     const keys = storeFor('provider');

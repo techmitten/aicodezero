@@ -1157,3 +1157,50 @@ check('wrapLink borrows the classes of a link inside running text, never a butto
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.match(result.code, /Visit <a href="shop\.html" class="text-amber-700 underline hover:no-underline">the shop<\/a> today\./);
 });
+
+check('replacing an image inside a <picture> rewrites its <img> and drops the <source>s', () => {
+  const code = '<body>\n  <picture class="hero"><source srcset="a.avif" type="image/avif"><source srcset="a.webp" type="image/webp"><img src="a.jpg" srcset="a-2x.jpg 2x" alt="Bakery" width="400"></picture>\n  <p>Fresh bread.</p>\n</body>';
+  const starts = sourceElementStarts(code);
+  const picture = {
+    tag: 'picture', role: 'image', srcId: starts.indexOf(code.indexOf('<picture')), srcFingerprint: sourceFingerprint(code),
+    attributes: { class: 'hero' }, outerHTML: '', text: '', rawText: '',
+  };
+  const result = applyDirectEdit(code, picture, { src: 'images/ai-fox.webp', alt: 'a red fox' });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.equal(result.code, '<body>\n  <picture class="hero"><img src="images/ai-fox.webp" alt="a red fox" width="400"></picture>\n  <p>Fresh bread.</p>\n</body>');
+  assert.match(result.summary, /replaced image, updated alt text/);
+  // Never on the <picture> tag itself.
+  assert.doesNotMatch(result.code, /<picture[^>]*\b(src|alt)=/);
+  // Alt alone keeps the <source>s.
+  const altOnly = applyDirectEdit(code, picture, { alt: 'Fresh loaf' });
+  assert.ok(altOnly.ok);
+  assert.match(altOnly.code, /<source srcset="a\.avif"/);
+  assert.match(altOnly.code, /<img src="a\.jpg" srcset="a-2x\.jpg 2x" alt="Fresh loaf"/);
+  // Without a stamped position, located by its markup like any element.
+  const unstamped = applyDirectEdit(code, { ...picture, srcId: null, srcFingerprint: undefined, outerHTML: code.slice(code.indexOf('<picture'), code.indexOf('</picture>') + 10) }, { src: 'images/ai-fox.webp' });
+  assert.ok(unstamped.ok, `expected ok, got: ${unstamped.reason}`);
+  assert.match(unstamped.code, /<picture class="hero"><img src="images\/ai-fox\.webp" alt="Bakery" width="400"><\/picture>/);
+});
+
+check('replacing an inline <svg> or a <video> swaps it for an <img> in the same place', () => {
+  const code = '<body>\n  <div class="hero"><svg id="art" class="w-64 h-48 mx-auto" viewBox="0 0 10 10" width="256" height="192" aria-label="Bakery drawing"><circle cx="5" cy="5" r="4"/></svg></div>\n  <video class="clip" style="width: 300px" src="a.mp4" autoplay></video>\n</body>';
+  const starts = sourceElementStarts(code);
+  const fp = sourceFingerprint(code);
+  const svg = { tag: 'svg', role: 'image', srcId: starts.indexOf(code.indexOf('<svg')), srcFingerprint: fp, attributes: { id: 'art', class: 'w-64 h-48 mx-auto' }, outerHTML: '', text: '', rawText: '' };
+  const swapped = applyDirectEdit(code, svg, { src: 'images/ai-fox.webp', alt: 'a red fox' });
+  assert.ok(swapped.ok, `expected ok, got: ${swapped.reason}`);
+  assert.match(swapped.code, /<div class="hero"><img src="images\/ai-fox\.webp" alt="a red fox" id="art" class="w-64 h-48 mx-auto" width="256" height="192" style="max-width: 100%; height: auto;"><\/div>/);
+  assert.doesNotMatch(swapped.code, /<svg|<circle/);
+  const video = { tag: 'video', role: 'image', srcId: starts.indexOf(code.indexOf('<video')), srcFingerprint: fp, attributes: { class: 'clip' }, outerHTML: '', text: '', rawText: '' };
+  const fromVideo = applyDirectEdit(code, video, { src: 'images/still.webp' });
+  assert.ok(fromVideo.ok, `expected ok, got: ${fromVideo.reason}`);
+  assert.match(fromVideo.code, /<img src="images\/still\.webp" alt="" class="clip" style="width: 300px">\n<\/body>/);
+});
+
+check('replacing a lazy-loaded <img> drops data-src so the old picture can’t come back', () => {
+  const code = '<body>\n  <img class="lazyload" src="blank.gif" data-src="old.jpg" data-srcset="old-2x.jpg 2x" alt="Old">\n</body>';
+  const img = { tag: 'img', role: 'image', srcId: sourceElementStarts(code).indexOf(code.indexOf('<img')), srcFingerprint: sourceFingerprint(code), attributes: { src: 'blank.gif', 'data-src': 'old.jpg' }, outerHTML: '', text: '', rawText: '' };
+  const result = applyDirectEdit(code, img, { src: 'images/ai-fox.webp' });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /<img class="lazyload" src="images\/ai-fox\.webp" alt="Old">/);
+});

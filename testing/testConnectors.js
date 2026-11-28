@@ -19,7 +19,7 @@ const {
 const { buildHtmlSystemPrompt, buildConnectorDirective, buildAskConnectorNote, WEBSITE_HTML_SYSTEM_PROMPT } = await import('../src/lib/prompts.js');
 
 const KEY = '3f2b8c1e-9a4d-4e6b-8c7a-1d2e3f4a5b6c';
-const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
+const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, 'ai-images': { enabled: false, key: '', keys: { gemini: '', openai: '', openrouter: '' }, defaultProvider: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
 
 // Nothing saved: everything off, nothing active.
 assert.deepEqual(loadConnectors(), NOTHING);
@@ -204,17 +204,17 @@ assert.equal(buildHtmlSystemPrompt('game', chat), buildHtmlSystemPrompt('game'))
 
 // Every connector carries the text its "How it works" dialog shows, its
 // settings page wording and at least one prompt to copy into the chat, except
-// Pixabay, which the AI never uses directly.
+// Pixabay and AI Images, which the AI never uses directly.
 for (const id of CONNECTOR_IDS) {
   const { about, page, prompts = [] } = CONNECTOR_DEFINITIONS[id];
-  if (id === 'pixabay') assert.equal(CONNECTOR_DEFINITIONS[id].prompts, undefined, `${id}: no prompts`);
+  if (id === 'pixabay' || id === 'ai-images') assert.equal(CONNECTOR_DEFINITIONS[id].prompts, undefined, `${id}: no prompts`);
   else assert.ok(Array.isArray(prompts) && prompts.length > 0, `${id}: prompts`);
   for (const prompt of prompts) assert.ok(typeof prompt === 'string' && prompt.trim(), `${id}: prompt text`);
   assert.equal(new Set(prompts).size, prompts.length, `${id}: prompts are unique (they are React keys)`);
   // Sign-in connectors (Pollinations) have no key box, so no key wording,
   // native ones (SEO) have no service to connect to, and server-key ones
   // (Pixabay) have their key checked by the service, not a local pattern.
-  const fields = CONNECTOR_DEFINITIONS[id].native || CONNECTOR_DEFINITIONS[id].providerSearch
+  const fields = CONNECTOR_DEFINITIONS[id].native || CONNECTOR_DEFINITIONS[id].providerSearch || CONNECTOR_DEFINITIONS[id].aiImages
     ? ['enableDescription']
     : CONNECTOR_DEFINITIONS[id].keyless
       ? ['enableDescription', 'previewNote', 'connected']
@@ -249,6 +249,27 @@ assert.deepEqual(getActiveConnectors(), [{ id: 'puter', key: '' }]);
   assert.match(buildAskConnectorNote([{ id: 'puter', key: '' }], 'app'), /Puter connected/);
 }
 saveConnectors({});
+
+// AI Images: on needs a saved key (any provider); it never reaches the AI.
+assert.equal(connectorStatus('ai-images'), 'off');
+saveConnectors({ 'ai-images': { enabled: true, key: '', keys: { gemini: '', openai: '', openrouter: '' } } });
+assert.equal(connectorStatus('ai-images'), 'needs-key');
+saveConnectors({ 'ai-images': { enabled: true, key: '', keys: { gemini: '', openai: 'abcd1234', openrouter: '' }, defaultProvider: 'gemini' } });
+assert.equal(connectorStatus('ai-images'), 'connected');
+assert.deepEqual(loadConnectors()['ai-images'].keys, { gemini: '', openai: '1234', openrouter: '' }, 'only the last four characters are kept');
+assert.equal(loadConnectors()['ai-images'].defaultProvider, 'openai', 'the default is always a provider with a key');
+assert.deepEqual(getActiveConnectors(), []);
+saveConnectors({});
+
+// Adding an AI image or a Pixabay photo turns My images on, once.
+{
+  const { enableMyImages } = await import('../src/lib/connectors.js');
+  saveConnectors({});
+  assert.equal(enableMyImages(), true);
+  assert.equal(loadConnectors().images.enabled, true);
+  assert.equal(enableMyImages(), false, 'already on: nothing to do');
+  saveConnectors({});
+}
 
 // My images starts off like every connector, can be switched on, and never
 // reaches the AI as a service.
