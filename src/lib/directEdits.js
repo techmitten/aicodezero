@@ -499,11 +499,31 @@ const mergeStylesIntoOpenTag = (html, styles) => {
   return nextOpen + html.slice(open.length);
 };
 
+const WEIGHT_NAMES = { 100: 'thin', 200: 'extra light', 300: 'light', 400: 'normal', 500: 'medium', 600: 'semi-bold', 700: 'bold', 800: 'extra bold', 900: 'black' };
+
+// One readable phrase per changed style, with its new value: "font size to
+// 24px", "text color to #ff0000", "made it bold".
+const describeStyle = (key, raw) => {
+  const value = cleanStyleValue(raw);
+  switch (key) {
+    case 'fontFamily': return `font to ${value.split(',')[0].replace(/["']/g, '').trim()}`;
+    case 'fontSize': return `font size to ${value}`;
+    case 'fontWeight': return `weight to ${WEIGHT_NAMES[value] || value}`;
+    case 'fontStyle': return /italic|oblique/i.test(value) ? 'made it italic' : 'removed italic';
+    case 'textDecorationLine': return /underline/i.test(value) ? 'underlined it' : 'removed the underline';
+    case 'textAlign': return `alignment to ${value}`;
+    case 'textTransform': return value === 'none' ? 'letter case to normal' : `letter case to ${value}`;
+    case 'color': return `text color to ${value}`;
+    default: return null;
+  }
+};
+
 const summarizeStyles = (styles) => {
-  const labels = Object.keys(styles || {})
+  const parts = Object.keys(styles || {})
     .filter((k) => STYLE_LABELS[k] && cleanStyleValue(styles[k]))
-    .map((k) => STYLE_LABELS[k]);
-  return labels.length ? `styled text (${Array.from(new Set(labels)).join(', ')})` : null;
+    .map((k) => describeStyle(k, styles[k]))
+    .filter(Boolean);
+  return parts.length ? `changed ${parts.join(', ')}` : null;
 };
 
 // Replace the element's whole inner markup. Used when part of the text was
@@ -534,6 +554,10 @@ const applyInnerHtmlChange = (code, element, prevText, innerHtml, styles) => {
   };
 };
 
+const describeTextChange = (prev, next) => (prev
+  ? `changed text from "${truncate(prev, 50)}" to "${truncate(next, 50)}"`
+  : `changed text to "${truncate(next, 50)}"`);
+
 const applyTextChange = (code, element, nextTextRaw, styleChanges = null, innerHtml = null, fallbackInnerHtml = null) => {
   const prevText = (element.text || '').trim();
   const nextText = nextTextRaw === undefined ? prevText : String(nextTextRaw ?? '').trim();
@@ -543,17 +567,17 @@ const applyTextChange = (code, element, nextTextRaw, styleChanges = null, innerH
     if (!prevText) return { ok: false, reason: 'element-has-no-text' };
     const result = applyInnerHtmlChange(code, element, prevText, innerHtml, styles);
     if (!result.ok) return result;
-    const parts = [textChanged ? `changed text to "${truncate(nextText, 60)}"` : null, 'styled part of the text', styles ? summarizeStyles(styles) : null];
-    return { ...result, summary: parts.filter(Boolean).join(' and ') };
+    const parts = [textChanged ? describeTextChange(prevText, nextText) : null, 'formatted part of the text', styles ? summarizeStyles(styles) : null];
+    return { ...result, summary: parts.filter(Boolean).join('; ') };
   }
   if (!textChanged && !styles) return { ok: false, reason: 'no-op' };
   if (!prevText) return { ok: false, reason: 'element-has-no-text' };
   if (element.textTruncated) return { ok: false, reason: 'text-too-long' };
   const escapedNext = escapeTextWithBreaks(nextText);
   const summary = [
-    textChanged ? `changed text to "${truncate(nextText, 60)}"` : null,
+    textChanged ? describeTextChange(prevText, nextText) : null,
     styles ? summarizeStyles(styles) : null,
-  ].filter(Boolean).join(' and ');
+  ].filter(Boolean).join('; ');
 
   // Preferred path: the element's own source position, reported by the
   // preview (see sourcePositions.js).
@@ -876,9 +900,9 @@ const applyWrapLink = (code, element, wrap) => {
 // text or elsewhere). A missing attribute -- or one spelled differently in
 // the source (entities) -- is written onto the located opening tag.
 const ATTR_SUMMARIES = {
-  href: (v) => `updated link to "${truncate(v, 60)}"`,
-  alt: () => 'updated alt text',
-  title: () => 'updated tooltip',
+  href: (v) => `changed link address to "${truncate(v, 60)}"`,
+  alt: (v) => (v ? `changed image description (alt text) to "${truncate(v, 60)}"` : 'cleared the image description (alt text)'),
+  title: (v) => (v ? `changed hover tooltip to "${truncate(v, 60)}"` : 'removed the hover tooltip'),
 };
 
 const applyAttributeChange = (code, element, attrName, nextValueRaw) => {
@@ -970,8 +994,8 @@ const applyPictureImageChange = (code, element, { src, alt }) => {
   }
   const summaries = [];
   if (src !== undefined) summaries.push('replaced image');
-  if (alt !== undefined) summaries.push('updated alt text');
-  return { ok: true, code: code.slice(0, range.start) + block + code.slice(range.end), summary: summaries.join(', ') };
+  if (alt !== undefined) summaries.push('changed its description (alt text)');
+  return { ok: true, code: code.slice(0, range.start) + block + code.slice(range.end), summary: summaries.join(' and ') };
 };
 
 // Click-to-edit also treats an inline <svg>, a <video> and a <canvas> as an
@@ -994,7 +1018,7 @@ const applyElementToImg = (code, element, { src, alt }) => {
   return {
     ok: true,
     code: `${code.slice(0, range.start)}<img${attrs}>${code.slice(range.end)}`,
-    summary: alt !== undefined ? 'replaced image, updated alt text' : 'replaced image',
+    summary: alt !== undefined ? 'replaced image and changed its description (alt text)' : 'replaced image',
   };
 };
 
@@ -1007,7 +1031,7 @@ const applyFitImage = (code, element, natural) => {
   if (!(w > 0) || !(h > 0)) return { ok: false, reason: 'no-op' };
   const styles = { height: 'auto', aspectRatio: `${Math.round(w)} / ${Math.round(h)}` };
   const result = rewriteLocatedOpenTag(code, element, (open) => mergeStylesIntoOpenTag(open, styles), 'src-not-found');
-  return result.ok ? { ...result, summary: 'resized image to fit' } : result;
+  return result.ok ? { ...result, summary: 'resized image to fit its container' } : result;
 };
 
 const CONTAINER_SIZE_PROPS = new Set([
@@ -1102,7 +1126,7 @@ const applyTargetChange = (code, element, nextTarget) => {
     const keptRel = rel.filter((tok) => !NEW_TAB_REL.includes(tok.toLowerCase()));
     return setOpenTagAttributes(open, { target: null, rel: keptRel.length ? keptRel.join(' ') : null });
   }, 'link-not-found');
-  return result.ok ? { ...result, summary: wantBlank ? 'link opens in a new tab' : 'link opens in the same tab' } : result;
+  return result.ok ? { ...result, summary: wantBlank ? 'set link to open in a new tab' : 'set link to open in the same tab' } : result;
 };
 
 // Tailwind bg-* utilities that style a background IMAGE/position/repeat
@@ -1120,7 +1144,7 @@ const applyBackgroundColorChange = (code, element, nextColorRaw) => {
   if (!/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(nextColor)) {
     return { ok: false, reason: 'invalid-color' };
   }
-  const summary = `set background to ${nextColor}`;
+  const summary = `changed background color to ${nextColor}`;
   // A gradient paints over any color, so a solid fill must also clear it --
   // swapping the color token alone would visibly change nothing.
   const gradient = hasGradientOnly(element);
@@ -1170,7 +1194,7 @@ const applyBackgroundImageChange = (code, element, nextImageRaw) => {
   const url = cssUrl(nextImageRaw);
   if (!url) return { ok: false, reason: 'invalid-image-url' };
   const hadImage = /url\(/i.test(element.backgroundImage || '');
-  const summary = hadImage ? 'replaced background image' : 'added background image';
+  const summary = hadImage ? 'replaced the background image' : 'added a background image';
 
   const style = element.attributes?.style;
   if (style && /url\(/i.test(style)) {
@@ -1516,7 +1540,7 @@ export const applyDirectEdit = (code, element, changes) => {
     } else {
       result = applyStructureChange(code, element, op, changes.move);
     }
-    return result.ok ? { ok: true, code: result.code, summary: `Inline edit: ${result.summary}.` } : result;
+    return result.ok ? { ok: true, code: result.code, summary: `Manual edit: ${result.summary}.` } : result;
   }
 
   let working = code;
@@ -1593,7 +1617,7 @@ export const applyDirectEdit = (code, element, changes) => {
   }
 
   if (!summaries.length) return { ok: false, reason: 'no-changes' };
-  return { ok: true, code: working, summary: `Inline edit: ${summaries.join(', ')}.` };
+  return { ok: true, code: working, summary: `Manual edit to the ${describeTarget(element)}: ${summaries.join('; ')}.` };
 };
 
 /**
@@ -1627,7 +1651,7 @@ export const removeElements = (code, elements) => {
     floor = span.start;
     removed += 1;
   }
-  return { ok: true, code: working, summary: `Inline edit: removed ${removed} element${removed === 1 ? '' : 's'}.` };
+  return { ok: true, code: working, summary: `Manual edit: removed ${removed} element${removed === 1 ? '' : 's'}.` };
 };
 
 const FAILURE_MESSAGES = {

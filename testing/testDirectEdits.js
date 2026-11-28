@@ -179,7 +179,7 @@ check('style change adds an inline style to an element without one', () => {
   const result = applyDirectEdit(FIXTURE, element, { style: { fontSize: '64px', fontWeight: '700' } });
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.match(result.code, /<h1 class="text-5xl font-black text-white" style="font-size: 64px; font-weight: 700;">Fresh bread/);
-  assert.match(result.summary, /styled text \(size, weight\)/);
+  assert.match(result.summary, /changed font size to .*, weight to/);
 });
 
 check('style change merges into an existing style attribute and keeps url(;) values', () => {
@@ -974,7 +974,7 @@ check('removes every element in one go, each with its own line', () => {
   const result = removeElements(FIXTURE, [navLink('/home', 'Sunrise Bakery'), navLink('#contact', 'Order Now')]);
   assert.ok(result.ok, result.reason);
   assert.match(result.code, /<nav class="[^"]+">\n {4}<a href="\/menu" class="hover:text-amber-300">Menu<\/a>\n {2}<\/nav>/);
-  assert.strictEqual(result.summary, 'Inline edit: removed 2 elements.');
+  assert.strictEqual(result.summary, 'Manual edit: removed 2 elements.');
 });
 
 check('a section is removed with its landmark comment', () => {
@@ -1003,7 +1003,7 @@ check('the page root cannot be group-deleted', () => {
 check('the same element twice is removed once', () => {
   const result = removeElements(FIXTURE, [navLink('/menu', 'Menu'), navLink('/menu', 'Menu')]);
   assert.ok(result.ok, result.reason);
-  assert.strictEqual(result.summary, 'Inline edit: removed 1 element.');
+  assert.strictEqual(result.summary, 'Manual edit: removed 1 element.');
   assert.ok(result.code.includes('Order Now'));
 });
 
@@ -1168,7 +1168,7 @@ check('replacing an image inside a <picture> rewrites its <img> and drops the <s
   const result = applyDirectEdit(code, picture, { src: 'images/ai-fox.webp', alt: 'a red fox' });
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.equal(result.code, '<body>\n  <picture class="hero"><img src="images/ai-fox.webp" alt="a red fox" width="400"></picture>\n  <p>Fresh bread.</p>\n</body>');
-  assert.match(result.summary, /replaced image, updated alt text/);
+  assert.match(result.summary, /replaced image and changed its description \(alt text\)/);
   // Never on the <picture> tag itself.
   assert.doesNotMatch(result.code, /<picture[^>]*\b(src|alt)=/);
   // Alt alone keeps the <source>s.
