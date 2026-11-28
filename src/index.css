@@ -106,8 +106,10 @@
                   uses it for; now 400 clears AA (~4.8:1) and 500+ sit well
                   above it.
 
-     .palette-stock is a no-op here (it only re-pins under html.dark), and
-     the code panel paints from literal hex, so neither is affected. */
+     .palette-stock is a no-op here (it only re-pins under html.dark). The
+     code panel is always dark, so darker ink would sink its toolbar text
+     (page tabs, Edit, Copy) into the black; it is re-pinned to stock just
+     below. */
   html:not(.dark) {
     --color-slate-50: #edf2f7;
     --color-slate-200: #d6dee8;
@@ -118,6 +120,20 @@
     --color-slate-700: #263347;
     --color-slate-900: #0f172a;
     --color-slate-950: #0f172a;
+  }
+
+  /* (0,2,1) beats the block above. Same stock values html.dark .palette-stock
+     pins for the dark theme, so the code panel looks identical in both. */
+  html:not(.dark) .code-view {
+    --color-slate-50: oklch(98.4% 0.003 247.858);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-300: oklch(86.9% 0.022 252.894);
+    --color-slate-400: oklch(70.4% 0.04 256.788);
+    --color-slate-500: oklch(55.4% 0.046 257.417);
+    --color-slate-600: oklch(44.6% 0.043 257.281);
+    --color-slate-700: oklch(37.2% 0.044 257.287);
+    --color-slate-900: oklch(20.8% 0.042 265.755);
+    --color-slate-950: oklch(12.9% 0.042 264.695);
   }
 
   /* Dark theme.
