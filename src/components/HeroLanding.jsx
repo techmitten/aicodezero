@@ -98,24 +98,23 @@ const prefersReducedMotion = () => (
   typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 );
 
-// One subtitle for every studio, like the heading, so switching studios
-// never reflows the page above the composer.
+// The heading names the current studio; all three share one subtitle.
 const SUBTITLE = 'Describe it in plain words, then try it right here.';
 
 const COPY = {
   website: {
     eyebrow: 'Website Studio',
-    title: 'What should we build?',
+    title: "Let's build a website",
     subtitle: SUBTITLE,
   },
   game: {
     eyebrow: 'Game Studio',
-    title: 'What should we build?',
+    title: "Let's build a game",
     subtitle: SUBTITLE,
   },
   app: {
     eyebrow: 'App Studio',
-    title: 'What should we build?',
+    title: "Let's build an app",
     subtitle: SUBTITLE,
   },
 };
