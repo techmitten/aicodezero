@@ -82,6 +82,7 @@ import {
   SEO_APPLY_PROMPT, buildSeoNote, hashSeoForm, crawlExtraFiles, isSeoEnabled, normalizeSeoForm, seoExtraFiles, seoPending,
 } from './lib/seo';
 import useCodebaseBuild from './hooks/useCodebaseBuild';
+import useDevReloadGuard from './hooks/useDevReloadGuard';
 import useImageGallery from './hooks/useImageGallery';
 import useReasoningLevels from './hooks/useReasoningLevels';
 import { nearestLevel } from '../electron/server/reasoning.js';
@@ -1588,10 +1589,15 @@ export default function App({ coldStart = false }) {
     return () => cancelAnimationFrame(frame);
   }, [pendingPrompt, versions.length, streamingReply, isChatActive, isResumingProject, currentProjectId]);
 
+  const devReloadGuard = useDevReloadGuard(isGenerating);
+  const devReloadApprovedRef = devReloadGuard.reloadApprovedRef;
+
   // Warn the user before leaving / reloading while a build is running.
   useEffect(() => {
     if (!isGenerating) return;
     const handleBeforeUnload = (e) => {
+      // Already confirmed in the dev-server restart dialog.
+      if (devReloadApprovedRef.current) return;
       e.preventDefault();
       // returnValue is required for cross-browser support (Chrome ignores the
       // custom message anyway and shows its own generic dialog).
@@ -1599,7 +1605,7 @@ export default function App({ coldStart = false }) {
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isGenerating]);
+  }, [isGenerating, devReloadApprovedRef]);
 
   useEffect(() => {
     localStorage.setItem('orion-history-open', isHistoryOpen);
@@ -2504,6 +2510,12 @@ export default function App({ coldStart = false }) {
   // until a site is actually imported).
   const leaveTo = (target) => {
     setPendingLeave(null);
+    if (target?.project) {
+      // Stop the build first, so it can't keep writing into the opened project.
+      resetCurrentWorkspace(normalizeStudioMode(target.project.studioMode));
+      loadProject(target.project);
+      return;
+    }
     if (target === 'import') {
       setIsImportSiteOpen(true);
       return;
@@ -2521,6 +2533,22 @@ export default function App({ coldStart = false }) {
   const requestLeave = (target) => {
     if (isGenerating || hasUnsavedWork) setPendingLeave(target);
     else leaveTo(target);
+  };
+
+  // Opening a saved project (Recents, the projects list) leaves the current
+  // work too, so it asks under the same conditions.
+  const requestOpenProject = (project) => {
+    if (project.id === currentProjectId && isGenerating) {
+      // Already open: nothing to switch to, and reloading would stop the build.
+      setIsProjectsListOpen(false);
+      return;
+    }
+    if (isGenerating || hasUnsavedWork) {
+      setIsProjectsListOpen(false);
+      setPendingLeave({ project });
+    } else {
+      loadProject(project);
+    }
   };
 
   const handleCancelNaming = () => {
@@ -3038,7 +3066,7 @@ export default function App({ coldStart = false }) {
             projects={myProjects}
             currentProjectId={currentProjectId}
             onClose={() => setIsProjectsListOpen(false)}
-            onLoadProject={loadProject}
+            onLoadProject={requestOpenProject}
             onRenameProject={renameProject}
             onDeleteProject={handleDeleteProject}
           />
@@ -3098,8 +3126,8 @@ export default function App({ coldStart = false }) {
       )}
       {pendingLeave && (
         <ConfirmModal
-          title={pendingLeave === 'import' ? 'Import a site?' : 'Start something new?'}
-          subtitle={pendingLeave === 'import' ? 'The import replaces your current workspace.' : 'This will clear your current workspace.'}
+          title={pendingLeave.project ? `Open “${pendingLeave.project.name}”?` : pendingLeave === 'import' ? 'Import a site?' : 'Start something new?'}
+          subtitle={pendingLeave.project ? 'This will close your current workspace.' : pendingLeave === 'import' ? 'The import replaces your current workspace.' : 'This will clear your current workspace.'}
           onClose={() => setPendingLeave(null)}
           onConfirm={() => leaveTo(pendingLeave)}
           confirmLabel="Continue"
@@ -3111,6 +3139,25 @@ export default function App({ coldStart = false }) {
               {isGenerating && !hasUnsavedWork
                 ? 'The AI is still working on this project. Leaving it will stop the build; everything finished so far is already saved.'
                 : 'You have unsaved changes. Leaving now discards your current work, including any generated code and version history.'}
+            </span>
+          </div>
+        </ConfirmModal>
+      )}
+
+      {devReloadGuard.isAsking && (
+        <ConfirmModal
+          title="Reload the page?"
+          subtitle="The dev server restarted and wants to reload."
+          onClose={devReloadGuard.waitForBuild}
+          onConfirm={devReloadGuard.reloadNow}
+          cancelLabel="Keep building"
+          confirmLabel="Reload now"
+          confirmClass="brand-fill-text inline-flex items-center gap-1.5 rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+        >
+          <div className="rounded-xl border border-amber-100 bg-amber-50 dark:border-slate-200 dark:bg-slate-50 px-4 py-3 text-sm text-slate-600 leading-relaxed flex items-start gap-3">
+            <TriangleAlert size={18} className="text-amber-500 dark:text-slate-900 shrink-0 mt-0.5" />
+            <span>
+              The AI is still working on this project. Reloading now will stop the build. If you keep building, the page reloads by itself once the build finishes.
             </span>
           </div>
         </ConfirmModal>
@@ -3198,7 +3245,7 @@ export default function App({ coldStart = false }) {
         savedAppsCount={myProjects.length}
         recents={myProjects}
         currentProjectId={currentProjectId}
-        onLoadProject={loadProject}
+        onLoadProject={requestOpenProject}
         onRenameProject={renameProject}
         onDeleteProject={handleDeleteProject}
         onOpenSettings={() => setIsSettingsOpen(true)}
