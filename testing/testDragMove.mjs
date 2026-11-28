@@ -120,15 +120,27 @@ const rectOf = (selector) => frame.evaluate((s) => {
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
 }, selector);
 
-const chrome = () => frame.evaluate(() => [...document.querySelectorAll('div[data-orion-bridge]')].map((d) => ({
-  role: d.getAttribute('data-orion-drag'),
-  display: d.style.display,
-  opacity: d.style.opacity,
-  zIndex: Number(d.style.zIndex || 0),
-  text: d.textContent.trim().slice(0, 40),
-  width: parseFloat(d.style.width),
-  height: parseFloat(d.style.height),
-})));
+const chrome = () => frame.evaluate(() => [...document.querySelectorAll('div[data-orion-bridge]')].map((d) => {
+  const r = d.getBoundingClientRect();
+  // The shadow's visible neighbours (the dragged element is display:none).
+  let prev = d.previousElementSibling;
+  while (prev && getComputedStyle(prev).display === 'none') prev = prev.previousElementSibling;
+  let next = d.nextElementSibling;
+  while (next && getComputedStyle(next).display === 'none') next = next.nextElementSibling;
+  return {
+    role: d.getAttribute('data-orion-drag'),
+    display: d.style.display,
+    opacity: d.style.opacity,
+    zIndex: Number(d.style.zIndex || 0),
+    text: d.textContent.trim().slice(0, 40),
+    width: Math.round(r.width),
+    height: Math.round(r.height),
+    left: Math.round(r.left),
+    top: Math.round(r.top),
+    prev: prev ? prev.textContent.trim().slice(0, 40) : null,
+    next: next ? next.textContent.trim().slice(0, 40) : null,
+  };
+}));
 
 // Press at `from`, move in steps to `to`, optionally inspect mid-drag, release.
 const dragBetween = async (from, to, { during, release = true } = {}) => {
@@ -155,7 +167,7 @@ const order = (html, selector) => {
   return texts.join(',');
 };
 
-// --- reorder cards in a flex row: vertical insertion line, drop after -------
+// --- reorder cards in a flex row: a card-shaped shadow, drop after ----------
 await fresh();
 {
   const fast = await rectOf('.card:nth-child(1)');
@@ -165,14 +177,15 @@ await fresh();
     { x: free.right - 10, y: free.top + free.height / 2 },
     { during: chrome },
   );
-  const line = seen?.find((c) => c.role === 'line' && c.display === 'block');
+  const shadow = seen?.find((c) => c.role === 'shadow');
   const lift = seen?.find((c) => c.role === 'lift');
-  check('drag shows a floating copy and an insertion line',
-    seen?.length === 2 && !!lift && !!line, JSON.stringify(seen));
-  check('insertion line paints above the floating copy at full opacity',
-    !!line && !!lift && line.zIndex > lift.zIndex && line.opacity === '1', JSON.stringify({ line, lift }));
-  check('the floating copy is the card', /^Fast/.test(seen?.find((c) => c.role === 'lift')?.text || ''), JSON.stringify(seen));
-  check('row layout gets a vertical line', line && line.height > line.width, JSON.stringify(line));
+  check('drag shows a floating copy and a shadow',
+    seen?.length === 2 && !!lift && !!shadow, JSON.stringify(seen));
+  check('the floating copy is the card', /^Fast/.test(lift?.text || ''), JSON.stringify(seen));
+  check("the shadow is the card's exact size",
+    shadow && Math.abs(shadow.width - Math.round(fast.width)) <= 1 && Math.abs(shadow.height - Math.round(fast.height)) <= 1,
+    JSON.stringify({ shadow, fast }));
+  check('the shadow sits after the last card', shadow && /^Free/.test(shadow.prev || '') && shadow.next === null, JSON.stringify(shadow));
   check('one drop is reported', drops.length === 1, `${drops.length}`);
   const drop = drops[0];
   check('card drop targets the last card, after it', drop?.target?.text === 'Free No account needed.' && drop?.position === 'after',
@@ -186,7 +199,7 @@ await fresh();
   check('the click after a drag does not select', (await page.evaluate(() => window.__selections.length)) === 0);
 }
 
-// --- image to the top of the section: horizontal line, drop before ----------
+// --- image to the top of the section: image-sized shadow, drop before -------
 await fresh();
 {
   const img = await rectOf('img.shot');
@@ -196,8 +209,10 @@ await fresh();
     { x: h2.left + 30, y: h2.top + 3 },
     { during: chrome },
   );
-  const line = seen?.find((c) => c.role === 'line' && c.display === 'block');
-  check('column layout gets a horizontal line', line && line.width > line.height, JSON.stringify(line));
+  const shadow = seen?.find((c) => c.role === 'shadow');
+  check("the shadow is the image's size, before the heading",
+    shadow && shadow.width === Math.round(img.width) && shadow.height === Math.round(img.height) && shadow.next === 'Features',
+    JSON.stringify(shadow));
   const drop = drops[0];
   check('image drop targets the heading, before it', drop?.element?.tag === 'img' && drop?.target?.tag === 'h2' && drop?.position === 'before',
     `${drop?.element?.tag} -> ${drop?.target?.tag} ${drop?.position}`);
@@ -216,7 +231,7 @@ await fresh();
   // half means "after A3", but a grid has no slot to A3's right: the element
   // wraps to the start of the next row. While the drag is live the element is
   // collapsed, so the next row already starts at B2 (B1 slid up to fill A1's
-  // row). The drop must retarget to B2, before it, so the line and the landing
+  // row). The drop must retarget to B2, before it, so the shadow and the landing
   // agree instead of the element jumping a row away from the pointer.
   const a1 = await rectOf('.cell:nth-child(1)');
   const a3 = await rectOf('.cell:nth-child(3)');
@@ -225,13 +240,13 @@ await fresh();
     { x: a3.right - 8, y: a3.top + a3.height / 2 },
     { during: chrome },
   );
-  const line = seen?.find((c) => c.role === 'line' && c.display === 'block');
+  const shadow = seen?.find((c) => c.role === 'shadow');
   const drop = drops[0];
   check('last-cell drop retargets to the next row start',
     drop?.element?.tag === 'div' && /^A1/.test(drop?.element?.text || '') &&
     drop?.target?.tag === 'div' && /^B2/.test(drop?.target?.text || '') && drop?.position === 'before',
     `${drop?.element?.text} -> ${drop?.target?.text} ${drop?.position}`);
-  check('the retargeted line is vertical', line && line.height > line.width, JSON.stringify(line));
+  check('the shadow sits before B2', shadow && /^B2/.test(shadow.next || ''), JSON.stringify(shadow));
   const result = drop && applyDirectEdit(FIXTURE, drop.element, { moveTo: { target: drop.target, position: drop.position } });
   check('grid move applies', result?.ok, result?.reason || result?.summary);
   check('the cell lands at the start of the next row in source',
@@ -373,7 +388,7 @@ await fresh({ drag: false });
   const fast = await rectOf('.card:nth-child(1)');
   const free = await rectOf('.card:nth-child(3)');
   const { drops, seen } = await dragBetween({ x: fast.left + 4, y: fast.top + 4 }, { x: free.right - 10, y: free.top + 20 }, { during: chrome });
-  check('no drag outside drag mode', drops.length === 0 && seen.every((c) => c.role !== 'lift' && c.role !== 'line'), `${drops.length} drops`);
+  check('no drag outside drag mode', drops.length === 0 && seen.every((c) => c.role !== 'lift' && c.role !== 'shadow'), `${drops.length} drops`);
 
   const h2 = await rectOf('#pricing h2');
   await frame.locator('#pricing h2').click({ position: { x: 5, y: 5 } });

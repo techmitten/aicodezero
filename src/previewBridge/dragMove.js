@@ -7,9 +7,13 @@
 // the protocol constants in the prelude.
 export default `  // --- Drag to move ------------------------------------------------------
   // Drag mode only (see dragModeActive). Press on an element and drag it
-  // past a small threshold to move it. An insertion line shows where it
-  // will land: before or after the element under the pointer, in normal
-  // page flow (nothing is absolutely positioned). A press that never
+  // past a small threshold to move it. A shadow the exact shape and size of
+  // the element sits in the page where it will land (before or after the
+  // element under the pointer, or inside an empty box), and the page makes
+  // room for it, in normal page flow (nothing is absolutely positioned).
+  // The drop goes wherever the shadow is: pointing at somewhere nothing can
+  // go leaves the shadow where it was, and pointing back at the element's
+  // own spot puts it home (a drop there moves nothing). A press that never
   // crosses the threshold stays a click, which in drag mode only selects
   // (no in-place typing), so select-parent still works. Like every other
   // edit this side only reports: element-drop carries the dragged element's
@@ -18,13 +22,15 @@ export default `  // --- Drag to move ------------------------------------------
   // which is how a container reached with select-parent gets moved.
   //
   // While a drag is live the dragged element is collapsed out of layout
-  // (display:none). The move removes it from its source position first, so
-  // the page the drop will actually produce is the page with the element
-  // gone: in a grid or flex row, removing the element shifts everything
-  // after it, and a line drawn against the un-collapsed layout would point
-  // at the wrong spot (the element would land a row or column off). The
-  // lifted copy still shows the element under the pointer; collapsing only
-  // affects layout, and the element is put back exactly if the drag cancels.
+  // (display:none) and the shadow stands in for it, so the page on screen is
+  // the page the drop will produce: in a grid or flex row, taking the
+  // element out shifts everything after it, and the shadow shows the slot
+  // in that shifted layout. The lifted copy still shows the element under
+  // the pointer; collapsing only affects layout, and the element is put
+  // back exactly if the drag cancels. The shadow is bridge chrome (skipped
+  // by every sibling walk, and the pointer passes through it); while the
+  // pointer is over the shadow the target holds, so the page moving to make
+  // room cannot flip the slot back and forth.
 
   var DRAG_THRESHOLD = 6;
   var DRAG_EDGE = 48;
@@ -33,7 +39,8 @@ export default `  // --- Drag to move ------------------------------------------
   var DRAG_LIFT_MAX_H = 240;
   var DRAG_LIFT_NODES = 400;
   var DRAG_SETTLE_MS = 180;
-  var DRAG_LINE_TRANSITION = 'left 110ms ease-out, top 110ms ease-out, width 110ms ease-out, height 110ms ease-out, opacity 120ms ease-out';
+  var DRAG_SHADOW_CSS = 'background:rgba(37,99,235,0.12);outline:2px dashed rgba(37,99,235,0.75);outline-offset:-2px;' +
+    'box-shadow:inset 0 0 18px rgba(37,99,235,0.18);';
   var DRAG_CSS = '* { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; } [data-orion-drag], [data-orion-drag] * { pointer-events: none !important; }';
   var PHRASING_PARENT_ROLES = { heading: 1, text: 1, link: 1, button: 1 };
   var REPLACED_TAGS = { IMG: 1, SVG: 1, PICTURE: 1, VIDEO: 1, CANVAS: 1, IFRAME: 1 };
@@ -332,7 +339,9 @@ export default `  // --- Drag to move ------------------------------------------
     return x - box.left >= edgeX && box.right - x >= edgeX && y - box.top >= edgeY && box.bottom - y >= edgeY;
   }
 
-  function resolveDrop(x, y, dragged) {
+  // out (optional) gets out.home = true when the drop would leave the
+  // element where it is, as opposed to there being nowhere valid.
+  function resolveDrop(x, y, dragged, out) {
     var hit = null;
     try { hit = document.elementFromPoint(x, y); } catch (hitErr) { hit = null; }
     if (!hit || isBridgeNode(hit) || hit === dragged || dragged.contains(hit)) return null;
@@ -385,7 +394,10 @@ export default `  // --- Drag to move ------------------------------------------
         }
       }
     }
-    if (contentSibling(el, position === 'before' ? -1 : 1) === dragged) return null;
+    if (contentSibling(el, position === 'before' ? -1 : 1) === dragged) {
+      if (out) out.home = true;
+      return null;
+    }
     return { el: el, position: position, horizontal: horizontal };
   }
 
@@ -495,7 +507,8 @@ export default `  // --- Drag to move ------------------------------------------
     d.lift.style.transform = 'translate3d(' + (d.x - d.grabX * s) + 'px,' + (d.y - d.grabY * s) + 'px,0) scale(' + s + ')';
   }
 
-  // Where the insertion line goes for a drop target, in viewport pixels.
+  // Where an insertion line goes for a drop target, in viewport pixels (the
+  // insert menu's spot marker).
   function lineRect(t) {
     var r = t.el.getBoundingClientRect();
     var vw = window.innerWidth || document.documentElement.clientWidth;
@@ -517,49 +530,82 @@ export default `  // --- Drag to move ------------------------------------------
     return { left: left, top: clamp(t.position === 'before' ? r.top - thick : r.bottom, vh), width: Math.max(16, right - left), height: thick };
   }
 
-  function clearDragTargetHighlight(d) {
-    if (d && d.targetEl) {
-      if (!isPicked(d.targetEl)) restoreOutline(d.targetEl);
-      d.targetEl = null;
+  // The shadow is an element of the same kind where one is required (a list
+  // item among list items, a row or cell in a table), so the page lays it
+  // out like the element itself; anything else is a plain box.
+  function makeShadow(el, rect) {
+    var tag = upperTag(el);
+    var kind = tag === 'LI' || tag === 'DT' || tag === 'DD' || tag === 'TR' ? tag.toLowerCase()
+      : (tag === 'TD' || tag === 'TH' ? 'td' : 'div');
+    var node = document.createElement(kind);
+    node.setAttribute('data-orion-bridge', 'true');
+    node.setAttribute('data-orion-drag', 'shadow');
+    var cs = null;
+    try { cs = window.getComputedStyle(el); } catch (csErr) { cs = null; }
+    var w = Math.round(rect.width);
+    var h = Math.round(rect.height);
+    var css = 'box-sizing:border-box;pointer-events:none;padding:0;border:0;list-style:none;';
+    if (cs) {
+      css += 'margin:' + cs.marginTop + ' ' + cs.marginRight + ' ' + cs.marginBottom + ' ' + cs.marginLeft + ';' +
+        'border-radius:' + cs.borderRadius + ';';
     }
+    if (kind === 'tr') {
+      // A row's shape comes from its cells: one cell spanning the table.
+      var cell = document.createElement('td');
+      cell.setAttribute('colspan', '1000');
+      cell.style.cssText = 'padding:0;border:0;height:' + h + 'px;' + DRAG_SHADOW_CSS;
+      node.appendChild(cell);
+      node.style.cssText = css;
+      return node;
+    }
+    var display = cs ? cs.display : 'block';
+    if (display === 'inline' || display === 'contents') display = 'inline-block';
+    if (kind === 'td') display = 'table-cell';
+    node.style.cssText = css + DRAG_SHADOW_CSS + 'display:' + display + ';' +
+      'width:' + w + 'px;height:' + h + 'px;max-width:100%;min-width:0;min-height:0;flex:none;' +
+      (cs && cs.alignSelf ? 'align-self:' + cs.alignSelf + ';' : '');
+    return node;
   }
 
-  function paintDrag(scrolled) {
+  // Where a target puts the shadow: its parent and the node it goes before.
+  function slotFor(t) {
+    if (t.position === 'inside') return { parent: t.el, ref: null };
+    return { parent: t.el.parentNode, ref: t.position === 'before' ? t.el : t.el.nextSibling };
+  }
+
+  function placeShadow(d) {
+    var slot = d.target ? slotFor(d.target) : { parent: d.el.parentNode, ref: d.el };
+    var sh = d.shadow;
+    if (!sh || !slot.parent) return;
+    if (sh.parentNode === slot.parent && (sh.nextSibling === slot.ref || sh === slot.ref)) return;
+    try { slot.parent.insertBefore(sh, slot.ref); } catch (insErr) { /* leave it where it was */ }
+  }
+
+  function pointerOnShadow(d) {
+    if (!d.shadow || !d.shadow.parentNode) return false;
+    var r = d.shadow.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && pointInRect(d.x, d.y, r);
+  }
+
+  // Re-aims the drop at the pointer. Over the shadow nothing changes; over
+  // the element's own spot the shadow goes home; over nowhere valid it
+  // stays where it is.
+  function retarget(d) {
+    if (pointerOnShadow(d)) return;
+    var out = {};
+    var t = resolveDrop(d.x, d.y, d.el, out);
+    if (t) d.target = t;
+    else if (out.home) d.target = null;
+    else return;
+    placeShadow(d);
+  }
+
+  function removeShadow(d) {
+    if (d && d.shadow && d.shadow.parentNode) d.shadow.parentNode.removeChild(d.shadow);
+  }
+
+  function paintDrag() {
     placeLift(drag, !drag.still);
-    var t = drag.target;
-    var nextEl = t ? t.el : null;
-    if (drag.targetEl !== nextEl) {
-      clearDragTargetHighlight(drag);
-      if (nextEl && !isPicked(nextEl)) {
-        saveOutline(nextEl);
-        nextEl.style.outline = '2px dashed rgba(37, 99, 235, 0.55)';
-        nextEl.style.outlineOffset = '2px';
-        drag.targetEl = nextEl;
-      }
-    }
-    if (!t) { drag.line.style.display = 'none'; return; }
-    // A drop inside a box shows the box itself, filled and outlined.
-    var lineMode = t.position === 'inside' ? 'box' : 'line';
-    if (drag.lineMode !== lineMode) {
-      drag.lineMode = lineMode;
-      drag.line.style.background = lineMode === 'box' ? 'rgba(37,99,235,0.16)' : 'rgb(37,99,235)';
-      drag.line.style.borderRadius = lineMode === 'box' ? '6px' : '999px';
-      drag.line.style.boxShadow = lineMode === 'box'
-        ? 'inset 0 0 0 2px rgb(37,99,235)'
-        : '0 0 0 2px rgba(255,255,255,0.96),0 0 14px 3px rgba(37,99,235,0.55),0 4px 12px rgba(15,23,42,0.38)';
-    }
-    var lr = lineRect(t);
-    if (drag.line.style.display === 'none') {
-      // Appears immediately at full opacity where it belongs.
-      drag.line.style.transition = 'none';
-      drag.line.style.opacity = '1';
-      drag.line.style.display = 'block';
-      placeBox(drag.line, lr.left, lr.top, lr.width, lr.height);
-      return;
-    }
-    // Glides between spots, but tracks content exactly while auto-scrolling.
-    drag.line.style.transition = scrolled || drag.still ? 'none' : DRAG_LINE_TRANSITION;
-    placeBox(drag.line, lr.left, lr.top, lr.width, lr.height);
   }
 
   // Assignments must be instant even on scroll-behavior: smooth pages (see
@@ -600,9 +646,9 @@ export default `  // --- Drag to move ------------------------------------------
     }
     if (step || drag.moved) {
       drag.moved = false;
-      drag.target = resolveDrop(drag.x, drag.y, drag.el);
+      retarget(drag);
     }
-    paintDrag(!!step);
+    paintDrag();
     drag.raf = requestAnimationFrame(dragFrame);
   }
 
@@ -633,7 +679,6 @@ export default `  // --- Drag to move ------------------------------------------
       drag.origPadH = 0;
     }
     drag.still = reducedMotion();
-    drag.line = dragChrome('z-index:2147483647;display:none;background:rgb(37,99,235);border-radius:999px;box-shadow:0 0 0 2px rgba(255,255,255,0.96),0 0 14px 3px rgba(37,99,235,0.55),0 4px 12px rgba(15,23,42,0.38);', 'line');
     var lift = makeLift(drag.el, rect);
     drag.lift = lift.node;
     drag.w = lift.w;
@@ -643,10 +688,13 @@ export default `  // --- Drag to move ------------------------------------------
     drag.grabY = (drag.startY - rect.top) * (lift.h / (rect.height || lift.h));
     drag.scale = 1;
     drag.scaleTarget = Math.min(1, DRAG_LIFT_MAX_W / (lift.w || 1), DRAG_LIFT_MAX_H / (lift.h || 1));
-    // Collapse the element out of layout for the rest of the drag so the
-    // insertion line is drawn against the layout the move will actually
-    // produce (see the "Drag to move" note above). The exact style is put
-    // back on cancel; on commit the parent reloads the page from the move.
+    // Collapse the element out of layout for the rest of the drag, with the
+    // shadow standing in at its own spot until the pointer aims elsewhere
+    // (see the "Drag to move" note above). The exact style is put back on
+    // cancel; on commit the parent reloads the page from the move.
+    drag.shadow = makeShadow(drag.el, rect);
+    drag.target = null;
+    placeShadow(drag);
     drag.elStyle = drag.el.getAttribute('style');
     drag.el.style.setProperty('display', 'none', 'important');
     drag.moved = true;
@@ -724,7 +772,7 @@ export default `  // --- Drag to move ------------------------------------------
     return { maxWidth: targetW + 'px' };
   }
 
-  // The copy glides into the insertion line (or back home on a cancel) and
+  // The copy glides into the shadow (or back home on a cancel) and
   // fades, rather than vanishing. The parent reloads the page from the moved
   // source meanwhile, and keeps this document on screen until the new one
   // has painted, so the move reads as one motion.
@@ -738,9 +786,9 @@ export default `  // --- Drag to move ------------------------------------------
     var y;
     if (settle) {
       var lr = settle.rect;
-      s = d.scale * 0.85;
-      x = lr.left + lr.width / 2 - (d.w * s) / 2;
-      y = lr.top + lr.height / 2 - (d.h * s) / 2;
+      s = (lr.width || d.w) / (d.w || 1);
+      x = lr.left;
+      y = lr.top;
     } else {
       var home = d.el.getBoundingClientRect();
       s = (home.width || d.w) / (d.w || 1);
@@ -758,13 +806,13 @@ export default `  // --- Drag to move ------------------------------------------
     drag = null;
     if (!d || !d.active) return;
     if (d.raf) cancelAnimationFrame(d.raf);
-    clearDragTargetHighlight(d);
     try { document.documentElement.releasePointerCapture(d.pointerId); } catch (relErr) { /* already released */ }
-    if (d.line && d.line.parentNode) d.line.parentNode.removeChild(d.line);
     var dropping = commit && d.target && editingActive;
-    // Capture where the lift should settle and measure destination image size
-    // while the dragged element is still collapsed out of layout.
-    var settle = dropping ? { rect: lineRect(d.target) } : null;
+    // Capture where the lift should settle (the shadow), then take the
+    // shadow out and measure the destination size while the dragged element
+    // is still collapsed out of layout.
+    var settle = dropping && d.shadow ? { rect: d.shadow.getBoundingClientRect() } : null;
+    removeShadow(d);
     var preserveSize = dropping ? computeMovePreserveSize(d) : null;
     var cleanupWrapper = dropping &&
       isSingleImageWrapper(d.el.parentElement, d.el) &&
@@ -801,7 +849,7 @@ export default `  // --- Drag to move ------------------------------------------
     if (!el) return;
     drag = {
       el: el, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
-      active: false, target: null, raf: 0, line: null, lift: null, elStyle: null, moved: false
+      active: false, target: null, raf: 0, shadow: null, lift: null, elStyle: null, moved: false
     };
   }
 
@@ -829,7 +877,7 @@ export default `  // --- Drag to move ------------------------------------------
       e.stopPropagation();
       drag.x = e.clientX;
       drag.y = e.clientY;
-      drag.target = resolveDrop(drag.x, drag.y, drag.el);
+      retarget(drag);
     }
     endDrag(true);
   }
