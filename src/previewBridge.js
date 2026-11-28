@@ -4,7 +4,7 @@ import { injectPollinationsHelper } from './lib/pollinationsHelper.js';
 import { injectSheetsHelper } from './lib/sheetsHelper.js';
 import { injectPuterShim } from './lib/puterHelper.js';
 import { sourceFingerprint, stampSourcePositions } from './lib/sourcePositions.js';
-import { rewriteGalleryRefs } from './lib/galleryImages.js';
+import { isAiGalleryImage, rewriteGalleryRefs } from './lib/galleryImages.js';
 import { BRIDGE_SOURCE } from './previewBridge/index.js';
 
 /**
@@ -158,7 +158,15 @@ export const injectPreviewBridge = (code, options = {}) => {
   if (sourceFp) code = stampSourcePositions(code);
   // A srcdoc frame has no base URL for relative paths, so uploaded images
   // are pointed at their stored copies here, in the preview copy only.
-  if (options?.gallery) code = rewriteGalleryRefs(code, options.gallery.images, options.gallery.toUrl);
+  // AI-made ones get #appblips-ai, so a right-click there offers Report image
+  // (previewBridge/aiImageReport.js).
+  if (options?.gallery) {
+    const { images, toUrl } = options.gallery;
+    code = rewriteGalleryRefs(code, images, (image) => {
+      const url = toUrl(image);
+      return url && isAiGalleryImage(image) ? `${url}#appblips-ai` : url;
+    });
+  }
   // The Pollinations helper is AppBlips' own code, so it goes in after loop
   // protection, which only guards the app's loops. The bridge tag below lands
   // ahead of it, so the storage shim is ready when it reads sessionStorage.

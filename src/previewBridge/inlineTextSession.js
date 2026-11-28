@@ -1,4 +1,4 @@
-// Preview bridge source, part 5 of 17. In-place text editing: whitespace handling, the caret, and starting an edit (tryStartInlineEdit).
+// Preview bridge source, part 5 of 18. In-place text editing: whitespace handling, the caret, and starting an edit (tryStartInlineEdit).
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

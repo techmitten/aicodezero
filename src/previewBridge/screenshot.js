@@ -1,4 +1,4 @@
-// Preview bridge source, part 16 of 17. Section 5: screenshot capture (DOM and CSS extraction only).
+// Preview bridge source, part 16 of 18. Section 5: screenshot capture (DOM and CSS extraction only).
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

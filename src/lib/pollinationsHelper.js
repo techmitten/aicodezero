@@ -173,7 +173,10 @@ window.Pollinations = (function () {
     image: async function (prompt, options) {
       var params = new URLSearchParams(Object.assign({ model: IMAGE_MODEL, width: 1024, height: 1024 }, options || {}));
       var res = await call('/image/' + encodeURIComponent(prompt) + '?' + params, { method: 'GET' });
-      return URL.createObjectURL(await res.blob());
+      var url = URL.createObjectURL(await res.blob());
+      // Known as AI-made, so the preview offers Report image on it.
+      try { (window.__appblipsAiImages = window.__appblipsAiImages || {})[url] = 1; } catch (e) { /* frozen window */ }
+      return url;
     }
   };
 })();

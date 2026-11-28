@@ -93,6 +93,7 @@ import { changedFiles } from './lib/codebase/fileInfo';
 import { blobBytes, ensureBlobs, putBlobs } from './lib/blobStore';
 import { logError, logWarn } from './lib/errorLog';
 import { confirmExternal } from './lib/externalLinks';
+import { saveFile, isAndroidApp } from './lib/saveFile';
 
 // App owns the workspace/generation state (prompt, versions, streaming) and
 // composes everything else from hooks (src/hooks) and components
@@ -2602,14 +2603,12 @@ export default function App({ coldStart = false }) {
         ...extras.map(({ path, text }) => ({ name: path, data: text })),
       ])
       : new Blob([getLanding(outputFiles)], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = asZip ? `${baseName}.zip` : `${baseName}.html`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    try {
+      await saveFile(blob, asZip ? `${baseName}.zip` : `${baseName}.html`);
+    } catch (err) {
+      logError('Export failed', err);
+      setError(`Export failed: ${err?.message || err}`);
+    }
   };
 
   // A React app's JSX as a Vite project (package.json, src/main.jsx) the user
@@ -2629,14 +2628,12 @@ export default function App({ coldStart = false }) {
       entries.push({ name: `${baseName}/public/${path}`, data: bytes });
     }
     for (const { path, text } of seoExtras(files)) entries.push({ name: `${baseName}/public/${path}`, data: text });
-    const url = URL.createObjectURL(createZip(entries));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${baseName}-react.zip`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    try {
+      await saveFile(createZip(entries), `${baseName}-react.zip`);
+    } catch (err) {
+      logError('Export failed', err);
+      setError(`Export failed: ${err?.message || err}`);
+    }
   };
 
   // Imported plain HTML site (lib/staticSiteImport.js): a Website Studio
@@ -2750,14 +2747,7 @@ export default function App({ coldStart = false }) {
       const { exportCodebaseZip, dependencyChanges } = await import('./lib/codebase/export');
       const baseName = slugifyName(projectName) || 'site';
       const { zip, missing } = exportCodebaseZip({ files, assets, bytesOf: blobBytes, folder: baseName });
-      const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${baseName}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      await saveFile(new Blob([zip], { type: 'application/zip' }), `${baseName}.zip`);
       const original = versions.find((v) => v.editMode === 'import')?.files?.['package.json'];
       const changes = dependencyChanges(original, files);
       const notes = [];
@@ -3367,7 +3357,7 @@ export default function App({ coldStart = false }) {
       {exportNotice && (
         <ConfirmModal
           title="Site exported"
-          subtitle="Your project .zip is in your downloads."
+          subtitle={isAndroidApp() ? "Your project .zip was saved where you chose." : "Your project .zip is in your downloads."}
           onClose={() => setExportNotice(null)}
           onConfirm={() => setExportNotice(null)}
           confirmLabel="Got it"
@@ -3676,7 +3666,8 @@ export default function App({ coldStart = false }) {
                 onRedo={handleRedo}
                 hasCode={Boolean(generatedCode)}
                 hasSavedCode={Boolean(generatedCode)}
-                onOpenNewTab={isCodebase ? null : handleOpenInNewTab}
+                // Android has one window: window.open would replace AppBlips with the app.
+                onOpenNewTab={isCodebase || isAndroidApp() ? null : handleOpenInNewTab}
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project as a .zip (all files, ready for npm install)' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}

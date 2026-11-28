@@ -1,4 +1,4 @@
-// Preview bridge source, part 6 of 17. Element picker events: hover, click, double-click and keyboard shortcuts while editing.
+// Preview bridge source, part 6 of 18. Element picker events: hover, click, double-click and keyboard shortcuts while editing.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

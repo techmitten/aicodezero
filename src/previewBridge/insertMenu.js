@@ -1,4 +1,4 @@
-// Preview bridge source, part 9 of 17. The right-click insert menu.
+// Preview bridge source, part 9 of 18. The right-click insert menu.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one
@@ -180,6 +180,8 @@ export default `  // -----------------------------------------------------------
       viewportWidth: window.innerWidth || document.documentElement.clientWidth,
       spot: spot ? { target: describeLite(spot.el), position: spot.position } : null,
       element: subjectReport,
+      // An AI-made image right-clicked: what Report image sends.
+      aiImage: subject && detectRole(subject) === 'image' ? aiImageReportFor(subject, true) : null,
       // Off text and images: the block right-clicked (a card, a section),
       // so Ask AI can name the area by its source.
       container: area ? describeLite(area) : null,

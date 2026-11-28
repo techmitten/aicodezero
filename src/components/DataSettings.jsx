@@ -6,6 +6,7 @@ import { readProjectRows, writeProjectRows } from '../lib/projectsStorage';
 import { loadPreviewStorage, savePreviewStorage } from '../lib/previewStorage';
 import { buildBackup, backupFileName, parseBackup, mergeBackup, isBackupable } from '../lib/projectBackup';
 import { logError, logWarn } from '../lib/errorLog';
+import { saveFile } from '../lib/saveFile';
 
 const RELOAD_DELAY_MS = 1200;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -26,7 +27,7 @@ export default function DataSettings() {
 
   const reloadSoon = () => setTimeout(() => window.location.reload(), RELOAD_DELAY_MS);
 
-  const exportAll = () => {
+  const exportAll = async () => {
     const allRows = readProjectRows();
     const rows = allRows.filter(isBackupable);
     const importedSites = allRows.length - rows.length;
@@ -38,14 +39,13 @@ export default function DataSettings() {
       return;
     }
     const backup = buildBackup(rows, loadPreviewStorage);
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = backupFileName();
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    try {
+      await saveFile(new Blob([JSON.stringify(backup)], { type: 'application/json' }), backupFileName());
+    } catch (err) {
+      logError('Could not save the backup', err);
+      setStatus({ kind: 'error', text: err?.message || 'Could not save the backup.' });
+      return;
+    }
     setStatus({ kind: 'ok', text: `Exported ${plural(rows.length, 'app')}.${sitesNote}` });
   };
 
@@ -69,14 +69,7 @@ export default function DataSettings() {
         setZipStatus({ kind: 'error', text: 'There are no saved projects to download.' });
         return;
       }
-      const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${projectsZipName()}.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      await saveFile(new Blob([zip], { type: 'application/zip' }), `${projectsZipName()}.zip`);
       if (missing.length) logWarn(`Download all projects left out ${missing.length} missing file(s): ${missing.slice(0, 10).map((m) => `${m.project}/${m.path}`).join(', ')}`);
       const missingNote = missing.length ? ` ${plural(missing.length, 'file')} could not be found and ${missing.length === 1 ? 'was' : 'were'} left out.` : '';
       setZipStatus({ kind: 'ok', text: `Downloaded ${plural(projects, 'project')}.${missingNote}` });

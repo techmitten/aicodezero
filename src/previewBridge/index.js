@@ -26,6 +26,7 @@ import youtube from './youtube.js';
 import touchScroll from './touchScroll.js';
 import messages from './messages.js';
 import screenshot from './screenshot.js';
+import aiImageReport from './aiImageReport.js';
 import runtimeErrors from './runtimeErrors.js';
 
 export const BRIDGE_SOURCE = [
@@ -45,5 +46,6 @@ export const BRIDGE_SOURCE = [
   touchScroll,
   messages,
   screenshot,
+  aiImageReport,
   runtimeErrors,
 ].join('');

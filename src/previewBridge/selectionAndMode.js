@@ -1,4 +1,4 @@
-// Preview bridge source, part 11 of 17. Selecting parent/child, clearing the selection, and turning editing and drag mode on and off.
+// Preview bridge source, part 11 of 18. Selecting parent/child, clearing the selection, and turning editing and drag mode on and off.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

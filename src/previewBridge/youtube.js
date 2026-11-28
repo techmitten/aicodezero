@@ -1,4 +1,4 @@
-// Preview bridge source, part 13 of 17. YouTube embeds and links, handed to the parent.
+// Preview bridge source, part 13 of 18. YouTube embeds and links, handed to the parent.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

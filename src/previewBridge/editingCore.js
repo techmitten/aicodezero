@@ -1,4 +1,4 @@
-// Preview bridge source, part 3 of 17. Section 2 (visual editing): shared editing state, outlines, the state badge and element descriptions sent to the parent.
+// Preview bridge source, part 3 of 18. Section 2 (visual editing): shared editing state, outlines, the state badge and element descriptions sent to the parent.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

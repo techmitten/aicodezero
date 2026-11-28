@@ -1,4 +1,4 @@
-// Preview bridge source, part 1 of 17. Opens the IIFE: codebase mode, the autofocus fix and the build mute.
+// Preview bridge source, part 1 of 18. Opens the IIFE: codebase mode, the autofocus fix and the build mute.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

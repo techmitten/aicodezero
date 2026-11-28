@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, Eye, EyeOff, ImagePlus, Images, Loader2, Trash2 } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Flag, ImagePlus, Images, Loader2, Trash2 } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
 import { FIELD_CLASS, PRIMARY_BUTTON } from './SettingControls';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
-import { MAX_GALLERY_IMAGES, MAX_GALLERY_NOTE, galleryPath } from '../lib/galleryImages';
+import { MAX_GALLERY_IMAGES, MAX_GALLERY_NOTE, galleryPath, isAiGalleryImage } from '../lib/galleryImages';
+import { requestAiImageReport } from '../lib/aiImageReport';
 
 const stemOf = (name) => name.replace(/\.[a-z0-9]+$/i, '');
 const extOf = (name) => name.slice(name.lastIndexOf('.'));
@@ -79,6 +80,17 @@ function GalleryTile({ image, url, inUse, disabled, onRename, onNote, onToggle, 
         >
           {visible ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
         </button>
+        {url && isAiGalleryImage(image) && (
+          <button
+            type="button"
+            onClick={() => requestAiImageReport({ src: url, source: 'my-images', name: image.name, prompt: image.note })}
+            aria-label={`Report ${image.name}`}
+            title="Report this AI image"
+            className="absolute top-2 right-[5.5rem] p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-rose-600 transition-colors"
+          >
+            <Flag size={14} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onRemove(image)}

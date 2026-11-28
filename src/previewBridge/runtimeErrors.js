@@ -1,4 +1,4 @@
-// Preview bridge source, part 17 of 17. Section 6: runtime error capture, and closes the IIFE.
+// Preview bridge source, part 18 of 18. Section 6: runtime error capture, and closes the IIFE.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

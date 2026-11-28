@@ -36,6 +36,9 @@ import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
+import { bytesToBase64 as toBase64 } from './siteImages.js';
+
+const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
 // browserKeys.js's store interface (keyFor/describe sync, save/clear async), backed by
 // the Keystore. Read once at startup so keyFor can stay synchronous.
@@ -108,14 +111,6 @@ async function createSecureImageKeyStore(name) {
     },
   };
 }
-
-const toBase64 = (bytes) => {
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-};
-
-const fromBase64 = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 
 // Statuses whose Response must have a null body.
 const NULL_BODY = new Set([101, 204, 205, 304]);
@@ -222,4 +217,45 @@ export async function installAndroidApi() {
         });
       });
   };
+}
+
+// Overlays the back button should close before it leaves the app. Lists that
+// are always on screen (role="listbox") are left out.
+const OVERLAYS = '.modal-scrim, [aria-modal="true"], [role="dialog"], [role="menu"], details[open]';
+const visibleOverlays = () => [...document.querySelectorAll(OVERLAYS)].filter((el) => el.getClientRects().length > 0);
+const isStillOpen = (el) => el.isConnected && el.getClientRects().length > 0 && (el.tagName !== 'DETAILS' || el.open);
+const nextFrames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+// Android's back button. Without a listener Capacitor finishes the activity,
+// so one press would close AppBlips even with a menu open. Instead: close the
+// top overlay the way a keyboard user would (Escape), or with its Close
+// button for the modals that don't listen for Escape; with nothing open,
+// send the app to the background (projects are already saved).
+export async function installAndroidBackButton() {
+  const { App } = await import('@capacitor/app');
+  let busy = false;
+  await App.addListener('backButton', async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const open = visibleOverlays();
+      if (open.length) {
+        const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        await nextFrames();
+        if (open.some((el) => !isStillOpen(el))) return;
+        const top = open[open.length - 1].closest('.modal-scrim') || open[open.length - 1];
+        const close = top.querySelector('button[aria-label="Close"], button[aria-label^="Close "]');
+        if (close && !close.disabled) {
+          close.click();
+          return;
+        }
+      }
+      await App.minimizeApp();
+    } catch (err) {
+      logError('[android] back button failed', err);
+    } finally {
+      busy = false;
+    }
+  });
 }

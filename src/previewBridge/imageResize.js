@@ -1,4 +1,4 @@
-// Preview bridge source, part 10 of 17. Image resize handles and growing the image's containers.
+// Preview bridge source, part 10 of 18. Image resize handles and growing the image's containers.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

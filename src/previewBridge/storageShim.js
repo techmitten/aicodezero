@@ -1,4 +1,4 @@
-// Preview bridge source, part 2 of 17. Section 1: the localStorage / sessionStorage / document.cookie shims.
+// Preview bridge source, part 2 of 18. Section 1: the localStorage / sessionStorage / document.cookie shims.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

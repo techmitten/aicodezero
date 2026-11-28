@@ -1,4 +1,4 @@
-// Preview bridge source, part 7 of 17. Drag to move: drop targets, the floating copy and the insertion line.
+// Preview bridge source, part 7 of 18. Drag to move: drop targets, the floating copy and the insertion line.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

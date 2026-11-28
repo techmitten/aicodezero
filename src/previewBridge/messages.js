@@ -1,4 +1,4 @@
-// Preview bridge source, part 15 of 17. Section 4: message plumbing with the parent.
+// Preview bridge source, part 15 of 18. Section 4: message plumbing with the parent.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

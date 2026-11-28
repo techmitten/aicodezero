@@ -1,4 +1,4 @@
-// Preview bridge source, part 4 of 17. In-place text editing: formatting from the parent's toolbar, source markup, session undo/redo and commits.
+// Preview bridge source, part 4 of 18. In-place text editing: formatting from the parent's toolbar, source markup, session undo/redo and commits.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

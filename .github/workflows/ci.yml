@@ -34,3 +34,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t appblips:ci .
+
+  # The Android app (Capacitor): web build, cap sync, then the Play bundle and
+  # Android lint. No keystore here, so the bundle comes out unsigned
+  # (android/app/build.gradle). ubuntu-latest ships the Android SDK.
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - run: npm run build
+      - run: npx cap sync android
+      - run: ./gradlew bundleRelease lintRelease --no-daemon
+        working-directory: android

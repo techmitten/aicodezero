@@ -1,4 +1,4 @@
-// Preview bridge source, part 8 of 17. Box select and Shift+click multi-selection.
+// Preview bridge source, part 8 of 18. Box select and Shift+click multi-selection.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

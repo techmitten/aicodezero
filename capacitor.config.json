@@ -3,6 +3,8 @@
   "appName": "AppBlips",
   "webDir": "dist",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "loggingBehavior": "debug"
   }
 }

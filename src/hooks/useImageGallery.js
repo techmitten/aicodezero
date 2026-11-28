@@ -56,7 +56,7 @@ export default function useImageGallery({ images, setImages, projectId, saveProj
   // -> { added: number, errors: string[], images: object[], list: object[] }
   // (`images`: the gallery entry for each file that made it in, including
   // one already there; `list`: the whole gallery afterwards)
-  const addFiles = useCallback(async (fileList, { notes = [] } = {}) => {
+  const addFiles = useCallback(async (fileList, { notes = [], ai = [] } = {}) => {
     const files = [...(fileList || [])];
     const errors = [];
     const picked = [];
@@ -87,6 +87,7 @@ export default function useImageGallery({ images, setImages, projectId, saveProj
           height: processed.height,
           size: processed.bytes.length,
           note: String(notes[index] || '').slice(0, MAX_GALLERY_NOTE),
+          ...(ai[index] ? { ai: true } : {}),
         }];
         picked.push(next[next.length - 1]);
       } catch (err) {

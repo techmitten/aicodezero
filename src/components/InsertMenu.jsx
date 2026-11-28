@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Type, ImagePlus, FolderOpen, ChevronLeft, ChevronRight, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search, Navigation, Link2, Globe, FileText, Wand2,
+  AlertTriangle, Check, ChevronLeft, ChevronRight, ClipboardPaste, Copy, CopyPlus, FileText, Flag, FolderOpen, Globe, ImagePlus, Images, Link2, Loader2, Lock, Navigation, Scissors, Search, Sparkles, Trash2, Type, Upload, Wand2,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 import { AI_IMAGE_ASPECTS, aiImageProviderName, aiImageProvidersWithKey, aspectForRect } from '../lib/aiImages';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 import { useAiImageGenerator } from '../hooks/useAiImageGenerator';
+import { requestAiImageReport } from '../lib/aiImageReport';
 
 const EDGE = 8;
 
@@ -263,6 +264,17 @@ export default function InsertMenu({
                     <Lock size={15} />
                     <span>Container lock: Auto</span>
                   </button>
+                  {menu.aiImage && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="insert-menu-item"
+                      onClick={() => { const request = menu.aiImage; onClose(); requestAiImageReport(request); }}
+                    >
+                      <Flag size={15} />
+                      <span>Report image</span>
+                    </button>
+                  )}
                 </>
               )}
               {item('delete', Trash2, 'Delete', { danger: true })}

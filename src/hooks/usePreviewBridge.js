@@ -5,6 +5,7 @@ import { rasterizeDomSnapshot } from '../lib/attachments';
 import { logWarn } from '../lib/errorLog';
 import { confirmExternal } from '../lib/externalLinks';
 import { findFontByStack } from '../lib/fonts';
+import { previewReportRequest, requestAiImageReport } from '../lib/aiImageReport';
 
 // --- Preview bridge ---
 // The preview iframe is origin-isolated (no `allow-same-origin`), so the parent
@@ -257,6 +258,12 @@ export default function usePreviewBridge({
       else if (data.type === 'nav-state') {
         setNavState({ canGoBack: !!data.payload?.canGoBack, canGoForward: !!data.payload?.canGoForward });
       }
+      else if (data.type === 'report-ai-image') {
+        // Right-click or long press on an AI image in the preview. Untrusted:
+        // only our own 512×512 JPEG and a Pollinations URL get through.
+        const request = previewReportRequest(data.payload);
+        if (request) requestAiImageReport(request);
+      }
       else if (data.type === 'open-youtube') {
         // The preview's YouTube poster was clicked (the player itself can't
         // run in the sandbox). Opened from here, not from the frame: a popup
@@ -365,6 +372,8 @@ export default function usePreviewBridge({
           y: box.top + y * scale,
           spot: validSpot ? { target: spot.target, position: spot.position } : null,
           element: element && typeof element === 'object' && typeof element.tag === 'string' ? element : null,
+          // An AI image right-clicked, for Report image.
+          aiImage: previewReportRequest(data.payload?.aiImage),
           container: container && typeof container === 'object' && typeof container.tag === 'string' ? container : null,
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,
           // Highlighted words under the pointer, for Add link.

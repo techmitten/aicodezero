@@ -1,4 +1,4 @@
-// Preview bridge source, part 12 of 17. Dead-link and form-submit guard for the srcdoc frame.
+// Preview bridge source, part 12 of 18. Dead-link and form-submit guard for the srcdoc frame.
 //
 // Plain text, not a module of its own: ./index.js joins every part in order
 // into one IIFE that runs inside the preview frame, so all parts share one

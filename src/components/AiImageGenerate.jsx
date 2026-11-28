@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CircleAlert, CircleCheck, Loader2, Sparkles } from 'lucide-react';
+import { CircleAlert, CircleCheck, Flag, Loader2, Sparkles } from 'lucide-react';
 import { SelectMenu, FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import { AI_IMAGE_ASPECTS, MAX_AI_IMAGE_PROMPT, aiImageProviderName, aiImageProvidersWithKey } from '../lib/aiImages';
 import { useAiImageGenerator } from '../hooks/useAiImageGenerator';
+import { requestAiImageReport } from '../lib/aiImageReport';
 
 // Settings → Tools → My images → Generate with AI: describe an image, make it
 // with one of the providers the AI Images extension has a key for, look at it,
@@ -29,7 +30,7 @@ export default function AiImageGenerate({ galleryProject, aiImages, imagesEnable
     setAdding(true);
     setError('');
     try {
-      const { images, errors } = await galleryProject.onAddFiles([result.file], { notes: [result.note] });
+      const { images, errors } = await galleryProject.onAddFiles([result.file], { notes: [result.note], ai: [true] });
       if (!images?.[0]) {
         setError(errors?.[0] || 'The image couldn’t be added to My images.');
         return;
@@ -96,6 +97,14 @@ export default function AiImageGenerate({ galleryProject, aiImages, imagesEnable
           <img src={result.url} alt={prompt} className="max-h-64 w-auto max-w-full rounded-lg border border-slate-200" />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-600">{`Made with ${aiImageProviderName(result.provider)}.`}</span>
+            <button
+              type="button"
+              onClick={() => requestAiImageReport({ src: result.url, source: 'ai-images', provider: aiImageProviderName(result.provider), prompt })}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-rose-500/10 hover:text-rose-700"
+            >
+              <Flag size={13} aria-hidden="true" />
+              Report
+            </button>
             <button type="button" onClick={discard} className={`${SECONDARY_BUTTON} ml-auto`} disabled={adding}>Discard</button>
             <button
               type="button"

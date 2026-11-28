@@ -70,6 +70,9 @@ export function renamedGalleryName(image, newStem, taken = []) {
   return galleryName(`${newStem}.x`, image.type, taken.filter((name) => name !== image.name));
 }
 
+const AI_NOTE_RE = /^AI image \(/;
+export const isAiGalleryImage = (image) => image?.ai === true || (typeof image?.note === 'string' && AI_NOTE_RE.test(image.note));
+
 // Saved rows come from disk or a backup; anything malformed is dropped.
 export function normalizeGallery(list) {
   if (!Array.isArray(list)) return [];
@@ -89,6 +92,9 @@ export function normalizeGallery(list) {
       note: typeof item.note === 'string' ? item.note.slice(0, MAX_GALLERY_NOTE) : '',
       // Stored only when switched off, so older projects stay on.
       ...(item.enabled === false ? { enabled: false } : {}),
+      // Made with AI Images, so it can be reported (lib/aiImageReport.js).
+      // Images added before the flag existed are known by their default note.
+      ...(isAiGalleryImage(item) ? { ai: true } : {}),
     });
     if (out.length >= MAX_GALLERY_IMAGES) break;
   }
