@@ -372,13 +372,17 @@ export default function PreviewPane({
               aria-pressed={isEditMode}
               aria-label="Click-to-edit"
               data-tip={isEditMode ? 'Click-to-edit is on. Turn off to use buttons and links' : 'Turn on click-to-edit'}
-              className={`nav-btn nav-ghost ${isEditMode ? 'nav-ghost-active' : ''}`}
+              className={`nav-btn nav-ghost edit-mode-key ${isEditMode ? 'nav-ghost-active' : ''}`}
             >
               <MousePointerClick size={16} />
               {/* Both words share one grid cell and only one is visible, so
-                  the key is as wide as the longer word in either state. */}
+                  the key is as wide as the longer word in either state. On,
+                  a live dot leads "Editing". */}
               <span className="edit-mode-label" aria-hidden="true">
-                <span className={isEditMode ? '' : 'invisible'}>Editing</span>
+                <span className={isEditMode ? 'edit-mode-on' : 'invisible'}>
+                  <span className="edit-mode-dot" />
+                  Editing
+                </span>
                 <span className={isEditMode ? 'invisible' : ''}>Edit Mode</span>
               </span>
             </button>
