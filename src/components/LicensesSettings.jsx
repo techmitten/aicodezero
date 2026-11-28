@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink, Search } from 'lucide-react';
 import { SettingRow, FIELD_CLASS } from './SettingControls';
 import { isDesktop } from '../lib/desktop';
 import { REACT_BITS_LICENSE } from '../lib/reactBitsLicense';
+import { PUTER_LICENSE } from '../lib/puterLicense';
 
 // Settings → About → Licenses: AppBlips' own license and credits for the open
 // source code it ships. The package list is generated from what each build
@@ -28,6 +29,17 @@ const REACT_BITS = {
   license: 'MIT + Commons Clause',
   homepage: 'https://reactbits.dev/',
   text: REACT_BITS_LICENSE,
+};
+
+// Not an npm package either: pages built with the Puter extension load
+// Puter.js from Puter's own server (lib/puterHelper.js), so it's credited here
+// by hand.
+const PUTER = {
+  name: 'Puter.js',
+  author: 'Puter Technologies Inc.',
+  license: 'Apache-2.0',
+  homepage: 'https://github.com/HeyPuter/puter',
+  text: PUTER_LICENSE,
 };
 
 const LINK_CLASS = 'inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline';
@@ -142,6 +154,7 @@ export default function LicensesSettings() {
         <div className="mt-1 divide-y divide-slate-200">
           {(data?.extras || []).map((entry) => <LicenseEntry key={entry.name} {...entry} />)}
           <LicenseEntry {...REACT_BITS} />
+          <LicenseEntry {...PUTER} />
           {isDesktop && (
             <div className="py-2.5">
               <p className="text-sm font-semibold text-slate-900">Chromium</p>
