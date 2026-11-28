@@ -1386,6 +1386,19 @@ export default function App({ coldStart = false }) {
     setElementEditError(null);
     return { ok: true };
   }, [insertMenu, closeInsertMenu]);
+  // Add Image > My Images: a picture already in the library written in at the
+  // menu's spot like an uploaded image.
+  const handleAddGalleryImage = useCallback((image) => {
+    if (!image) return { error: 'Pick an image first.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    return insertAtSpot(insertMenu, {
+      kind: 'image',
+      src: galleryPath(image),
+      alt: String(image.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(),
+      width: image.width,
+      height: image.height,
+    });
+  }, [insertMenu, insertAtSpot]);
   // Add Unsplash image: the picked photo written in at the menu's spot like
   // an uploaded image, sized by the 1600px-wide address the library gives.
   const handleAddLibraryPhoto = useCallback((photo) => {
@@ -3633,6 +3646,7 @@ export default function App({ coldStart = false }) {
                     galleryImages={galleryImages}
                     galleryBytesVersion={gallery.bytesVersion}
                     onPickGalleryImage={handlePickGalleryImage}
+                    onAddGalleryImage={handleAddGalleryImage}
                     photoLibrary={photoLibraryAvailable()}
                     onPickPhoto={handlePickLibraryPhoto}
                     onAddPhoto={handleAddLibraryPhoto}

@@ -28,7 +28,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -67,7 +67,7 @@ export default function InsertMenu({
   }, [menu.x, menu.y, mode, error]);
 
   // The Unsplash pickers and the AI image panels stay open while the page scrolls.
-  const isPicker = ['photos', 'add-photo', 'ai-image', 'add-ai-image', 'my-images'].includes(mode);
+  const isPicker = ['photos', 'add-photo', 'ai-image', 'add-ai-image', 'my-images', 'add-my-images'].includes(mode);
   useEffect(() => {
     onPinnedChange?.(isPicker);
   }, [isPicker, onPinnedChange]);
@@ -282,48 +282,15 @@ export default function InsertMenu({
           <button
             type="button"
             role="menuitem"
+            aria-haspopup="menu"
             className="insert-menu-item"
             disabled={!canAdd || busy}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => { setError(null); setMode('add'); }}
           >
             {busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
-            <span>{busy ? 'Adding image…' : 'Add image'}</span>
+            <span>{busy ? 'Adding image…' : 'Add Image'}</span>
+            {!busy && <ChevronRight size={14} className="insert-menu-item-meta" aria-hidden="true" />}
           </button>
-          {photoLibrary && subject?.role !== 'image' && (
-            <button
-              type="button"
-              role="menuitem"
-              className="insert-menu-item"
-              disabled={!canAdd || busy}
-              onClick={() => { setError(null); setMode('add-photo'); }}
-            >
-              <Images size={15} />
-              <span>Add Unsplash image</span>
-            </button>
-          )}
-          {aiImages && subject?.role !== 'image' && (
-            <button
-              type="button"
-              role="menuitem"
-              className="insert-menu-item"
-              disabled={!canAdd || busy}
-              onClick={() => { setError(null); setMode('add-ai-image'); }}
-            >
-              <Wand2 size={15} />
-              <span>Add AI image</span>
-            </button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              handleFile(file);
-            }}
-          />
           {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. Right-click next to some text or an image.</p>}
         </div>
       ) : mode === 'replace' ? (
@@ -357,6 +324,46 @@ export default function InsertMenu({
             <span>Back</span>
           </button>
         </div>
+      ) : mode === 'add' ? (
+        <div role="menu" aria-label="Add image" onKeyDown={onMenuKeyDown}>
+          <div className="insert-menu-heading">Add Image</div>
+          <button ref={firstRef} type="button" role="menuitem" className="insert-menu-item" onClick={() => fileRef.current?.click()}>
+            <Upload size={15} />
+            <span>From device</span>
+          </button>
+          {galleryImages.length > 0 && onAddGalleryImage && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('add-my-images'); }}>
+              <FolderOpen size={15} />
+              <span>My Images</span>
+            </button>
+          )}
+          {photoLibrary && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('add-photo'); }}>
+              <Images size={15} />
+              <span>Unsplash</span>
+            </button>
+          )}
+          {aiImages && (
+            <button type="button" role="menuitem" className="insert-menu-item" onClick={() => { setError(null); setMode('add-ai-image'); }}>
+              <Wand2 size={15} />
+              <span>AI image</span>
+            </button>
+          )}
+          <div className="insert-menu-divider" role="separator" />
+          <button type="button" role="menuitem" className="insert-menu-item" onClick={() => setMode('menu')}>
+            <ChevronLeft size={15} />
+            <span>Back</span>
+          </button>
+        </div>
+      ) : mode === 'add-my-images' ? (
+        <MyImagesPicker
+          adding
+          images={galleryImages}
+          bytesVersion={galleryBytesVersion}
+          onPick={onAddGalleryImage}
+          onCancel={onClose}
+          setError={setError}
+        />
       ) : mode === 'my-images' ? (
         <MyImagesPicker
           images={galleryImages}
@@ -473,6 +480,17 @@ export default function InsertMenu({
           </div>
         </form>
       )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          handleFile(file);
+        }}
+      />
       {error && (
         <p className="insert-menu-error" role="alert">
           <AlertTriangle size={14} className="flex-none" />
@@ -633,7 +651,7 @@ function PhotoPicker({ adding = false, inputRef, element, onPick, onCancel, setE
 
 // "My Images" under Replace Image: the project's My images library as a grid;
 // pick one, then Replace (double-click does both).
-function MyImagesPicker({ images, bytesVersion, onPick, onCancel, setError }) {
+function MyImagesPicker({ adding = false, images, bytesVersion, onPick, onCancel, setError }) {
   const thumbs = useGalleryThumbnails(images, bytesVersion);
   const [picked, setPicked] = useState(null);
   const [applying, setApplying] = useState(false);
@@ -653,7 +671,7 @@ function MyImagesPicker({ images, bytesVersion, onPick, onCancel, setError }) {
 
   return (
     <div>
-      <div className="insert-menu-label">Replace with My Images</div>
+      <div className="insert-menu-label">{adding ? 'Add from My Images' : 'Replace with My Images'}</div>
       {picked && thumbs[picked.hash] && (
         <figure className="insert-menu-image-preview">
           <img src={thumbs[picked.hash]} alt={`Preview of ${picked.name}`} draggable={false} />
@@ -681,7 +699,7 @@ function MyImagesPicker({ images, bytesVersion, onPick, onCancel, setError }) {
           </button>
         ))}
       </div>
-      <p className="insert-menu-hint">Pick an image to preview it, then select Replace.</p>
+      <p className="insert-menu-hint">Pick an image to preview it, then select {adding ? 'Add' : 'Replace'}.</p>
       <div className="insert-menu-actions">
         <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
         <button
@@ -691,7 +709,7 @@ function MyImagesPicker({ images, bytesVersion, onPick, onCancel, setError }) {
           onClick={() => apply()}
         >
           {applying && <Loader2 size={14} className="animate-spin" />}
-          <span>Replace</span>
+          <span>{adding ? 'Add' : 'Replace'}</span>
         </button>
       </div>
     </div>
