@@ -17,6 +17,7 @@ import { isDesktop } from '../lib/desktop';
 import {
   CHAT_FONT_OPTIONS,
   loadCheckUpdates, saveCheckUpdates,
+  loadConfirmDragMoves, saveConfirmDragMoves,
 } from '../lib/config';
 import { EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
 import { CURRENT_VERSION } from '../lib/updates';
@@ -167,6 +168,11 @@ export default function SettingsModal({
   const onCheckUpdatesChange = (enabled) => {
     setCheckUpdates(enabled);
     saveCheckUpdates(enabled);
+  };
+  const [confirmDragMoves, setConfirmDragMoves] = useState(loadConfirmDragMoves);
+  const onConfirmDragMovesChange = (enabled) => {
+    setConfirmDragMoves(enabled);
+    saveConfirmDragMoves(enabled);
   };
   const updateCheck = useUpdateCheck();
   // The AI tab's provider panel reports unsaved edits here. Leaving the tab or
@@ -323,6 +329,9 @@ export default function SettingsModal({
               </SettingRow>
               <SettingRow id="set-livecode" title="Live code preview" description="Show the code being written in the preview pane while an app is generated.">
                 <Switch checked={liveCodePreview} onChange={onLiveCodePreviewChange} labelledBy="set-livecode" />
+              </SettingRow>
+              <SettingRow id="set-confirm-drag" title="Confirm drag moves" description="Ask before moving an element you dragged to a new spot in click-to-edit.">
+                <Switch checked={confirmDragMoves} onChange={onConfirmDragMovesChange} labelledBy="set-confirm-drag" />
               </SettingRow>
               <SettingRow
                 id="set-updates"

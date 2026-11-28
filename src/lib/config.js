@@ -168,6 +168,27 @@ export const saveCheckUpdates = (enabled) => {
   }
 };
 
+// Whether a drag-to-move drop in click-to-edit asks before moving the
+// element. On unless the user turned it off (Settings → Workspace, or
+// "Don't ask again" in the dialog itself).
+export const CONFIRM_DRAG_MOVES_KEY = 'orion-confirm-drag-moves';
+
+export const loadConfirmDragMoves = () => {
+  try {
+    return safeStorage('local')?.getItem(CONFIRM_DRAG_MOVES_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+export const saveConfirmDragMoves = (enabled) => {
+  try {
+    safeStorage('local')?.setItem(CONFIRM_DRAG_MOVES_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // ignore unavailable storage
+  }
+};
+
 // The release version whose update notice the user closed, so it doesn't
 // come back until an even newer one is out.
 export const loadDismissedUpdate = () => {

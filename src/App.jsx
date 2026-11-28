@@ -60,7 +60,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, markStartFresh, isWideLayout } from './lib/config';
+import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -407,6 +407,8 @@ export default function App({ coldStart = false }) {
   const [isChatResetConfirmOpen, setIsChatResetConfirmOpen] = useState(false);
   // A drag-to-move drop from the preview, waiting for the user to confirm it.
   const [pendingDrop, setPendingDrop] = useState(null);
+  // The dialog's "Don't ask again" box; saved only when the move is confirmed.
+  const [skipDropConfirm, setSkipDropConfirm] = useState(false);
 
   // --- Mobile Layout ---
   const [mobileView, setMobileView] = useState('chat'); // 'chat' | 'preview'
@@ -1196,20 +1198,12 @@ export default function App({ coldStart = false }) {
   }, [selectedElement, handleApplyElementEdit]);
   elementActionRef.current = handleElementAction;
 
-  // Drag-to-move in the preview: a `moveTo` direct edit, applied only once
-  // the user confirms it (the frame has already put the element back, so
-  // cancelling leaves the page as it was). The dragged element need not be
-  // the selected one, so failures select it to offer the AI path with the
-  // reason.
-  const handleElementDrop = useCallback((drop) => {
-    if (isGeneratingRef.current) return;
-    setPendingDrop(drop);
-  }, []);
-  elementDropRef.current = handleElementDrop;
-
-  const handleConfirmDrop = useCallback(() => {
-    const drop = pendingDrop;
-    setPendingDrop(null);
+  // Drag-to-move in the preview: a `moveTo` direct edit. Unless the user
+  // turned "Confirm drag moves" off, it waits for them to confirm (the frame
+  // has already put the element back, so cancelling leaves the page as it
+  // was). The dragged element need not be the selected one, so failures
+  // select it to offer the AI path with the reason.
+  const applyElementDrop = useCallback((drop) => {
     if (!drop || isGeneratingRef.current) return;
     const { element, target, position, preserveSize, cleanupWrapper } = drop;
     const moveTo = {
@@ -1227,7 +1221,24 @@ export default function App({ coldStart = false }) {
     setSelectedElement(element);
     setElementEditError(`${describeDirectEditFailure(result.reason)} Describe where it should go below to move it with AI.`);
     setSelectionKey((n) => n + 1);
-  }, [pendingDrop, applyElementChangesToSource]);
+  }, [applyElementChangesToSource]);
+
+  const handleElementDrop = useCallback((drop) => {
+    if (isGeneratingRef.current) return;
+    if (loadConfirmDragMoves()) {
+      setSkipDropConfirm(false);
+      setPendingDrop(drop);
+    } else {
+      applyElementDrop(drop);
+    }
+  }, [applyElementDrop]);
+  elementDropRef.current = handleElementDrop;
+
+  const handleConfirmDrop = useCallback(() => {
+    if (skipDropConfirm) saveConfirmDragMoves(false);
+    setPendingDrop(null);
+    applyElementDrop(pendingDrop);
+  }, [skipDropConfirm, pendingDrop, applyElementDrop]);
 
   // Right-click insert menu: a new text container or uploaded image written
   // straight into the page source beside the spot the frame marked, as an
@@ -3439,6 +3450,16 @@ export default function App({ coldStart = false }) {
           <p className="text-sm text-slate-600 leading-relaxed">
             Move the {describeTarget(pendingDrop.element)} {pendingDrop.position === 'inside' ? 'into' : pendingDrop.position} the {describeTarget(pendingDrop.target)}.
           </p>
+          <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={skipDropConfirm}
+              onChange={(e) => setSkipDropConfirm(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 accent-brand"
+            />
+            Don&rsquo;t ask again
+          </label>
+          <p className="text-xs text-slate-400">You can turn this back on in Settings → Workspace.</p>
         </ConfirmModal>
       )}
 
