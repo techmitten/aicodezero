@@ -368,7 +368,7 @@ export default function usePreviewBridge({
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,
         });
       }
-      else if (data.type === 'insert-menu-dismissed' && onInsertMenuRef.current) onInsertMenuRef.current(null);
+      else if (data.type === 'insert-menu-dismissed' && onInsertMenuRef.current) onInsertMenuRef.current(null, { reason: data.payload?.reason });
       else if (
         (data.type === 'storage_set' || data.type === 'storage_remove' || data.type === 'storage_clear') &&
         onStorageChangeRef.current

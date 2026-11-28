@@ -127,6 +127,40 @@ export function startPhotoSearch({ searches = MAX_PHOTO_SEARCHES_PER_REQUEST, si
   };
 }
 
+// The click-to-edit photo picker (InsertMenu's "Replace with Unsplash"): one
+// search the user typed. -> { photos: [...] } | { error }. Never throws,
+// except when cancelled.
+export async function searchPhotoLibrary(query, { orientation = null, signal = null, search = searchPhotos } = {}) {
+  const words = String(query ?? '').trim().slice(0, 100);
+  if (!words) return { error: 'Type a few words describing the photo.' };
+  const response = await search({ query: words, ...(orientation ? { orientation } : {}) }, { signal });
+  if (response?.error) return { error: response.error };
+  return { photos: (Array.isArray(response?.results) ? response.results : []).filter((photo) => typeof photo?.url === 'string') };
+}
+
+// A smaller copy of a library photo for a thumbnail: only w= changes, as
+// Unsplash allows.
+export const photoThumbnail = (url, width = 400) => {
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set('w', String(width));
+    return parsed.href;
+  } catch {
+    return url;
+  }
+};
+
+// The picker's photo went into the page: report its download, as Unsplash's
+// guidelines ask. Fire and forget: never throws.
+export async function reportPhotoUsed(id, { track = (ids) => call('/api/unsplash/track', { ids }) } = {}) {
+  if (typeof id !== 'string' || !id) return;
+  try {
+    await track([id]);
+  } catch (err) {
+    logWarn('Could not report the picked photo to Unsplash', err);
+  }
+}
+
 // The photos found before a first build, as a block for the build request, or ''.
 export const formatPhotoPicks = (found) => {
   const lines = found.filter(({ photos }) => photos.length).map(({ query, photos }) => [

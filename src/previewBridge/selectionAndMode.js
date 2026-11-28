@@ -153,7 +153,7 @@ export default `  function editSelectParent(steps) {
   document.addEventListener('contextmenu', editOnContextMenu, true);
   document.addEventListener('pointerdown', insertOnPointerDown, true);
   // The line is fixed to the viewport; scrolling would leave it behind.
-  window.addEventListener('scroll', function () { dismissInsertMenu(); syncResizeOverlay(); syncStateBadge(); }, true);
+  window.addEventListener('scroll', function () { dismissInsertMenu('scroll'); syncResizeOverlay(); syncStateBadge(); }, true);
   window.addEventListener('resize', function () { syncResizeOverlay(); syncStateBadge(); });
 
 `;

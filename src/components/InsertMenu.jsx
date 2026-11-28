@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check,
+  Type, ImagePlus, Upload, Loader2, AlertTriangle, Scissors, Copy, ClipboardPaste, CopyPlus, Trash2, Sparkles, Lock, Check, Images, Search,
 } from 'lucide-react';
+import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 
 const EDGE = 8;
 
@@ -12,7 +13,8 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // cut, copy, duplicate or delete it, Move (turns drag mode on so it can
 // be dragged; already on, it just closes the menu), or on an image, toggle
 // Container lock (shrinking an image smaller than its container shrinks the
-// container with it). Anywhere: Ask AI (a request for this spot, which App
+// container with it), or, when the server has the photo library, Replace
+// with Unsplash: search Unsplash, pick one of the results, then replace. Anywhere: Ask AI (a request for this spot, which App
 // quotes from the source), or paste what was copied, or add
 // a text container or an uploaded image, at the spot the frame marked with
 // its insertion line. Opens at the pointer (screen coordinates from
@@ -20,7 +22,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onAddText, onAddImage, onReplaceImage, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onAddText, onAddImage, onReplaceImage, photoLibrary = false, onPickPhoto, onAddPhoto, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -36,23 +38,37 @@ export default function InsertMenu({
   const subject = menu.element;
 
   // Kept on screen: flipped to the pointer's other side when it would run
-  // off the right or bottom edge.
+  // off the right or bottom edge, and placed again whenever it changes size
+  // (the photo picker grows when its results arrive).
   useLayoutEffect(() => {
     const el = rootRef.current;
-    if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    let left = menu.x + width > vw - EDGE ? menu.x - width : menu.x;
-    let top = menu.y + height > vh - EDGE ? menu.y - height : menu.y;
-    left = Math.max(EDGE, Math.min(left, vw - width - EDGE));
-    top = Math.max(EDGE, Math.min(top, vh - height - EDGE));
-    setPos({ left, top });
+    if (!el) return undefined;
+    const place = () => {
+      const { width, height } = el.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let left = menu.x + width > vw - EDGE ? menu.x - width : menu.x;
+      let top = menu.y + height > vh - EDGE ? menu.y - height : menu.y;
+      left = Math.max(EDGE, Math.min(left, vw - width - EDGE));
+      top = Math.max(EDGE, Math.min(top, vh - height - EDGE));
+      setPos((prev) => (prev.left === left && prev.top === top ? prev : { left, top }));
+    };
+    place();
+    if (typeof ResizeObserver !== 'function') return undefined;
+    const observer = new ResizeObserver(place);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [menu.x, menu.y, mode, error]);
+
+  // The Unsplash pickers stay open while the page scrolls.
+  useEffect(() => {
+    onPinnedChange?.(mode === 'photos' || mode === 'add-photo');
+  }, [mode, onPinnedChange]);
+  useEffect(() => () => onPinnedChange?.(false), [onPinnedChange]);
 
   // Focus moves out of the frame so Escape and the arrow keys reach the menu.
   useEffect(() => {
-    if (mode === 'text' || mode === 'ai') textRef.current?.focus();
+    if (mode === 'text' || mode === 'ai' || mode === 'photos' || mode === 'add-photo') textRef.current?.focus();
     else firstRef.current?.focus();
   }, [mode]);
 
@@ -126,7 +142,7 @@ export default function InsertMenu({
   return createPortal(
     <div
       ref={rootRef}
-      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}`}
+      className={`insert-menu${mode !== 'menu' ? ' insert-menu-text' : ''}${mode === 'ai' ? ' insert-menu-ai' : ''}${mode === 'photos' || mode === 'add-photo' ? ' insert-menu-photos' : ''}`}
       style={pos}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -165,6 +181,18 @@ export default function InsertMenu({
                     <Upload size={15} />
                     <span>Replace Image</span>
                   </button>
+                  {photoLibrary && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="insert-menu-item"
+                      disabled={busy}
+                      onClick={() => { setError(null); setMode('photos'); }}
+                    >
+                      <Images size={15} />
+                      <span>Replace with Unsplash</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     role="menuitemcheckbox"
@@ -214,6 +242,18 @@ export default function InsertMenu({
             {busy ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />}
             <span>{busy ? 'Adding image…' : 'Add image'}</span>
           </button>
+          {photoLibrary && subject?.role !== 'image' && (
+            <button
+              type="button"
+              role="menuitem"
+              className="insert-menu-item"
+              disabled={!canAdd || busy}
+              onClick={() => { setError(null); setMode('add-photo'); }}
+            >
+              <Images size={15} />
+              <span>Add Unsplash image</span>
+            </button>
+          )}
           <input
             ref={fileRef}
             type="file"
@@ -227,6 +267,23 @@ export default function InsertMenu({
           />
           {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. Right-click next to some text or an image.</p>}
         </div>
+      ) : mode === 'photos' ? (
+        <PhotoPicker
+          inputRef={textRef}
+          element={subject}
+          onPick={onPickPhoto}
+          onCancel={onClose}
+          setError={setError}
+        />
+      ) : mode === 'add-photo' ? (
+        <PhotoPicker
+          adding
+          inputRef={textRef}
+          element={null}
+          onPick={onAddPhoto}
+          onCancel={onClose}
+          setError={setError}
+        />
       ) : mode === 'ai' ? (
         <form
           className="insert-menu-form"
@@ -297,5 +354,152 @@ export default function InsertMenu({
       )}
     </div>,
     document.body,
+  );
+}
+
+// The image's shape on the page, so the search favours photos that fit it.
+const orientationOf = (rect) => {
+  const ratio = rect?.width && rect?.height ? rect.width / rect.height : 0;
+  if (!ratio) return null;
+  if (ratio > 1.25) return 'landscape';
+  if (ratio < 0.8) return 'portrait';
+  return 'squarish';
+};
+
+// "Replace with Unsplash" and "Add Unsplash image" (`adding`): searches the
+// photo library (when replacing, starting from the image's alt text), shows
+// the results as thumbnails with their credits, and changes the page only
+// once one is picked and confirmed.
+function PhotoPicker({ adding = false, inputRef, element, onPick, onCancel, setError }) {
+  const initial = String(element?.attributes?.alt || '').trim().slice(0, 100);
+  const [query, setQuery] = useState(initial);
+  const [photos, setPhotos] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const [applying, setApplying] = useState(false);
+  const abortRef = useRef(null);
+  const orientation = orientationOf(element?.rect);
+
+  const runSearch = async (words) => {
+    if (!String(words).trim()) {
+      setError('Type a few words describing the photo.');
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setError(null);
+    setSearching(true);
+    setPicked(null);
+    try {
+      const result = await searchPhotoLibrary(words, { orientation, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      if (result.error) {
+        setError(result.error);
+        setPhotos(null);
+      } else {
+        setPhotos(result.photos);
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') setError('The photo search failed. Try again.');
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setSearching(false);
+      }
+    }
+  };
+
+  // Starts from the alt text, when the image has one.
+  useEffect(() => {
+    if (initial) runSearch(initial);
+    return () => abortRef.current?.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const apply = async (photo = picked) => {
+    if (!photo || applying) return;
+    setPicked(photo);
+    setApplying(true);
+    setError(null);
+    try {
+      const result = await onPick?.(photo);
+      if (result?.error) setError(result.error);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  return (
+    <form
+      className="insert-menu-form"
+      onSubmit={(e) => { e.preventDefault(); runSearch(query); }}
+    >
+      <label className="insert-menu-label" htmlFor="insert-menu-photos">{adding ? 'Add Unsplash image' : 'Replace with Unsplash'}</label>
+      <div className="insert-menu-photo-search">
+        <input
+          id="insert-menu-photos"
+          ref={inputRef}
+          type="search"
+          className="element-bar-input"
+          maxLength={100}
+          placeholder="e.g. bakery counter with bread"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <button
+          type="submit"
+          className="nav-btn nav-btn-secondary element-bar-btn"
+          disabled={searching || !query.trim()}
+          aria-label="Search photos"
+        >
+          {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+        </button>
+      </div>
+      {photos && !photos.length && !searching && (
+        <p className="insert-menu-note">No photos matched. Try other words.</p>
+      )}
+      {photos?.length > 0 && (
+        <div className={`insert-menu-photo-grid${searching ? ' is-loading' : ''}`} role="radiogroup" aria-label="Photos">
+          {photos.map((photo) => (
+            <button
+              key={photo.id}
+              type="button"
+              role="radio"
+              aria-checked={picked?.id === photo.id}
+              aria-label={photo.description || `Photo by ${photo.photographer}`}
+              title={photo.description || undefined}
+              className={`insert-menu-photo${picked?.id === photo.id ? ' is-picked' : ''}`}
+              style={photo.color ? { backgroundColor: photo.color } : undefined}
+              onClick={() => setPicked(photo)}
+              onDoubleClick={() => apply(photo)}
+            >
+              <img src={photoThumbnail(photo.url)} alt="" loading="lazy" draggable={false} />
+              {picked?.id === photo.id && <Check size={14} className="insert-menu-photo-check" aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+      {picked ? (
+        <p className="insert-menu-hint insert-menu-photo-credit">
+          Photo by <a href={picked.photographerUrl} target="_blank" rel="noopener noreferrer">{picked.photographer}</a>
+          {' '}on <a href={picked.unsplashUrl} target="_blank" rel="noopener noreferrer">Unsplash</a>
+        </p>
+      ) : photos?.length > 0 ? (
+        <p className="insert-menu-hint">{`Pick a photo, then select ${adding ? 'Add' : 'Replace'}.`} Photos from Unsplash.</p>
+      ) : null}
+      <div className="insert-menu-actions">
+        <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
+        <button
+          type="button"
+          className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={!picked || applying}
+          onClick={() => apply()}
+        >
+          {applying && <Loader2 size={14} className="animate-spin" />}
+          <span>{adding ? 'Add' : 'Replace'}</span>
+        </button>
+      </div>
+    </form>
   );
 }

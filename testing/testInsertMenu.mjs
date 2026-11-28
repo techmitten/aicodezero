@@ -26,6 +26,9 @@ const FIXTURE = `<!DOCTYPE html>
     .cards { display: flex; gap: 2rem; }
     .card { padding: 1rem; border: 1px solid #ccc; width: 10rem; }
     ul { margin: 1rem 0; }
+    .hero { position: relative; padding: 1rem 2rem; height: 120px; }
+    .backdrop { position: absolute; inset: 0; background: linear-gradient(#0001, #0003); }
+    .hero-inner { position: relative; width: 20rem; }
     .tall { height: 1600px; }
   </style>
 </head>
@@ -42,6 +45,10 @@ const FIXTURE = `<!DOCTYPE html>
       <li>Sign up</li>
       <li>Build</li>
     </ul>
+  </section>
+  <section class="hero">
+    <div class="backdrop"><div class="blob"></div></div>
+    <div class="hero-inner"><h2>Welcome</h2><p class="hero-copy">Hello there.</p></div>
   </section>
   <div class="tall"></div>
 </body>
@@ -164,6 +171,17 @@ try {
       `${gap?.container?.tag} ${gap?.container?.attributes?.class}`);
     const ask = gap && buildSpotEditPrompt(gap, 'add a third card', { code: FIXTURE });
     check('the Ask AI prompt quotes the area and the spot', /<div class="cards">/.test(ask || '') && /Exact spot: directly/.test(ask || ''), ask);
+  }
+
+  // --- a backdrop layer over a section is looked through ----------------------
+  await fresh();
+  {
+    const hero = await rectOf('.hero');
+    const copy = await rectOf('.hero-copy');
+    const [menu] = await rightClick(hero.right - 40, copy.top + 2);
+    check('a right-click on a section backdrop targets the content under it, not the backdrop',
+      menu?.spot?.target?.tag === 'p' && menu?.spot?.target?.attributes?.class === 'hero-copy',
+      `${menu?.spot?.target?.tag}.${menu?.spot?.target?.attributes?.class} ${menu?.spot?.position}`);
   }
 
   // --- parent clears the spot; scrolling dismisses -----------------------------

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createAppUnsplashApi, createUnsplashApi, photoLibraryUrl, toPhoto } from '../electron/server/unsplashApi.js';
 import {
-  FIND_PHOTOS_TOOL, executeFindPhotos, formatPhotoPicks, startPhotoSearch, trackUsedPhotos,
+  FIND_PHOTOS_TOOL, executeFindPhotos, formatPhotoPicks, photoThumbnail, reportPhotoUsed, searchPhotoLibrary, startPhotoSearch, trackUsedPhotos,
 } from '../src/lib/unsplash.js';
 import { PHOTO_LIBRARY_PROMPT, buildHtmlSystemPrompt } from '../src/lib/prompts.js';
 
@@ -161,4 +161,24 @@ test('the desktop and Android apps forward to the hosted server unless they have
   const own = createAppUnsplashApi({ fetch: unsplash.fetch });
   assert.equal((await own(request('/api/unsplash/search', { query: 'x' }), ENV)).status, 200);
   assert.match(unsplash.calls[0].url, /^https:\/\/api\.unsplash\.com\//);
+});
+
+test('the click-to-edit photo picker searches, shrinks thumbnails and reports the photo it used', async () => {
+  const sent = [];
+  const search = async (args) => { sent.push(args); return { results: [toPhoto(PHOTO), { id: 'x' }] }; };
+  assert.deepEqual(await searchPhotoLibrary('  ', { search }), { error: 'Type a few words describing the photo.' });
+  const found = await searchPhotoLibrary(' bakery ', { orientation: 'landscape', search });
+  assert.deepEqual(sent, [{ query: 'bakery', orientation: 'landscape' }]);
+  assert.equal(found.photos.length, 1);
+  assert.deepEqual(await searchPhotoLibrary('bakery', { search: async () => ({ error: 'busy' }) }), { error: 'busy' });
+
+  const thumb = new URL(photoThumbnail(found.photos[0].url, 400));
+  assert.equal(thumb.searchParams.get('w'), '400');
+  assert.equal(thumb.searchParams.get('ixid'), 'abc');
+
+  const tracked = [];
+  await reportPhotoUsed(PHOTO.id, { track: async (ids) => tracked.push(...ids) });
+  await reportPhotoUsed('', { track: async (ids) => tracked.push(...ids) });
+  await reportPhotoUsed('y', { track: async () => { throw new Error('offline'); } });
+  assert.deepEqual(tracked, [PHOTO.id]);
 });

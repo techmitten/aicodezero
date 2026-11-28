@@ -296,11 +296,29 @@ export default `  // --- Drag to move ------------------------------------------
 
   // Where a drop at (x, y) would put the dragged element, or null when it
   // would stay where it is (or there is nowhere valid under the pointer).
+  // A backdrop laid over its section (an absolute gradient, a blob layer):
+  // out of flow, with no text or media of its own. Pointing at one means
+  // pointing at the section's content under it.
+  function isDecorativeLayer(el) {
+    if (!isOutOfFlow(el)) return false;
+    if (String(el.textContent || '').trim()) return false;
+    try { return !el.querySelector('img,picture,video,canvas,iframe'); } catch (qErr) { return false; }
+  }
+
+  function skipDecorativeLayers(hit) {
+    var layer = null;
+    for (var a = hit; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      if (!REPLACED_TAGS[upperTag(a)] && isDecorativeLayer(a)) layer = a;
+    }
+    return layer && layer.parentElement ? layer.parentElement : hit;
+  }
+
   function resolveDrop(x, y, dragged) {
     var hit = null;
     try { hit = document.elementFromPoint(x, y); } catch (hitErr) { hit = null; }
     if (!hit || isBridgeNode(hit) || hit === dragged || dragged.contains(hit)) return null;
     if (hit === document.documentElement && document.body) hit = document.body;
+    hit = skipDecorativeLayers(hit);
     // A container (or a like-for-like element) dragged over a sibling's
     // content -- a card over another card's heading, a section over the
     // next section's text -- targets the sibling itself: reordering is what

@@ -64,7 +64,7 @@ import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_C
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
-import { refreshPhotoLibrary } from './lib/unsplash';
+import { refreshPhotoLibrary, photoLibraryAvailable, reportPhotoUsed } from './lib/unsplash';
 import useVisualViewport from './hooks/useVisualViewport';
 import useChatFont from './hooks/useChatFont';
 import useProjects from './hooks/useProjects';
@@ -940,8 +940,13 @@ export default function App({ coldStart = false }) {
   }, []);
   const handleInlineEditEnded = useCallback(() => setTextSession(null), []);
 
-  const handleInsertMenu = useCallback((menu) => {
+  // True while the menu shows the Unsplash picker: scrolling the page (to
+  // see the photo results, say) leaves it open; only a click closes it.
+  const insertMenuPinnedRef = useRef(false);
+  const setInsertMenuPinned = useCallback((pinned) => { insertMenuPinnedRef.current = pinned; }, []);
+  const handleInsertMenu = useCallback((menu, { reason } = {}) => {
     if (menu && studioModeRef.current !== 'website') return;
+    if (!menu && reason === 'scroll' && insertMenuPinnedRef.current) return;
     setInsertMenu((prev) => (menu ? { ...menu, key: (prev?.key || 0) + 1 } : null));
   }, []);
 
@@ -1280,6 +1285,43 @@ export default function App({ coldStart = false }) {
       height: image.height,
     }, { imagesToSave: list });
   }, [insertMenu, insertAtSpot, gallery]);
+  // Replace with Unsplash: the photo picked in the menu's photo library search
+  // becomes the image's src (Unsplash's own address, as its guidelines ask),
+  // as one direct edit. Alt text comes from the photo's description, and its
+  // download is reported to Unsplash.
+  const handlePickLibraryPhoto = useCallback((photo) => {
+    const element = insertMenu?.element;
+    if (!element || element.role !== 'image') return { error: 'Right-click an image to replace it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    if (!photo?.url) return { error: 'Pick a photo first.' };
+    const changes = { src: photo.url };
+    if (photo.description) changes.alt = photo.description;
+    const result = applyElementChangesRef.current(element, changes);
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    if (result.ok) reportPhotoUsed(photo.id);
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, closeInsertMenu]);
+  // Add Unsplash image: the picked photo written in at the menu's spot like
+  // an uploaded image, sized by the 1600px-wide address the library gives.
+  const handleAddLibraryPhoto = useCallback((photo) => {
+    if (!photo?.url) return { error: 'Pick a photo first.' };
+    const width = 1600;
+    const height = photo.width && photo.height ? Math.round((width * photo.height) / photo.width) : null;
+    const result = insertAtSpot(insertMenu, {
+      kind: 'image',
+      src: photo.url,
+      alt: photo.description || '',
+      width,
+      ...(height ? { height } : {}),
+    });
+    if (result.ok) reportPhotoUsed(photo.id);
+    return result;
+  }, [insertMenu, insertAtSpot]);
   const replaceImageInputRef = useRef(null);
   const replaceImageTargetRef = useRef(null);
   const handleTriggerReplaceImage = useCallback(() => {
@@ -3459,6 +3501,10 @@ export default function App({ coldStart = false }) {
                     onAddText={handleInsertText}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}
+                    photoLibrary={photoLibraryAvailable()}
+                    onPickPhoto={handlePickLibraryPhoto}
+                    onAddPhoto={handleAddLibraryPhoto}
+                    onPinnedChange={setInsertMenuPinned}
                     onClose={closeInsertMenu}
                   />
                 </Suspense>

@@ -46,11 +46,12 @@ export default `  // -----------------------------------------------------------
     return isMovable(el) && INSERT_SUBJECT_ROLES[detectRole(el)] ? el : null;
   }
 
-  // The menu sits over the page; using the page again closes it.
-  function dismissInsertMenu() {
+  // The menu sits over the page; using the page again closes it. A scroll
+  // says so (reason), so the parent can keep a panel the user is working in.
+  function dismissInsertMenu(reason) {
     if (!insertMenuOpen) return;
     clearInsertSpot();
-    post('insert-menu-dismissed', {});
+    post('insert-menu-dismissed', { reason: reason || 'pointer' });
   }
 
   function editOnContextMenu(e) {
