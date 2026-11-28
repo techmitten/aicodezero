@@ -732,6 +732,26 @@ check('moveTo handles inline neighbours sharing a line', () => {
   assert.strictEqual(result.code, '<div> <img src="b.png"> <img src="c.png"> <img src="a.png"></div>');
 });
 
+check('moveTo inside puts an image into an empty container, before or after its text', () => {
+  const img = el({ tag: 'img', role: 'image', attributes: { src: 'a.png' } });
+  const empty = '<body>\n  <img src="a.png">\n  <div class="frame">\n  </div>\n</body>';
+  const frame = (outerHTML) => ({ tag: 'div', outerHTML, attributes: { class: 'frame' } });
+  const one = applyDirectEdit(empty, img, { moveTo: { target: frame('<div class="frame">\n  </div>'), position: 'inside' } });
+  assert.ok(one.ok, `expected ok, got: ${one.reason}`);
+  assert.strictEqual(one.code, '<body>\n  <div class="frame">\n    <img src="a.png">\n  </div>\n</body>');
+  assert.match(one.summary, /into the/);
+
+  const inline = '<div><img src="a.png"><div class="frame"></div></div>';
+  const two = applyDirectEdit(inline, img, { moveTo: { target: frame('<div class="frame"></div>'), position: 'inside' } });
+  assert.ok(two.ok, `expected ok, got: ${two.reason}`);
+  assert.strictEqual(two.code, '<div><div class="frame"><img src="a.png"></div></div>');
+
+  const text = '<div><div class="frame">No image</div><img src="a.png"></div>';
+  const three = applyDirectEdit(text, img, { moveTo: { target: frame('<div class="frame">No image</div>'), position: 'inside' } });
+  assert.ok(three.ok, `expected ok, got: ${three.reason}`);
+  assert.strictEqual(three.code, '<div><div class="frame">No image <img src="a.png"></div></div>');
+});
+
 check('moveTo preserves image size when preserveSize is provided and ignores disallowed styles', () => {
   const code = '<section>\n  <h2>Hero</h2>\n  <div class="w-48"><img src="a.png" class="w-full h-32"></div>\n</section>';
   const result = applyDirectEdit(code, el({ tag: 'img', role: 'image', attributes: { src: 'a.png', class: 'w-full h-32' } }), {
@@ -872,7 +892,7 @@ check('moveTo refuses nesting, missing targets, no-ops and bad payloads', () => 
   assert.strictEqual(missing.reason, 'drop-target-not-found');
   const noop = applyDirectEdit(FIXTURE, el(ABOUT_EL), { moveTo: { target: HEADER_EL, position: 'after' } });
   assert.strictEqual(noop.reason, 'no-op');
-  assert.strictEqual(applyDirectEdit(FIXTURE, el(ABOUT_EL), { moveTo: { target: HEADER_EL, position: 'inside' } }).reason, 'invalid');
+  assert.strictEqual(applyDirectEdit(FIXTURE, el(ABOUT_EL), { moveTo: { target: HEADER_EL, position: 'beside' } }).reason, 'invalid');
   assert.strictEqual(applyDirectEdit(FIXTURE, el(ABOUT_EL), { moveTo: { target: { tag: 'body' }, position: 'after' } }).reason, 'protected-element');
   assert.strictEqual(applyDirectEdit(FIXTURE, el({ tag: 'body' }), { moveTo: { target: HEADER_EL, position: 'after' } }).reason, 'protected-element');
 });
@@ -1203,4 +1223,139 @@ check('replacing a lazy-loaded <img> drops data-src so the old picture can’t c
   const result = applyDirectEdit(code, img, { src: 'images/ai-fox.webp' });
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.match(result.code, /<img class="lazyload" src="images\/ai-fox\.webp" alt="Old">/);
+});
+
+// --- Unsplash photo credits ------------------------------------------------
+const CREDIT_PAGE = [
+  '<body>',
+  '  <div class="hero">',
+  '    <div class="frame aspect-[4/3] overflow-hidden">',
+  '      <img src="https://images.unsplash.com/photo-old?w=1600&amp;q=80" alt="Old" class="w-full h-full object-cover">',
+  '    </div>',
+  '    <p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https://unsplash.com/@old?utm_source=appblips&amp;utm_medium=referral">Old Name</a> on <a class="underline" href="https://unsplash.com/?utm_source=appblips&amp;utm_medium=referral">Unsplash</a></p>',
+  '  </div>',
+  '  <p>Some text</p>',
+  '  <div class="empty-box"></div>',
+  '</body>',
+].join('\n');
+const OLD_IMG = '<img src="https://images.unsplash.com/photo-old?w=1600&amp;q=80" alt="Old" class="w-full h-full object-cover">';
+const oldImg = () => el({ tag: 'img', role: 'image', outerHTML: OLD_IMG, attributes: { alt: 'Old' } });
+const NEW_CREDIT = {
+  photographer: 'Jane <Doe>',
+  photographerUrl: 'https://unsplash.com/@jane?utm_source=appblips&utm_medium=referral',
+  unsplashUrl: 'https://unsplash.com/?utm_source=appblips&utm_medium=referral',
+};
+
+check('credits: deleting a photo removes its credit, even with the empty frame left behind', () => {
+  const result = applyDirectEdit(CREDIT_PAGE, oldImg(), { remove: true });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.doesNotMatch(result.code, /Photo by/);
+  assert.match(result.code, /<div class="frame aspect-\[4\/3\] overflow-hidden">\n {4}<\/div>\n {2}<\/div>/);
+  assert.ok(result.creditChanged);
+  assert.match(result.summary, /photo credit/);
+  // Deleting text never touches credits.
+  const text = applyDirectEdit(CREDIT_PAGE, el({ tag: 'p', role: 'text', text: 'Some text', outerHTML: '<p>Some text</p>' }), { remove: true });
+  assert.match(text.code, /Photo by/);
+  assert.ok(!text.creditChanged);
+});
+
+check('credits: a group delete takes the photos’ credits along', () => {
+  const result = removeElements(CREDIT_PAGE, [oldImg(), el({ tag: 'p', role: 'text', text: 'Some text', outerHTML: '<p>Some text</p>' })]);
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.doesNotMatch(result.code, /Photo by|Some text/);
+  assert.match(result.summary, /removed 2 elements and the photo credits/);
+});
+
+check('credits: replacing with a library photo rewrites the credit in the page’s style', () => {
+  const result = applyDirectEdit(CREDIT_PAGE, oldImg(), { src: 'https://images.unsplash.com/photo-new?w=1600&q=80', credit: NEW_CREDIT });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.ok(result.creditChanged);
+  assert.match(result.code, /<p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https:\/\/unsplash\.com\/@jane\?utm_source=appblips&amp;utm_medium=referral">Jane &lt;Doe&gt;<\/a> on <a class="underline" href="https:\/\/unsplash\.com\/\?utm_source=appblips&amp;utm_medium=referral">Unsplash<\/a><\/p>/);
+  assert.doesNotMatch(result.code, /Old Name/);
+  assert.strictEqual(result.code.match(/Photo by/g).length, 1);
+});
+
+check('credits: replacing with a non-library picture removes the old credit', () => {
+  const result = applyDirectEdit(CREDIT_PAGE, oldImg(), { src: 'images/upload.webp' });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.doesNotMatch(result.code, /Photo by/);
+  assert.match(result.summary, /removed the old photo credit/);
+});
+
+check('credits: adding a library photo writes its credit after it', () => {
+  const target = el({ tag: 'p', role: 'text', text: 'Some text', outerHTML: '<p>Some text</p>' });
+  const result = applyDirectEdit(CREDIT_PAGE, target, {
+    insert: { kind: 'image', src: 'https://images.unsplash.com/photo-new', alt: 'New', width: 1600, position: 'after', credit: NEW_CREDIT },
+  });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /<p>Some text<\/p>\n {2}<img src="https:\/\/images\.unsplash\.com\/photo-new"[^>]*>\n {2}<p class="mt-2 text-xs text-slate-500">Photo by <a class="underline"[^>]*>Jane &lt;Doe&gt;<\/a>/);
+  // A page with no credits of its own gets one with inline styles.
+  const plain = '<body>\n  <p>Hi</p>\n</body>';
+  const added = applyDirectEdit(plain, el({ tag: 'p', role: 'text', text: 'Hi', outerHTML: '<p>Hi</p>' }), {
+    insert: { kind: 'image', src: 'https://images.unsplash.com/photo-new', alt: '', position: 'before', credit: NEW_CREDIT },
+  });
+  assert.match(added.code, /^<body>\n {2}<img [^>]*>\n {2}<p style="margin-top: 0\.5rem; font-size: 0\.75rem; opacity: 0\.8;">Photo by <a style="color: inherit; text-decoration: underline;" href="https:\/\/unsplash\.com\/@jane/);
+  // Without a credit nothing extra is written.
+  const bare = applyDirectEdit(plain, el({ tag: 'p', role: 'text', text: 'Hi', outerHTML: '<p>Hi</p>' }), {
+    insert: { kind: 'image', src: 'images/a.webp', alt: '', position: 'before' },
+  });
+  assert.doesNotMatch(bare.code, /Photo by/);
+  assert.ok(!bare.creditChanged);
+});
+
+check('credits: a moved photo takes its credit along', () => {
+  const target = el({ tag: 'p', role: 'text', text: 'Some text', outerHTML: '<p>Some text</p>' });
+  const result = applyDirectEdit(CREDIT_PAGE, oldImg(), { moveTo: { target, position: 'after' } });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /<div class="frame aspect-\[4\/3\] overflow-hidden">\n {4}<\/div>\n {2}<\/div>\n {2}<p>Some text<\/p>\n {2}<img [^>]*>\n {2}<p class="mt-2 text-xs text-slate-500">Photo by <a[^>]*>Old Name<\/a>/);
+  assert.strictEqual(result.code.match(/Photo by/g).length, 1);
+  assert.ok(result.creditChanged);
+});
+
+check('credits: dropping a photo into an empty box replaces the credit the box was left with', () => {
+  // A photo beside a box whose own photo was deleted earlier, with that
+  // photo's credit still under the box.
+  const code = [
+    '<div data-aos="fade-up">',
+    '  <img src="https://images.unsplash.com/photo-dog" alt="dog" width="1600" height="1067" style="max-width: 100%; height: auto;">',
+    '  <div class="aspect-[4/3] rounded-2xl overflow-hidden">',
+    '  </div>',
+    '  <p class="mt-2 text-xs">Photo by <a class="underline" href="https://unsplash.com/@proxyclick">Proxyclick</a> on <a class="underline" href="https://unsplash.com/">Unsplash</a></p>',
+    '</div>',
+  ].join('\n');
+  const dog = el({ tag: 'img', role: 'image', outerHTML: '<img src="https://images.unsplash.com/photo-dog" alt="dog" width="1600" height="1067" style="max-width: 100%; height: auto;">', attributes: { alt: 'dog' } });
+  const box = el({ tag: 'div', outerHTML: '<div class="aspect-[4/3] rounded-2xl overflow-hidden">\n  </div>', attributes: { class: 'aspect-[4/3] rounded-2xl overflow-hidden' } });
+  const result = applyDirectEdit(code, dog, { moveTo: { target: box, position: 'inside' } });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.strictEqual(result.code, [
+    '<div data-aos="fade-up">',
+    '  <div class="aspect-[4/3] rounded-2xl overflow-hidden">',
+    '    <img src="https://images.unsplash.com/photo-dog" alt="dog" width="1600" height="1067" style="max-width: 100%; height: auto;">',
+    '  </div>',
+    '</div>',
+  ].join('\n'));
+  assert.match(result.summary, /removed the old photo credit/);
+
+  // A credited photo dropped into that box brings its own credit instead.
+  const credited = [
+    '<section>',
+    '  <img src="https://images.unsplash.com/photo-cat" alt="cat">',
+    '  <p class="credit">Photo by <a href="https://unsplash.com/@cat">Cat Person</a> on <a href="https://unsplash.com/">Unsplash</a></p>',
+    '  <p>Between</p>',
+    '  <div class="box"></div>',
+    '  <p class="credit">Photo by <a href="https://unsplash.com/@gone">Gone</a> on <a href="https://unsplash.com/">Unsplash</a></p>',
+    '</section>',
+  ].join('\n');
+  const cat = el({ tag: 'img', role: 'image', outerHTML: '<img src="https://images.unsplash.com/photo-cat" alt="cat">', attributes: { alt: 'cat' } });
+  const moved = applyDirectEdit(credited, cat, { moveTo: { target: el({ tag: 'div', outerHTML: '<div class="box"></div>', attributes: { class: 'box' } }), position: 'inside' } });
+  assert.ok(moved.ok, `expected ok, got: ${moved.reason}`);
+  assert.strictEqual(moved.code, [
+    '<section>',
+    '  <p>Between</p>',
+    '  <div class="box">',
+    '    <img src="https://images.unsplash.com/photo-cat" alt="cat">',
+    '  </div>',
+    '  <p class="credit">Photo by <a href="https://unsplash.com/@cat">Cat Person</a> on <a href="https://unsplash.com/">Unsplash</a></p>',
+    '</section>',
+  ].join('\n'));
 });

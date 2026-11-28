@@ -600,6 +600,81 @@ export default `  // --- Image resize handles ----------------------------------
     post('element-resized', payload);
   }
 
+  // Container lock > Auto: size the image's container to what it holds (the
+  // image, or all the images side by side). Commits like a resize, with
+  // container styles only, so source writing, undo and rollback are shared.
+  function autoSizeContainerInFrame(srcId) {
+    var el = srcId == null ? null : document.querySelector('[data-ab-src="' + srcId + '"]');
+    if (!el) return;
+    var node = el.parentElement;
+    while (node && node !== document.body && node !== document.documentElement) {
+      var ncs;
+      try { ncs = window.getComputedStyle(node); } catch (csErr) { ncs = null; }
+      if (ncs && ncs.display !== 'inline' && ncs.display !== 'contents') break;
+      node = node.parentElement;
+    }
+    if (!node || node === document.body || node === document.documentElement) return;
+    var cs = window.getComputedStyle(node);
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var ch = kids[i];
+      if (ch.nodeType === 3) {
+        if (String(ch.nodeValue || '').trim()) return;
+        continue;
+      }
+      if (ch.nodeType !== 1 || isBridgeNode(ch) || IGNORED_SIBLING_TAGS[upperTag(ch)]) continue;
+      var chCs;
+      try { chCs = window.getComputedStyle(ch); } catch (chErr) { chCs = null; }
+      if (chCs && (chCs.display === 'none' || OVERLAY_POSITIONS[chCs.position])) continue;
+      var r = ch.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      left = Math.min(left, r.left); top = Math.min(top, r.top);
+      right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom);
+    }
+    if (right < left || bottom < top) return;
+    var padW = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+      + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+    var padH = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+      + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+    var contentW = Math.max(1, Math.ceil(right - left));
+    var contentH = Math.max(1, Math.ceil(bottom - top));
+    var borderBox = cs.boxSizing === 'border-box';
+    var wantW = borderBox ? contentW + Math.ceil(padW) : contentW;
+    var wantH = borderBox ? contentH + Math.ceil(padH) : contentH;
+    var cRect = node.getBoundingClientRect();
+    var outerW = contentW + padW;
+    var outerH = contentH + padH;
+    if (Math.abs(cRect.width - outerW) < 0.5 && Math.abs(cRect.height - outerH) < 0.5) return;
+
+    var snaps = snapshotAncestorCorners(el);
+    var snap = null;
+    for (var s = 0; s < snaps.length; s++) { if (snaps[s].el === node) { snap = snaps[s]; break; } }
+    var cStyles = { width: wantW + 'px', height: wantH + 'px' };
+    if ((parseFloat(cs.minWidth) || 0) > wantW) cStyles.minWidth = '0px';
+    if ((parseFloat(cs.minHeight) || 0) > wantH) cStyles.minHeight = '0px';
+    if (cs.maxWidth !== 'none' && (parseFloat(cs.maxWidth) || 0) < wantW) cStyles.maxWidth = 'none';
+    if (cs.maxHeight !== 'none' && (parseFloat(cs.maxHeight) || 0) < wantH) cStyles.maxHeight = 'none';
+    if (cs.aspectRatio && cs.aspectRatio !== 'auto') cStyles.aspectRatio = 'auto';
+
+    var origStyleAttr = el.__orionOutlineSaved ? el.__orionOutlineSaved.styleAttr : el.getAttribute('style');
+    var nodeOrigStyle = node.getAttribute('style');
+    var nodeSnap = buildElementDescription(node);
+    for (var p in cStyles) {
+      if (Object.prototype.hasOwnProperty.call(cStyles, p)) node.style[p] = cStyles[p];
+    }
+    var after = node.getBoundingClientRect();
+    var corners = snap ? preserveContainerCornerStyles(snap, after.width, after.height) : null;
+    if (corners) {
+      for (var cp in corners) {
+        if (Object.prototype.hasOwnProperty.call(corners, cp)) { node.style[cp] = corners[cp]; cStyles[cp] = corners[cp]; }
+      }
+    }
+    commitImageResizePayload(el, buildElementDescription(el), origStyleAttr,
+      [{ el: node, origStyleAttr: nodeOrigStyle, snapshot: nodeSnap, styles: cStyles }],
+      { hasW: false, hasH: false, deselect: true });
+  }
+
   function endResize(commit) {
     var r = resize;
     if (!r) return;
@@ -683,6 +758,48 @@ export default `  // --- Image resize handles ----------------------------------
       extraImg: applied.extraImg,
       deselect: true
     });
+  }
+
+  // Right-click Replace Image / Add Image: the parent has already written the
+  // edit to the source, so mirror it on the live page instead of reloading.
+  // srcId is the right-clicked image (replace) or the element the new image
+  // goes beside (insert); newId / shiftFrom renumber the source ids the
+  // way the new source numbers them.
+  function applyImageEditInFrame(edit) {
+    if (!edit || !edit.fingerprint) return;
+    function byId(id) {
+      return document.querySelector('[data-ab-src="' + id + '"]');
+    }
+    try {
+      if (edit.kind === 'replace') {
+        var img = byId(edit.srcId);
+        if (!img) return;
+        img.removeAttribute('srcset');
+        img.removeAttribute('sizes');
+        img.setAttribute('src', edit.src);
+        if (typeof edit.alt === 'string') img.setAttribute('alt', edit.alt);
+      } else if (edit.kind === 'insert') {
+        var target = byId(edit.srcId);
+        if (!target || !target.parentNode) return;
+        var nodes = document.querySelectorAll('[data-ab-src]');
+        for (var i = 0; i < nodes.length; i++) {
+          var raw = nodes[i].getAttribute('data-ab-src');
+          if (!/^\\d+$/.test(raw)) continue;
+          var id = parseInt(raw, 10);
+          if (id >= edit.shiftFrom) nodes[i].setAttribute('data-ab-src', String(id + 1));
+        }
+        var fresh = document.createElement('img');
+        fresh.setAttribute('src', edit.src);
+        fresh.setAttribute('alt', edit.alt || '');
+        if (edit.width) fresh.setAttribute('width', String(edit.width));
+        if (edit.height) fresh.setAttribute('height', String(edit.height));
+        fresh.setAttribute('style', 'max-width: 100%; height: auto;');
+        fresh.setAttribute('data-ab-src', String(edit.newId));
+        if (edit.position === 'before') target.parentNode.insertBefore(fresh, target);
+        else target.parentNode.insertBefore(fresh, target.nextSibling);
+      }
+      SOURCE_FP = edit.fingerprint;
+    } catch (imageEditErr) { /* the next change reloads the frame from source */ }
   }
 
 `;

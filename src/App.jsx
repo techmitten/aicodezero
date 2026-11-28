@@ -98,6 +98,13 @@ import { confirmExternal } from './lib/externalLinks';
 // composes everything else from hooks (src/hooks) and components
 // (src/components). See CLAUDE.md for the module map.
 
+// What a library photo's credit needs (lib/directEdits.js writes the caption).
+const photoCredit = (photo) => ({
+  photographer: photo.photographer,
+  photographerUrl: photo.photographerUrl,
+  unsplashUrl: photo.unsplashUrl,
+});
+
 export default function App({ coldStart = false }) {
   useVisualViewport();
   // --- Layout / chrome state ---
@@ -833,7 +840,9 @@ export default function App({ coldStart = false }) {
     previewSync.page === activePage &&
     previewSync.liveCode === activeCode &&
     previewSync.storageVersion === projectStorageVersion &&
-    previewSync.gallery === previewGallery
+    // An image edit mirrored on the live page may add to My images, which
+    // must not reload the frame it just updated.
+    (previewSync.looseGallery || previewSync.gallery === previewGallery)
   );
   useEffect(() => {
     if (previewSync && !isPreviewSynced) {
@@ -841,6 +850,7 @@ export default function App({ coldStart = false }) {
     }
   }, [previewSync, isPreviewSynced]);
   const codeForPreview = isPreviewSynced ? previewSync.renderedCode : activeCode;
+  const galleryForPreview = isPreviewSynced ? previewSync.gallery : previewGallery;
   const [injectBridgeFn, setInjectBridgeFn] = useState(null);
   useEffect(() => {
     if (!codeForPreview || injectBridgeFn) return undefined;
@@ -878,7 +888,7 @@ export default function App({ coldStart = false }) {
             // Puter can't run in the sandboxed preview: pages that call it get
             // a stand-in that asks the user to test on the published site.
             puter: isCodebase ? undefined : { offline: true },
-            gallery: isCodebase ? undefined : previewGallery,
+            gallery: isCodebase ? undefined : galleryForPreview,
           })
         : { srcDoc: '', token: '' },
     // previewReloadCount is intentionally "unused": bumping it re-runs the
@@ -889,7 +899,7 @@ export default function App({ coldStart = false }) {
     // the mode current at that moment; later mode switches are delivered to
     // the already-loaded frame via usePreviewBridge's configure push.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [codeForPreview, injectBridgeFn, previewReloadCount, projectStorageVersion, activePage, previewGallery]
+    [codeForPreview, injectBridgeFn, previewReloadCount, projectStorageVersion, activePage, galleryForPreview]
   );
   // Every injection (AI shim, loop-check helper, bridge) lands right after
   // <head> and loop protection adds no newlines, so the app's lines are
@@ -988,7 +998,7 @@ export default function App({ coldStart = false }) {
 
   const {
     requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
-    replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, restoreScroll,
+    replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, applyImageEditInFrame, autoSizeContainerInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState: frameNavState, goBack: frameGoBack, goForward: frameGoForward, scrollToHash,
   } = usePreviewBridge({
@@ -1071,7 +1081,7 @@ export default function App({ coldStart = false }) {
   // in-place text-edit commit.
   // `saveExtra` goes to saveProject as well (an inserted image passes the
   // gallery list it was just added to, which state has not caught up with).
-  const applyElementChangesToSource = useCallback((element, changes, saveExtra = {}, { preserveFrame = false } = {}) => {
+  const applyElementChangesToSource = useCallback((element, changes, saveExtra = {}, { preserveFrame = false, live = null } = {}) => {
     if (!element || !activeCode) return { ok: false, reason: 'invalid' };
     // Direct edits exist for the Website Studio's pages only: elsewhere
     // activeCode isn't the stored source (a codebase shows its bundle).
@@ -1094,17 +1104,25 @@ export default function App({ coldStart = false }) {
       sessionId: currentChatSessionId,
     };
     const finalVersions = [...updatedVersions, newVersion];
-    if (preserveFrame) {
-      setPreviewSync((prev) => ({
-        projectId: currentProjectId,
-        page: activePage,
-        renderedCode: prev && prev.projectId === currentProjectId && prev.page === activePage && prev.liveCode === activeCode
-          ? prev.renderedCode
-          : activeCode,
-        liveCode: result.code,
-        storageVersion: projectStorageVersion,
-        gallery: previewGallery,
-      }));
+    // `live` builds the message that mirrors the edit on the loaded page (an
+    // image replaced or added); without one the frame reloads from source.
+    const liveEdit = live ? live(result, activeCode) : null;
+    if (preserveFrame || liveEdit) {
+      setPreviewSync((prev) => {
+        const kept = prev && prev.projectId === currentProjectId && prev.page === activePage && prev.liveCode === activeCode;
+        return {
+          projectId: currentProjectId,
+          page: activePage,
+          renderedCode: kept ? prev.renderedCode : activeCode,
+          liveCode: result.code,
+          storageVersion: projectStorageVersion,
+          // The gallery the frame was built with stays the one it is
+          // rendered from; a loose sync ignores later additions to it.
+          gallery: kept ? prev.gallery : previewGallery,
+          looseGallery: Boolean(liveEdit || (kept && prev.looseGallery)),
+        };
+      });
+      if (liveEdit) applyImageEditInFrame(liveEdit);
     } else {
       clearPreviewSync(true);
       // The frame reloads from the edited source; put it back where the user
@@ -1123,7 +1141,7 @@ export default function App({ coldStart = false }) {
       indexToSave: updatedVersions.length,
     });
     return { ...result, prevCode: activeCode };
-  }, [activeCode, activePage, files, versions, currentVersionIndex, currentChatSessionId, currentProjectId, projectStorageVersion, previewGallery, saveProject, clearPreviewSync]);
+  }, [activeCode, activePage, files, versions, currentVersionIndex, currentChatSessionId, currentProjectId, projectStorageVersion, previewGallery, saveProject, clearPreviewSync, applyImageEditInFrame]);
 
   const handleApplyElementEdit = useCallback((changes, saveExtra = {}) => {
     if (!selectedElement || isGeneratingRef.current) return;
@@ -1207,6 +1225,44 @@ export default function App({ coldStart = false }) {
   // list and gallery of the latest render.
   const applyElementChangesRef = useRef(applyElementChangesToSource);
   applyElementChangesRef.current = applyElementChangesToSource;
+  // Replace Image / Add Image mirror the edit on the loaded page instead of
+  // reloading it. Returns the `live` option for applyElementChangesToSource:
+  // null (a reload) when the target isn't a plain <img>, the new source
+  // numbering isn't the simple +1 shift, or the image can't be shown yet.
+  const galleryRef = useRef(gallery);
+  galleryRef.current = gallery;
+  const liveImageEdit = useCallback((element, edit, newImages) => {
+    const images = newImages || galleryImages;
+    return (result, prevCode) => {
+      // A photo credit written, changed or removed alongside: reload.
+      if (result.creditChanged) return null;
+      if (!element || !Number.isInteger(element.srcId)) return null;
+      let src = edit.src;
+      const stored = images.find((image) => galleryPath(image) === src);
+      if (stored) src = galleryRef.current.toUrl(stored);
+      if (!src) return null;
+      const sync = computeSourceSync(prevCode, result.code, element.srcId);
+      if (!sync) return null;
+      if (edit.kind === 'replace') {
+        if (element.tag !== 'img' || sync.shiftDelta !== 0) return null;
+        return { kind: 'replace', srcId: element.srcId, src, alt: edit.alt, fingerprint: sync.fingerprint };
+      }
+      if (sync.shiftDelta !== 1) return null;
+      const at = edit.position === 'before' ? element.srcId : sync.shiftFromId;
+      return {
+        kind: 'insert',
+        srcId: element.srcId,
+        position: edit.position,
+        newId: at,
+        shiftFrom: at,
+        src,
+        alt: edit.alt,
+        width: edit.width,
+        height: edit.height,
+        fingerprint: sync.fingerprint,
+      };
+    };
+  }, [galleryImages]);
   const closeInsertMenu = useCallback(() => {
     setInsertMenu(null);
     clearInsertSpot();
@@ -1215,13 +1271,16 @@ export default function App({ coldStart = false }) {
     if (!menu?.spot) return { error: 'Nothing can be added at this spot.' };
     if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
     const target = { ...menu.spot.target, scroll: menu.scroll };
-    const result = applyElementChangesRef.current(target, { insert: { ...insert, position: menu.spot.position } }, saveExtra);
+    const live = insert.kind === 'image'
+      ? liveImageEdit(target, { kind: 'insert', position: menu.spot.position, ...insert }, saveExtra?.imagesToSave)
+      : null;
+    const result = applyElementChangesRef.current(target, { insert: { ...insert, position: menu.spot.position } }, saveExtra, { live });
     if (!result.ok) return { error: describeDirectEditFailure(result.reason) };
     setInsertMenu(null);
     setSelectedElement(null);
     setElementEditError(null);
     return { ok: true };
-  }, []);
+  }, [liveImageEdit]);
   // Cut / Copy / Paste / Duplicate / Delete on the right-clicked text or
   // image, all direct edits like the toolbar's structure keys. Move only
   // turns drag mode on: the drag itself is the existing drag-to-move.
@@ -1238,6 +1297,13 @@ export default function App({ coldStart = false }) {
     if (action === 'container-lock') {
       if (element.role !== 'image') return { error: 'Container lock is only available for images.' };
       setContainerLock((on) => !on);
+      closeInsertMenu();
+      return { ok: true };
+    }
+    if (action === 'container-auto') {
+      if (element.role !== 'image') return { error: 'Container lock is only available for images.' };
+      if (!Number.isInteger(element.srcId)) return { error: 'That image could not be found in the page source.' };
+      autoSizeContainerInFrame(element.srcId);
       closeInsertMenu();
       return { ok: true };
     }
@@ -1262,7 +1328,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(null);
     setElementEditError(null);
     return { ok: true };
-  }, [insertMenu, canPasteElement, elementClipboard, insertAtSpot, activeCode, applyElementChangesToSource, closeInsertMenu, currentProjectId]);
+  }, [insertMenu, canPasteElement, elementClipboard, insertAtSpot, activeCode, applyElementChangesToSource, closeInsertMenu, currentProjectId, autoSizeContainerInFrame]);
   // Ask AI: the instruction plus where on the page it applies, quoted from
   // the source (buildSpotEditPrompt).
   // Runs straight away like the toolbar's "Apply with AI", or only prefills
@@ -1353,9 +1419,11 @@ export default function App({ coldStart = false }) {
     if (!element || element.role !== 'image') return { error: 'Right-click an image to replace it.' };
     if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
     if (!photo?.url) return { error: 'Pick a photo first.' };
-    const changes = { src: photo.url };
+    // The photographer's credit replaces the old photo's (lib/directEdits.js).
+    const changes = { src: photo.url, credit: photoCredit(photo) };
     if (photo.description) changes.alt = photo.description;
-    const result = applyElementChangesRef.current(element, changes);
+    const live = liveImageEdit(element, { kind: 'replace', src: changes.src, alt: changes.alt });
+    const result = applyElementChangesRef.current(element, changes, {}, { live });
     if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
       return { error: describeDirectEditFailure(result.reason) };
     }
@@ -1364,7 +1432,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(null);
     setElementEditError(null);
     return { ok: true };
-  }, [insertMenu, closeInsertMenu]);
+  }, [insertMenu, closeInsertMenu, liveImageEdit]);
   // Replace Image > My Images: a picture already in the project's library
   // becomes the image's src, as one direct edit. Alt text is kept unless empty.
   const handlePickGalleryImage = useCallback((image) => {
@@ -1377,7 +1445,8 @@ export default function App({ coldStart = false }) {
       const alt = String(image.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       if (alt) changes.alt = alt;
     }
-    const result = applyElementChangesRef.current(element, changes);
+    const live = liveImageEdit(element, { kind: 'replace', src: changes.src, alt: changes.alt });
+    const result = applyElementChangesRef.current(element, changes, {}, { live });
     if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
       return { error: describeDirectEditFailure(result.reason) };
     }
@@ -1385,7 +1454,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(null);
     setElementEditError(null);
     return { ok: true };
-  }, [insertMenu, closeInsertMenu]);
+  }, [insertMenu, closeInsertMenu, liveImageEdit]);
   // Add Image > My Images: a picture already in the library written in at the
   // menu's spot like an uploaded image.
   const handleAddGalleryImage = useCallback((image) => {
@@ -1411,6 +1480,7 @@ export default function App({ coldStart = false }) {
       alt: photo.description || '',
       width,
       ...(height ? { height } : {}),
+      credit: photoCredit(photo),
     });
     if (result.ok) reportPhotoUsed(photo.id);
     return result;
@@ -1445,7 +1515,8 @@ export default function App({ coldStart = false }) {
     const changes = { src: galleryPath(image) };
     if (alt) changes.alt = alt;
     enableMyImages();
-    const result = applyElementChangesRef.current(element, changes, { imagesToSave: list });
+    const live = liveImageEdit(element, { kind: 'replace', src: changes.src, alt: changes.alt }, list);
+    const result = applyElementChangesRef.current(element, changes, { imagesToSave: list }, { live });
     if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
       return { error: describeDirectEditFailure(result.reason) };
     }
@@ -1453,7 +1524,7 @@ export default function App({ coldStart = false }) {
     setSelectedElement(null);
     setElementEditError(null);
     return { ok: true };
-  }, [insertMenu, gallery, closeInsertMenu]);
+  }, [insertMenu, gallery, closeInsertMenu, liveImageEdit]);
   const replaceImageInputRef = useRef(null);
   const replaceImageTargetRef = useRef(null);
   const handleTriggerReplaceImage = useCallback(() => {
@@ -1491,7 +1562,8 @@ export default function App({ coldStart = false }) {
       const inferredAlt = String(image.name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       if (inferredAlt) changes.alt = inferredAlt;
     }
-    const result = applyElementChangesRef.current(element, changes, { imagesToSave: list });
+    const live = liveImageEdit(element, { kind: 'replace', src: changes.src, alt: changes.alt }, list);
+    const result = applyElementChangesRef.current(element, changes, { imagesToSave: list }, { live });
     if (!result.ok) {
       if (result.reason !== 'no-op' && result.reason !== 'no-changes') {
         setElementEditError(describeDirectEditFailure(result.reason));
@@ -1500,7 +1572,7 @@ export default function App({ coldStart = false }) {
     }
     setSelectedElement(null);
     setElementEditError(null);
-  }, [gallery]);
+  }, [gallery, liveImageEdit]);
 
   // "Apply with AI" runs the edit straight away as a normal refinement; "Add
   // to chat" (or a chat box that already holds a draft or an attachment,

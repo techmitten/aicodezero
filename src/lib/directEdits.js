@@ -1065,7 +1065,10 @@ const applyImageSizeChange = (code, element, imageSize, containers = null) => {
     if (!Number.isFinite(h) || h < 1 || h > 10000) return { ok: false, reason: 'invalid' };
     styles.height = `${h}px`;
   }
-  if (!Object.keys(styles).length) return { ok: false, reason: 'no-op' };
+  const containerList = Array.isArray(containers) ? containers : [];
+  // No image size but container styles: "Auto" under Container lock, which
+  // only resizes the image's container to fit what is in it.
+  if (!Object.keys(styles).length && !containerList.length) return { ok: false, reason: 'no-op' };
   if (styles.width && styles.height) styles.aspectRatio = null;
   if (imageSize.maxWidth === 'none') styles.maxWidth = 'none';
   if (imageSize.maxHeight === 'none') styles.maxHeight = 'none';
@@ -1074,9 +1077,8 @@ const applyImageSizeChange = (code, element, imageSize, containers = null) => {
   const dims = styles.width && styles.height
     ? `${styles.width} × ${styles.height}`
     : (styles.width || styles.height);
-  const summary = `resized image to ${dims}`;
+  const summary = dims ? `resized image to ${dims}` : 'sized the image container to fit';
 
-  const containerList = Array.isArray(containers) ? containers : [];
   if (!containerList.length) {
     const result = rewriteLocatedOpenTag(
       code, element, (open) => mergeStylesIntoOpenTag(open, styles), 'src-not-found',
@@ -1086,7 +1088,7 @@ const applyImageSizeChange = (code, element, imageSize, containers = null) => {
 
   const imgRange = locateElement(code, element);
   if (!imgRange.ok) return { ok: false, reason: imgRange.reason === 'element-not-found' ? 'src-not-found' : imgRange.reason };
-  const imgOpen = mergeStylesIntoOpenTag(imgRange.open, styles);
+  const imgOpen = Object.keys(styles).length ? mergeStylesIntoOpenTag(imgRange.open, styles) : imgRange.open;
   if (!imgOpen) return { ok: false, reason: 'invalid' };
   const edits = [];
   if (imgOpen !== imgRange.open) edits.push({ start: imgRange.start, openEnd: imgRange.openEnd, nextOpen: imgOpen });
@@ -1278,6 +1280,14 @@ const applyStructureChange = (code, element, op, dir) => {
 
   if (op === 'remove') {
     const span = lineSpan(code, blockStart(code, range.start), range.end);
+    // A deleted photo takes its credit with it (the credit follows the photo
+    // or the frame it leaves empty).
+    const credit = isPhotoElement(code, element, range) ? creditForPhoto(code, maskNonMarkup(code), range) : null;
+    if (credit && credit.start >= span.end) {
+      const creditSpan = lineSpan(code, credit.start, credit.end);
+      const next = applySplices(code, [{ from: span.start, to: span.end, text: '' }, { from: creditSpan.start, to: creditSpan.end, text: '' }]);
+      if (next !== null) return { ok: true, code: next, summary: `removed the ${what} and its photo credit`, creditChanged: true };
+    }
     return { ok: true, code: code.slice(0, span.start) + code.slice(span.end), summary: `removed the ${what}` };
   }
 
@@ -1353,6 +1363,166 @@ const emptyWrapperSpan = (code, dragStart, rangeEnd, targetStart, targetEnd) => 
   return lineSpan(code, wrapStart, close.closeEnd);
 };
 
+// --- Unsplash photo credits -------------------------------------------------
+// Library photos carry a "Photo by NAME on Unsplash" caption right after the
+// photo or its frame (prompts.js asks the AI for exactly that). Direct edits
+// keep those captions true: replacing a photo rewrites or removes its credit,
+// deleting or moving it takes the credit along, and adding a library photo
+// writes one. A credit is recognised by its text and an unsplash.com link,
+// and belongs to the photo it directly follows.
+const CREDIT_TAGS = new Set(['p', 'figcaption', 'div', 'span', 'small']);
+const CREDIT_TEXT_RE = /^photo by .+ on unsplash\.?$/;
+const isCreditHtml = (html) => /unsplash\.com/i.test(html) && CREDIT_TEXT_RE.test(comparableText(html));
+const IMAGE_TAGS = new Set(['img', 'picture', 'svg', 'video', 'canvas']);
+
+// The frame-like element (figure, picture, link or div) that holds nothing but
+// [start, end), or null.
+const soleWrapperOf = (code, masked, start, end) => {
+  ANY_OPEN_TAG_RE.lastIndex = 0;
+  let lastOpen = null;
+  let m;
+  while ((m = ANY_OPEN_TAG_RE.exec(masked))) {
+    if (m.index >= start) break;
+    lastOpen = { start: m.index, openEnd: m.index + m[0].length, raw: m[0] };
+  }
+  if (!lastOpen || lastOpen.raw.endsWith('/>')) return null;
+  if (!ONLY_GAP_RE.test(code.slice(lastOpen.openEnd, start))) return null;
+  const tagMatch = /^<([a-zA-Z][a-zA-Z0-9-]*)/.exec(lastOpen.raw);
+  const tag = tagMatch && tagMatch[1].toLowerCase();
+  if (!tag || !WRAPPER_CLEANUP_TAGS.has(tag)) return null;
+  const close = findCloseTag(masked, tag, lastOpen.openEnd);
+  if (!close || !ONLY_GAP_RE.test(code.slice(end, close.closeStart))) return null;
+  return { start: lastOpen.start, end: close.closeEnd };
+};
+
+// The photo plus any frames around it that hold nothing else: the credit
+// follows this block.
+const photoBlock = (code, masked, range) => {
+  let block = { start: range.start, end: range.end };
+  for (let i = 0; i < 3; i += 1) {
+    const wrapper = soleWrapperOf(code, masked, block.start, block.end);
+    if (!wrapper) break;
+    block = wrapper;
+  }
+  return block;
+};
+
+const creditAt = (code, masked, at) => {
+  if (masked[at] !== '<') return null;
+  const tagMatch = /^<([a-zA-Z][a-zA-Z0-9-]*)/.exec(code.slice(at, at + 20));
+  const tag = tagMatch && tagMatch[1].toLowerCase();
+  if (!tag || !CREDIT_TAGS.has(tag)) return null;
+  const range = rangeAt(code, masked, tag, at);
+  if (!range) return null;
+  const html = code.slice(range.start, range.end);
+  return isCreditHtml(html) ? { ...range, html } : null;
+};
+
+// The credit directly after `end` (only whitespace and comments between).
+const creditAfter = (code, masked, end) => {
+  const gap = /^(?:\s|<!--(?:(?!-->)[\s\S])*-->)*/.exec(code.slice(end))[0];
+  return creditAt(code, masked, end + gap.length);
+};
+
+const creditForPhoto = (code, masked, range) => creditAfter(code, masked, photoBlock(code, masked, range).end);
+
+// Whether an element is a photo, or a frame holding photos and no text.
+const isPhotoElement = (code, element, range) => {
+  if (IMAGE_TAGS.has(String(element.tag || '').toLowerCase())) return true;
+  const inner = code.slice(range.openEnd, range.closeStart);
+  return /<(?:img|picture)\b/i.test(inner) && comparableText(inner) === '';
+};
+
+const firstCreditIn = (code, masked) => {
+  ANY_OPEN_TAG_RE.lastIndex = 0;
+  let m;
+  while ((m = ANY_OPEN_TAG_RE.exec(masked))) {
+    if (!/^\s*photo by\b/i.test(code.slice(m.index + m[0].length, m.index + m[0].length + 40))) continue;
+    const credit = creditAt(code, masked, m.index);
+    if (credit) return credit;
+  }
+  return null;
+};
+
+const creditUrl = (url, fallback) => (/^https:\/\/[^\s"'<>]+$/.test(String(url || '')) ? String(url) : fallback);
+
+// A credit for `credit` ({ photographer, photographerUrl, unsplashUrl }),
+// styled like `sample` (an existing credit), or like the page's other
+// credits, or with inline styles that work on any page.
+const creditMarkup = (code, masked, credit, sample = null) => {
+  const like = sample || firstCreditIn(code, masked);
+  const name = escapeHtmlText(String(credit.photographer || '').trim() || 'an Unsplash photographer');
+  const who = escapeAttrValue(creditUrl(credit.photographerUrl, 'https://unsplash.com/'));
+  const site = escapeAttrValue(creditUrl(credit.unsplashUrl, 'https://unsplash.com/'));
+  let open = '<p style="margin-top: 0.5rem; font-size: 0.75rem; opacity: 0.8;">';
+  let tag = 'p';
+  let linkAttrs = ' style="color: inherit; text-decoration: underline;"';
+  if (like) {
+    open = like.open;
+    tag = like.tag;
+    const link = /<a\b[^>]*>/i.exec(like.html);
+    const cls = link && readAttr(link[0], 'class');
+    const style = link && readAttr(link[0], 'style');
+    linkAttrs = `${cls ? ` class="${escapeAttrValue(cls)}"` : ''}${style ? ` style="${escapeAttrValue(style)}"` : ''}`;
+  }
+  return `${open}Photo by <a${linkAttrs} href="${who}">${name}</a> on <a${linkAttrs} href="${site}">Unsplash</a></${tag}>`;
+};
+
+// Where a credit goes after a block: its own line at the block's indent, or
+// beside it when the block shares its line.
+const creditInsertAfter = (code, blockStartAt, blockEnd, markup) => {
+  const slot = lineSpan(code, blockStartAt, blockEnd);
+  if (slot.ownLine) {
+    return code[slot.end - 1] === '\n'
+      ? { at: slot.end, text: `${slot.indent}${markup}\n` }
+      : { at: slot.end, text: `\n${slot.indent}${markup}` };
+  }
+  return { at: blockEnd, text: ` ${markup}` };
+};
+
+// Non-overlapping splices, applied from the end; null when two overlap.
+const applySplices = (code, splices) => {
+  const sorted = [...splices].sort((a, b) => b.from - a.from || b.to - a.to);
+  let floor = Infinity;
+  let out = code;
+  for (const e of sorted) {
+    if (e.to > floor) return null;
+    out = out.slice(0, e.from) + e.text + out.slice(e.to);
+    floor = e.from;
+  }
+  return out;
+};
+
+// After an image's src changed: give the image the credit for its new photo
+// (`credit`), or drop the old photo's credit when the new one needs none.
+// The image is found by its new src; when that is not unique, credits are
+// left alone. Returns the new code, or null when nothing changed.
+const syncPhotoCredit = (code, src, credit) => {
+  const masked = maskNonMarkup(code);
+  const want = String(src ?? '').trim();
+  const hits = [];
+  const re = openTagRe('img');
+  let m;
+  while ((m = re.exec(masked))) {
+    const value = readAttr(code.slice(m.index, m.index + m[0].length), 'src');
+    if (value != null && decodeEntities(value).trim() === want) hits.push(m.index);
+  }
+  if (hits.length !== 1) return null;
+  const range = rangeAt(code, masked, 'img', hits[0]);
+  if (!range) return null;
+  const block = photoBlock(code, masked, range);
+  const existing = creditAfter(code, masked, block.end);
+  if (credit) {
+    const markup = creditMarkup(code, masked, credit, existing);
+    if (existing) return existing.html === markup ? null : code.slice(0, existing.start) + markup + code.slice(existing.end);
+    const { at, text } = creditInsertAfter(code, block.start, block.end, markup);
+    return code.slice(0, at) + text + code.slice(at);
+  }
+  if (!existing) return null;
+  const span = lineSpan(code, existing.start, existing.end);
+  return code.slice(0, span.start) + code.slice(span.end);
+};
+
 // Drag-and-drop: cut the element's block (landmark included) and insert it
 // directly before or after another element's block, anywhere in the page.
 // Both ends must be located uniquely, or the drop fails over to the AI path.
@@ -1369,8 +1539,11 @@ const applyMoveTo = (code, element, target, position, preserveSize = null, clean
   // Overlapping blocks mean one contains the other: nothing to move past.
   if (!(range.end <= targetStart || other.end <= dragStart)) return { ok: false, reason: 'invalid-drop' };
   // Already there: only whitespace/comments between the two on that side.
-  const gap = position === 'after' ? [other.end, dragStart] : [range.end, targetStart];
-  if (gap[0] <= gap[1] && ONLY_GAP_RE.test(code.slice(gap[0], gap[1]))) return { ok: false, reason: 'no-op' };
+  const inside = position === 'inside';
+  if (!inside) {
+    const gap = position === 'after' ? [other.end, dragStart] : [range.end, targetStart];
+    if (gap[0] <= gap[1] && ONLY_GAP_RE.test(code.slice(gap[0], gap[1]))) return { ok: false, reason: 'no-op' };
+  }
 
   const elemRemoval = lineSpan(code, dragStart, range.end);
   const removal = (cleanupWrapper && emptyWrapperSpan(code, dragStart, range.end, targetStart, other.end)) || elemRemoval;
@@ -1386,10 +1559,35 @@ const applyMoveTo = (code, element, target, position, preserveSize = null, clean
     }
   }
   const slot = lineSpan(code, targetStart, other.end);
+  // A photo's credit travels with it (unless the drop is onto the credit).
+  const masked = maskNonMarkup(code);
+  let carried = isPhotoElement(code, element, range) ? creditForPhoto(code, masked, range) : null;
+  if (carried && !(carried.end <= targetStart || other.end <= carried.start)) carried = null;
+  const creditTail = (ownLine) => {
+    if (!carried) return '';
+    return ownLine ? `\n${slot.indent}${carried.html}` : ` ${carried.html}`;
+  };
   let at;
+  let to;
   let insert;
-  if (slot.ownLine) {
-    const text = elemRemoval.ownLine ? reindent(block, elemRemoval.indent, slot.indent) : block;
+  if (inside) {
+    // Last child of the target: after any text it holds, before its closing tag.
+    const closeAt = other.closeStart;
+    if (!Number.isInteger(closeAt) || closeAt < other.openEnd) return { ok: false, reason: 'drop-target-not-found' };
+    const innerBlank = code.slice(other.openEnd, closeAt).trim() === '';
+    const childIndent = `${slot.indent}  `;
+    const text = elemRemoval.ownLine ? reindent(block, elemRemoval.indent, childIndent) : block;
+    if (slot.ownLine) {
+      at = innerBlank ? other.openEnd : closeAt;
+      to = closeAt;
+      insert = `\n${childIndent}${text}\n${slot.indent}`;
+    } else {
+      at = innerBlank ? other.openEnd : closeAt;
+      to = closeAt;
+      insert = innerBlank ? block : ` ${block}`;
+    }
+  } else if (slot.ownLine) {
+    const text = (elemRemoval.ownLine ? reindent(block, elemRemoval.indent, slot.indent) : block) + creditTail(true);
     if (position === 'before') {
       at = slot.start;
       insert = `${slot.indent}${text}\n`;
@@ -1399,19 +1597,54 @@ const applyMoveTo = (code, element, target, position, preserveSize = null, clean
     }
   } else if (position === 'before') {
     at = targetStart;
-    insert = `${block} `;
+    insert = `${block}${creditTail(false)} `;
   } else {
     at = other.end;
-    insert = ` ${block}`;
+    insert = ` ${block}${creditTail(false)}`;
+  }
+  const upTo = to ?? at;
+  const summary = `moved the ${what} ${inside ? 'into' : position} the ${describeTarget(target)}`;
+
+  // Credits: the carried one leaves its old spot; dropped into a box, it goes
+  // after the box, in place of any credit the box was left with (a box empty
+  // enough to drop into has no photo of its own to credit).
+  const stale = inside ? creditAfter(code, masked, other.end) : null;
+  if (carried || stale) {
+    const splices = [
+      { from: removal.start, to: removal.end, text: '' },
+      { from: at, to: upTo, text: insert },
+    ];
+    if (carried) {
+      const carriedSpan = lineSpan(code, carried.start, carried.end);
+      splices.push({ from: carriedSpan.start, to: carriedSpan.end, text: '' });
+    }
+    if (inside && stale && carried) {
+      splices.push({ from: stale.start, to: stale.end, text: carried.html });
+    } else if (inside && stale) {
+      const staleSpan = lineSpan(code, stale.start, stale.end);
+      splices.push({ from: staleSpan.start, to: staleSpan.end, text: '' });
+    } else if (inside && carried) {
+      const { at: creditAt2, text } = creditInsertAfter(code, targetStart, other.end, carried.html);
+      splices.push({ from: creditAt2, to: creditAt2, text });
+    }
+    const credited = applySplices(code, splices);
+    if (credited !== null && credited !== code) {
+      const note = carried ? ' with its photo credit' : ' and removed the old photo credit';
+      return { ok: true, code: credited, summary: `${summary}${note}`, creditChanged: true };
+    }
+    // Overlapping spans: move the element and leave credits as they are.
+    if (carried && !inside) {
+      insert = insert.replace(creditTail(slot.ownLine), '');
+    }
   }
 
   // The slot never falls inside the removed span (the blocks do not
   // overlap and whole-line spans hold nothing else), so splice around it.
   const next = at <= removal.start
-    ? code.slice(0, at) + insert + code.slice(at, removal.start) + code.slice(removal.end)
-    : code.slice(0, removal.start) + code.slice(removal.end, at) + insert + code.slice(at);
+    ? code.slice(0, at) + insert + code.slice(upTo, removal.start) + code.slice(removal.end)
+    : code.slice(0, removal.start) + code.slice(removal.end, at) + insert + code.slice(upTo);
   if (next === code) return { ok: false, reason: 'no-op' };
-  return { ok: true, code: next, summary: `moved the ${what} ${position} the ${describeTarget(target)}` };
+  return { ok: true, code: next, summary };
 };
 
 // Right-click "Add text container" / "Add image" / "Paste": the new
@@ -1448,25 +1681,31 @@ const applyInsert = (code, element, insert) => {
   const range = locateElement(code, element);
   if (!range.ok) return { ok: false, reason: range.reason === 'ambiguous' ? 'ambiguous' : 'insert-target-not-found' };
   const slot = lineSpan(code, blockStart(code, range.start), range.end);
+  // A library photo comes with its credit, right after it.
+  const credit = insert.kind === 'image' && insert.credit && typeof insert.credit === 'object'
+    ? creditMarkup(code, maskNonMarkup(code), insert.credit)
+    : null;
   let at;
   let text;
   if (slot.ownLine) {
     // A pasted block's inner lines move from its old depth to this one.
-    const block = insert.kind === 'html' ? reindent(html, String(insert.indent ?? ''), slot.indent) : html;
+    const pasted = insert.kind === 'html' ? reindent(html, String(insert.indent ?? ''), slot.indent) : html;
+    const block = credit ? `${pasted}\n${slot.indent}${credit}` : pasted;
     at = insert.position === 'before' ? slot.start : slot.end;
     text = insert.position === 'after' && code[at - 1] !== '\n' ? `\n${slot.indent}${block}` : `${slot.indent}${block}\n`;
   } else if (insert.position === 'before') {
     at = blockStart(code, range.start);
-    text = `${html} `;
+    text = `${html}${credit ? ` ${credit}` : ''} `;
   } else {
     at = range.end;
-    text = ` ${html}`;
+    text = ` ${html}${credit ? ` ${credit}` : ''}`;
   }
   const what = { image: 'added an image', text: 'added a text container', html: 'pasted an element' }[insert.kind];
   return {
     ok: true,
     code: code.slice(0, at) + text + code.slice(at),
-    summary: `${what} ${insert.position} the ${describeTarget(element)}`,
+    summary: `${what}${credit ? ' with its photo credit' : ''} ${insert.position} the ${describeTarget(element)}`,
+    ...(credit ? { creditChanged: true } : {}),
   };
 };
 
@@ -1525,7 +1764,7 @@ export const applyDirectEdit = (code, element, changes) => {
     let result;
     if (op === 'moveTo') {
       const { target, position, preserveSize, cleanupWrapper } = changes.moveTo;
-      if (!target || typeof target !== 'object' || (position !== 'before' && position !== 'after')) {
+      if (!target || typeof target !== 'object' || (position !== 'before' && position !== 'after' && position !== 'inside')) {
         return { ok: false, reason: 'invalid' };
       }
       if (PROTECTED_TAGS.has(String(element.tag || '').toLowerCase())) return { ok: false, reason: 'protected-element' };
@@ -1540,7 +1779,9 @@ export const applyDirectEdit = (code, element, changes) => {
     } else {
       result = applyStructureChange(code, element, op, changes.move);
     }
-    return result.ok ? { ok: true, code: result.code, summary: `Manual edit: ${result.summary}.` } : result;
+    return result.ok
+      ? { ok: true, code: result.code, summary: `Manual edit: ${result.summary}.`, ...(result.creditChanged ? { creditChanged: true } : {}) }
+      : result;
   }
 
   let working = code;
@@ -1578,6 +1819,8 @@ export const applyDirectEdit = (code, element, changes) => {
     );
     if (failure) return failure;
   }
+  // Kept for the photo credit pass below (the picture/svg paths clear it).
+  const newSrc = changes.src;
   // A <picture> takes src and alt on its <img>, not on its own tag; an
   // <svg>, <video> or <canvas> given a new src becomes an <img>.
   const imageTag = String(workingElement.tag || '').toLowerCase();
@@ -1609,6 +1852,19 @@ export const applyDirectEdit = (code, element, changes) => {
     if (failure) return failure;
   }
 
+  // A new photo: its credit (`changes.credit`, for a library photo) replaces
+  // the old photo's, which is otherwise removed.
+  let creditChanged = false;
+  if (newSrc !== undefined) {
+    const credit = changes.credit && typeof changes.credit === 'object' ? changes.credit : null;
+    const credited = syncPhotoCredit(working, newSrc, credit);
+    if (credited !== null) {
+      working = credited;
+      creditChanged = true;
+      summaries.push(credit ? 'updated the photo credit' : 'removed the old photo credit');
+    }
+  }
+
   // A newly chosen catalog font needs its stylesheet in <head>; inserted last
   // so source positions in <body> stay aligned across all element steps above.
   if (styleChanges?.fontFamily) {
@@ -1617,7 +1873,12 @@ export const applyDirectEdit = (code, element, changes) => {
   }
 
   if (!summaries.length) return { ok: false, reason: 'no-changes' };
-  return { ok: true, code: working, summary: `Manual edit to the ${describeTarget(element)}: ${summaries.join('; ')}.` };
+  return {
+    ok: true,
+    code: working,
+    summary: `Manual edit to the ${describeTarget(element)}: ${summaries.join('; ')}.`,
+    ...(creditChanged ? { creditChanged: true } : {}),
+  };
 };
 
 /**
@@ -1633,11 +1894,19 @@ export const applyDirectEdit = (code, element, changes) => {
 export const removeElements = (code, elements) => {
   if (!code || !Array.isArray(elements) || !elements.length) return { ok: false, reason: 'invalid' };
   const spans = [];
+  const masked = maskNonMarkup(code);
+  const creditStarts = new Set();
   for (const element of elements) {
     if (PROTECTED_TAGS.has(String(element?.tag || '').toLowerCase())) return { ok: false, reason: 'protected-element' };
     const range = locateElement(code, element);
     if (!range.ok) return range;
     spans.push(lineSpan(code, blockStart(code, range.start), range.end));
+    // Deleted photos take their credits with them.
+    const credit = isPhotoElement(code, element, range) ? creditForPhoto(code, masked, range) : null;
+    if (credit && credit.start >= range.end && !creditStarts.has(credit.start)) {
+      creditStarts.add(credit.start);
+      spans.push({ ...lineSpan(code, credit.start, credit.end), credit: true });
+    }
   }
   spans.sort((a, b) => b.start - a.start);
   let working = code;
@@ -1649,9 +1918,14 @@ export const removeElements = (code, elements) => {
     if (span.end > floor) continue;
     working = working.slice(0, span.start) + working.slice(span.end);
     floor = span.start;
-    removed += 1;
+    if (!span.credit) removed += 1;
   }
-  return { ok: true, code: working, summary: `Manual edit: removed ${removed} element${removed === 1 ? '' : 's'}.` };
+  return {
+    ok: true,
+    code: working,
+    summary: `Manual edit: removed ${removed} element${removed === 1 ? '' : 's'}${creditStarts.size ? ' and the photo credits that went with them' : ''}.`,
+    ...(creditStarts.size ? { creditChanged: true } : {}),
+  };
 };
 
 const FAILURE_MESSAGES = {

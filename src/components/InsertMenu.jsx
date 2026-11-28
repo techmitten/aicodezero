@@ -252,6 +252,17 @@ export default function InsertMenu({
                     <span>Container lock</span>
                     {containerLock && <Check size={14} className="insert-menu-check" aria-hidden="true" />}
                   </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="insert-menu-item"
+                    disabled={busy}
+                    title="Size the container to fit the image, or all the images in it"
+                    onClick={() => runAction('container-auto')}
+                  >
+                    <Lock size={15} />
+                    <span>Container lock: Auto</span>
+                  </button>
                 </>
               )}
               {item('delete', Trash2, 'Delete', { danger: true })}

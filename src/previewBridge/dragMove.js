@@ -313,6 +313,25 @@ export default `  // --- Drag to move ------------------------------------------
     return layer && layer.parentElement ? layer.parentElement : hit;
   }
 
+  // An image dropped onto an empty box (no element inside it, which is what
+  // an image container waiting for its picture looks like) goes inside it
+  // instead of beside it. Near the box's edge it still goes beside.
+  function canTakeInside(el, dragged, x, y) {
+    if (!el || detectRole(dragged) !== 'image' || el.contains(dragged)) return false;
+    var tag = upperTag(el);
+    if (LEAF_DROP_TAGS[tag] || STRUCTURED_TAGS[tag] || STRUCTURED_PARENTS[tag] || FORM_OR_LIST_CONTROL_TAGS[tag]) return false;
+    if (tag === 'A' || tag === 'BR' || tag === 'HR' || tag === 'BODY' || tag === 'HTML') return false;
+    var kids = inFlowChildren(el);
+    for (var i = 0; i < kids.length; i++) {
+      if (!isHiddenNode(kids[i])) return false;
+    }
+    var box = el.getBoundingClientRect();
+    if (!box.width || !box.height) return false;
+    var edgeX = Math.min(5, box.width / 8);
+    var edgeY = Math.min(5, box.height / 8);
+    return x - box.left >= edgeX && box.right - x >= edgeX && y - box.top >= edgeY && box.bottom - y >= edgeY;
+  }
+
   function resolveDrop(x, y, dragged) {
     var hit = null;
     try { hit = document.elementFromPoint(x, y); } catch (hitErr) { hit = null; }
@@ -345,6 +364,7 @@ export default `  // --- Drag to move ------------------------------------------
     }
     if (!el) return null;
     if (el !== sibling) el = promoteImageWrapperTarget(el, dragged);
+    if (canTakeInside(el, dragged, x, y)) return { el: el, position: 'inside', horizontal: false };
     var r = el.getBoundingClientRect();
     var horizontal = sideBySide(el);
     var position = horizontal
@@ -480,6 +500,11 @@ export default `  // --- Drag to move ------------------------------------------
     var r = t.el.getBoundingClientRect();
     var vw = window.innerWidth || document.documentElement.clientWidth;
     var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (t.position === 'inside') {
+      var bl = Math.max(0, r.left);
+      var bt = Math.max(0, r.top);
+      return { left: bl, top: bt, width: Math.max(16, Math.min(vw, r.right) - bl), height: Math.max(16, Math.min(vh, r.bottom) - bt) };
+    }
     var thick = 5;
     var clamp = function (v, max) { return Math.max(0, Math.min(v, max - thick)); };
     if (t.horizontal) {
@@ -513,6 +538,16 @@ export default `  // --- Drag to move ------------------------------------------
       }
     }
     if (!t) { drag.line.style.display = 'none'; return; }
+    // A drop inside a box shows the box itself, filled and outlined.
+    var lineMode = t.position === 'inside' ? 'box' : 'line';
+    if (drag.lineMode !== lineMode) {
+      drag.lineMode = lineMode;
+      drag.line.style.background = lineMode === 'box' ? 'rgba(37,99,235,0.16)' : 'rgb(37,99,235)';
+      drag.line.style.borderRadius = lineMode === 'box' ? '6px' : '999px';
+      drag.line.style.boxShadow = lineMode === 'box'
+        ? 'inset 0 0 0 2px rgb(37,99,235)'
+        : '0 0 0 2px rgba(255,255,255,0.96),0 0 14px 3px rgba(37,99,235,0.55),0 4px 12px rgba(15,23,42,0.38)';
+    }
     var lr = lineRect(t);
     if (drag.line.style.display === 'none') {
       // Appears immediately at full opacity where it belongs.
@@ -646,7 +681,8 @@ export default `  // --- Drag to move ------------------------------------------
       probe.style.setProperty('pointer-events', 'none', 'important');
       probe.style.setProperty('transition', 'none', 'important');
       probe.style.setProperty('animation', 'none', 'important');
-      target.parentNode.insertBefore(probe, d.target.position === 'before' ? target : target.nextSibling);
+      if (d.target.position === 'inside') target.appendChild(probe);
+      else target.parentNode.insertBefore(probe, d.target.position === 'before' ? target : target.nextSibling);
       pr = probe.getBoundingClientRect();
       pcs = window.getComputedStyle(probe);
     } catch (probeErr) {

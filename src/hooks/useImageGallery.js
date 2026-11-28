@@ -152,5 +152,5 @@ export default function useImageGallery({ images, setImages, projectId, saveProj
     [images, toUrl],
   );
 
-  return { addFiles, setNote, setEnabled, rename, remove, previewGallery, bytesVersion };
+  return { addFiles, setNote, setEnabled, rename, remove, previewGallery, toUrl, bytesVersion };
 }

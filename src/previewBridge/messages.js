@@ -91,6 +91,10 @@ export default `  // -----------------------------------------------------------
       resolveInlineEdit(!!(d.payload && d.payload.ok), d.payload ? d.payload.editId : null, d.payload ? d.payload.sourceSync : null);
     } else if (d.type === 'image-resize-result') {
       resolveImageResize(!!(d.payload && d.payload.ok), d.payload ? d.payload.editId : null, d.payload ? d.payload.sourceSync : null);
+    } else if (d.type === 'auto-size-container') {
+      autoSizeContainerInFrame(d.payload ? d.payload.srcId : null);
+    } else if (d.type === 'apply-image-edit') {
+      applyImageEditInFrame(d.payload);
     } else if (d.type === 'apply-image-size') {
       applyImageSizeInFrame(d.payload && d.payload.size);
     } else if (d.type === 'restore-scroll') {

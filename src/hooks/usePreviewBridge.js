@@ -541,6 +541,14 @@ export default function usePreviewBridge({
     sendRef.current('apply-image-size', { size });
   }, []);
 
+  const autoSizeContainerInFrame = useCallback((srcId) => {
+    sendRef.current('auto-size-container', { srcId });
+  }, []);
+
+  const applyImageEditInFrame = useCallback((edit) => {
+    sendRef.current('apply-image-edit', edit);
+  }, []);
+
   // Text toolbar -> live editing session. `format` previews styles on the
   // element being typed in (and reports them with the commit); `hold` keeps
   // the session open while focus is on the toolbar; `finish` is the Done /
@@ -573,7 +581,7 @@ export default function usePreviewBridge({
 
   return {
     requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
-    replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, restoreScroll,
+    replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, applyImageEditInFrame, autoSizeContainerInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState, goBack, goForward, scrollToHash,
   };
