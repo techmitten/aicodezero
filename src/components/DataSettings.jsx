@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Upload, FolderOpen, FolderInput, Loader2, CircleCheck, CircleAlert } from 'lucide-react';
+import { Download, Upload, FolderOpen, FolderInput, FolderArchive, Loader2, CircleCheck, CircleAlert } from 'lucide-react';
 import { SettingRow, SECONDARY_BUTTON } from './SettingControls';
 import { isDesktop, desktopBridge, ipcErrorMessage } from '../lib/desktop';
 import { readProjectRows, writeProjectRows } from '../lib/projectsStorage';
@@ -17,6 +17,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export default function DataSettings() {
   const [folder, setFolder] = useState(null);
   const [status, setStatus] = useState(null); // { kind: 'busy' | 'ok' | 'error', text }
+  const [zipStatus, setZipStatus] = useState(null); // same shape, for Download .zip
   const fileInputRef = useRef(null);
 
   useEffect(() => {
@@ -46,6 +47,43 @@ export default function DataSettings() {
     link.remove();
     URL.revokeObjectURL(url);
     setStatus({ kind: 'ok', text: `Exported ${plural(rows.length, 'app')}.${sitesNote}` });
+  };
+
+  // Every project's current version as files (lib/projectsZip.js), imported
+  // codebases included. Not re-importable: that is what Export is for.
+  const downloadZip = async () => {
+    setZipStatus({ kind: 'busy', text: 'Preparing the .zip…' });
+    try {
+      const [{ buildProjectsZip, projectsZipName }, { loadExportPageTransform }, { ensureBlobs, blobBytes, blobText }] = await Promise.all([
+        import('../lib/projectsZip'),
+        import('../lib/exportPages'),
+        import('../lib/blobStore'),
+      ]);
+      const { zip, projects, missing } = await buildProjectsZip(readProjectRows(), {
+        loadBlobs: ensureBlobs,
+        bytesOf: blobBytes,
+        textOf: blobText,
+        transformPage: await loadExportPageTransform(),
+      });
+      if (!zip) {
+        setZipStatus({ kind: 'error', text: 'There are no saved projects to download.' });
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${projectsZipName()}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      if (missing.length) logWarn(`Download all projects left out ${missing.length} missing file(s): ${missing.slice(0, 10).map((m) => `${m.project}/${m.path}`).join(', ')}`);
+      const missingNote = missing.length ? ` ${plural(missing.length, 'file')} could not be found and ${missing.length === 1 ? 'was' : 'were'} left out.` : '';
+      setZipStatus({ kind: 'ok', text: `Downloaded ${plural(projects, 'project')}.${missingNote}` });
+    } catch (err) {
+      logError('Could not build the all-projects .zip', err);
+      setZipStatus({ kind: 'error', text: err?.message || 'Could not build the .zip.' });
+    }
   };
 
   const importFile = async (file) => {
@@ -95,17 +133,18 @@ export default function DataSettings() {
     }
   };
 
-  const statusLine = status && (
+  const renderStatus = (line) => line && (
     <p
-      role={status.kind === 'error' ? 'alert' : 'status'}
-      className={`inline-flex items-center gap-1.5 text-xs ${status.kind === 'error' ? 'text-red-600' : status.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
+      role={line.kind === 'error' ? 'alert' : 'status'}
+      className={`inline-flex items-center gap-1.5 text-xs ${line.kind === 'error' ? 'text-red-600' : line.kind === 'ok' ? 'text-emerald-600' : 'text-slate-500'}`}
     >
-      {status.kind === 'busy' && <Loader2 size={14} className="animate-spin" />}
-      {status.kind === 'ok' && <CircleCheck size={14} />}
-      {status.kind === 'error' && <CircleAlert size={14} />}
-      {status.text}
+      {line.kind === 'busy' && <Loader2 size={14} className="animate-spin" />}
+      {line.kind === 'ok' && <CircleCheck size={14} />}
+      {line.kind === 'error' && <CircleAlert size={14} />}
+      {line.text}
     </p>
   );
+  const statusLine = renderStatus(status);
 
   return (
     <>
@@ -137,6 +176,16 @@ export default function DataSettings() {
       >
         <button type="button" onClick={exportAll} className={SECONDARY_BUTTON}>
           <Download size={14} aria-hidden="true" /> Export
+        </button>
+      </SettingRow>
+      <SettingRow
+        id="set-download-zip"
+        title="Download all projects as a .zip"
+        details={renderStatus(zipStatus)}
+        description="Download the current version of every project as ready-to-use files, one folder per project, imported sites included. Version history is not included and the .zip cannot be imported back; use Export for that."
+      >
+        <button type="button" onClick={downloadZip} disabled={zipStatus?.kind === 'busy'} className={SECONDARY_BUTTON}>
+          <FolderArchive size={14} aria-hidden="true" /> Download .zip
         </button>
       </SettingRow>
       <SettingRow

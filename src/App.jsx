@@ -75,6 +75,7 @@ import { injectPollinationsHelper } from './lib/pollinationsHelper';
 import { injectSheetsHelper } from './lib/sheetsHelper';
 import { injectPuterScript } from './lib/puterHelper';
 import { collectSiteImages, inlineImages, pointAtCopies } from './lib/siteImages';
+import { loadExportPageTransform } from './lib/exportPages';
 import { getPollinationsHelperOptions, getSheetsScriptUrl } from './lib/connectors';
 import {
   SEO_APPLY_PROMPT, buildSeoNote, hashSeoForm, crawlExtraFiles, isSeoEnabled, normalizeSeoForm, seoExtraFiles, seoPending,
@@ -2262,20 +2263,8 @@ export default function App({ coldStart = false }) {
     setIsChatResetConfirmOpen(true);
   };
 
-  // Pages as they leave the app in an export: JSX is compiled and loop
-  // protection (and, for pages with AI features, the Pollinations helper)
-  // added per page here, never stored in `files`.
-  const buildExportFiles = async () => {
-    const [{ injectLoopProtection }, { compileJsxScripts }] = await Promise.all([
-      import('./lib/loopProtection'),
-      import('./lib/jsxCompile'),
-    ]);
-    const pollinations = getPollinationsHelperOptions();
-    const sheets = getSheetsScriptUrl();
-    // Puter.js goes into every page that calls it, on or off: it holds no
-    // key, and the page would break without it.
-    return mapPages(files, (html) => injectPuterScript(injectSheetsHelper(injectPollinationsHelper(injectLoopProtection(compileJsxScripts(html)), pollinations), sheets)));
-  };
+  // Pages as they leave the app in an export (lib/exportPages.js).
+  const buildExportFiles = async () => mapPages(files, await loadExportPageTransform());
 
   // sitemap.xml and robots.txt from the SEO connector (lib/seo.js), made from
   // the page list here rather than written by the AI. [] when it is off.
