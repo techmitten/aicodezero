@@ -98,23 +98,24 @@ const prefersReducedMotion = () => (
   typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 );
 
-// The heading names the current studio; all three share one subtitle.
+// The heading ("Let's build …") names the current studio; all three share
+// one subtitle.
 const SUBTITLE = 'Describe it in plain words, then try it right here.';
 
 const COPY = {
   website: {
     eyebrow: 'Website Studio',
-    title: "Let's build a website",
+    titleNoun: 'a website',
     subtitle: SUBTITLE,
   },
   game: {
     eyebrow: 'Game Studio',
-    title: "Let's build a game",
+    titleNoun: 'a game',
     subtitle: SUBTITLE,
   },
   app: {
     eyebrow: 'App Studio',
-    title: "Let's build an app",
+    titleNoun: 'an app',
     subtitle: SUBTITLE,
   },
 };
@@ -162,7 +163,16 @@ export default function HeroLanding({
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
   // is in the workspace, so there is no Ask copy.
-  const copy = COPY[COPY[studioMode] ? studioMode : 'app'];
+  const studioKey = COPY[studioMode] ? studioMode : 'app';
+  const copy = COPY[studioKey];
+  // Only a studio switch animates the heading's noun, not the first paint
+  // (the whole heading already fades in then).
+  const [titleStudio, setTitleStudio] = useState(studioKey);
+  const [titleSwitched, setTitleSwitched] = useState(false);
+  if (titleStudio !== studioKey) {
+    setTitleStudio(studioKey);
+    setTitleSwitched(true);
+  }
   const workspaceActive = Boolean(workspace);
 
   // What's New: Escape or Back closes it and puts focus back where it was.
@@ -231,7 +241,12 @@ export default function HeroLanding({
           {!isResuming && (
             <div className="hero-column mx-auto flex min-h-full w-full max-w-2xl flex-col items-stretch justify-center gap-4 px-4 sm:px-6">
               <div className="hero-heading animate-stagger-1">
-                <h1 className="hero-title">{copy.title}</h1>
+                <h1 className="hero-title">
+                  {"Let's build "}
+                  <span key={studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
+                    {copy.titleNoun}
+                  </span>
+                </h1>
                 <p className="hero-subtitle">{copy.subtitle}</p>
               </div>
 
