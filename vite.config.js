@@ -11,7 +11,7 @@ import { handlePixabayApi } from './electron/server/pixabayApi.js'
 import { handleTavilyApi } from './electron/server/tavilyApi.js'
 import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
-import { createAppModerationApi } from './electron/server/moderationApi.js'
+import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
@@ -158,9 +158,10 @@ function llmProxyDevMiddleware(mode) {
         const response = await handleUnsplashApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
-      // Content checks: with the .env's OPENAI_MODERATION_API_KEY if set,
-      // otherwise through AppBlips' hosted server (moderationApi.js).
-      const handleModerationApi = createAppModerationApi()
+      // Content checks with the .env's own OPENAI_MODERATION_API_KEY, never
+      // AppBlips' hosted check: without a key every request is refused, unless
+      // APPBLIPS_MODERATION=off (moderationApi.js).
+      const handleModerationApi = createSelfHostedModerationApi()
       server.middlewares.use('/api/moderation', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403

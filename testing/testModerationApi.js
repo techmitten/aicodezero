@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  blockedCategories, blockedMessage, createAppModerationApi, createModerationApi, moderationUrl, readModerationInput,
+  blockedCategories, blockedMessage, createAppModerationApi, createModerationApi, createSelfHostedModerationApi, readModerationInput,
 } from '../electron/server/moderationApi.js';
 
 const KEY = 'sk-test-moderation';
@@ -131,11 +131,7 @@ test('hosted: refuses other sites, bad bodies, no key, the visitor limit and Ope
   assert.equal(errors.some((line) => line.includes('secret prompt text')), false, 'checked content is never logged');
 });
 
-test('apps: forward to the hosted server without a key, keep only known fields', async () => {
-  assert.equal(moderationUrl({}), 'https://web.appblips.com');
-  assert.equal(moderationUrl({ APPBLIPS_MODERATION_URL: 'OFF' }), 'off');
-  assert.equal(moderationUrl({ APPBLIPS_MODERATION_URL: 'http://insecure.example' }), '');
-
+test('apps: forward to the hosted server, keep only known fields', async () => {
   const sent = [];
   const api = createAppModerationApi({
     fetch: async (url, init) => {
@@ -157,7 +153,7 @@ test('apps: forward to the hosted server without a key, keep only known fields',
   assert.deepEqual((await read(await ok(request({ text: 'x' }), {}))).body, { allowed: true });
 });
 
-test('apps: fail closed when the hosted server can’t answer; off only by the operator’s setting', async () => {
+test('apps: fail closed when the hosted server can’t answer', async () => {
   const down = createAppModerationApi({ fetch: async () => { throw new TypeError('offline'); } });
   const offline = await read(await down(request({ text: 'x' }), {}));
   assert.equal(offline.status, 503);
@@ -171,14 +167,31 @@ test('apps: fail closed when the hosted server can’t answer; off only by the o
   assert.equal(busy.status, 429);
   assert.equal(busy.body.unavailable, true);
 
-  const never = () => assert.fail('no request when off');
-  assert.deepEqual((await read(await createAppModerationApi({ fetch: never })(request({ text: 'x' }), { APPBLIPS_MODERATION_URL: 'off' }))).body, { allowed: true, off: true });
-  assert.equal((await createAppModerationApi({ fetch: never })(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
+  assert.equal((await createAppModerationApi({ fetch: async () => assert.fail('not forwarded') })(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
 });
 
-test('apps: use their own key when the environment has one', async () => {
+test('apps: always AppBlips’ hosted check, whatever the environment says', async () => {
+  const sent = [];
+  const api = createAppModerationApi({ fetch: async (url) => { sent.push(url); return Response.json({ allowed: true }); } });
+  for (const env of [ENV, { APPBLIPS_MODERATION: 'off' }, { APPBLIPS_MODERATION_URL: 'https://elsewhere.example' }, { APPBLIPS_MODERATION_URL: 'off' }]) {
+    assert.deepEqual((await read(await api(request({ text: 'x' }), env))).body, { allowed: true });
+  }
+  assert.deepEqual(sent, Array(4).fill('https://web.appblips.com/api/moderation'));
+});
+
+test('self-hosted: their own key only, never AppBlips’ hosted check', async () => {
   const { fetch, seen } = stubOpenAI(() => result());
-  const api = createAppModerationApi({ fetch });
+  const api = createSelfHostedModerationApi({ fetch });
   assert.deepEqual((await read(await api(request({ text: 'x' }), ENV))).body, { allowed: true });
   assert.equal(seen[0].url, 'https://api.openai.com/v1/moderations');
+
+  const never = createSelfHostedModerationApi({ fetch: async () => assert.fail('no request without a key') });
+  const noKey = await read(await never(request({ text: 'x' }), {}));
+  assert.equal(noKey.status, 503);
+  assert.equal(noKey.body.unavailable, true);
+  assert.match(noKey.body.error, /OPENAI_MODERATION_API_KEY/);
+  assert.equal((await never(request({ text: 'x' }), { APPBLIPS_MODERATION_URL: 'https://web.appblips.com' })).status, 503, 'the old forwarding setting does nothing');
+
+  assert.deepEqual((await read(await never(request({ text: 'x' }), { APPBLIPS_MODERATION: 'OFF' }))).body, { allowed: true, off: true });
+  assert.equal((await never(request({ text: 'x' }, { origin: 'https://evil.example' }), { APPBLIPS_MODERATION: 'off' })).status, 403);
 });

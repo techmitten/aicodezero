@@ -197,37 +197,43 @@ export function createModerationApi({ fetch: fetchImpl = globalThis.fetch, allow
   };
 }
 
-// The desktop app, the Android app, `npm start` and Docker hold no key.
-// Unless their environment has one, they send each check to AppBlips' hosted
-// server (web.appblips.com, whose Worker has the key and the per-visitor
-// limits). Called from the app's own process, so the forwarded request
-// carries no Origin. APPBLIPS_MODERATION_URL points elsewhere; 'off' turns
-// checks off for a self-hosted server whose operator moderates otherwise.
+// AppBlips' own apps (the desktop app and the Android app) hold no key. They
+// always send each check to AppBlips' hosted server (web.appblips.com, whose
+// Worker has the key and the per-visitor limits), whatever their environment
+// says: an app AppBlips ships can't be pointed elsewhere or switched off.
+// Called from the app's own process, so the forwarded request carries no
+// Origin.
 export const DEFAULT_MODERATION_URL = 'https://web.appblips.com';
 const FORWARD_TIMEOUT_MS = 30_000;
 
-export const moderationUrl = (env) => {
-  const value = String(env?.APPBLIPS_MODERATION_URL ?? '').trim();
-  if (/^off$/i.test(value)) return 'off';
-  try {
-    const url = new URL(value || DEFAULT_MODERATION_URL);
-    return url.protocol === 'https:' && !url.username && !url.password ? url.origin : '';
-  } catch {
-    return '';
-  }
-};
+// Self-hosted servers (`npm start`, Docker, `npm run dev`) never use AppBlips'
+// hosted check: their operator brings their own OpenAI key
+// (OPENAI_MODERATION_API_KEY). Without one, every check is refused with a
+// message saying so, unless the operator sets APPBLIPS_MODERATION=off and
+// takes responsibility for moderation themselves.
+const NO_KEY = 'This AppBlips server has no content-check key, so nothing was sent. Whoever runs it needs to set OPENAI_MODERATION_API_KEY (or APPBLIPS_MODERATION=off) in its .env and restart it.';
+export const moderationOff = (env) => /^off$/i.test(String(env?.APPBLIPS_MODERATION ?? '').trim());
 
-export function createAppModerationApi({ fetch: fetchImpl = globalThis.fetch } = {}) {
+export function createSelfHostedModerationApi({ fetch: fetchImpl = globalThis.fetch } = {}) {
   const local = createModerationApi({ fetch: fetchImpl });
-  return async function handleAppModerationApi(request, env) {
+  return async function handleSelfHostedModerationApi(request, env) {
     if (moderationKey(env)) return local(request, env);
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path !== '/api/moderation') return json(404, { error: 'Not found.' });
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
     if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
-    const base = moderationUrl(env);
-    if (base === 'off') return json(200, { allowed: true, off: true });
-    if (!base) return json(503, { error: UNAVAILABLE, unavailable: true });
+    if (moderationOff(env)) return json(200, { allowed: true, off: true });
+    return json(503, { error: NO_KEY, unavailable: true });
+  };
+}
+
+export function createAppModerationApi({ fetch: fetchImpl = globalThis.fetch } = {}) {
+  return async function handleAppModerationApi(request, env) {
+    const path = new URL(request.url).pathname.replace(/\/+$/, '');
+    if (path !== '/api/moderation') return json(404, { error: 'Not found.' });
+    if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
+    if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
+    const base = DEFAULT_MODERATION_URL;
     let body;
     try {
       body = await request.text();

@@ -29,7 +29,7 @@ import { handlePixabayApi } from './electron/server/pixabayApi.js';
 import { handleTavilyApi } from './electron/server/tavilyApi.js';
 import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
-import { createAppModerationApi } from './electron/server/moderationApi.js';
+import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
@@ -52,9 +52,10 @@ const HOST = process.env.HOST || '127.0.0.1';
 const withKeys = createBrowserKeys();
 // The built-in photo library, with this server's Unsplash key (unsplashApi.js).
 const handleUnsplashApi = createUnsplashApi();
-// Content checks: with this server's OPENAI_MODERATION_API_KEY if it has one,
-// otherwise through AppBlips' hosted server (moderationApi.js).
-const handleModerationApi = createAppModerationApi();
+// Content checks with this server's own OPENAI_MODERATION_API_KEY, never
+// AppBlips' hosted check: without a key every request is refused, unless
+// APPBLIPS_MODERATION=off (moderationApi.js).
+const handleModerationApi = createSelfHostedModerationApi();
 removeLegacyKeyFiles();
 
 const sendText = (res, status, text, headers = {}) => {
