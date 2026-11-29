@@ -165,9 +165,21 @@
   align-items: center;
   gap: clamp(2rem, 5vw, 5rem);
   padding: clamp(2rem, 5vw, 4.5rem);
-  animation: onboarding-slide-forward 0.34s cubic-bezier(.2,.75,.25,1) both;
+  /* A slow push: the new slide comes in from the right while the old one
+     (a clone, .is-leaving) goes out to the left; mirrored when going back. */
+  animation: onboarding-push-in 0.9s cubic-bezier(.65,0,.35,1) both;
 }
-.onboarding-stage[data-dir="back"] { animation-name: onboarding-slide-back; }
+.onboarding-stage[data-dir="back"] { animation-name: onboarding-push-in-back; }
+
+/* Holds the live slide and the outgoing clone in the card's middle row. */
+.onboarding-viewport { position: relative; z-index: 1; min-height: 0; display: grid; overflow: clip; }
+.desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation-name: onboarding-push-out;
+}
+.desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="back"] { animation-name: onboarding-push-out-back; }
 
 .desktop-onboarding-card.is-setup .onboarding-stage {
   position: relative;
@@ -497,8 +509,10 @@
 .onboarding-info-modal .onboarding-next { align-self: flex-end; min-width: 0; height: 44px; margin-top: 8px; padding: 0 22px; }
 .onboarding-info-modal .onboarding-next:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
-@keyframes onboarding-slide-forward { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes onboarding-slide-back { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes onboarding-push-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes onboarding-push-in-back { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes onboarding-push-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes onboarding-push-out-back { from { transform: translateX(0); } to { transform: translateX(100%); } }
 
 @media (max-width: 850px) {
   /* The card is taller than the screen here, and a centred grid item that
@@ -617,6 +631,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .onboarding-stage { animation: none; }
+  .onboarding-stage.is-leaving { display: none; }
   .onboarding-next, .onboarding-next > svg:last-child { transition: none; }
   .onboarding-test-button { transition: none; }
   .desktop-onboarding-setup::after { animation: none; }
@@ -650,7 +665,8 @@
   --ob-accent-2: #5b6478;
   /* Darker so the dot still stands out on the pale ground. */
   --ob-red: #d9472f;
-  background: linear-gradient(180deg, #f3f4f8 0%, #e9ecf2 100%);
+  /* A shade deeper than the card so the card lifts clearly off it. */
+  background: linear-gradient(180deg, #e4e8ef 0%, #d6dbe5 100%);
 }
 
 :root:not(.dark) .onboarding-backdrop {
@@ -665,15 +681,20 @@
 
 /* The card is the home stage: one sheet lifted off the canvas. */
 :root:not(.dark) .desktop-onboarding-card {
-  border-color: rgb(15 23 42 / 0.16);
-  background: linear-gradient(145deg, #f1f3f7, #e7ecf3);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12), 0 42px 90px -40px rgb(15 23 42 / 0.45), inset 0 1px #ffffff;
+  border-color: rgb(15 23 42 / 0.14);
+  background: linear-gradient(145deg, #fbfcfe, #eef1f6);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.6),
+    0 1px 3px rgb(15 23 42 / 0.12),
+    0 16px 32px -16px rgb(15 23 42 / 0.25),
+    0 60px 120px -40px rgb(15 23 42 / 0.55),
+    inset 0 1px #ffffff;
 }
 :root:not(.dark) .desktop-onboarding-card.is-welcome {
   background:
     radial-gradient(ellipse 60% 70% at 100% 0%, rgb(217 71 47 / 0.1), transparent 70%),
     radial-gradient(circle at 0% 100%, rgb(217 71 47 / 0.07), transparent 45%),
-    linear-gradient(145deg, #f1f3f7, #e7ecf3);
+    linear-gradient(145deg, #fbfcfe, #eef1f6);
 }
 :root:not(.dark) .desktop-onboarding-card.is-welcome::before {
   background: linear-gradient(90deg, transparent, rgb(217 71 47 / 0.6) 50%, transparent);
@@ -701,8 +722,8 @@
 /* Copy panel: a white glass card, as the home page's eyebrow and chips. */
 :root:not(.dark) .onboarding-copy.has-panel {
   border-color: rgb(15 23 42 / 0.12);
-  background: rgb(255 255 255 / 0.72);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 24px 60px -30px rgb(15 23 42 / 0.35);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 28px 60px -28px rgb(15 23 42 / 0.45);
 }
 :root:not(.dark) .onboarding-eyebrow {
   border-color: rgb(15 23 42 / 0.18);
@@ -736,7 +757,7 @@
   border-color: rgb(15 23 42 / 0.16);
   border-top-color: rgb(15 23 42 / 0.16);
   background: #ffffff;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12), 0 22px 48px -20px rgb(15 23 42 / 0.45);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12), 0 28px 60px -24px rgb(15 23 42 / 0.5);
 }
 :root:not(.dark) .desktop-onboarding-setup::after { box-shadow: inset 0 0 0 2px rgb(217 71 47 / 0.35); }
 :root:not(.dark) .onboarding-field-label { color: #0b1220; }

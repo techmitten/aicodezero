@@ -469,15 +469,39 @@ function AvatarForm({ formRef, onSubmit, avatar, setAvatar, folder, onChooseFold
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
+const STEP_RANK = { welcome: 0, terms: 1, name: 2, avatar: 3, storage: 4, ai: 5 };
+
 export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, onToggleTheme }) {
-  const [step, setStep] = useState(termsOnly ? 'terms' : 'welcome');
+  const [step, setCurrentStep] = useState(termsOnly ? 'terms' : 'welcome');
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
   const [slide, setSlide] = useState({ step, rank: termsOnly ? 1 : 0, dir: 'forward' });
   if (slide.step !== step) {
-    const rank = { welcome: 0, terms: 1, name: 2, avatar: 3, storage: 4, ai: 5 }[step];
+    const rank = STEP_RANK[step];
     setSlide({ step, rank, dir: rank < slide.rank ? 'back' : 'forward' });
   }
+  // The push: a frozen copy of the outgoing slide slides off while the new
+  // one slides in after it. A DOM clone, so the old slide's form state isn't
+  // kept alive; it's removed when its animation ends.
+  const stageRef = useRef(null);
+  const setStep = (next) => {
+    const old = stageRef.current;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (old && next !== step && !reduced) {
+      const viewport = old.parentNode;
+      viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
+      const ghost = old.cloneNode(true);
+      ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+      ghost.classList.add('is-leaving');
+      ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.inert = true;
+      ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+      viewport.appendChild(ghost);
+      ghost.scrollTop = old.scrollTop;
+    }
+    setCurrentStep(next);
+  };
   const [profile] = useState(loadProfile);
   const [name, setName] = useState(profile.name);
   const [avatar, setAvatar] = useState(profile.avatar || AVATAR_IDS[0]);
@@ -663,7 +687,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           </div>
         </header>
 
-        <div className="onboarding-stage" key={step} data-dir={slide.dir}>
+        <div className="onboarding-viewport">
+        <div className="onboarding-stage" key={step} ref={stageRef} data-dir={slide.dir}>
           <section className="onboarding-copy has-panel">
             <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : isWelcome ? 'Welcome to AppBlips' : `Step ${stepNumber} of ${stepCount}`}</span>
             {/* Greeted once, right after they give their name, not again on the AI step. */}
@@ -754,6 +779,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               />
             )}
           </section>
+        </div>
         </div>
 
         <footer className="onboarding-footer">
