@@ -3,6 +3,7 @@
 // the desktop app answers it in-process, server.js and the Vite dev server
 // over HTTP. The user's Pollinations key never reaches the page; only the
 // account name does.
+import { checkContent } from './moderation.js';
 import { MAX_IMAGES_PER_BUILD, POLLINATIONS_API, POLLINATIONS_IMAGE_URL_RE } from './pollinationsApp.js';
 
 async function call(path, { method = 'GET', body } = {}) {
@@ -44,12 +45,43 @@ export const findImageRequests = (files) => {
   return [...found];
 };
 
+// The description in an image URL: the path after /image/, decoded.
+export const imagePrompt = (url) => {
+  const encoded = String(url).replace(/&amp;/g, '&').slice(`${POLLINATIONS_API}/image/`.length).split(/[?#]/)[0];
+  try {
+    return decodeURIComponent(encoded.replace(/\+/g, ' ')).trim();
+  } catch {
+    return encoded.trim();
+  }
+};
+
+const PROMPT_BLOCKED = 'An image description may violate our Terms of Use, so AppBlips didn’t make that image.';
+const IMAGE_BLOCKED = 'An image that was made may violate our Terms of Use, so AppBlips can’t show it.';
+
+// Like AI Images (aiImages.js), each image's description is checked before it
+// goes to Pollinations and the image it made before it goes into the page
+// (lib/moderation.js). A check that can't run refuses the image. A refused
+// image keeps its address and shows as broken like a failed one; one made but
+// refused still sits on media.pollinations.ai, but nothing links to it.
+// `check` is checkContent, replaceable in tests.
+async function makeImage(original, { signal, check }) {
+  const url = original.replace(/&amp;/g, '&');
+  const promptCheck = await check({ text: imagePrompt(url), signal });
+  if (!promptCheck.allowed) return { error: promptCheck.unavailable ? promptCheck.message : PROMPT_BLOCKED };
+  const result = await pollinationsImage(url);
+  if (!result.url) return result;
+  const imageCheck = await check({ images: [result.image], signal });
+  if (!imageCheck.allowed) return { error: imageCheck.unavailable ? imageCheck.message : IMAGE_BLOCKED };
+  return { url: result.url };
+}
+
 // Generates every image the AI asked for and swaps each address for the
 // stored copy on media.pollinations.ai, which needs no key. Images that fail
-// keep their address (they show as broken until the next build) and the
-// first error is returned so the build's reply can say why.
+// or are refused keep their address (they show as broken until the next
+// build) and the first error is returned so the build's reply can say why.
+// Throws an AbortError when `signal` is aborted.
 // -> { files, generated, failed, error, signedOut }
-export async function resolveImages(files, { signal, onProgress } = {}) {
+export async function resolveImages(files, { signal, onProgress, check = checkContent } = {}) {
   const requests = findImageRequests(files);
   if (!requests.length) return { files, generated: 0, failed: 0, error: '', signedOut: false };
   const wanted = requests.slice(0, MAX_IMAGES_PER_BUILD);
@@ -63,7 +95,7 @@ export async function resolveImages(files, { signal, onProgress } = {}) {
   const worker = async () => {
     while (next < wanted.length && !signedOut && !signal?.aborted) {
       const original = wanted[next++];
-      const result = await pollinationsImage(original.replace(/&amp;/g, '&'));
+      const result = await makeImage(original, { signal, check });
       done++;
       onProgress?.(done, wanted.length);
       if (result.url) {

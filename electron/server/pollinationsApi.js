@@ -16,8 +16,11 @@
 //   POST   /api/pollinations/login       -> { userCode, verificationUrl, expiresIn }
 //   POST   /api/pollinations/login/check -> { pending } | { signedIn, username } | { error }
 //   POST   /api/pollinations/image       -> { url } (a gen.pollinations.ai/image
-//                                           URL) -> { url } of the stored image
-//                                           on media.pollinations.ai, or { error, signedOut? }
+//                                           URL) -> { url, image } where url is the
+//                                           stored image on media.pollinations.ai and
+//                                           image its data URL, for the page's
+//                                           moderation check (lib/pollinations.js),
+//                                           or { error, signedOut? }
 //
 // The stored image's address is public and needs no key, so the pages the AI
 // builds never carry the user's key.
@@ -31,6 +34,8 @@ import {
 } from '../../src/lib/pollinationsApp.js';
 
 const MAX_IMAGE_URL = 2000;
+// Larger than any image Pollinations makes; a bigger answer isn't checked or used.
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MEDIA_ID_RE = /^[A-Za-z0-9._-]{1,200}$/;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -167,6 +172,23 @@ function mediaUrl(response) {
   return MEDIA_ID_RE.test(id) ? `${POLLINATIONS_MEDIA}/${id}` : null;
 }
 
+// The image body as a data URL, or null when it is missing or too large.
+// btoa, not Buffer: Android runs this handler in the page.
+async function imageDataUrl(response) {
+  if (Number(response.headers.get('content-length')) > MAX_IMAGE_BYTES) return null;
+  let bytes;
+  try {
+    bytes = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) return null;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  return `data:${type};base64,${btoa(binary)}`;
+}
+
 async function generateImage({ url }, tokens, fetchImpl) {
   const key = savedKey(tokens);
   if (!key) return json({ error: 'Sign in to Pollinations first.', signedOut: true }, 401);
@@ -181,8 +203,9 @@ async function generateImage({ url }, tokens, fetchImpl) {
   } catch {
     return json({ error: UNREACHABLE }, 502);
   }
-  // Only the headers are needed; the image itself is fetched by the page later.
+  // The page shows the stored copy, but checks this image first.
   const stored = response.ok && /^image\//i.test(response.headers.get('content-type') || '') ? mediaUrl(response) : null;
+  const image = stored ? await imageDataUrl(response) : null;
   if (response.status === 400) {
     const body = await readJson(response);
     if (POLLINATIONS_BLOCKED_RE.test(String(body?.error?.code || ''))) {
@@ -201,7 +224,8 @@ async function generateImage({ url }, tokens, fetchImpl) {
   }
   if (response.status === 429) return json({ error: 'Pollinations is busy. Try again in a minute.' }, 429);
   if (!stored) return json({ error: `Pollinations couldn’t make the image (error ${response.status}).` }, 502);
-  return json({ url: stored });
+  if (!image) return json({ error: 'Pollinations sent an image AppBlips can’t use. Try again.' }, 502);
+  return json({ url: stored, image });
 }
 
 // The remaining budget of the key (a budgeted key sees its own budget), or

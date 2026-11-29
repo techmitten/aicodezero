@@ -1,5 +1,6 @@
 // /api/moderation: checks what a user asks AppBlips to make (their prompt, an
-// attached image, an AI Images prompt and the image it made) with OpenAI's
+// attached image, an AI Images prompt and the image it made, a build's
+// Pollinations image descriptions and the images they made) with OpenAI's
 // moderation model before it goes anywhere else, as Google Play's
 // AI-Generated Content policy asks of generative apps.
 //

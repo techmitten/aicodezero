@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { POLLINATIONS_APP_KEY, POLLINATIONS_EARNINGS, POLLINATIONS_VISITOR_FEE_NOTE } from '../src/lib/pollinationsApp.js';
-import { findImageRequests, resolveImages } from '../src/lib/pollinations.js';
+import { findImageRequests, imagePrompt, resolveImages } from '../src/lib/pollinations.js';
 import { injectPollinationsHelper, scrambleKey, usesPollinationsHelper } from '../src/lib/pollinationsHelper.js';
 import { collectSiteImages, inlineImages, pointAtCopies, SITE_IMAGE_PATH_RE } from '../src/lib/siteImages.js';
 import {
@@ -109,7 +109,7 @@ test('status reports the budget left, and forgets a key Pollinations no longer a
   assert.equal(tokens.describe().hasKey, false);
 });
 
-test('image: generated with the saved key, answered with the keyless stored copy', async () => {
+test('image: generated with the saved key, answered with the keyless stored copy and the image to check', async () => {
   let seen;
   const fetch = async (url, init) => {
     seen = { url, init };
@@ -118,10 +118,21 @@ test('image: generated with the saved key, answered with the keyless stored copy
   const result = await call('/api/pollinations/image', {
     method: 'POST', body: { url: 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux&key=sk_someone_else&safe=false' },
   }, memoryTokens('octo', 'sk_user'), fetch);
-  assert.deepEqual(result.body, { url: `https://media.pollinations.ai/${MEDIA_ID}` });
+  assert.deepEqual(result.body, { url: `https://media.pollinations.ai/${MEDIA_ID}`, image: `data:image/jpeg;base64,${btoa('jpeg')}` });
   // The key is dropped and the safety checks can't be turned off from the URL.
   assert.equal(seen.url, 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux&safe=sexual%2Cviolence');
   assert.equal(seen.init.headers.authorization, 'Bearer sk_user');
+});
+
+test('image: an image without a body, or too large to check, isn’t used', async () => {
+  const stored = { 'content-type': 'image/png', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` };
+  const empty = await call('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/x' } }, memoryTokens('o', 'sk'),
+    async () => new Response('', { headers: stored }));
+  assert.equal(empty.status, 502);
+  const huge = await call('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/x' } }, memoryTokens('o', 'sk'),
+    async () => new Response('x', { headers: { ...stored, 'content-length': String(16 * 1024 * 1024) } }));
+  assert.equal(huge.status, 502);
+  assert.equal(huge.body.url, undefined);
 });
 
 test('image: only Pollinations’ image endpoint, only when signed in; 401 signs out, 402 explains', async () => {
@@ -174,6 +185,8 @@ const e = "https://gen.pollinations.ai/image/keyed?key=sk_x";
   ]);
 });
 
+const allowAll = async () => ({ allowed: true });
+
 test('resolveImages swaps each address for its stored copy, on every page, and reports failures', async () => {
   const realFetch = globalThis.fetch;
   const asked = [];
@@ -181,14 +194,14 @@ test('resolveImages swaps each address for its stored copy, on every page, and r
     const { url } = JSON.parse(init.body);
     asked.push(url);
     if (url.includes('broken')) return jsonResponse({ error: 'Pollinations couldn’t make the image (error 500).' }, 502);
-    return jsonResponse({ url: `https://media.pollinations.ai/${url.includes('cat') ? 'cat1' : 'sky2'}` });
+    return jsonResponse({ url: `https://media.pollinations.ai/${url.includes('cat') ? 'cat1' : 'sky2'}`, image: 'data:image/png;base64,AA==' });
   };
   try {
     const files = {
       'index.html': '<img src="https://gen.pollinations.ai/image/cat?a=1&amp;b=2"><img src="https://gen.pollinations.ai/image/broken">',
       'about.html': '<p style="background:url(https://gen.pollinations.ai/image/sky)"></p><img src="https://gen.pollinations.ai/image/cat?a=1&amp;b=2">',
     };
-    const result = await resolveImages(files);
+    const result = await resolveImages(files, { check: allowAll });
     assert.equal(result.generated, 2);
     assert.equal(result.failed, 1);
     assert.match(result.error, /error 500/);
@@ -197,6 +210,76 @@ test('resolveImages swaps each address for its stored copy, on every page, and r
     // Each image once, with &amp; decoded.
     assert.equal(asked.filter((u) => u.includes('cat')).length, 1);
     assert.ok(asked.includes('https://gen.pollinations.ai/image/cat?a=1&b=2'));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('the description is the decoded path, without the query', () => {
+  assert.equal(imagePrompt('https://gen.pollinations.ai/image/a%20red%20apple?model=flux&amp;width=800'), 'a red apple');
+  assert.equal(imagePrompt('https://gen.pollinations.ai/image/sunny+beach'), 'sunny beach');
+  assert.equal(imagePrompt('https://gen.pollinations.ai/image/100%25%20bad%E0'), '100%25%20bad%E0');
+});
+
+test('resolveImages checks each description before making it and each image before using it', async () => {
+  const realFetch = globalThis.fetch;
+  const made = [];
+  globalThis.fetch = async (path, init) => {
+    const { url } = JSON.parse(init.body);
+    made.push(url);
+    const name = url.split('/image/')[1];
+    return jsonResponse({ url: `https://media.pollinations.ai/${name}`, image: `data:image/png;base64,${btoa(name)}` });
+  };
+  const checked = [];
+  const check = async ({ text, images }) => {
+    checked.push(text ?? images[0]);
+    if (text === 'bad prompt') return { allowed: false, message: 'server wording' };
+    if (images?.[0] === `data:image/png;base64,${btoa('badimage')}`) return { allowed: false, message: 'server wording' };
+    return { allowed: true };
+  };
+  try {
+    const files = {
+      'index.html': '<img src="https://gen.pollinations.ai/image/bad%20prompt"><img src="https://gen.pollinations.ai/image/badimage"><img src="https://gen.pollinations.ai/image/fine">',
+    };
+    const result = await resolveImages(files, { check });
+    // A refused description never reaches Pollinations.
+    assert.deepEqual(made.sort(), ['https://gen.pollinations.ai/image/badimage', 'https://gen.pollinations.ai/image/fine']);
+    assert.ok(checked.includes('bad prompt') && checked.includes('fine'));
+    assert.equal(result.generated, 1);
+    assert.equal(result.failed, 2);
+    assert.match(result.error, /Terms of Use/);
+    assert.equal(result.files['index.html'],
+      '<img src="https://gen.pollinations.ai/image/bad%20prompt"><img src="https://gen.pollinations.ai/image/badimage"><img src="https://media.pollinations.ai/fine">');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('resolveImages refuses images it couldn’t check, and stops when aborted', async () => {
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return jsonResponse({ url: 'https://media.pollinations.ai/x', image: 'data:image/png;base64,AA==' });
+  };
+  try {
+    const files = { 'index.html': '<img src="https://gen.pollinations.ai/image/cat">' };
+    const down = await resolveImages(files, { check: async () => ({ allowed: false, unavailable: true, message: 'Couldn’t check.' }) });
+    assert.equal(calls, 0);
+    assert.equal(down.generated, 0);
+    assert.equal(down.error, 'Couldn’t check.');
+    let afterImage = 0;
+    const imageDown = await resolveImages(files, {
+      check: async ({ images }) => (images ? (afterImage++, { allowed: false, unavailable: true, message: 'Couldn’t check the image.' }) : { allowed: true }),
+    });
+    assert.equal(afterImage, 1);
+    assert.equal(imageDown.error, 'Couldn’t check the image.');
+    assert.equal(imageDown.files['index.html'], files['index.html']);
+    const controller = new AbortController();
+    await assert.rejects(resolveImages(files, {
+      signal: controller.signal,
+      check: async () => { controller.abort(); throw new DOMException('Aborted', 'AbortError'); },
+    }), { name: 'AbortError' });
   } finally {
     globalThis.fetch = realFetch;
   }

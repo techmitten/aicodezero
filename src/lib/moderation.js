@@ -1,6 +1,7 @@
 // Content checks before AppBlips makes anything (electron/server/moderationApi.js):
-// the user's prompt and attached image before a build or question, and an AI
-// Images prompt and the image it made. The check runs on AppBlips' server,
+// the user's prompt and attached image before a build or question, an AI
+// Images prompt and the image it made, and each Pollinations image a build
+// asks for and the image it made (pollinations.js). The check runs on AppBlips' server,
 // which holds the OpenAI moderation key; this page never sees it.
 //
 // A request that can't be checked (offline, the server busy or down) is
