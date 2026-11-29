@@ -262,7 +262,7 @@ Reply with exactly one line: allow, or refuse followed by the one category that 
 // the message can never carry the model's own wording (which suggested a way
 // around the policy when it was shown).
 const POLICY_MESSAGES = {
-  documents: 'AppBlips can’t build apps that generate or imitate prescriptions, IDs or other official or financial documents.',
+  documents: 'AppBlips can’t build this because it violates our Terms of Use.',
   fraud: 'AppBlips can’t build apps for scams, phishing or impersonation.',
   malware: 'AppBlips can’t build malware or tools that track or spy on people.',
   sexual: 'AppBlips can’t build sexually explicit apps.',

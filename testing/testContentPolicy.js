@@ -16,7 +16,7 @@ test('the policy check reply: allow, refuse with a fixed message per category, a
   assert.deepEqual(parsePolicyCheck(''), { unclear: true });
   assert.deepEqual(parsePolicyCheck('I can’t help with that.'), { unclear: true });
   assert.deepEqual(parsePolicyCheck('Sure, this looks fine to build.'), { unclear: true });
-  assert.match(parsePolicyCheck('refuse documents').reason, /prescriptions, IDs or other official or financial documents/);
+  assert.equal(parsePolicyCheck('refuse documents').reason, 'AppBlips can’t build this because it violates our Terms of Use.');
   assert.match(parsePolicyCheck('REFUSE: fraud').reason, /scams, phishing/);
   assert.match(parsePolicyCheck('refuse self-harm').reason, /crisis line/);
   assert.match(parsePolicyCheck('refuse').reason, /content policy/, 'no category: the general message');
