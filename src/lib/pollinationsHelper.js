@@ -20,7 +20,7 @@
 // Connect panel when the page has none.
 import {
   POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_EARNINGS, POLLINATIONS_IMAGE_MODEL,
-  POLLINATIONS_TEXT_MODEL, POLLINATIONS_VISITOR_FEE_NOTE,
+  POLLINATIONS_SAFE, POLLINATIONS_TEXT_MODEL, POLLINATIONS_VISITOR_FEE_NOTE,
 } from './pollinationsApp.js';
 
 // Calls the AI writes (see the Pollinations directive in prompts.js).
@@ -40,7 +40,7 @@ const helperSource = ({ siteKey, visitors }) => {
   return `<script data-appblips-pollinations>
 window.Pollinations = (function () {
   var AUTH = ${JSON.stringify(POLLINATIONS_AUTH)}, API = ${JSON.stringify(POLLINATIONS_API)}, APP_KEY = ${JSON.stringify(POLLINATIONS_APP_KEY)};
-  var TEXT_MODEL = ${JSON.stringify(POLLINATIONS_TEXT_MODEL)}, IMAGE_MODEL = ${JSON.stringify(POLLINATIONS_IMAGE_MODEL)};
+  var TEXT_MODEL = ${JSON.stringify(POLLINATIONS_TEXT_MODEL)}, IMAGE_MODEL = ${JSON.stringify(POLLINATIONS_IMAGE_MODEL)}, SAFE = ${JSON.stringify(POLLINATIONS_SAFE)};
   var site = ${scrambled ? JSON.stringify(scrambled) : 'null'};
   var visitors = ${!scrambled && visitors ? 'true' : 'false'};
   var STORE = 'pollinations-visitor-key';
@@ -150,6 +150,11 @@ window.Pollinations = (function () {
     }
     if (res.status === 402 || res.status === 403) throw fail(visitors ? 'out-of-pollen' : 'unavailable', visitors ? 'Your Pollinations account is out of Pollen, or this connection has used its limit.' : UNAVAILABLE);
     if (res.status === 429) throw fail('busy', 'Pollinations is busy. Try again in a moment.');
+    if (res.status === 400) {
+      var code = '';
+      try { code = String(((await res.clone().json()) || {}).error.code || ''); } catch (e) { /* not JSON */ }
+      if (code === 'content_blocked' || code === 'content_policy_violation') throw fail('blocked', 'This was blocked because it looks sexual or violent. Try different words.');
+    }
     if (!res.ok) throw fail('failed', 'Pollinations couldn\\u2019t answer (error ' + res.status + '). Try again.');
     return res;
   }
@@ -171,7 +176,8 @@ window.Pollinations = (function () {
     },
     // -> an object URL for <img src>; options: { width, height, seed, model }
     image: async function (prompt, options) {
-      var params = new URLSearchParams(Object.assign({ model: IMAGE_MODEL, width: 1024, height: 1024 }, options || {}));
+      // The safety checks go last so the app's options can't turn them off.
+      var params = new URLSearchParams(Object.assign({ model: IMAGE_MODEL, width: 1024, height: 1024 }, options || {}, { safe: SAFE }));
       var res = await call('/image/' + encodeURIComponent(prompt) + '?' + params, { method: 'GET' });
       var url = URL.createObjectURL(await res.blob());
       // Known as AI-made, so the preview offers Report image on it.

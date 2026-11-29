@@ -93,7 +93,7 @@ test('search uses the cheapest shape and returns cleaned results', async () => {
   assert.equal(sent.headers.authorization, `Bearer ${KEY}`);
   assert.deepEqual(sent.body, {
     query: 'blue door café hours', search_depth: 'basic', max_results: 5, topic: 'general',
-    include_answer: false, include_raw_content: false, include_images: false,
+    include_answer: false, include_raw_content: false, include_images: false, safe_search: true,
   }, 'the page can’t raise depth or results, and bad topic/time_range fall back');
 
   assert.equal(result.body.results.length, 2, 'the javascript: result is dropped');

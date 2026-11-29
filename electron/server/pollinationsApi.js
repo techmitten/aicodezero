@@ -26,7 +26,8 @@
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
 import {
-  POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_MEDIA,
+  POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_BLOCKED_RE, POLLINATIONS_MEDIA,
+  POLLINATIONS_SAFE,
 } from '../../src/lib/pollinationsApp.js';
 
 const MAX_IMAGE_URL = 2000;
@@ -139,7 +140,8 @@ const savedKey = (tokens) => {
 };
 
 // The URL the AI wrote, cleaned for fetching: only Pollinations' image
-// endpoint, and never a key someone else put in it.
+// endpoint, never a key someone else put in it, and always AppBlips' own
+// safety checks (a safe=false in the URL is replaced).
 function imageRequestUrl(value) {
   if (typeof value !== 'string' || !value || value.length > MAX_IMAGE_URL) return null;
   let url;
@@ -151,6 +153,7 @@ function imageRequestUrl(value) {
   if (url.origin !== POLLINATIONS_API || !url.pathname.startsWith('/image/') || url.pathname.length <= '/image/'.length
     || url.username || url.password) return null;
   url.searchParams.delete('key');
+  url.searchParams.set('safe', POLLINATIONS_SAFE);
   url.hash = '';
   return url.href;
 }
@@ -180,6 +183,12 @@ async function generateImage({ url }, tokens, fetchImpl) {
   }
   // Only the headers are needed; the image itself is fetched by the page later.
   const stored = response.ok && /^image\//i.test(response.headers.get('content-type') || '') ? mediaUrl(response) : null;
+  if (response.status === 400) {
+    const body = await readJson(response);
+    if (POLLINATIONS_BLOCKED_RE.test(String(body?.error?.code || ''))) {
+      return json({ error: 'Pollinations blocked this image because its description looks sexual or violent. Describe the picture differently.', blocked: true }, 422);
+    }
+  }
   response.body?.cancel().catch(() => {});
   if (response.status === 401) {
     // Expired (after the days chosen at sign-in) or revoked: forget it so

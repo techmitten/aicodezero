@@ -141,6 +141,9 @@ async function search({ query, topic, time_range: timeRange }, tokens, fetchImpl
     include_answer: false,
     include_raw_content: false,
     include_images: false,
+    // Drops adult and unsafe pages (off by default; works with basic depth,
+    // not with fast or ultra-fast).
+    safe_search: true,
     ...(TIME_RANGES.has(timeRange) ? { time_range: timeRange } : {}),
   };
   const result = await apiCall(key, '/search', { method: 'POST', body }, fetchImpl);

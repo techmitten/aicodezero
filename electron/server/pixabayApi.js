@@ -75,8 +75,10 @@ const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : 
 const number = (value) => (Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
 
 // One API call: -> { body } | { status, error }. `params` excludes the key.
+// Every call asks for SafeSearch (images suitable for all ages; Pixabay's
+// default is off), the photo lookup before a download as well as searches.
 async function apiCall(key, params, tokens, fetchImpl) {
-  const query = new URLSearchParams(params).toString();
+  const query = new URLSearchParams({ ...params, safesearch: 'true' }).toString();
   const cache = cacheFor(tokens);
   const hit = cache.get(query);
   if (hit && hit.expires > Date.now()) {

@@ -116,10 +116,11 @@ test('image: generated with the saved key, answered with the keyless stored copy
     return new Response('jpeg', { headers: { 'content-type': 'image/jpeg', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` } });
   };
   const result = await call('/api/pollinations/image', {
-    method: 'POST', body: { url: 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux&key=sk_someone_else' },
+    method: 'POST', body: { url: 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux&key=sk_someone_else&safe=false' },
   }, memoryTokens('octo', 'sk_user'), fetch);
   assert.deepEqual(result.body, { url: `https://media.pollinations.ai/${MEDIA_ID}` });
-  assert.equal(seen.url, 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux');
+  // The key is dropped and the safety checks can't be turned off from the URL.
+  assert.equal(seen.url, 'https://gen.pollinations.ai/image/a%20red%20apple?model=flux&safe=sexual%2Cviolence');
   assert.equal(seen.init.headers.authorization, 'Bearer sk_user');
 });
 
@@ -135,6 +136,14 @@ test('image: only Pollinations’ image endpoint, only when signed in; 401 signs
   assert.equal(tokens.describe().hasKey, false);
   const broke = await call('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/x' } }, memoryTokens('o', 'sk'), async () => jsonResponse({}, 402));
   assert.match(broke.body.error, /Pollen/);
+  const blocked = await call('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/x' } }, memoryTokens('o', 'sk'),
+    async () => jsonResponse({ status: 400, success: false, error: { code: 'content_blocked', message: 'blocked' } }, 400));
+  assert.equal(blocked.status, 422);
+  assert.equal(blocked.body.blocked, true);
+  assert.match(blocked.body.error, /blocked/);
+  const badInput = await call('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/x' } }, memoryTokens('o', 'sk'),
+    async () => jsonResponse({ status: 400, success: false, error: { code: 'BAD_REQUEST' } }, 400));
+  assert.equal(badInput.body.blocked, undefined);
 });
 
 test('other sites can’t use the saved sign-in', async () => {

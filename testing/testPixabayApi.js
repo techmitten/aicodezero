@@ -126,8 +126,7 @@ test('search returns only the fields the page needs, drops foreign URLs and is c
   }]);
   const asked = new URL(seen[0]);
   assert.equal(asked.searchParams.get('q'), 'mountain lake');
-  // No safesearch filter: only the AI model's own safeguards apply.
-  assert.equal(asked.searchParams.get('safesearch'), null);
+  assert.equal(asked.searchParams.get('safesearch'), 'true');
   assert.equal(asked.searchParams.get('image_type'), 'photo');
 
   await call('/api/pixabay/search', { method: 'POST', body: { q: 'mountain lake', page: 1 } }, tokens, fetch);
@@ -179,6 +178,7 @@ test('download takes an id, looks the photo up again and returns its bytes', asy
   assert.equal(decodeURIComponent(ok.headers.get('x-pixabay-tags')), 'mountain, lake, sunset');
   assert.equal(decodeURIComponent(ok.headers.get('x-pixabay-user')), 'alice');
   assert.equal(new URL(seen[0]).searchParams.get('id'), '42');
+  assert.equal(new URL(seen[0]).searchParams.get('safesearch'), 'true', 'a download only finds photos SafeSearch allows');
   assert.equal(seen[1], HIT.largeImageURL);
 
   const missing = await call('/api/pixabay/download', { method: 'POST', body: { id: 43 } }, tokens, fetch);

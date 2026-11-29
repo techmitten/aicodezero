@@ -25,6 +25,14 @@ export const POLLINATIONS_MEDIA = 'https://media.pollinations.ai';
 export const POLLINATIONS_IMAGE_MODEL = 'tongyi-mai/z-image-turbo';
 export const POLLINATIONS_TEXT_MODEL = 'openai/gpt-5.4-nano';
 
+// Pollinations' prompt safety checks, sent with every image request (the
+// `safe` parameter). `true` only turns on privacy and secrets checks; sexual
+// and violence are the ones that stop explicit or graphic prompts before they
+// reach the model. A blocked prompt is answered with a 400 whose error code
+// is content_blocked or content_policy_violation.
+export const POLLINATIONS_SAFE = 'sexual,violence';
+export const POLLINATIONS_BLOCKED_RE = /content_blocked|content_policy_violation/;
+
 // More new images than this in one build is almost certainly a loop or a
 // misunderstanding, and each one spends the user's Pollen.
 export const MAX_IMAGES_PER_BUILD = 12;
