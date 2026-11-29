@@ -50,7 +50,7 @@ const AURORA_PROPS = {
   dpr: 1,
 };
 
-// The studio switch inside the composer's footer: three quiet icon keys, one
+// The studio switch inside the composer's footer: four quiet icon keys, one
 // click to move between the studios on the home page without opening the
 // side rail. Same action as the rail's New app / New website / New game keys.
 // Named by the plain `title`: a styled tooltip would be clipped by the dock.
@@ -103,7 +103,7 @@ const prefersReducedMotion = () => (
 
 // The heading ("Let's build …") names the current studio; all three share
 // one subtitle.
-const SUBTITLE = 'Describe it in plain words, then try it right here.';
+const SUBTITLE = 'Describe it in plain words, then publish in one click.';
 
 const COPY = {
   auto: {
@@ -284,6 +284,17 @@ export default function HeroLanding({
                   voiceInput
                   footerExtra={sidebarProps.onNewProject ? (
                     <div className="hero-studio-switch" role="group" aria-label="Studio" data-tour="studios">
+                      {/* The selected key's tint, one pill that slides between
+                          the keys (wide screens; phones use the cycle key). */}
+                      <span
+                        className="hero-studio-indicator"
+                        aria-hidden="true"
+                        style={{
+                          '--studio-index': Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode)),
+                          '--studio-a': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[0],
+                          '--studio-b': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[1],
+                        }}
+                      />
                       {STUDIO_SWITCH.map(({ key, Icon, label }) => (
                         <button
                           key={key}
@@ -292,12 +303,31 @@ export default function HeroLanding({
                           aria-label={label}
                           title={label}
                           onClick={() => { if (studioMode !== key) sidebarProps.onNewProject(key); }}
-                          className="hero-studio-switch-btn"
+                          className="hero-studio-switch-btn hero-studio-key"
                           style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
                         >
                           <Icon size={18} aria-hidden="true" />
                         </button>
                       ))}
+                      {(() => {
+                        // Phones: one key showing the current studio; each tap
+                        // moves to the next (Smart, App, Website, Game).
+                        const index = Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode));
+                        const { key, Icon, label } = STUDIO_SWITCH[index];
+                        const next = STUDIO_SWITCH[(index + 1) % STUDIO_SWITCH.length];
+                        return (
+                          <button
+                            type="button"
+                            aria-label={`${label}. Tap to switch to ${next.label}`}
+                            title={label}
+                            onClick={() => sidebarProps.onNewProject(next.key)}
+                            className="hero-studio-switch-btn hero-studio-cycle"
+                            style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
+                          >
+                            <Icon size={18} aria-hidden="true" />
+                          </button>
+                        );
+                      })()}
                     </div>
                   ) : null}
                 />

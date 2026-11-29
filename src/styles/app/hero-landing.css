@@ -140,11 +140,12 @@
 }
 
 /* Studio switch (HeroLanding.jsx), inside the composer's footer next to
-   attach and web search: three icon keys behind a hairline divider, with
+   attach and web search: four icon keys behind a hairline divider, with
    more room around it than between the keys, so tools and studios read as
    two groups. Quiet until hovered; the current studio is tinted with its
    aurora colours. */
 .hero-studio-switch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -171,16 +172,70 @@
   color: var(--hero-switch-fg-strong);
 }
 
-/* The selected studio wears its own aurora colours (--studio-a/-b, set per
-   key from SWITCH_TINT in HeroLanding.jsx): a soft wash of the two. Its icon
-   stays the footer's gray (below). */
-.hero-studio-switch-btn[aria-pressed="true"] {
+/* The selected studio wears its own aurora colours (--studio-a/-b, from
+   SWITCH_TINT in HeroLanding.jsx): a soft wash of the two on one pill
+   (.hero-studio-indicator) that slides to the selected key and fades to its
+   colours, instead of each key lighting up on its own. Its icon stays the
+   footer's gray (below). */
+.hero-studio-indicator {
+  position: absolute;
+  top: 50%;
+  /* After the divider's padding; each step is one key plus the 2px gap. */
+  left: 12px;
+  width: var(--composer-key-size, 38px);
+  height: var(--composer-key-size, 38px);
+  border-radius: var(--composer-key-radius, 10px);
   background: linear-gradient(135deg,
     color-mix(in srgb, var(--studio-a) 26%, transparent),
     color-mix(in srgb, var(--studio-b) 26%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-a) 35%, transparent);
+  transform: translate(calc(var(--studio-index, 0) * (var(--composer-key-size, 38px) + 2px)), -50%);
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.9s ease,
+    box-shadow 0.9s ease;
+  pointer-events: none;
+}
+
+.hero-studio-switch-btn {
+  position: relative;
+}
+
+.hero-studio-switch-btn[aria-pressed="true"] {
   cursor: default;
-  transition: background 0.9s ease, color 0.9s ease, box-shadow 0.9s ease;
+}
+
+.hero-studio-switch-btn[aria-pressed="true"]:hover {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-studio-indicator {
+    transition: none;
+  }
+}
+
+/* Phones: the four keys don't fit on one footer row, so a single key
+   shows the current studio (tinted like a selected key) and each tap moves
+   to the next one. */
+.hero-studio-cycle {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .hero-studio-key,
+  .hero-studio-indicator {
+    display: none;
+  }
+
+  .hero-studio-cycle {
+    display: inline-flex;
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--studio-a) 26%, transparent),
+      color-mix(in srgb, var(--studio-b) 26%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-a) 35%, transparent);
+    transition: background 0.9s ease, box-shadow 0.9s ease;
+  }
 }
 
 .hero-studio-switch-btn:focus-visible {
@@ -231,8 +286,15 @@
 
 /* The studio noun ("an app", "a website", "a game") is remounted on each
    studio switch, so this plays once per switch. */
+/* The studio's noun ("a website") is picked out in red: red-600 on the
+   light stage, red-400 on the dark one so it keeps its contrast. */
 .hero-title-noun {
   display: inline-block;
+  color: #dc2626;
+}
+
+.hero-landing.dark .hero-title-noun {
+  color: #f87171;
 }
 
 .hero-title-noun.is-switching {
