@@ -8,6 +8,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

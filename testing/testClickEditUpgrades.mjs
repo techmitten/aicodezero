@@ -125,7 +125,9 @@ const baseUrl = `http://127.0.0.1:${address.port}`;
 
 const browser = await chromium.launch({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Wide enough for the floating click-to-edit dock (preview pane >= FLOATING_DOCK_MIN_WIDTH);
+  // narrower panes switch to the phone tools.
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -136,6 +138,8 @@ try {
       sessionStorage.setItem('orion-app-session-started', 'true');
       localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
       localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+      localStorage.setItem('orion-edit-mode', 'true');
+      localStorage.setItem('appblips-tour-v2', 'dismissed');
       localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
       localStorage.setItem('orion-projects', JSON.stringify([row]));
       localStorage.setItem('orion-current-project-id', row.id);
@@ -154,7 +158,7 @@ try {
   };
   const versionText = () => page.getByRole('group', { name: 'Version history' }).locator('.preview-version-count');
 
-  // Visual editing is active by default in Website Studio preview
+  // Click-to-edit starts off; the seeded orion-edit-mode turns it on
   // ---------------------------------------------------------------------------
   // 1. Visual distinction: Hover vs. Selection vs. Active Text Editing
   // ---------------------------------------------------------------------------
@@ -254,11 +258,15 @@ try {
 
   const editBar = page.getByRole('toolbar', { name: /Edit selected/i });
   await editBar.waitFor();
-  const aiInput = editBar.getByRole('textbox', { name: 'Describe the change for AI' });
+  // The failed apply opens the Ask AI modal (portaled to body) with the draft.
+  const aiPanel = page.locator('.modal-card').filter({ has: page.getByRole('heading', { name: 'Ask AI', exact: true }) });
+  const aiInput = aiPanel.getByRole('textbox', { name: 'Describe the change for AI' });
   await aiInput.waitFor();
   assert.match(await aiInput.inputValue(), /Evening Brioche/, 'preserved draft prefilled into AI instruction input');
-  assert.match(await editBar.innerText(), /Evening Brioche/, 'draft badge displays preserved text');
-  assert.ok(await editBar.getByRole('button', { name: 'Apply with AI' }).isEnabled(), 'Apply with AI is enabled with preserved draft');
+  assert.match(await aiPanel.innerText(), /Evening Brioche/, 'draft badge displays preserved text');
+  assert.ok(await aiPanel.getByRole('button', { name: 'Apply with AI' }).isEnabled(), 'Apply with AI is enabled with preserved draft');
+  await aiPanel.getByRole('button', { name: 'Close', exact: true }).click();
+  await aiPanel.waitFor({ state: 'detached' });
   await editBar.getByRole('button', { name: 'Close editor' }).click();
   console.log('ok - 2. editing second of two identical headings updates only its source; ambiguous source preserves draft');
 
@@ -397,14 +405,26 @@ try {
     mimeType: 'image/png',
     buffer: Buffer.from(TINY_PNG_BASE64, 'base64'),
   });
+  // The image address is shown in the Image URL modal opened from the bar (commit bafd7c1).
+  await editBar.getByRole('button', { name: 'Choose from My images' }).filter({ hasText: 'My images (1)' }).waitFor();
+  await editBar.getByRole('button', { name: 'Image URL', exact: true }).click();
+  const urlModal = page.locator('.modal-card').filter({ has: page.getByRole('heading', { name: 'Image URL', exact: true }) });
+  const urlModalInput = urlModal.getByRole('textbox', { name: 'Image URL' });
   await page.waitForFunction(() => {
-    const inp = document.querySelector('input[aria-label="Image URL"]');
+    const inp = document.querySelector('.modal-card input[aria-label="Image URL"]');
     return inp && /^images\/fresh-loaf\.(png|webp)$/.test(inp.value);
   });
+  assert.match(await urlModalInput.inputValue(), /^images\/fresh-loaf\.(png|webp)$/, 'uploaded image set as the image source');
+  await urlModal.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await urlModal.waitFor({ state: 'detached' });
 
-  // Edit alt text right in context
-  const altInput = editBar.getByRole('textbox', { name: 'Alt text' });
+  // Edit alt text right in context (alt text opens in a small modal, commit f5a213f)
+  await editBar.getByRole('button', { name: /^(Set|Edit) alt text$/ }).click();
+  const altModal = page.locator('.modal-card').filter({ has: page.getByRole('heading', { name: 'Image alt text', exact: true }) });
+  const altInput = altModal.getByRole('textbox', { name: 'Alt text' });
   await altInput.fill('Crusty sourdough loaf on wooden board');
+  await altModal.getByRole('button', { name: 'Done', exact: true }).click();
+  await altModal.waitFor({ state: 'detached' });
   await editBar.getByRole('button', { name: 'Apply', exact: true }).click();
   await versionText().filter({ hasText: 'v8/8' }).waitFor();
   await page.waitForTimeout(150);
@@ -485,9 +505,13 @@ try {
   await liveFrame().locator('#hero-img').click({ button: 'right' });
   const replaceMenuItem = page.getByRole('menuitem', { name: 'Replace Image', exact: true });
   await replaceMenuItem.waitFor();
+  // Replace Image is a submenu now (commit f24ae30); "From device" opens the file picker.
+  await replaceMenuItem.click();
+  const fromDeviceItem = page.getByRole('menu', { name: 'Replace image' }).getByRole('menuitem', { name: 'From device', exact: true });
+  await fromDeviceItem.waitFor();
   const [fileChooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    replaceMenuItem.click(),
+    fromDeviceItem.click(),
   ]);
   await page.locator('.insert-menu').waitFor({ state: 'detached' });
   const RED_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
@@ -500,7 +524,7 @@ try {
   await page.waitForTimeout(150);
   const replacedSrc = await liveFrame().locator('#hero-img').getAttribute('src');
   assert.ok((replacedSrc || '').includes(RED_PNG_BASE64), 'right-click Replace Image updated img src');
-  console.log('ok - 8b. right-click Replace Image opens file picker and replaces image');
+  console.log('ok - 8b. right-click Replace Image > From device opens file picker and replaces image');
 
   // ---------------------------------------------------------------------------
   // 9. Narrow viewport (390x844) & edge-clamped popovers/controls

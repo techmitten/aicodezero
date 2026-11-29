@@ -29,11 +29,27 @@ async function assertNoOverflow(page, label) {
 // minimum; the app's own mobile CSS is written to hit it.
 async function assertTapTargets(page, width, label) {
   if (width >= 1024) return;
-  const small = await page.evaluate(() => [...document.querySelectorAll('button, a[href], input:not([type=checkbox]):not([type=radio]), select, summary, [role="button"]')].filter(el => {
-    if (!el.checkVisibility() || el.closest('[inert], [aria-hidden="true"]')) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
-  }).map(el => (el.getAttribute('aria-label') || el.textContent.trim()).slice(0, 40) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height)));
+  const small = await page.evaluate(() => {
+    // The hit area, counting the invisible ::after tap apron that icon keys
+    // use instead of a bigger visible key (buttons.css, responsive.css).
+    const hitArea = el => {
+      const box = el.getBoundingClientRect();
+      const apron = getComputedStyle(el, '::after');
+      if (apron.content === 'none' || apron.position !== 'absolute') return box;
+      const px = side => Math.min(0, parseFloat(apron[side]) || 0);
+      return { width: box.width - px('left') - px('right'), height: box.height - px('top') - px('bottom') };
+    };
+    return [...document.querySelectorAll('button, a[href], input:not([type=checkbox]):not([type=radio]), select, summary, [role="button"]')].filter(el => {
+      if (!el.checkVisibility() || el.closest('[inert], [aria-hidden="true"]')) return false;
+      // Deliberately smaller keys in the phone top bar, which has to stay one
+      // slim band (see assertChromeBudget): the Chat/Preview segments are 34px
+      // in a 3px track, about 42px overall and wide (responsive.css), and
+      // Build/Ask is a header-sized 32px key (prompt-input.css).
+      if (el.closest('.hero-rail .header-view-switch, .hero-rail-mode')) return false;
+      const rect = hitArea(el);
+      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+    }).map(el => (el.getAttribute('aria-label') || el.textContent.trim()).slice(0, 40) + ' ' + Math.round(hitArea(el).width) + 'x' + Math.round(hitArea(el).height));
+  });
   assert.deepEqual(small, [], label + ' has no sub-44px tap targets');
 }
 
@@ -86,6 +102,8 @@ async function assertHelpLink(page, width, viewport) {
     // the link's own animations would measure it mid-slide.
     await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
     const link = dialog.getByRole('link', { name: 'Help', exact: true });
+    // The menu list scrolls on short screens; Help sits near its end.
+    await link.scrollIntoViewIfNeeded();
     await assertFits(link, viewport, 'Help link');
     assert.ok(await link.getAttribute('href'), 'Help link has an href');
     await dialog.getByRole('button', { name: 'Close menu', exact: true }).click();
@@ -101,6 +119,9 @@ async function openNavigation(page, width, name) {
   if (width < 1024) {
     await page.getByRole('button', { name: 'Open menu', exact: true }).click();
     const menu = page.locator('#hero-mobile-menu');
+    // Let the drawer finish sliding in: clicking a key while it is still
+    // partly off screen scrolls the clipped workspace sideways.
+    await menu.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
     // Projects and History carry a count after the label.
     const labels = { Settings: /^Settings$/, Apps: /^Projects/, History: /^History/ };
     await menu.getByRole('button', { name: labels[name] }).click();
@@ -120,12 +141,18 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
       if (window !== window.top) return;
-      localStorage.setItem('appblips-tour-v1', 'dismissed');
+      localStorage.setItem('appblips-tour-v2', 'dismissed');
+      localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
       localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+      localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
       localStorage.setItem('orion-show-code-view', 'true');
       const code = '<!doctype html><html><body style="margin:0;background:#e0f2fe"><h1>Responsive fixture</h1><button onclick="this.textContent=123">Try it</button></body></html>';
       localStorage.setItem('orion-projects', JSON.stringify([{ id: 'responsive-fixture', name: 'A very long project name for mobile layout verification', updatedAt: new Date().toISOString(), data: { versions: [0, 1].map(id => ({ id: String(id), code, prompt: 'A long unbroken string: ' + 'example'.repeat(40), reply: 'Ready to preview.', timestamp: '12:00', chatSessionId: 'fixture' })), currentVersionIndex: 1 } }]));
       localStorage.setItem('orion-current-project-id', 'responsive-fixture');
+      // A cold launch lands on the home page; mark the session as already
+      // started so the page load resumes the fixture project's workspace.
+      sessionStorage.setItem('orion-app-session-started', 'true');
+      localStorage.removeItem('orion-start-fresh');
     });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.locator('#prompt').waitFor();
@@ -175,10 +202,21 @@ try {
       await tools.click();
       await assertFits(page.locator('.preview-tools-menu'), viewport, 'Preview tools');
       await page.locator('.preview-tools-menu').getByRole('button', { name: 'Next version', exact: true }).click();
-      for (const mode of ['Desktop', 'Tablet', 'Smartphone']) {
-        await page.locator('.preview-tools-menu').getByRole('button', { name: mode, exact: true }).click();
+      // Touch-only devices always get the bare phone view, so the device
+      // presets are not offered there.
+      const devices = page.locator('.preview-tools-menu').getByRole('group', { name: 'Preview device' });
+      if (await devices.count()) for (const mode of ['Desktop', 'Tablet', 'Smartphone']) {
+        await devices.getByRole('button', { name: mode, exact: true }).click();
         await page.waitForTimeout(600);
-        const fits = await page.locator('.preview-canvas').evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1);
+        // Measure the device itself: its decorative ::before glow reaches
+        // past it on purpose and the auto-zoomed canvas clips it.
+        const fits = await page.locator('.preview-canvas').evaluate(el => {
+          const pane = el.getBoundingClientRect();
+          return [...el.querySelectorAll('.device-stage, .device-embedded-browser')].every(device => {
+            const box = device.getBoundingClientRect();
+            return box.left >= pane.left - 1 && box.right <= pane.right + 1 && box.top >= pane.top - 1 && box.bottom <= pane.bottom + 1;
+          });
+        });
         assert.ok(fits, mode + ' auto-fits at ' + width);
       }
       await page.keyboard.press('Escape');

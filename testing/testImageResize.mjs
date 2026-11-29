@@ -91,7 +91,9 @@ const baseUrl = `http://127.0.0.1:${address.port}`;
 
 const browser = await chromium.launch({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Wide enough for the floating click-to-edit dock (preview pane >= FLOATING_DOCK_MIN_WIDTH);
+  // narrower panes switch to the phone tools.
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -101,6 +103,8 @@ try {
       sessionStorage.setItem('orion-app-session-started', 'true');
       localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
       localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+      localStorage.setItem('orion-edit-mode', 'true');
+      localStorage.setItem('appblips-tour-v2', 'dismissed');
       localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
       localStorage.setItem('orion-projects', JSON.stringify([row]));
       localStorage.setItem('orion-current-project-id', row.id);
@@ -112,6 +116,14 @@ try {
   const getPreviewFrame = async () => {
     const handle = await page.locator('iframe[data-appblips-browser="true"]').elementHandle();
     return handle.contentFrame();
+  };
+
+
+  // The desktop click-to-edit bar floats over the bottom of the preview (commit bafd7c1),
+  // so scroll each element to the middle of the frame before clicking it.
+  const clickInFrame = async (locator, options) => {
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await locator.click(options);
   };
 
   await page.frameLocator('iframe[data-appblips-browser="true"]').locator('#photo').waitFor({ timeout: 15000 });
@@ -128,7 +140,7 @@ try {
   // Click the image directly (editing is active by default); move pointer off the collapsible sidebar first so its hover-collapse doesn't shift the canvas mid-drag
   await page.mouse.move(600, 400);
   await page.waitForTimeout(200);
-  await frame.locator('#photo').click();
+  await clickInFrame(frame.locator('#photo'));
 
   const widthInput = page.getByRole('textbox', { name: 'Image width', exact: true });
   const heightInput = page.getByRole('textbox', { name: 'Image height', exact: true });
@@ -184,7 +196,7 @@ try {
 
   // 4. Resize an image inside a fixed-size overflow:hidden container LARGER via drag handle,
   //    then even larger via toolbar W/H + Apply -> container expands with it without reloading iframe.
-  await frame.locator('#card-photo').click();
+  await clickInFrame(frame.locator('#card-photo'));
   await widthInput.waitFor();
   assert.equal(await widthInput.inputValue(), '200');
   assert.equal(await heightInput.inputValue(), '100');
@@ -223,7 +235,7 @@ try {
 
   // 5. Rounded containers preserve original corner shapes when images grow larger:
   //    (a) Circular container (border-radius: 50%) stretched horizontally keeps circular corners (9999px pill)
-  await frame.locator('#circle-photo').click();
+  await clickInFrame(frame.locator('#circle-photo'));
   const circleEHandle = frame.locator('[data-orion-resize-handle="e"]');
   await circleEHandle.waitFor();
   const circleHandleBox = await circleEHandle.boundingBox();
@@ -243,7 +255,7 @@ try {
   assert.equal(circleInfo.br, '9999px');
 
   //    (b) Percentage rounded corners (20% on 200x200 -> 40px) keep original 40px corner shape
-  await frame.locator('#pct-photo').click();
+  await clickInFrame(frame.locator('#pct-photo'));
   const pctEHandle = frame.locator('[data-orion-resize-handle="e"]');
   await pctEHandle.waitFor();
   const pctHandleBox = await pctEHandle.boundingBox();
@@ -260,7 +272,7 @@ try {
   assert.equal(pctInfo.br, '40px');
 
   //    (c) Auto-height image inside fixed-height rounded container expands container vertically too
-  await frame.locator('#auto-h-photo').click();
+  await clickInFrame(frame.locator('#auto-h-photo'));
   const autoEHandle = frame.locator('[data-orion-resize-handle="e"]');
   await autoEHandle.waitFor();
   const autoHandleBox = await autoEHandle.boundingBox();
@@ -280,7 +292,7 @@ try {
   assert.equal(autoInfo.br, '24px');
 
   //    (d) Aspect-ratio rounded container resized in width clears aspect-ratio and keeps height & round corners
-  await frame.locator('#aspect-photo').click();
+  await clickInFrame(frame.locator('#aspect-photo'));
   const aspectEHandle = frame.locator('[data-orion-resize-handle="e"]');
   await aspectEHandle.waitFor();
   const aspectHandleBox = await aspectEHandle.boundingBox();
@@ -302,7 +314,7 @@ try {
 
   // 6. Container lock right-click option:
   //    (a) Does not appear when right-clicking non-image elements (e.g. heading)
-  await frame.locator('h1').click({ button: 'right' });
+  await clickInFrame(frame.locator('h1'), { button: 'right' });
   const copyItem = page.getByRole('menuitem', { name: 'Copy', exact: true });
   await copyItem.waitFor();
   assert.equal(await page.getByRole('menuitemcheckbox', { name: 'Container lock', exact: true }).count(), 0, 'Container lock must not appear for non-image elements');
@@ -312,7 +324,7 @@ try {
   //    (b) Shrinking #multi-photo WITHOUT Container lock leaves #multi-img-wrap at 280x140
   await page.getByRole('button', { name: 'Close editor', exact: true }).click();
   await widthInput.waitFor({ state: 'detached' });
-  await frame.locator('#multi-photo').click();
+  await clickInFrame(frame.locator('#multi-photo'));
   await widthInput.waitFor();
   await widthInput.fill('160');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -328,7 +340,7 @@ try {
   assert.equal(Math.round(unlockedShrinkInfo.wBox.height), 140, 'without Container lock, container stays 140px tall');
 
   //    (c) Right-clicking an image shows Container lock (initially unchecked); clicking it toggles it ON
-  await frame.locator('#multi-photo').click({ button: 'right' });
+  await clickInFrame(frame.locator('#multi-photo'), { button: 'right' });
   const lockItem = page.getByRole('menuitemcheckbox', { name: 'Container lock', exact: true });
   await lockItem.waitFor();
   assert.equal(await lockItem.getAttribute('aria-checked'), 'false');
@@ -336,7 +348,7 @@ try {
   await lockItem.waitFor({ state: 'detached' });
 
   //    Re-opening right-click menu on an image shows Container lock checked
-  await frame.locator('#multi-photo').click({ button: 'right' });
+  await clickInFrame(frame.locator('#multi-photo'), { button: 'right' });
   await lockItem.waitFor();
   assert.equal(await lockItem.getAttribute('aria-checked'), 'true');
   await page.keyboard.press('Escape');
@@ -344,7 +356,7 @@ try {
 
   //    (d) Shrinking #multi-photo via drag handle with Container lock ON shrinks #multi-img-wrap to match,
   //        while #multi-card (which also holds <p>Caption text</p>) does NOT shrink to image size
-  await frame.locator('#multi-photo').click();
+  await clickInFrame(frame.locator('#multi-photo'));
   const multiSeHandle = frame.locator('[data-orion-resize-handle="se"]');
   await multiSeHandle.waitFor();
   const multiHandleBox = await multiSeHandle.boundingBox();
@@ -370,7 +382,7 @@ try {
   //        via ElementToolbar W/H + Apply when Container lock is ON (preserving its 2px border)
   await page.getByRole('button', { name: 'Close editor', exact: true }).click();
   await widthInput.waitFor({ state: 'detached' });
-  await frame.locator('#card-photo').click();
+  await clickInFrame(frame.locator('#card-photo'));
   await widthInput.waitFor();
   assert.equal(await widthInput.inputValue(), '400');
   await widthInput.fill('160');
@@ -389,13 +401,13 @@ try {
   assert.equal(Math.round(shrunkCardInfo.cBox.height), 84, 'photo-card outer height = 80 + 4px border');
 
   //    (f) Toggling Container lock OFF stops subsequent smaller resizes from shrinking the container
-  await frame.locator('#card-photo').click({ button: 'right' });
+  await clickInFrame(frame.locator('#card-photo'), { button: 'right' });
   await lockItem.waitFor();
   assert.equal(await lockItem.getAttribute('aria-checked'), 'true');
   await lockItem.click();
   await lockItem.waitFor({ state: 'detached' });
 
-  await frame.locator('#card-photo').click();
+  await clickInFrame(frame.locator('#card-photo'));
   await widthInput.waitFor();
   await widthInput.fill('100');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();

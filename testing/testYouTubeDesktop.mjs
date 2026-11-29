@@ -60,7 +60,11 @@ try {
   });
   const opened = () => app.evaluate(() => globalThis.__opened.slice());
   // Opens are paced one per second in main.js; wait out the gap each time.
+  // Every link that leaves AppBlips asks first (ExternalLinkGuard); confirm it.
   const expectOpened = async (count, url, what) => {
+    await page.getByText('This leaves AppBlips', { exact: true }).waitFor({ timeout: 5000 });
+    assert.ok(await page.getByText('www.youtube.com', { exact: true }).isVisible(), `${what}: the prompt names YouTube`);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
     for (let i = 0; i < 40 && (await opened()).length < count; i++) await new Promise((r) => setTimeout(r, 100));
     const list = await opened();
     assert.equal(list.length, count, `${what}: ${JSON.stringify(list)}`);
@@ -69,10 +73,17 @@ try {
   };
 
   const page = await app.firstWindow();
+  // Agree to the Terms and skip the home tour so neither covers the page.
+  await page.waitForLoadState('domcontentloaded');
+  await page.evaluate(() => {
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+  });
+  await page.reload();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.getByRole('button', { name: 'My projects' }).click({ timeout: 20000 });
-  await page.getByText('YouTube Test').first().click();
+  await page.getByRole('button', { name: 'Saved projects' }).click({ timeout: 20000 });
+  await page.getByRole('dialog', { name: 'Your projects' }).getByText('YouTube Test').first().click();
 
   const frame = page.frameLocator('iframe[data-appblips-browser]');
   await frame.locator('#title').waitFor({ timeout: 30000 });

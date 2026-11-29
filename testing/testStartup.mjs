@@ -23,6 +23,7 @@ try {
       localStorage.setItem('startup-test-seeded', 'true');
       localStorage.setItem('appblips-web-provider', JSON.stringify({ onboardingComplete: true }));
       localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+      localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
       localStorage.setItem('orion-projects', JSON.stringify([project]));
       localStorage.setItem('orion-current-project-id', project.id);
       localStorage.setItem('orion-pending-job', JSON.stringify({
@@ -41,8 +42,12 @@ try {
       await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
     }
 
+    // The rail starts folded to icons, so Saved projects opens the Saved
+    // projects window. The pointer is still over the rail, which peeks open
+    // and lists the same project inline behind the window's scrim, so pick
+    // the row inside the window.
     await page.getByRole('button', { name: 'Saved projects', exact: true }).click();
-    await page.getByRole('button', { name: /^Saved startup project/ }).click();
+    await page.getByRole('dialog', { name: 'Your projects' }).getByRole('button', { name: /^Saved startup project/ }).click();
     await expect(page.locator('.hero-stage-workspace')).toBeVisible();
     await expect(page.locator('#prompt')).toBeVisible();
     if (pendingProjectId) {

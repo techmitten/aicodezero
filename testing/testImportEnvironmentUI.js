@@ -23,15 +23,38 @@ const newPage = async () => {
     localStorage.setItem('orion-reasoning-effort-build', 'high');
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   await page.goto(process.env.IMPORT_TEST_URL || 'http://127.0.0.1:5184');
   await page.getByRole('button', { name: /Import a site/ }).first().click();
   return page;
 };
 const upload = async (page, fileMap = files) => page.locator('input[type=file][accept*=zip]').setInputFiles(zip(fileMap));
+// The browser version keeps project rows in IndexedDB ('appblips-projects',
+// store 'rows'; 26c9443), saved in the background. The database is only read
+// once the app has created it, so this never creates it without its stores.
+const projectRows = (page) => page.evaluate(async () => {
+  if (!(await indexedDB.databases()).some((db) => db.name === 'appblips-projects')) return [];
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('appblips-projects');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    if (!db.objectStoreNames.contains('rows')) return [];
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction('rows', 'readonly').objectStore('rows').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+});
 const savedProject = async (page) => {
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('orion-projects') || '[]').length === 1);
-  return page.evaluate(() => JSON.parse(localStorage.getItem('orion-projects'))[0]);
+  for (const deadline = Date.now() + 30000; Date.now() < deadline; await page.waitForTimeout(100)) {
+    const rows = await projectRows(page);
+    if (rows.length === 1) return rows[0];
+  }
+  throw new Error('Expected exactly one saved project');
 };
 
 try {
@@ -96,14 +119,14 @@ try {
   await ai.getByRole('button', { name: /Use AI to remove the .env dependency/ }).click();
   await ai.getByRole('alert').waitFor({ timeout: 30000 });
   assert.equal(await ai.getByRole('button', { name: /I’ll fill in the .env settings/ }).count(), 1, 'failure returns to the choices');
-  assert.equal(await ai.evaluate(() => localStorage.getItem('orion-projects')), null, 'failed preparation does not save a partial project');
+  assert.deepEqual(await projectRows(ai), [], 'failed preparation does not save a partial project');
   mode = 'slow';
   await ai.getByRole('button', { name: /Use AI to remove the .env dependency/ }).click();
   await slowRequestStarted;
   await ai.getByRole('button', { name: 'Stop', exact: true }).click();
   await ai.waitForTimeout(1500);
   assert.equal(await ai.getByRole('button', { name: /I’ll fill in the .env settings/ }).count(), 1, 'cancelled request cannot advance the import');
-  assert.equal(await ai.evaluate(() => localStorage.getItem('orion-projects')), null);
+  assert.deepEqual(await projectRows(ai), []);
   mode = 'success';
   await ai.getByRole('button', { name: /Use AI to remove the .env dependency/ }).click();
   await ai.getByRole('button', { name: 'Open site', exact: true }).click({ timeout: 60000 });

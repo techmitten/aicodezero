@@ -45,6 +45,11 @@ async function launch({ store = false, snap = false } = {}) {
   // The first check may have gone out before the route was in place.
   await page.waitForLoadState('domcontentloaded');
   await page.evaluate((key) => localStorage.removeItem(key), CHECK_CACHE_KEY);
+  // Agree to the Terms and skip the home tour so neither covers the page after the reload.
+  await page.evaluate(() => {
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+  });
   githubCalls.length = 0;
   await page.reload();
   const close = async () => {

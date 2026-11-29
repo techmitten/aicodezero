@@ -36,6 +36,13 @@ const projectsRoot = join(home, 'Projects');
 let app = await launch();
 try {
   let page = await app.firstWindow();
+  // Agree to the Terms and skip the home tour so neither covers the page (kept across the restart below).
+  await page.waitForLoadState('domcontentloaded');
+  await page.evaluate(() => {
+    localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
+    localStorage.setItem('appblips-tour-home-v1', 'dismissed');
+  });
+  await page.reload();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.getByRole('button', { name: /Import a site/ }).first().click({ timeout: 20000 });
@@ -75,7 +82,7 @@ try {
   app = await launch();
   page = await app.firstWindow();
   await page.getByRole('button', { name: 'Saved projects' }).click({ timeout: 20000 });
-  await page.getByText('Acme Bakery').first().click();
+  await page.getByRole('dialog', { name: 'Your projects' }).getByText('Acme Bakery').first().click();
   const frame2 = page.frameLocator('iframe[data-appblips-browser]');
   page.on('console', (m) => { if (m.type() === 'error') console.log('restart console error:', m.text().slice(0, 300)); });
   try {

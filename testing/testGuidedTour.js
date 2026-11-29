@@ -38,7 +38,7 @@ try {
     // Part one: the home tour, started on its own on a first visit to the home page.
     await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
     const homeSteps = await page.locator('.tour-dot').count();
-    assert.equal(homeSteps, viewport.width >= 1024 ? 5 : 4, `Home tour steps at ${viewport.width}x${viewport.height}`);
+    assert.equal(homeSteps, viewport.width >= 1024 ? 4 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
     for (let index = 0; index < homeSteps; index++) {
       const card = page.locator('.tour-card');
       await page.getByText(`Step ${index + 1} of ${homeSteps}`, { exact: true }).waitFor();
@@ -85,7 +85,7 @@ try {
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close tour');
 
     const totalSteps = await page.locator('.tour-dot').count();
-    const expectedSteps = viewport.hasTouch ? 7 : 8;
+    const expectedSteps = viewport.hasTouch ? 8 : 9;
     assert.equal(totalSteps, expectedSteps, `Expected ${expectedSteps} steps at ${viewport.width}x${viewport.height}`);
 
     for (let index = 0; index < totalSteps; index++) {
@@ -129,7 +129,7 @@ try {
         `Spotlight stayed aligned after rail collapse: spotlight=${JSON.stringify(spotlightBox)} prompt=${JSON.stringify(promptBox)}`,
       );
     }
-    const jumpStep = viewport.hasTouch ? 3 : 4;
+    const jumpStep = viewport.hasTouch ? 4 : 5;
     await page.getByRole('button', { name: `Go to step ${jumpStep}: Every change is a version` }).click();
     await page.getByText(`Step ${jumpStep} of ${totalSteps}`, { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Back', exact: true }).click();
