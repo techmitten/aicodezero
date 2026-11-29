@@ -344,7 +344,7 @@ export default function HeroSidebar({
           />
         )}
         {onOpenShowcase && (
-          <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AppBlips" collapsed={collapsed} onClick={onOpenShowcase} />
+          <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AppBlips" tour="explore" collapsed={collapsed} onClick={onOpenShowcase} />
         )}
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
@@ -354,7 +354,7 @@ export default function HeroSidebar({
         {onToggleWhatsNew && (
           <RailItem icon={Megaphone} label="What’s New" tip="Updates and announcements" collapsed={collapsed} onClick={onToggleWhatsNew} active={whatsNewOpen} ariaPressed={whatsNewOpen} />
         )}
-        <RailItem icon={Plug} label="Extensions" collapsed={collapsed} onClick={onOpenExtensions} />
+        <RailItem icon={Plug} label="Extensions" tour="extensions" collapsed={collapsed} onClick={onOpenExtensions} />
         <RailItem icon={Settings} label="Settings" tour="settings" collapsed={collapsed} onClick={onOpenSettings} />
         <RailItem icon={MessageSquare} label="Feedback" collapsed={collapsed} onClick={() => setFeedbackOpen(true)} />
         <RailItem icon={CircleHelp} label="Help" tip="Open the AppBlips docs" tipKey={SHORTCUT_HINTS.help} tour="help" collapsed={collapsed} href={DOCS_URL} />

@@ -2,7 +2,7 @@
 // reasoned about (and tested) without React or the DOM.
 //
 // The tour comes in two parts. The home tour (buildHomeTourSteps) covers the
-// home page: the composer, the studio switch and the side rail. The build
+// home page: the composer, the studio switch, then the side rail key by key. The build
 // tour (buildTourSteps) covers the workspace once a build exists: Build/Ask,
 // preview, versions, download, share and chats. Each part remembers on its
 // own whether it was seen.
@@ -10,7 +10,8 @@
 // Each step names one or more `data-tour` anchors, tried in order: several
 // controls only render after a first build or at wide widths, so a step falls
 // back to a broader anchor rather than losing its spotlight. `view` switches
-// the mobile pane before the step is measured.
+// the mobile pane before the step is measured. `rail` opens the desktop side
+// rail for the step, so the keys it points at show their labels.
 
 import { SHORTCUT_HINTS } from './shortcuts.js';
 
@@ -55,23 +56,62 @@ export function buildHomeTourSteps({ wideScreen }) {
     },
   ];
   if (wideScreen) {
+    // The side rail, opened for these steps (`rail: true`) so its labels show
+    // even when it is folded to icons. It floats over the stage like a hover
+    // peek, so nothing underneath moves.
     steps.push(
       {
         id: 'start',
         icon: 'start',
+        rail: true,
         target: ['start'],
         title: 'Start something new',
         body: 'Begin a new app, website or game here, or import a site you already have: an HTML page, a website .zip or a React + Vite project.',
-        tips: ['Explore shows what others have built with AppBlips.'],
+        tips: ['The studio you are in is highlighted.'],
+      },
+      {
+        id: 'saved',
+        icon: 'apps',
+        rail: true,
+        target: ['apps'],
+        title: 'Your work, saved',
+        body: `Everything saves automatically. Saved projects (${SHORTCUT_HINTS.apps}) lists your projects right here, ready to reopen, rename or delete.`,
+        tips: ['Settings → Data backs them all up to a file.'],
+      },
+      {
+        id: 'explore',
+        icon: 'explore',
+        rail: true,
+        target: ['explore', 'start'],
+        title: 'Get inspired',
+        body: 'Explore shows what others have built with AppBlips. Open one to see how it works.',
+      },
+      {
+        id: 'extensions',
+        icon: 'extensions',
+        rail: true,
+        target: ['extensions'],
+        title: 'Add real services',
+        body: 'Extensions connect what you build to services like contact forms, payments, analytics, live chat and AI images. Turn one on and AppBlips wires it in for you.',
+      },
+      {
+        id: 'settings',
+        icon: 'settings',
+        rail: true,
+        target: ['settings'],
+        title: 'Make it yours',
+        body: 'Settings holds your AI provider and key, the model and its reasoning, the theme and chat font, and tools like SEO and My images.',
+        tips: ['Every AI request runs on your own key.'],
       },
       {
         id: 'finish',
         icon: 'finish',
-        target: ['apps'],
-        title: 'Your work, saved',
-        body: `Everything saves automatically. Saved projects (${SHORTCUT_HINTS.apps}) reopens, renames or deletes your projects.`,
+        rail: true,
+        target: ['help'],
+        title: 'Help is always here',
+        body: `Help (${SHORTCUT_HINTS.help}) opens the full docs. Tour replays this walkthrough, What’s New lists recent updates, and Feedback reaches the team.`,
         tips: [
-          'Settings and Extensions are at the bottom of this menu, with Help, What’s New and this tour.',
+          'Pin the menu open with the button beside the logo.',
           'Once you have a build, a second tour walks through the workspace.',
         ],
       },

@@ -157,9 +157,10 @@ export default function HeroLanding({
   onDismissInterruptedJob,
   workspace = null,
   isResuming = false,
+  railHeld = false,
   ...sidebarProps
 }) {
-  const rail = useHeroRail();
+  const rail = useHeroRail({ held: railHeld });
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
   // is in the workspace, so there is no Ask copy.

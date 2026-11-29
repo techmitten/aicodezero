@@ -10,13 +10,14 @@ const RAIL_CLOSE_DELAY_MS = 240;
 // State for HeroSidebar (shown by the studio shell, HeroLanding). Pinned keeps the rail open and gives it room in the layout;
 // otherwise it stays an icon strip and peeks open over the stage on hover or
 // keyboard focus, so the page never reflows underneath the pointer. Returns
-// the props to spread onto HeroSidebar.
-export default function useHeroRail() {
+// the props to spread onto HeroSidebar. `held` opens it the same way while the
+// guided tour points at its keys.
+export default function useHeroRail({ held = false } = {}) {
   const [pinned, setPinned] = useState(() => !loadHeroRailCollapsed());
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const hoverTimerRef = useRef(null);
-  const peeking = !pinned && (hovered || focused);
+  const peeking = !pinned && (hovered || focused || held);
   useEffect(() => () => clearTimeout(hoverTimerRef.current), []);
 
   return {

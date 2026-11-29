@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, Check, Compass, Download, FolderOpen, History, LayoutGrid, Menu, MessageSquarePlus, MonitorSmartphone,
-  MousePointerClick, PartyPopper, Play, Plus, Repeat2, Share2, Sparkles, X,
+  MousePointerClick, PartyPopper, Play, Plug, Plus, Repeat2, Settings, Share2, Sparkles, Telescope, X,
 } from 'lucide-react';
 import { buildHomeTourSteps, buildTourSteps, getTourState, setTourState } from '../lib/tourSteps';
 import useTourGeometry from '../hooks/useTourGeometry';
@@ -12,12 +12,12 @@ import useTourGeometry from '../hooks/useTourGeometry';
 const STEP_ICONS = {
   idea: Sparkles, modes: Repeat2, preview: Play, devices: MonitorSmartphone, edit: MousePointerClick,
   history: History, download: Download, share: Share2, chats: MessageSquarePlus, apps: FolderOpen, finish: PartyPopper, menu: Menu,
-  studios: LayoutGrid, start: Plus,
+  studios: LayoutGrid, start: Plus, explore: Telescope, extensions: Plug, settings: Settings,
 };
 
 // The invitation's words for each part of the tour (lib/tourSteps.js).
 const INVITE_COPY = {
-  home: { title: 'New here?', text: 'Take a 30-second tour of the basics.' },
+  home: { title: 'New here?', text: 'Take a quick tour of the basics.' },
   build: { title: 'Your build is ready', text: 'Take a one-minute tour of your workspace.' },
 };
 
@@ -135,7 +135,7 @@ export function TourInvitation({ onStart, building = false, part = 'build' }) {
   );
 }
 
-export default function GuidedTour({ part = 'build', onClose, onViewChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
+export default function GuidedTour({ part = 'build', onClose, onViewChange, onRailHeldChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const steps = useMemo(
     () => (part === 'home'
@@ -153,6 +153,14 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, hasC
   useLayoutEffect(() => {
     if (step.view) onViewChange(step.view);
   }, [step.view, onViewChange]);
+
+  // Open the side rail for the steps that point inside it; let it fold back
+  // when the tour moves on or ends.
+  const railHeld = Boolean(step.rail);
+  useLayoutEffect(() => {
+    onRailHeldChange?.(railHeld);
+  }, [railHeld, onRailHeldChange]);
+  useEffect(() => () => onRailHeldChange?.(false), [onRailHeldChange]);
 
   const geometry = useTourGeometry({ targets: step.target, cardRef, stepKey: step.id });
 

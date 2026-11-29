@@ -38,16 +38,22 @@ try {
     // Part one: the home tour, started on its own on a first visit to the home page.
     await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
     const homeSteps = await page.locator('.tour-dot').count();
-    assert.equal(homeSteps, viewport.width >= 1024 ? 4 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
+    assert.equal(homeSteps, viewport.width >= 1024 ? 8 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
     for (let index = 0; index < homeSteps; index++) {
       const card = page.locator('.tour-card');
       await page.getByText(`Step ${index + 1} of ${homeSteps}`, { exact: true }).waitFor();
       await page.locator('.tour-spotlight').waitFor();
       await waitAnimations(card);
       assert.equal(await page.locator('.tour-spotlight-empty').count(), 0, `Home step ${index + 1} has a visible spotlight at ${viewport.width}x${viewport.height}`);
+      // From step 3 on the desktop tour points inside the side rail, which opens so its labels show.
+      if (viewport.width >= 1024) {
+        assert.equal(await page.locator('.hero-rail.is-peeking').count(), index >= 2 ? 1 : 0, `Rail open on home step ${index + 1} only when the step is in the rail`);
+      }
       await card.getByRole('button', { name: index === homeSteps - 1 ? 'Finish' : 'Next', exact: true }).click();
     }
     await page.locator('.tour-card').waitFor({ state: 'detached' });
+    // Ending the tour lets the rail fold back to icons.
+    if (viewport.width >= 1024) await page.locator('.hero-rail.lg\\:w-15').waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-home-v1')), 'completed');
     assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-v2')), null, 'The home tour leaves the build tour unseen');
 
