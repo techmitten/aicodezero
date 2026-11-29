@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Code2, EyeOff, FileCode2 } from 'lucide-react';
 import ThinkingElapsed from './ThinkingElapsed';
+import {
+  BUILD_STEPS as STEPS,
+  BUILD_STEP_REASONING as REASONING,
+  BUILD_STEP_CHECKING as CHECKING,
+  buildBlueprintStage as rawStage,
+} from '../lib/buildMessages';
 
 // The AppBlips mark draws itself while the build runs: the wave strokes in
 // with the coral dot riding its tip, then unwinds, on a loop. Paths are the
@@ -10,26 +16,6 @@ const LOGO_WAVE = 'M106 296C146 166 206 166 246 252S348 346 382 214';
 const LOGO_DOT = { x: 388, y: 196, r: 46 };
 // The dot is smaller while it rides the stroke, then grows to its logo size.
 const RIDING_DOT_R = 30;
-
-const STEPS = ['Understanding your idea', 'Reasoning', 'Writing the code', 'Checking for errors', 'Finishing up'];
-const REASONING = 1;
-const CHECKING = 3;
-
-// How far the build has got, from the signals the overlay already has. The
-// caller keeps the furthest value, so a repair pass inside "Writing" must not
-// un-tick earlier steps. "Writing" needs real code (or, without a code stream
-// to watch, any status past analysing), so the first moments of a request
-// aren't mislabelled as writing before the model has produced anything.
-function rawStage({ isThinking, status, hasCode, canSeeCode }) {
-  const s = (status || '').toLowerCase();
-  if (s.startsWith('writing a summary')) return 4;
-  if (s.includes('syntax') || s.includes('fixing') || s.includes('verifying') || s.includes('checking')) return CHECKING;
-  if (hasCode) return 2;
-  if (isThinking) return REASONING;
-  if (s.startsWith('analyzing')) return 0;
-  if (!canSeeCode && s) return 2;
-  return 0;
-}
 
 // Draws the mark and then reverses it, on a loop for as long as the build
 // runs. A cosine ping-pong slows to a stop at both ends, so the turn at the

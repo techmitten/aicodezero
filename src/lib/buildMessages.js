@@ -17,3 +17,37 @@ export const displayBuildReply = (entry) => entry?.reply && isAutomaticRepair(en
 export const automaticRepairStatus = (status) => /check|verif|review|inspect|read|search|look|list/i.test(status || '')
   ? 'Checking for problems…'
   : 'Applying an automatic fix…';
+
+export const BUILD_STEPS = ['Understanding your idea', 'Reasoning', 'Writing the code', 'Checking for errors', 'Finishing up'];
+export const BUILD_STEP_REASONING = 1;
+export const BUILD_STEP_CHECKING = 3;
+
+const PRE_BUILD_STATUSES = [
+  'checking your request',
+  'checking which of your images',
+  'analyzing',
+  'choosing the best studio',
+  'naming your project',
+];
+
+// How far the build has got, from the signals the overlay already has. The
+// caller keeps the furthest value, so a repair pass inside "Writing" must not
+// un-tick earlier steps. "Writing" needs real code (or, without a code stream
+// to watch, any status past analysing), so the first moments of a request
+// aren't mislabelled as writing before the model has produced anything.
+export function buildBlueprintStage({ isThinking, status, hasCode, canSeeCode }) {
+  const s = (status || '').toLowerCase();
+  if (s.startsWith('writing a summary')) return 4;
+  // Pre-build checks ("Checking your request...", "Checking which of your
+  // images...") run before any code exists and must not jump to "Checking for
+  // errors" (which latches `furthest` at step 3 for the rest of the build).
+  if (PRE_BUILD_STATUSES.some((prefix) => s.startsWith(prefix))) {
+    if (hasCode) return 2;
+    return isThinking ? BUILD_STEP_REASONING : 0;
+  }
+  if (s.includes('syntax') || s.includes('fixing') || s.includes('verifying') || s.includes('checking')) return BUILD_STEP_CHECKING;
+  if (hasCode) return 2;
+  if (isThinking) return BUILD_STEP_REASONING;
+  if (!canSeeCode && s) return 2;
+  return 0;
+}

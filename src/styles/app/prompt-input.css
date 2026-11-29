@@ -54,7 +54,7 @@
    each other round the composer's edge. Same technique as the live code
    peek (empty-state.css): a conic gradient swept by an animated angle and
    masked to a thin ring just inside the border, since the dock clips
-   overflow. ::after is a wider blurred copy that flickers, the arc's glow. */
+   overflow. ::after is a wider blurred copy for the arc's glow. */
 @property --dock-spark {
   syntax: '<angle>';
   inherits: false;
@@ -108,26 +108,12 @@
 
 .prompt-input-dock.is-building::after {
   padding: 8px;
+  opacity: 0.45;
   filter: blur(6px);
-  animation:
-    dock-spark 2.6s linear infinite,
-    dock-crackle 1.3s steps(1, end) infinite;
 }
 
 @keyframes dock-spark {
   to { --dock-spark: 360deg; }
-}
-
-/* Uneven steps so the glow stutters like an arc rather than pulsing. */
-@keyframes dock-crackle {
-  0% { opacity: 0.45; }
-  9% { opacity: 0.2; }
-  14% { opacity: 0.55; }
-  37% { opacity: 0.3; }
-  42% { opacity: 0.6; }
-  68% { opacity: 0.25; }
-  74% { opacity: 0.5; }
-  91% { opacity: 0.35; }
 }
 
 /* Reduced motion: a still, even charge round the whole edge instead. */
