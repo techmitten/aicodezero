@@ -10,9 +10,14 @@ export default `  // -----------------------------------------------------------
   // ------------------------------------------------------------------
   var lastReportedError = '';
   var lastReportedTime = 0;
+  var EXTENSION_URL_RE = /(?:chrome-extension|moz-extension|safari-extension|safari-web-extension):\\/\\//i;
+
+  function isExtensionSource(val) {
+    return typeof val === 'string' && EXTENSION_URL_RE.test(val);
+  }
 
   function reportRuntimeError(msg, line, col) {
-    if (!msg) return;
+    if (!msg || isExtensionSource(msg)) return;
     if (msg === 'Script error.' || msg === 'Script error') {
       msg = 'Script execution error' + (line ? ' at line ' + line : '');
     }
@@ -27,14 +32,24 @@ export default `  // -----------------------------------------------------------
   }
 
   window.addEventListener('error', function(e) {
+    if (e && e.target && e.target !== window) {
+      var tag = e.target.tagName;
+      if (tag === 'SCRIPT' || tag === 'LINK') {
+        var url = e.target.src || e.target.href;
+        if (url && !isExtensionSource(url)) reportRuntimeError('Failed to load ' + tag.toLowerCase() + ': ' + url);
+      }
+      return;
+    }
+    if (isExtensionSource(e && e.filename) || isExtensionSource(e && e.error && e.error.stack)) return;
     var msg = (e && e.message) ? e.message : '';
     if ((!msg || msg === 'Script error.' || msg === 'Script error') && e && e.error && e.error.message) {
       msg = e.error.message;
     }
     reportRuntimeError(msg || (e && e.error ? String(e.error) : 'Script error'), e && e.lineno, e && e.colno);
-  });
+  }, true);
 
   window.onerror = function(message, source, lineno, colno, error) {
+    if (isExtensionSource(source) || isExtensionSource(error && error.stack)) return;
     var msg = message;
     if ((!msg || msg === 'Script error.' || msg === 'Script error') && error && error.message) {
       msg = error.message;
@@ -44,6 +59,7 @@ export default `  // -----------------------------------------------------------
 
   window.addEventListener('unhandledrejection', function(e) {
     var reason = e ? e.reason : null;
+    if (isExtensionSource(reason && reason.stack)) return;
     var msg = reason ? (reason.message || String(reason)) : 'Unhandled Promise Rejection';
     reportRuntimeError(msg);
   });
@@ -54,9 +70,14 @@ export default `  // -----------------------------------------------------------
       var args = Array.prototype.slice.call(arguments);
       origConsoleError.apply(console, args);
       var errStr = args.map(function(a) {
-        return (a && a.stack) ? a.stack : (a && a.message) ? a.message : String(a);
-      }).join(' ');
-      if (/(?:Error|Exception|Uncaught|TypeError|ReferenceError|SyntaxError)/i.test(errStr)) {
+        if (a && a.stack) return a.stack;
+        if (a && a.message) return a.message;
+        if (typeof a === 'object' && a !== null) {
+          try { return JSON.stringify(a); } catch (jsonErr) {}
+        }
+        return String(a);
+      }).join(' ').trim();
+      if (errStr) {
         reportRuntimeError(errStr.slice(0, 300));
       }
     } catch (err) {}
