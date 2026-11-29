@@ -704,7 +704,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </h1>
             ) : isTerms ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                {termsOnly ? 'We’ve updated ' : 'First, a quick look at '}<span className="onboarding-title-accent">our terms.</span>
+                {termsOnly
+                  ? <>We’ve updated <span className="onboarding-title-accent">our terms.</span></>
+                  : <>First, read <span className="onboarding-title-accent">the legal docs.</span></>}
               </h1>
             ) : isName ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>

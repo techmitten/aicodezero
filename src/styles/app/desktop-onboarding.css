@@ -521,8 +521,8 @@
   .onboarding-stage, .desktop-onboarding-card.is-setup .onboarding-stage { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
   .onboarding-copy { text-align: center; }.onboarding-copy h1, .onboarding-copy > p { margin-inline: auto; }
   /* The desktop width cap and size would wrap the plain half of the title
-     mid-phrase ("First, a quick look / at / our terms."). Size it so that half
-     fits one line; the accent half already sits on its own line. */
+     mid-phrase. Size it so that half fits one line; the accent half already
+     sits on its own line. */
   .onboarding-copy h1 { max-width: none; font-size: clamp(1.5rem, 8.5cqi, 2.6rem); }
   .onboarding-greeting, .onboarding-provider-row { justify-content: center; }
   .desktop-onboarding-card.is-setup .onboarding-stage { padding-block: 1.5rem; }.desktop-onboarding-setup { max-width: 590px; width: 100%; margin: 0 auto; }
@@ -661,7 +661,7 @@
   /* Darker so the dot still stands out on the pale ground. */
   --ob-red: #d9472f;
   /* A shade deeper than the card so the card lifts clearly off it. */
-  background: linear-gradient(180deg, #d3d9e3 0%, #c3cad7 100%);
+  background: linear-gradient(180deg, #c4cbd7 0%, #b2bac9 100%);
 }
 
 :root:not(.dark) .onboarding-backdrop {
@@ -693,14 +693,22 @@
   background: linear-gradient(90deg, transparent, rgb(217 71 47 / 0.6) 50%, transparent);
 }
 
-/* The planet becomes a pale disc of light with a fine slate rim. */
+/* The planet in light: a shaded slate sphere lit from the top right, with a
+   bright rim and a faint coral atmosphere, so it reads against the pale card. */
 :root:not(.dark) .desktop-onboarding-card.is-setup::before {
-  background: radial-gradient(circle at 72% 22%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2) 45%, rgb(255 255 255 / 0) 70%);
-  box-shadow: inset -2px 2px 2px -1px rgb(15 23 42 / 0.12), inset -40px 40px 90px -40px rgb(255 255 255 / 0.9), 0 0 90px -20px rgb(255 255 255 / 0.9);
+  background: radial-gradient(circle at 72% 22%, #dfe4ec 0%, #a9b3c4 30%, #7d8aa0 55%, #5f6c83 72%);
+  box-shadow:
+    inset -3px 3px 2px -1px rgb(255 255 255 / 0.95),
+    inset -60px 60px 120px -50px rgb(255 255 255 / 0.7),
+    inset 80px -80px 160px -60px rgb(15 23 42 / 0.25),
+    0 0 120px -20px rgb(217 71 47 / 0.22);
 }
 :root:not(.dark) .desktop-onboarding-card.is-setup::after {
-  background: rgb(255 255 255 / 0.3);
-  box-shadow: inset -2px 2px 2px -1px rgb(15 23 42 / 0.1), inset -24px 24px 60px -30px rgb(255 255 255 / 0.9);
+  background: radial-gradient(circle at 75% 20%, #d9dfe8 0%, #9aa5b8 45%, #66738a 75%);
+  box-shadow:
+    inset -2px 2px 2px -1px rgb(255 255 255 / 0.9),
+    inset 30px -30px 60px -30px rgb(15 23 42 / 0.25),
+    0 0 60px -15px rgb(217 71 47 / 0.18);
 }
 
 /* Two wordmarks; one shows per theme. */
