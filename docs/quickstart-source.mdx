@@ -1,14 +1,14 @@
 ---
-title: "Run AppBlips from source"
+title: "Run AI Code Zero from source"
 sidebarTitle: "Run from Source"
-description: "Download the AppBlips code and run it yourself with Node.js, in your browser or as the desktop app, on Windows, macOS or Linux."
+description: "Download the AI Code Zero code and run it yourself with Node.js, in your browser or as the desktop app, on Windows, macOS or Linux."
 ---
 
 <Tip>
-  Most people don't need this page. To try AppBlips, [use it in your browser](/quickstart-browser). To install it, see the [desktop app](/quickstart-desktop). Prefer containers? See [Docker](/self-hosting/docker).
+  Most people don't need this page. To try AI Code Zero, [use it in your browser](/quickstart-browser). To install it, see the [desktop app](/quickstart-desktop). Prefer containers? See [Docker](/self-hosting/docker).
 </Tip>
 
-Running from source means downloading the code and starting it with Node.js. It's a good fit if you're on a Mac and want to skip Pinokio, if you want your own copy, or if you want to change AppBlips itself.
+Running from source means downloading the code and starting it with Node.js. It's a good fit if you're on a Mac and want to skip Pinokio, if you want your own copy, or if you want to change AI Code Zero itself.
 
 There are two ways to start it:
 
@@ -32,18 +32,18 @@ It should print `v22.12.0` or higher.
 <Tabs>
   <Tab title="With Git">
     ```bash
-    git clone https://github.com/techmitten/app-blips.git
-    cd app-blips
+    git clone https://github.com/techmitten/aicodezero.git
+    cd aicodezero
     ```
   </Tab>
   <Tab title="Without Git">
-    1. Open the [AppBlips page on GitHub](https://github.com/techmitten/app-blips).
+    1. Open the [AI Code Zero page on GitHub](https://github.com/techmitten/aicodezero).
     2. Click **Code**, then **Download ZIP**, and unzip it.
-    3. In your terminal, go into the unzipped folder, for example `cd Documents/app-blips-master`.
+    3. In your terminal, go into the unzipped folder, for example `cd Documents/aicodezero-master`.
   </Tab>
 </Tabs>
 
-Then install what AppBlips needs. The first time takes a minute or two:
+Then install what AI Code Zero needs. The first time takes a minute or two:
 
 ```bash
 npm install
@@ -52,12 +52,12 @@ npm install
 ## Run it in your browser
 
 <Steps>
-  <Step title="Start AppBlips">
+  <Step title="Start AI Code Zero">
     ```bash
     npm start
     ```
 
-    This builds the app and starts the server. Wait for `AppBlips is running. Open http://localhost:3000 in your browser.`
+    This builds the app and starts the server. Wait for `AI Code Zero is running. Open http://localhost:3000 in your browser.`
   </Step>
   <Step title="Open it">
     Go to [http://localhost:3000](http://localhost:3000).
@@ -87,10 +87,10 @@ Good to know:
 npm run desktop
 ```
 
-AppBlips builds and opens in its own window. Set it up like the [installed app](/quickstart-desktop#set-up-appblips).
+AI Code Zero builds and opens in its own window. Set it up like the [installed app](/quickstart-desktop#set-up-ai-code-zero).
 
 <Accordion title="Linux: the window doesn't open and the terminal mentions chrome-sandbox">
-  Some systems, such as Ubuntu 24.04, need Electron's sandbox helper to be owned by root. Run these once in the AppBlips folder, then try again:
+  Some systems, such as Ubuntu 24.04, need Electron's sandbox helper to be owned by root. Run these once in the AI Code Zero folder, then try again:
 
   ```bash
   sudo chown root:root node_modules/electron/dist/chrome-sandbox
@@ -100,11 +100,11 @@ AppBlips builds and opens in its own window. Set it up like the [installed app](
   Run them again after `npm install` updates Electron. Avoid `--no-sandbox`: the sandbox protects your files from the apps you build.
 </Accordion>
 
-To build Linux installers yourself, run `npm run desktop:dist`. The AppImage, `.deb` and snap files appear in `dist-desktop`. On Windows, AppBlips comes only from the [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k).
+To build Linux installers yourself, run `npm run desktop:dist`. The AppImage, `.deb` and snap files appear in `dist-desktop`. On Windows, AI Code Zero comes only from the [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k).
 
 ## Update
 
-1. Stop AppBlips (`Ctrl+C`, or close the window).
+1. Stop AI Code Zero (`Ctrl+C`, or close the window).
 2. Get the new code: run `git pull`, or download the ZIP again and unzip it over the old folder.
 3. Run `npm install`, then `npm start` (or `npm run desktop`).
 
@@ -112,4 +112,4 @@ Updating doesn't touch your projects.
 
 ## Contribute
 
-To work on AppBlips itself, see the [GitHub repository](https://github.com/techmitten/app-blips). Issues and pull requests are welcome.
+To work on AI Code Zero itself, see the [GitHub repository](https://github.com/techmitten/aicodezero). Issues and pull requests are welcome.

@@ -1,22 +1,22 @@
 ---
 title: "Choose an AI provider"
 sidebarTitle: "AI Providers"
-description: "Connect AppBlips to an AI: what an API key is, which providers work, how to get a key and how to pick a model."
+description: "Connect AI Code Zero to an AI: what an API key is, which providers work, how to get a key and how to pick a model."
 ---
 
-AppBlips uses an AI to write your code. That AI comes from an **AI provider**, a company such as Anthropic or OpenAI. You connect to one once with your own API key, and every build and edit goes through it.
+AI Code Zero uses an AI to write your code. That AI comes from an **AI provider**, a company such as Anthropic or OpenAI. You connect to one once with your own API key, and every build and edit goes through it.
 
 ## Key terms
 
-- **API key:** a password-like code from your provider. It lets AppBlips use the AI on your account, and the provider bills that account. Keep it private.
+- **API key:** a password-like code from your provider. It lets AI Code Zero use the AI on your account, and the provider bills that account. Keep it private.
 - **Model:** a specific AI from that provider. Larger ones write better code but cost more and run slower.
 - **Token:** the unit providers charge by. One token is about three-quarters of a word. A typical build uses tens of thousands.
 
-AppBlips is free. You only pay your provider for the tokens you use. Many providers need a payment method or prepaid credit before a new key works.
+AI Code Zero is free. You only pay your provider for the tokens you use. Many providers need a payment method or prepaid credit before a new key works.
 
 ## Supported providers
 
-- **Anthropic** (Claude), marked recommended in AppBlips
+- **Anthropic** (Claude), marked recommended in AI Code Zero
 - **OpenAI** (GPT), using a model that supports tool calling
 - **Gemini** (Google)
 - **xAI** (Grok)
@@ -39,14 +39,14 @@ AppBlips is free. You only pay your provider for the tokens you use. Many provid
     During setup, **Get a key** opens the right page for you.
   </Step>
   <Step title="Create and copy a key">
-    Create a key and name it something like "AppBlips". Copy it right away, because many providers show it only once.
+    Create a key and name it something like "AI Code Zero". Copy it right away, because many providers show it only once.
   </Step>
   <Step title="Add billing if asked">
     If the provider needs a payment method or credit, add it in the same website.
   </Step>
 </Steps>
 
-## Connect it in AppBlips
+## Connect it in AI Code Zero
 
 You can do this during setup on **Choose the AI that builds with you.**, or any time in Settings:
 
@@ -65,8 +65,8 @@ To switch, choose another provider and save. To remove your provider and key, cl
 
 ## Where your key is kept
 
-- **Desktop app:** encrypted by your computer's keychain and kept on your computer. On Linux without a keychain, the protection is weak, so install GNOME Keyring or KWallet. After saving, AppBlips can't show the key again. To change it, enter a new one and save.
-- **Browser version** (web.appblips.com, Pinokio, source, Docker): saved in your browser. Your browser sends it straight to your provider, so it never reaches AppBlips' server. The browser keeps it unencrypted, so anyone who can use your browser profile on this computer could read it.
+- **Desktop app:** encrypted by your computer's keychain and kept on your computer. On Linux without a keychain, the protection is weak, so install GNOME Keyring or KWallet. After saving, AI Code Zero can't show the key again. To change it, enter a new one and save.
+- **Browser version** (web.aicodezero.com, Pinokio, source, Docker): saved in your browser. Your browser sends it straight to your provider, so it never reaches AI Code Zero's server. The browser keeps it unencrypted, so anyone who can use your browser profile on this computer could read it.
 
 Either way, your key never goes into your projects or anything you export or publish.
 

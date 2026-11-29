@@ -11,7 +11,7 @@
 
 import { logWarn } from './errorLog.js';
 
-export const UPDATE_REPO = 'TechMitten/app-blips';
+export const UPDATE_REPO = 'TechMitten/aicodezero';
 export const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases/latest`;
 // Only the browser version (from source or Docker) links here; the desktop
 // app updates itself or links to the installer.

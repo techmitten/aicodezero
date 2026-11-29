@@ -11,7 +11,7 @@ const memoryStorage = () => {
   const map = new Map();
   return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), map };
 };
-const release = (tag, extra = {}) => ({ tag_name: tag, html_url: `https://github.com/TechMitten/app-blips/releases/tag/${tag}`, ...extra });
+const release = (tag, extra = {}) => ({ tag_name: tag, html_url: `https://github.com/TechMitten/aicodezero/releases/tag/${tag}`, ...extra });
 const github = (status, body, calls) => async (url) => {
   calls?.push(url);
   return new Response(JSON.stringify(body), { status });
@@ -29,7 +29,7 @@ test('compareVersions orders releases, with pre-releases before their release', 
 });
 
 test('parseLatestRelease skips drafts, pre-releases and odd tags, and only links into the repo', () => {
-  assert.deepEqual(parseLatestRelease(release('v0.2.0')), { version: '0.2.0', url: 'https://github.com/TechMitten/app-blips/releases/tag/v0.2.0' });
+  assert.deepEqual(parseLatestRelease(release('v0.2.0')), { version: '0.2.0', url: 'https://github.com/TechMitten/aicodezero/releases/tag/v0.2.0' });
   assert.equal(parseLatestRelease(release('v0.2.0', { draft: true })), null);
   assert.equal(parseLatestRelease(release('v0.2.0', { prerelease: true })), null);
   assert.equal(parseLatestRelease(release('nightly')), null);
@@ -40,7 +40,7 @@ test('parseLatestRelease skips drafts, pre-releases and odd tags, and only links
 test('checkForUpdate reports only newer releases', async () => {
   assert.deepEqual(
     await checkForUpdate({ current: '0.1.0', fetchImpl: github(200, release('v0.2.0')) }),
-    { version: '0.2.0', url: 'https://github.com/TechMitten/app-blips/releases/tag/v0.2.0' },
+    { version: '0.2.0', url: 'https://github.com/TechMitten/aicodezero/releases/tag/v0.2.0' },
   );
   assert.equal(await checkForUpdate({ current: '0.2.0', fetchImpl: github(200, release('v0.2.0')) }), null);
   assert.equal(await checkForUpdate({ current: '0.3.0', fetchImpl: github(200, release('v0.2.0')) }), null);
@@ -79,7 +79,7 @@ test('a forced check (Settings → Check now) skips the cache and reports failur
 });
 
 test('debUpdateCommand: the downloaded .deb by name', () => {
-  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/TechMitten/app-blips/releases/download/v0.2.0/AICodeZero-0.2.0.deb' }), 'sudo apt install ~/Downloads/AICodeZero-0.2.0.deb');
+  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/TechMitten/aicodezero/releases/download/v0.2.0/AICodeZero-0.2.0.deb' }), 'sudo apt install ~/Downloads/AICodeZero-0.2.0.deb');
   // Anything that isn't a plain file name never reaches the command.
   assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/a%3Brm%20-rf.deb' }), 'sudo apt install ~/Downloads/AICodeZero-*.deb');
   assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/%E0%A4%A' }), 'sudo apt install ~/Downloads/AICodeZero-*.deb');

@@ -1,18 +1,20 @@
 ---
 title: "Configuration reference"
 sidebarTitle: "Configuration"
-description: "Settings for the browser version of AppBlips: the photo library, ports and allowed addresses."
+description: "Settings for the browser version of AI Code Zero: the photo library, ports and allowed addresses."
 ---
 
-You can change how the browser version of AppBlips behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
+You can change how the browser version of AI Code Zero behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
 
 **Every setting is optional.** The AI provider, key and model are always chosen in **Settings → AI**, never in `.env`. Each person's key stays in their own browser. The desktop app doesn't read `.env` at all.
 
+Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app was renamed. The old names still work, so an existing `.env` needs no changes.
+
 ## Create the file
 
-1. Copy `.env.example` to `.env` in the AppBlips folder.
+1. Copy `.env.example` to `.env` in the AI Code Zero folder.
 2. Fill in only the lines you need.
-3. Restart AppBlips. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
+3. Restart AI Code Zero. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
 
 ## Photo library
 
@@ -20,32 +22,32 @@ You can change how the browser version of AppBlips behaves with a `.env` file: a
   The Access Key of an Unsplash app you register at [unsplash.com/developers](https://unsplash.com/developers). With it, the AI uses real, credited Unsplash photos in websites and apps, and you can add or replace pictures with Unsplash photos from the [right-click menu](/features/editing-apps#photos-from-unsplash). Nobody needs an Unsplash account, and games don't use it. Everyone on your server shares the key's hourly limit: 50 requests for a new app, 1,000 once Unsplash approves it for production. To make that go further, each search is cached for an hour and each visitor can make 50 searches an hour. You don't need the Secret Key.
 </ParamField>
 
-<ParamField body="APPBLIPS_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">
-  For the desktop app, which holds no Unsplash key: the AppBlips server their photo searches go to. Set it to `off` to turn the photo library off.
+<ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.aicodezero.com">
+  For the desktop app, which holds no Unsplash key: the AI Code Zero server their photo searches go to. Set it to `off` to turn the photo library off.
 </ParamField>
 
 ## Server
 
 <ParamField body="PORT" type="number" default="3000">
-  The port `npm start` listens on. Docker ignores it. Use `APPBLIPS_PORT` instead.
+  The port `npm start` listens on. Docker ignores it. Use `AICODEZERO_PORT` instead.
 </ParamField>
 
-<ParamField body="APPBLIPS_PORT" type="number" default="3000">
-  Docker only. The port on your computer where you open AppBlips.
+<ParamField body="AICODEZERO_PORT" type="number" default="3000">
+  Docker only. The port on your computer where you open AI Code Zero.
 </ParamField>
 
 <ParamField body="HOST" type="string" default="127.0.0.1">
-  `npm start` only. The network address the server listens on. The default lets only your own computer connect. Change it only if you put your own sign-in in front. See [Security](/self-hosting/security#if-you-open-appblips-to-other-devices).
+  `npm start` only. The network address the server listens on. The default lets only your own computer connect. Change it only if you put your own sign-in in front. See [Security](/self-hosting/security#if-you-open-ai-code-zero-to-other-devices).
 </ParamField>
 
-<ParamField body="APPBLIPS_ALLOWED_HOSTS" type="string">
-  AppBlips only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `appblips.home.example`.
+<ParamField body="AICODEZERO_ALLOWED_HOSTS" type="string">
+  AI Code Zero only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `aicodezero.home.example`.
 </ParamField>
 
-<ParamField body="APPBLIPS_CHAT_ALLOWED_ORIGINS" type="string">
-  AppBlips refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AppBlips at, separated by commas. Example: `https://appblips.home.example`.
+<ParamField body="AICODEZERO_CHAT_ALLOWED_ORIGINS" type="string">
+  AI Code Zero refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AI Code Zero at, separated by commas. Example: `https://aicodezero.home.example`.
 </ParamField>
 
-<ParamField body="APPBLIPS_DATA_DIR" type="string" default="~/.appblips">
-  Older AppBlips versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
+<ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
+  Older AI Code Zero versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>

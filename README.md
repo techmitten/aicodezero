@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Download for Windows" src=".github/readme/download-windows.svg" width="200" height="61"></a>
-  <a href="https://github.com/TechMitten/app-blips/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
+  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
   <a href="https://web.appblips.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
@@ -32,7 +32,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/app-blips/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/app-blips?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
   <a href="https://discord.gg/a7QfqbvaF9"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white"></a>
   <a href="https://web.appblips.com/"><img alt="Try the live demo" src="https://img.shields.io/badge/Try-Live_Demo-4F46E5?style=flat"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
@@ -84,8 +84,8 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ## Quick Start
 
 ### 1. Desktop App (Windows, Linux, macOS)
-- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/app-blips/releases/latest) also has `AppBlips-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
-- **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/app-blips/releases/latest)**.
+- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AppBlips-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
+- **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
 - **macOS:** Install via **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** to run the local browser edition with your own API key, or use Docker / source below.
 
 > **First run:** Pick a folder for your projects, then enter an API key (encrypted via your OS keychain).
@@ -105,8 +105,8 @@ Open [http://localhost:3000](http://localhost:3000). Stop with `docker compose d
 Requires [Node.js](https://nodejs.org/) 22.12 LTS or newer.
 
 ```bash
-git clone [https://github.com/techmitten/app-blips.git](https://github.com/techmitten/app-blips.git)
-cd app-blips
+git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+cd aicodezero
 npm install
 npm start
 

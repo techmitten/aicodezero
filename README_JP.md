@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows版をダウンロード" src=".github/readme/download-windows.svg" width="200" height="61"></a>
-  <a href="https://github.com/TechMitten/app-blips/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
+  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
   <a href="https://web.appblips.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
@@ -22,7 +22,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/app-blips/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/app-blips?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
   <a href="https://discord.gg/a7QfqbvaF9"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white"></a>
   <a href="https://web.appblips.com/"><img alt="ライブデモを試す" src="https://img.shields.io/badge/Try-Live_Demo-4F46E5?style=flat"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
@@ -74,8 +74,8 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## クイックスタート
 
 ### 1. デスクトップアプリ（Windows、Linux、macOS）
-- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/app-blips/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AppBlips-Windows-Installer.exe` を用意しています。
-- **Linux:** **[GitHub Releases](https://github.com/TechMitten/app-blips/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
+- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AppBlips-Windows-Installer.exe` を用意しています。
+- **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
 - **macOS:** **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** 経由でインストールすると、ご自身のAPIキーを使ってローカルブラウザ版を実行できます。あるいは、以下の Docker またはソースコードからの実行をご利用ください。
 
 > **初回起動時:** プロジェクトを保存するフォルダを選択し、APIキーを入力してください（OSのキーチェーンを通じて暗号化保存されます）。
@@ -95,8 +95,8 @@ docker compose up -d
 [Node.js](https://nodejs.org/) 22.12 LTS 以降が必要です。
 
 ```bash
-git clone [https://github.com/techmitten/app-blips.git](https://github.com/techmitten/app-blips.git)
-cd app-blips
+git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+cd aicodezero
 npm install
 npm start
 

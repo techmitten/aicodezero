@@ -1,14 +1,14 @@
 ---
-title: "Run AppBlips with Docker"
+title: "Run AI Code Zero with Docker"
 sidebarTitle: "Docker"
-description: "Run the browser version of AppBlips in a Docker container with one command, then open it at localhost:3000."
+description: "Run the browser version of AI Code Zero in a Docker container with one command, then open it at localhost:3000."
 ---
 
-Docker runs AppBlips in a container, so you don't install Node.js or anything else. You build it with one command and use it in your web browser.
+Docker runs AI Code Zero in a container, so you don't install Node.js or anything else. You build it with one command and use it in your web browser.
 
-This is the same browser version you get when you [run AppBlips from source](/quickstart-source). If you only want to try AppBlips, [use it in your browser](/quickstart-browser) or install the [desktop app](/quickstart-desktop).
+This is the same browser version you get when you [run AI Code Zero from source](/quickstart-source). If you only want to try AI Code Zero, [use it in your browser](/quickstart-browser) or install the [desktop app](/quickstart-desktop).
 
-## Start AppBlips
+## Start AI Code Zero
 
 <Steps>
   <Step title="Install Docker">
@@ -16,11 +16,11 @@ This is the same browser version you get when you [run AppBlips from source](/qu
   </Step>
   <Step title="Get the code">
     ```bash
-    git clone https://github.com/techmitten/app-blips.git
-    cd app-blips
+    git clone https://github.com/techmitten/aicodezero.git
+    cd aicodezero
     ```
 
-    No Git? Open the [GitHub page](https://github.com/techmitten/app-blips), click **Code**, then **Download ZIP**. Unzip it and open a terminal in that folder.
+    No Git? Open the [GitHub page](https://github.com/techmitten/aicodezero), click **Code**, then **Download ZIP**. Unzip it and open a terminal in that folder.
   </Step>
   <Step title="Build and start">
     ```bash
@@ -29,32 +29,32 @@ This is the same browser version you get when you [run AppBlips from source](/qu
 
     The first build takes a few minutes. Later starts take seconds.
   </Step>
-  <Step title="Open AppBlips">
+  <Step title="Open AI Code Zero">
     Go to [http://localhost:3000](http://localhost:3000) and follow the setup screens. You'll need an API key from an AI provider. See [Choose an AI provider](/ai-providers).
   </Step>
 </Steps>
 
 <Tip>
-  Type `docker compose` with a space. The older hyphenated `docker-compose` can't read AppBlips' setup file.
+  Type `docker compose` with a space. The older hyphenated `docker-compose` can't read AI Code Zero's setup file.
 </Tip>
 
 Your projects and API key are saved in your web browser, not in the container. The container restarts by itself when Docker or your computer restarts, until you stop it.
 
 ## Everyday commands
 
-Run these in the AppBlips folder.
+Run these in the AI Code Zero folder.
 
-- **See the logs** (useful if the page doesn't load): `docker compose logs -f`. Press `Ctrl+C` to stop watching. AppBlips keeps running.
+- **See the logs** (useful if the page doesn't load): `docker compose logs -f`. Press `Ctrl+C` to stop watching. AI Code Zero keeps running.
 - **Stop:** `docker compose down`
 - **Update:** run `git pull` (or download and unzip the code again), then `docker compose up -d --build`. Your projects stay in your browser, so open the same address as before.
 
 ## Use another port
 
-1. Create a file named `.env` in the AppBlips folder, or copy `.env.example` to `.env`.
+1. Create a file named `.env` in the AI Code Zero folder, or copy `.env.example` to `.env`.
 2. Add a line with the port you want:
 
    ```bash
-   APPBLIPS_PORT=8080
+   AICODEZERO_PORT=8080
    ```
 
 3. Run `docker compose up -d`.
@@ -78,8 +78,8 @@ Run `docker compose up -d` after you change `.env`. The [configuration reference
 
 ## Keep it private
 
-`docker-compose.yml` publishes AppBlips on `127.0.0.1`, so only your own computer can open it.
+`docker-compose.yml` publishes AI Code Zero on `127.0.0.1`, so only your own computer can open it.
 
 <Warning>
-  Keep the `127.0.0.1:` part. AppBlips has no sign-in, so anyone who can reach it can use it, including any Unsplash key you set. See [Security](/self-hosting/security#if-you-open-appblips-to-other-devices).
+  Keep the `127.0.0.1:` part. AI Code Zero has no sign-in, so anyone who can reach it can use it, including any Unsplash key you set. See [Security](/self-hosting/security#if-you-open-ai-code-zero-to-other-devices).
 </Warning>
