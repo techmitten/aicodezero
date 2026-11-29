@@ -82,18 +82,13 @@
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 28px;
-  background: linear-gradient(145deg, rgb(20 20 20 / 0.97), rgb(10 10 10 / 0.95));
-  box-shadow: 0 42px 100px -40px rgb(0 0 0 / 0.95), inset 0 1px rgb(255 255 255 / 0.06);
-  backdrop-filter: blur(28px);
-}
-
-/* First slide only: a faint glow of the brand red in the corner, so the
-   welcome has a touch of colour while the later steps stay monochrome. */
-.desktop-onboarding-card.is-welcome {
+  /* A faint glow of the brand red in two corners, on every slide. */
   background:
     radial-gradient(ellipse 60% 70% at 100% 0%, rgb(236 100 82 / 0.12), transparent 70%),
     radial-gradient(circle at 0% 100%, rgb(236 100 82 / 0.08), transparent 45%),
     linear-gradient(145deg, rgb(20 20 20 / 0.97), rgb(10 10 10 / 0.95));
+  box-shadow: 0 42px 100px -40px rgb(0 0 0 / 0.95), inset 0 1px rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(28px);
 }
 
 /* A hairline of red along the top edge, fading out to both sides. */
@@ -666,7 +661,7 @@
   /* Darker so the dot still stands out on the pale ground. */
   --ob-red: #d9472f;
   /* A shade deeper than the card so the card lifts clearly off it. */
-  background: linear-gradient(180deg, #e4e8ef 0%, #d6dbe5 100%);
+  background: linear-gradient(180deg, #d3d9e3 0%, #c3cad7 100%);
 }
 
 :root:not(.dark) .onboarding-backdrop {
@@ -681,8 +676,12 @@
 
 /* The card is the home stage: one sheet lifted off the canvas. */
 :root:not(.dark) .desktop-onboarding-card {
-  border-color: rgb(15 23 42 / 0.14);
-  background: linear-gradient(145deg, #fbfcfe, #eef1f6);
+  /* Tinted slate, so the white panels on it read as raised cards. */
+  border-color: rgb(15 23 42 / 0.18);
+  background:
+    radial-gradient(ellipse 60% 70% at 100% 0%, rgb(217 71 47 / 0.16), transparent 70%),
+    radial-gradient(circle at 0% 100%, rgb(217 71 47 / 0.12), transparent 45%),
+    linear-gradient(145deg, #e8ecf2, #d9dfe8);
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.6),
     0 1px 3px rgb(15 23 42 / 0.12),
@@ -690,23 +689,17 @@
     0 60px 120px -40px rgb(15 23 42 / 0.55),
     inset 0 1px #ffffff;
 }
-:root:not(.dark) .desktop-onboarding-card.is-welcome {
-  background:
-    radial-gradient(ellipse 60% 70% at 100% 0%, rgb(217 71 47 / 0.1), transparent 70%),
-    radial-gradient(circle at 0% 100%, rgb(217 71 47 / 0.07), transparent 45%),
-    linear-gradient(145deg, #fbfcfe, #eef1f6);
-}
 :root:not(.dark) .desktop-onboarding-card.is-welcome::before {
   background: linear-gradient(90deg, transparent, rgb(217 71 47 / 0.6) 50%, transparent);
 }
 
 /* The planet becomes a pale disc of light with a fine slate rim. */
 :root:not(.dark) .desktop-onboarding-card.is-setup::before {
-  background: radial-gradient(circle at 72% 22%, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.4) 45%, rgb(255 255 255 / 0) 70%);
+  background: radial-gradient(circle at 72% 22%, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2) 45%, rgb(255 255 255 / 0) 70%);
   box-shadow: inset -2px 2px 2px -1px rgb(15 23 42 / 0.12), inset -40px 40px 90px -40px rgb(255 255 255 / 0.9), 0 0 90px -20px rgb(255 255 255 / 0.9);
 }
 :root:not(.dark) .desktop-onboarding-card.is-setup::after {
-  background: rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.3);
   box-shadow: inset -2px 2px 2px -1px rgb(15 23 42 / 0.1), inset -24px 24px 60px -30px rgb(255 255 255 / 0.9);
 }
 
@@ -721,9 +714,9 @@
 
 /* Copy panel: a white glass card, as the home page's eyebrow and chips. */
 :root:not(.dark) .onboarding-copy.has-panel {
-  border-color: rgb(15 23 42 / 0.12);
+  border-color: rgb(15 23 42 / 0.16);
   background: #ffffff;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 28px 60px -28px rgb(15 23 42 / 0.45);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.14), 0 28px 60px -24px rgb(15 23 42 / 0.55);
 }
 :root:not(.dark) .onboarding-eyebrow {
   border-color: rgb(15 23 42 / 0.18);
@@ -754,10 +747,10 @@
 
 /* Form card: solid white, with the home composer's bezel shadow. */
 :root:not(.dark) .desktop-onboarding-setup {
-  border-color: rgb(15 23 42 / 0.16);
-  border-top-color: rgb(15 23 42 / 0.16);
+  border-color: rgb(15 23 42 / 0.18);
+  border-top-color: rgb(15 23 42 / 0.18);
   background: #ffffff;
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.12), 0 28px 60px -24px rgb(15 23 42 / 0.5);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.14), 0 28px 60px -24px rgb(15 23 42 / 0.55);
 }
 :root:not(.dark) .desktop-onboarding-setup::after { box-shadow: inset 0 0 0 2px rgb(217 71 47 / 0.35); }
 :root:not(.dark) .onboarding-field-label { color: #0b1220; }
@@ -830,7 +823,7 @@
 :root:not(.dark) .onboarding-test-status.is-ok { color: #15803d; }
 :root:not(.dark) .onboarding-test-status.is-error { color: #b91c1c; }
 
-:root:not(.dark) .onboarding-footer { background: rgb(255 255 255 / 0.5); }
+:root:not(.dark) .onboarding-footer { background: rgb(255 255 255 / 0.3); }
 
 /* Primary key: an ink slab, What's New's light primary, with a lit crown. */
 :root:not(.dark) .onboarding-next {
