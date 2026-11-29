@@ -53,8 +53,8 @@ const withKeys = createBrowserKeys();
 // The built-in photo library, with this server's Unsplash key (unsplashApi.js).
 const handleUnsplashApi = createUnsplashApi();
 // Content checks with this server's own OPENAI_MODERATION_API_KEY, never
-// AppBlips' hosted check: without a key every request is refused, unless
-// APPBLIPS_MODERATION=off (moderationApi.js).
+// AppBlips' hosted check. The key is optional: without one nothing is
+// checked (moderationApi.js).
 const handleModerationApi = createSelfHostedModerationApi();
 removeLegacyKeyFiles();
 

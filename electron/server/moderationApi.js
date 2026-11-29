@@ -190,13 +190,9 @@ export const DEFAULT_MODERATION_URL = 'https://web.appblips.com';
 const FORWARD_TIMEOUT_MS = 30_000;
 
 // Self-hosted servers (`npm start`, Docker, `npm run dev`) never use AppBlips'
-// hosted check: their operator brings their own OpenAI key
-// (OPENAI_MODERATION_API_KEY). Without one, every check is refused with a
-// message saying so, unless the operator sets APPBLIPS_MODERATION=off and
-// takes responsibility for moderation themselves.
-const NO_KEY = 'This AppBlips server has no content-check key, so nothing was sent. Whoever runs it needs to set OPENAI_MODERATION_API_KEY (or APPBLIPS_MODERATION=off) in its .env and restart it.';
-export const moderationOff = (env) => /^off$/i.test(String(env?.APPBLIPS_MODERATION ?? '').trim());
-
+// hosted check. The key is optional: with the operator's own
+// OPENAI_MODERATION_API_KEY every prompt is checked, without one nothing is
+// checked and the operator is responsible for moderating what people build.
 export function createSelfHostedModerationApi({ fetch: fetchImpl = globalThis.fetch } = {}) {
   const local = createModerationApi({ fetch: fetchImpl });
   return async function handleSelfHostedModerationApi(request, env) {
@@ -205,8 +201,7 @@ export function createSelfHostedModerationApi({ fetch: fetchImpl = globalThis.fe
     if (path !== '/api/moderation') return json(404, { error: 'Not found.' });
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
     if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
-    if (moderationOff(env)) return json(200, { allowed: true, off: true });
-    return json(503, { error: NO_KEY, unavailable: true });
+    return json(200, { allowed: true, off: true });
   };
 }
 

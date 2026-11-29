@@ -188,12 +188,6 @@ test('self-hosted: their own key only, never AppBlips’ hosted check', async ()
   assert.equal(seen[0].url, 'https://api.openai.com/v1/moderations');
 
   const never = createSelfHostedModerationApi({ fetch: async () => assert.fail('no request without a key') });
-  const noKey = await read(await never(request({ text: 'x' }), {}));
-  assert.equal(noKey.status, 503);
-  assert.equal(noKey.body.unavailable, true);
-  assert.match(noKey.body.error, /OPENAI_MODERATION_API_KEY/);
-  assert.equal((await never(request({ text: 'x' }), { APPBLIPS_MODERATION_URL: 'https://web.appblips.com' })).status, 503, 'the old forwarding setting does nothing');
-
-  assert.deepEqual((await read(await never(request({ text: 'x' }), { APPBLIPS_MODERATION: 'OFF' }))).body, { allowed: true, off: true });
-  assert.equal((await never(request({ text: 'x' }, { origin: 'https://evil.example' }), { APPBLIPS_MODERATION: 'off' })).status, 403);
+  assert.deepEqual((await read(await never(request({ text: 'x' }), {}))).body, { allowed: true, off: true }, 'no key: nothing is checked, nothing is refused');
+  assert.equal((await never(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
 });
