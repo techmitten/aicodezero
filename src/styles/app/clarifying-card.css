@@ -73,12 +73,51 @@
 }
 
 .clarify-body {
-  padding: 16px 16px 14px;
+  padding: 12px 14px;
+}
+
+.clarify-panels {
+  display: grid;
+}
+
+.clarify-panel {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: opacity 0.14s ease;
+}
+
+.clarify-panel[data-active='true'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.clarify-panel[data-active='false'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clarify-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.clarify-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .clarify-step-label {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -92,7 +131,7 @@
 .clarify-question {
   font-size: var(--chat-prompt-text, 0.9375rem);
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--color-slate-900);
 }
@@ -106,9 +145,9 @@
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 11px;
+  gap: 10px;
   text-align: left;
-  padding: 11px 12px;
+  padding: 8px 11px;
   border-radius: 10px;
   border: 1px solid rgba(15, 23, 42, 0.12);
   background: #ffffff;
@@ -182,14 +221,14 @@
 .clarify-option-title {
   font-size: var(--chat-text, 0.875rem);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.35;
   color: inherit;
 }
 
 .clarify-option-desc {
-  font-size: calc(var(--chat-text, 0.875rem) - 1px);
+  font-size: calc(var(--chat-text, 0.875rem) - 1.5px);
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--color-slate-600);
 }
 
@@ -267,43 +306,49 @@
   border-color: rgba(147, 197, 253, 0.38);
 }
 
-/* Custom "Other" input */
-.clarify-other-input {
-  width: 100%;
-  border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.18);
-  background: #f8fafc;
-  padding: 9px 11px;
-  font-size: var(--chat-text, 0.875rem);
-  color: var(--color-slate-900);
-  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+/* Custom "Other" inline input — sits inside the Other option row so selecting
+   Other never changes the card's height. */
+.clarify-option-other {
+  align-items: center;
 }
 
-.clarify-other-input::placeholder {
+.clarify-option-other .clarify-radio {
+  margin-top: 0;
+}
+
+.clarify-option-other:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-halo), 0 0 0 3.5px rgba(30, 89, 143, 0.45);
+}
+
+:is(html.dark, .force-dark) .clarify-option-other:focus-within {
+  box-shadow: 0 0 0 2px #142b5c, 0 0 0 4px rgba(147, 197, 253, 0.75);
+}
+
+.clarify-other-inline-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--chat-text, 0.875rem);
+  font-weight: 500;
+  line-height: 1.35;
+  color: inherit;
+}
+
+.clarify-other-inline-input::placeholder {
   color: var(--color-slate-400);
 }
 
-.clarify-other-input:focus {
+.clarify-other-inline-input:focus {
   outline: none;
-  background: #ffffff;
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 2.5px rgba(30, 89, 143, 0.14);
 }
 
-:is(html.dark, .force-dark) .clarify-other-input {
-  border-color: rgba(147, 197, 253, 0.28);
-  background: rgba(7, 15, 36, 0.58);
-  color: #ffffff;
-}
-
-:is(html.dark, .force-dark) .clarify-other-input::placeholder {
-  color: rgba(219, 234, 254, 0.55);
-}
-
-:is(html.dark, .force-dark) .clarify-other-input:focus {
-  background: rgba(7, 15, 36, 0.78);
-  border-color: rgba(147, 197, 253, 0.8);
-  box-shadow: 0 0 0 2.5px rgba(147, 197, 253, 0.22);
+:is(html.dark, .force-dark) .clarify-other-inline-input::placeholder {
+  color: rgba(219, 234, 254, 0.58);
 }
 
 /* Footer bar */
@@ -312,7 +357,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-top: 1px solid rgba(15, 23, 42, 0.08);
   background: rgba(15, 23, 42, 0.02);
 }
@@ -396,4 +441,36 @@
 
 :is(html.dark, .force-dark) .clarify-next-btn:disabled {
   opacity: 0.48;
+}
+
+/* Keep the entire question card comfortably visible without scrolling on
+   shorter laptop/mobile viewports. */
+@media (max-height: 780px) {
+  .clarify-body {
+    padding: 10px 12px;
+  }
+
+  .clarify-panel {
+    gap: 8px;
+  }
+
+  .clarify-options {
+    gap: 5px;
+  }
+
+  .clarify-option {
+    padding: 6.5px 10px;
+  }
+
+  .clarify-footer {
+    padding: 7px 12px;
+  }
+
+  .clarify-back-btn {
+    padding: 5px 10px;
+  }
+
+  .clarify-next-btn {
+    padding: 5.5px 12px;
+  }
 }

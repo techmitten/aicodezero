@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   OTHER_OPTION_LABEL,
   formatClarifyingAnswers,
@@ -26,11 +26,23 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selections, setSelections] = useState({});
   const [otherTexts, setOtherTexts] = useState({});
+  const otherInputRefs = useRef({});
+  const pendingFocusOtherRef = useRef(null);
+
+  const safeIndex = Array.isArray(questions) && questions.length > 0
+    ? Math.min(currentIndex, questions.length - 1)
+    : 0;
+  const currentSelected = selections[safeIndex];
+
+  useEffect(() => {
+    if (pendingFocusOtherRef.current === safeIndex && currentSelected === OTHER_CHOICE) {
+      pendingFocusOtherRef.current = null;
+      otherInputRefs.current[safeIndex]?.focus();
+    }
+  }, [safeIndex, currentSelected]);
 
   if (!Array.isArray(questions) || questions.length === 0) return null;
 
-  const safeIndex = Math.min(currentIndex, questions.length - 1);
-  const item = questions[safeIndex];
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === questions.length - 1;
 
@@ -43,11 +55,11 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
 
   const currentAnswer = getAnswer(safeIndex);
   const allAnswered = questions.every((_q, idx) => Boolean(getAnswer(idx)));
-  const selected = selections[safeIndex];
-  const isOtherSelected = selected === OTHER_CHOICE;
-  const groupLabelId = `clarify-q-${safeIndex}`;
 
   const handleSelectOption = (choice) => {
+    if (choice === OTHER_CHOICE) {
+      pendingFocusOtherRef.current = safeIndex;
+    }
     setSelections((prev) => ({ ...prev, [safeIndex]: choice }));
   };
 
@@ -104,77 +116,104 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
           </div>
         )}
 
-        <div key={safeIndex} className="clarify-body space-y-3.5 animate-fade-in">
-          <div className="space-y-1.5">
-            {questions.length > 1 && (
-              <p className="clarify-step-label">
-                Question {safeIndex + 1} of {questions.length}
-              </p>
-            )}
-            <p id={groupLabelId} className="clarify-question">
-              {item.question}
-            </p>
-          </div>
+        <div className="clarify-body">
+          {/* Stack all question panels in the same grid cell so the card keeps
+              the tallest question's height across steps without jumping. */}
+          <div className="clarify-panels">
+            {questions.map((item, qIdx) => {
+              const isCurrent = qIdx === safeIndex;
+              const selected = selections[qIdx];
+              const isOtherSelected = selected === OTHER_CHOICE;
+              const groupLabelId = `clarify-q-${qIdx}`;
 
-          <div
-            role="radiogroup"
-            aria-labelledby={groupLabelId}
-            className="flex flex-col gap-2"
-          >
-            {(item.options || []).map((option, optIdx) => {
-              const isSelected = selected === optIdx;
-              const isRecommended = hasRecommendedTag(option);
-              const label = isRecommended ? stripRecommendedTag(option) : option;
-              const { title, description } = splitOptionLabel(label);
               return (
-                <button
-                  key={`${optIdx}-${option}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => handleSelectOption(optIdx)}
-                  className="clarify-option"
+                <div
+                  key={qIdx}
+                  data-active={isCurrent ? 'true' : 'false'}
+                  aria-hidden={isCurrent ? undefined : true}
+                  inert={isCurrent ? undefined : true}
+                  className="clarify-panel"
                 >
-                  <span className="clarify-radio" aria-hidden="true" />
-                  <span className="clarify-option-content min-w-0">
-                    <span className="clarify-option-header">
-                      <span className="clarify-option-title">{title}</span>
-                      {isRecommended && (
-                        <span className="clarify-rec-badge">Recommended</span>
-                      )}
-                    </span>
-                    {description && (
-                      <span className="clarify-option-desc">{description}</span>
+                  <div className="clarify-header">
+                    {questions.length > 1 && (
+                      <p className="clarify-step-label">
+                        Question {qIdx + 1} of {questions.length}
+                      </p>
                     )}
-                  </span>
-                </button>
+                    <p id={groupLabelId} className="clarify-question">
+                      {item.question}
+                    </p>
+                  </div>
+
+                  <div
+                    role="radiogroup"
+                    aria-labelledby={groupLabelId}
+                    className="clarify-options"
+                  >
+                    {(item.options || []).map((option, optIdx) => {
+                      const isSelected = selected === optIdx;
+                      const isRecommended = hasRecommendedTag(option);
+                      const label = isRecommended ? stripRecommendedTag(option) : option;
+                      const { title, description } = splitOptionLabel(label);
+                      return (
+                        <button
+                          key={`${optIdx}-${option}`}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          onClick={() => handleSelectOption(optIdx)}
+                          className="clarify-option"
+                        >
+                          <span className="clarify-radio" aria-hidden="true" />
+                          <span className="clarify-option-content min-w-0">
+                            <span className="clarify-option-header">
+                              <span className="clarify-option-title">{title}</span>
+                              {isRecommended && (
+                                <span className="clarify-rec-badge">Recommended</span>
+                              )}
+                            </span>
+                            {description && (
+                              <span className="clarify-option-desc">{description}</span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {isOtherSelected ? (
+                      <div
+                        role="radio"
+                        aria-checked={true}
+                        onClick={() => otherInputRefs.current[qIdx]?.focus()}
+                        className="clarify-option clarify-option-other"
+                      >
+                        <span className="clarify-radio" aria-hidden="true" />
+                        <input
+                          ref={(el) => { otherInputRefs.current[qIdx] = el; }}
+                          type="text"
+                          value={otherTexts[qIdx] || ''}
+                          onChange={(e) => setOtherTexts((prev) => ({ ...prev, [qIdx]: e.target.value }))}
+                          placeholder="Other — type your answer..."
+                          aria-label={`Custom answer for question ${qIdx + 1}`}
+                          className="clarify-other-inline-input"
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={false}
+                        onClick={() => handleSelectOption(OTHER_CHOICE)}
+                        className="clarify-option clarify-option-other"
+                      >
+                        <span className="clarify-radio" aria-hidden="true" />
+                        <span className="clarify-option-title">{OTHER_OPTION_LABEL}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               );
             })}
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={isOtherSelected}
-              onClick={() => handleSelectOption(OTHER_CHOICE)}
-              className="clarify-option"
-            >
-              <span className="clarify-radio" aria-hidden="true" />
-              <span className="clarify-option-title">{OTHER_OPTION_LABEL}</span>
-            </button>
-
-            {isOtherSelected && (
-              <div className="pt-0.5">
-                <input
-                  autoFocus
-                  type="text"
-                  value={otherTexts[safeIndex] || ''}
-                  onChange={(e) => setOtherTexts((prev) => ({ ...prev, [safeIndex]: e.target.value }))}
-                  placeholder="Type your answer..."
-                  aria-label={`Custom answer for question ${safeIndex + 1}`}
-                  className="clarify-other-input"
-                />
-              </div>
-            )}
           </div>
         </div>
 
