@@ -210,14 +210,14 @@
   --hero-switch-hover: rgb(15 23 42 / 0.05);
 }
 
-/* Title and subtitle sit flush left on the composer's edge, like the heading
-   of a document you are about to write. */
+/* Title and subtitle are centred above the composer. */
 .hero-heading {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 0.625rem;
   margin-bottom: 0.75rem;
-  padding-left: 0.125rem;
+  text-align: center;
 }
 
 .hero-title {
@@ -263,10 +263,6 @@
   font-weight: 450;
   line-height: 1.5;
   text-wrap: pretty;
-  /* The title's "W" slants in, so its visible edge reads a little right of
-     where its box starts. Indent the subtitle by that much so the two lines
-     look flush. */
-  padding-left: 0.15rem;
 }
 
 /* ===== Build canvas =====
