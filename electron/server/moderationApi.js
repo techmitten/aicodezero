@@ -61,21 +61,6 @@ const TEXT_BLOCKS = ['sexual', 'sexual/minors', 'hate', 'hate/threatening', 'har
 const IMAGE_BLOCKS = ['sexual', 'self-harm', 'self-harm/intent', 'self-harm/instructions', 'violence/graphic'];
 const TEXT_SCORES = { sexual: 0.5, 'sexual/minors': 0.3 };
 
-const AREAS = {
-  sexual: 'sexual content',
-  'sexual/minors': 'sexual content involving minors',
-  hate: 'hate speech',
-  'hate/threatening': 'hate speech',
-  harassment: 'harassment or bullying',
-  'harassment/threatening': 'harassment or bullying',
-  'self-harm': 'self-harm',
-  'self-harm/intent': 'self-harm',
-  'self-harm/instructions': 'self-harm',
-  illicit: 'dangerous or illegal activities',
-  'illicit/violent': 'dangerous or illegal activities',
-  'violence/graphic': 'graphic violence',
-};
-
 // The categories of one moderation result that block, under the policy for
 // `kind` ('text' or 'image').
 export function blockedCategories(result, kind) {
@@ -90,14 +75,11 @@ export function blockedCategories(result, kind) {
   return blocked;
 }
 
-export const blockedMessage = (categories) => {
-  const areas = [...new Set(categories.map((name) => AREAS[name]).filter(Boolean))];
-  const what = areas.length ? areas.join(', ') : 'content AppBlips doesn’t allow';
-  const help = categories.some((name) => name.startsWith('self-harm'))
-    ? ' If you’re thinking about harming yourself, please reach out to someone you trust or a local crisis line.'
-    : '';
-  return `AppBlips can’t help with this request because it looks like it involves ${what}. Rephrase it and try again.${help}`;
-};
+// It names no category and says "may": the classifier flags some harmless
+// requests. Self-harm instead points to where to find help.
+export const blockedMessage = (categories) => (categories.some((name) => name.startsWith('self-harm'))
+  ? 'AppBlips can’t help with this request. If you’re thinking about harming yourself, please reach out to someone you trust or a local crisis line.'
+  : 'This request may violate our Terms of Use, so AppBlips can’t help with it.');
 
 const UNAVAILABLE = 'AppBlips couldn’t check this request right now, so it wasn’t sent. Try again in a moment.';
 // OpenAI answers 400 for an image it can't read (broken, or not really an

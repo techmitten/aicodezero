@@ -14,12 +14,28 @@ import { compressImageDataUrl } from './attachments.js';
 // scaling fails, the request is refused.
 const CHECK_IMAGE_SIZE = 512;
 
-// Only what the user wrote is checked, never code: fenced code blocks are
-// left out. That covers the element source that click-to-edit and the Insert
-// menu's Ask AI quote into their prompts (directEdits.js), and code the user
-// pastes in fences. An unclosed fence drops the rest of the text.
-const CODE_BLOCK_RE = /```[^\n]*\n[\s\S]*?(?:```|$)/g;
-export const withoutCode = (text) => String(text || '').replace(CODE_BLOCK_RE, ' ').replace(/[ \t]*\n{3,}/g, '\n\n').trim();
+// Only what the user typed is checked (the chat box, a click-to-edit or Ask
+// AI instruction, a clarifying question's own answer), exactly as typed,
+// code included. Nothing the app adds is sent: quoted element source, its
+// own wording around an instruction, or answer choices the AI wrote.
+//
+// Click-to-edit and Ask AI can leave their request in the chat box for the
+// user to send later: the app's wording and quoted source around the typed
+// instruction. -> the chat box text with each such request, where it is still
+// as the app wrote it, cut down to its instruction. Whatever the user typed
+// or changed around it stays.
+// `prefills`: [{ text, instruction }] as the app put them in the chat box.
+export const typedText = (text, prefills = []) => {
+  let typed = String(text || '');
+  for (const { text: prefill, instruction = '' } of prefills) {
+    const at = instruction ? prefill.lastIndexOf(instruction) : -1;
+    const appParts = at < 0 ? [prefill] : [prefill.slice(0, at), prefill.slice(at + instruction.length)];
+    for (const part of appParts) {
+      if (part.trim()) typed = typed.replace(part, '\n');
+    }
+  }
+  return typed.trim();
+};
 
 const UNAVAILABLE = 'AppBlips couldn’t check this request right now, so it wasn’t sent. Check your internet connection and try again.';
 
@@ -35,10 +51,11 @@ const smaller = async (dataUrl) => {
 };
 
 // -> { allowed: true } | { allowed: false, message, unavailable? }
+// `text` is what the user typed (typedText), sent as it is.
 // Throws only an AbortError (when `signal` is aborted).
 export async function checkContent({ text = '', images = [], signal = null } = {}) {
   const body = {
-    text: withoutCode(text),
+    text: String(text || '').trim(),
     images: await Promise.all(images.filter(Boolean).map(smaller)),
   };
   if (body.images.some((image) => !image)) return { allowed: false, unavailable: true, message: UNREADABLE };
@@ -61,7 +78,7 @@ export async function checkContent({ text = '', images = [], signal = null } = {
   } catch { /* not JSON */ }
   if (response.ok && result?.allowed === true) return { allowed: true };
   if (response.ok && result?.allowed === false) {
-    return { allowed: false, message: typeof result.message === 'string' && result.message ? result.message : 'AppBlips can’t help with this request.' };
+    return { allowed: false, message: typeof result.message === 'string' && result.message ? result.message : 'This request may violate our Terms of Use, so AppBlips can’t help with it.' };
   }
   return { allowed: false, unavailable: true, message: typeof result?.error === 'string' && result.error ? result.error : UNAVAILABLE };
 }

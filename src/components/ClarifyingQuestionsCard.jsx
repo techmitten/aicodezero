@@ -64,7 +64,9 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
     }
     if (!allAnswered || !onSubmit) return;
     const answers = questions.map((_q, idx) => getAnswer(idx));
-    onSubmit(formatClarifyingAnswers(questions, answers));
+    // Second argument: only the answers the user typed, for the content check.
+    const typed = questions.map((_q, idx) => (selections[idx] === OTHER_CHOICE ? getAnswer(idx) : '')).filter(Boolean).join('\n');
+    onSubmit(formatClarifyingAnswers(questions, answers), typed);
   };
 
   return (

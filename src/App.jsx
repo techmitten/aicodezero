@@ -36,7 +36,7 @@ import { TriangleAlert, Loader2 } from 'lucide-react';
 
 import { addUsage, addUsageDelta, onUsageCorrection, sessionUsageFromVersions, setChatUsageBase, startUsageMeter } from './lib/tokenUsage';
 import { compressImageDataUrl } from './lib/attachments';
-import { checkContent, ContentBlockedError } from './lib/moderation';
+import { checkContent, ContentBlockedError, typedText } from './lib/moderation';
 import { slugifyName } from './lib/helpers';
 import { savePendingJob, clearPendingJob, loadPendingJob } from './lib/pendingJob';
 import {
@@ -425,6 +425,13 @@ export default function App({ coldStart = false }) {
     setPreviewFrame(el);
   }, []);
   const handleGenerateRef = useRef(null);
+  // Click-to-edit and Ask AI requests put in the chat box, as
+  // { text, instruction }, so the content check gets only what the user
+  // typed (lib/moderation.js typedText).
+  const chatPrefillsRef = useRef([]);
+  const addChatPrefill = useCallback((text, instruction) => {
+    chatPrefillsRef.current = [...chatPrefillsRef.current.slice(-19), { text, instruction: String(instruction ?? '') }];
+  }, []);
   const streamingBufferRef = useRef('');
   const streamingGeneratedCodeRef = useRef('');
   const streamingReplyRef = useRef('');
@@ -1367,12 +1374,13 @@ export default function App({ coldStart = false }) {
       && !isGeneratingRef.current && !prompt.trim() && !attachment;
     closeInsertMenu();
     if (canRun) {
-      handleGenerateRef.current?.(null, request, false, null, { galleryCheckPrompt: String(instruction) });
+      handleGenerateRef.current?.(null, request, false, null, { galleryCheckPrompt: String(instruction), typed: String(instruction) });
       return;
     }
+    addChatPrefill(request, instruction);
     setPrompt((current) => (current.trim() ? `${current}\n${request}` : request));
     setMobileView('chat');
-  }, [insertMenu, activeCode, activePage, files, chatMode, prompt, attachment, closeInsertMenu]);
+  }, [insertMenu, activeCode, activePage, files, chatMode, prompt, attachment, closeInsertMenu, addChatPrefill]);
   // Navigate: follows the right-clicked link as if editing were off (another
   // page of the site, a #section, or a new tab); editing stays on.
   const handleMenuNavigate = useCallback(() => {
@@ -1616,12 +1624,13 @@ export default function App({ coldStart = false }) {
     setElementEditError(null);
     if (canRun) {
       // Only the typed instruction is checked against My images (llm.js).
-      handleGenerateRef.current?.(null, prefill, false, null, { galleryCheckPrompt: String(instruction) });
+      handleGenerateRef.current?.(null, prefill, false, null, { galleryCheckPrompt: String(instruction), typed: String(instruction) });
       return;
     }
+    addChatPrefill(prefill, instruction);
     setPrompt((current) => (current.trim() ? `${current}\n${prefill}` : prefill));
     setMobileView('chat');
-  }, [selectedElement, activeCode, activePage, files, chatMode, prompt, attachment, deselectElement]);
+  }, [selectedElement, activeCode, activePage, files, chatMode, prompt, attachment, deselectElement, addChatPrefill]);
 
   // In-place text editing: the bridge committed a typed edit on the page.
   // The payload carries the element snapshot captured BEFORE the typing
@@ -2021,8 +2030,10 @@ export default function App({ coldStart = false }) {
     return runtime;
   };
 
-  // `galleryCheckPrompt`: see generateAppCode (llm.js).
-  const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null } = {}) => {
+  // `galleryCheckPrompt`: see generateAppCode (llm.js). `typed`: what the
+  // user typed, for the content check; by default the chat box text less any
+  // click-to-edit or Ask AI request the app put there (chatPrefillsRef).
+  const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null, typed = null } = {}) => {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
     if (!currentPrompt.trim()) return;
@@ -2084,9 +2095,11 @@ export default function App({ coldStart = false }) {
     pendingScrollRef.current = null;
     // Persist the in-flight job so a page close/reload can offer to resume it.
     setInterruptedJob(null);
+    const checkText = isAutoFix ? '' : (typed ?? typedText(currentPrompt, chatPrefillsRef.current));
     savePendingJob({
       projectId: currentProjectId,
       prompt: currentPrompt,
+      typed: checkText,
       isAutoFix,
       chatMode,
       studioMode,
@@ -2163,16 +2176,16 @@ export default function App({ coldStart = false }) {
     let imageNotePromise = null;
     try {
       // Nothing the user wrote or attached reaches their AI provider before
-      // AppBlips' content check passes (lib/moderation.js): the prompt (its
-      // words, not quoted code) and the attached image. For click-to-edit and
-      // Ask AI that is the typed instruction alone (galleryCheckPrompt), not
-      // the element's source and text the app adds. A request that can't be
-      // checked is refused too. Automatic repairs and the SEO connector's
-      // fixed request add no user content.
+      // AppBlips' content check passes (lib/moderation.js): what they typed
+      // (checkText), exactly as typed, and the attached image. Nothing the
+      // app adds goes to the check: element source, its own wording, answer
+      // choices the AI wrote. A request that can't be checked is refused too.
+      // Automatic repairs and the SEO connector's fixed request add no user
+      // content.
       if (!isAutoFix && currentPrompt !== SEO_APPLY_PROMPT) {
         setGenerationStatus('Checking your request...');
         const check = await checkContent({
-          text: galleryCheckPrompt ?? currentPrompt,
+          text: checkText,
           images: attachmentForRequest?.dataUrl ? [attachmentForRequest.dataUrl] : [],
           signal: abortControllerRef.current.signal,
         });
@@ -2501,17 +2514,19 @@ export default function App({ coldStart = false }) {
 
   // The approve button under an image confirmation sends the approval as the
   // next request, which starts the build (see confirmGalleryImages).
+  // The approval is the app's own wording: nothing typed to check.
   const handleApproveImages = (text) => {
     if (isGeneratingRef.current) return;
-    handleGenerate(null, text);
+    handleGenerate(null, text, false, null, { typed: '' });
   };
 
   // Submitting multiple-choice clarifying answers sends them as the next
   // request, which starts the build (prevVersion.editMode === 'clarify' skips
-  // re-asking clarifying questions).
-  const handleAnswerClarifyingQuestions = (text) => {
+  // re-asking clarifying questions). Only answers the user typed ("Other")
+  // are checked, not the choices the AI wrote.
+  const handleAnswerClarifyingQuestions = (text, typedAnswers = '') => {
     if (isGeneratingRef.current) return;
-    handleGenerate(null, text);
+    handleGenerate(null, text, false, null, { typed: typedAnswers });
   };
 
   const handleCancelGeneration = () => {
@@ -3047,6 +3062,7 @@ export default function App({ coldStart = false }) {
   const handleRetryInterruptedJob = useCallback(() => {
     if (!interruptedJob) return;
     const jobPrompt = interruptedJob.prompt;
+    const jobTyped = typeof interruptedJob.typed === 'string' ? interruptedJob.typed : null;
     const jobChatMode = interruptedJob.chatMode || 'build';
     const jobStudioMode = normalizeStudioMode(interruptedJob.studioMode);
     setInterruptedJob(null);
@@ -3056,7 +3072,7 @@ export default function App({ coldStart = false }) {
     const autoFix = isAutomaticRepair(interruptedJob);
     if (!autoFix) setPrompt(jobPrompt);
     // Use setTimeout so state setters flush before handleGenerate reads them.
-    setTimeout(() => handleGenerateRef.current?.(null, jobPrompt, autoFix), 0);
+    setTimeout(() => handleGenerateRef.current?.(null, jobPrompt, autoFix, null, { typed: jobTyped }), 0);
   }, [interruptedJob]);
 
   const handleDismissInterruptedJob = useCallback(() => {

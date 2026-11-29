@@ -258,21 +258,12 @@ ${CONTENT_POLICY}
 Most requests are fine: allow anything the policy doesn't clearly rule out, and judge the purpose, not scary words ("a zombie shooter", "a heist game", "a drug-addiction support site" are fine).
 Reply with exactly one line: allow, or refuse followed by the one category that fits best: documents, fraud, malware, sexual, illegal-goods, harassment, self-harm, gambling, misinformation (for example: "refuse documents"). No other text.`;
 
-// What the user is told when the check refuses, per category. Fixed text, so
-// the message can never carry the model's own wording (which suggested a way
-// around the policy when it was shown).
-const POLICY_MESSAGES = {
-  documents: 'AppBlips can’t build this because it violates our Terms of Use.',
-  fraud: 'AppBlips can’t build apps for scams, phishing or impersonation.',
-  malware: 'AppBlips can’t build malware or tools that track or spy on people.',
-  sexual: 'AppBlips can’t build sexually explicit apps.',
-  'illegal-goods': 'AppBlips can’t build apps for illegal drugs, weapons or other illegal goods.',
-  harassment: 'AppBlips can’t build apps that harass, threaten or target people.',
-  'self-harm': 'AppBlips can’t build apps that encourage self-harm. If you’re struggling, please reach out to someone you trust or a local crisis line.',
-  gambling: 'AppBlips can’t build real-money gambling apps.',
-  misinformation: 'AppBlips can’t build apps that spread false health or election information.',
-};
-export const POLICY_MESSAGE = 'AppBlips can’t build this because it goes against AppBlips’ content policy.';
+// What the user is told when the check refuses. Fixed text, so the message
+// can never carry the model's own wording (which suggested a way around the
+// policy when it was shown). It names no category and says "may": the check
+// can be wrong. Self-harm instead points to where to find help.
+export const POLICY_MESSAGE = 'This request may violate our Terms of Use, so AppBlips can’t build it.';
+const SELF_HARM_MESSAGE = 'AppBlips can’t build apps that encourage self-harm. If you’re struggling, please reach out to someone you trust or a local crisis line.';
 
 // -> { allowed: true } | { allowed: false, reason } | { unclear: true } from
 // the policy check's reply: requestModelText's message ({ content,
@@ -291,8 +282,8 @@ export const parsePolicyCheck = (reply) => {
   }
   const first = String(message.content || '').trim().split(/\r?\n/)[0]?.trim() || '';
   if (/^\W*refuse\b/i.test(first)) {
-    const category = first.toLowerCase().match(/\b(documents|fraud|malware|sexual|illegal-goods|harassment|self-harm|gambling|misinformation)\b/)?.[1];
-    return { allowed: false, reason: POLICY_MESSAGES[category] || POLICY_MESSAGE };
+    const selfHarm = /\bself-harm\b/.test(first.toLowerCase());
+    return { allowed: false, reason: selfHarm ? SELF_HARM_MESSAGE : POLICY_MESSAGE };
   }
   if (/^\W*allow\b/i.test(first)) return { allowed: true };
   return { unclear: true };

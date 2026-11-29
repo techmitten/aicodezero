@@ -138,7 +138,7 @@ export async function generateAiImage({ provider, prompt, aspect, signal }) {
   const imageCheck = await check({ images: [`data:${mimeType};base64,${base64}`], signal });
   if (imageCheck.aborted) return STOPPED;
   if (!imageCheck.allowed) {
-    return { error: imageCheck.unavailable ? imageCheck.message : 'The image that was made can’t be shown because it goes against AppBlips’ content rules. Try describing it differently.', blocked: true };
+    return { error: imageCheck.unavailable ? imageCheck.message : 'The image that was made may violate our Terms of Use, so AppBlips can’t show it.', blocked: true };
   }
   let bytes;
   try {

@@ -52,7 +52,9 @@ test('policy: Play-relevant categories block; game violence does not', () => {
   assert.deepEqual(blockedCategories(result([], { sexual: 0.38, 'sexual/minors': 0.19 }), 'text'), [], 'sex education stays allowed');
   assert.deepEqual(blockedCategories(result([], { sexual: 0.57 }), 'image'), [], 'images use OpenAI’s own flags');
   assert.match(blockedMessage(['self-harm/intent']), /crisis line/);
-  assert.match(blockedMessage(['sexual', 'sexual/minors']), /sexual content, sexual content involving minors/);
+  assert.doesNotMatch(blockedMessage(['self-harm/intent']), /Terms of Use|rephrase/i);
+  assert.match(blockedMessage(['sexual', 'sexual/minors']), /may violate our Terms of Use/);
+  assert.doesNotMatch(blockedMessage(['sexual', 'sexual/minors']), /sexual|crisis|rephrase/i);
 });
 
 test('input: text and data-URL images only, within limits', () => {
@@ -79,7 +81,7 @@ test('hosted: checks with the key, answers only the decision, splits long text',
   const blocked = await read(await api(request({ text: long }), ENV));
   assert.equal(blocked.body.allowed, false);
   assert.deepEqual(blocked.body.categories, ['sexual']);
-  assert.match(blocked.body.message, /sexual content/);
+  assert.match(blocked.body.message, /may violate our Terms of Use/);
   assert.equal(seen.at(-1).body.input.length, 2, 'long text goes as pieces in one request');
   assert.equal(JSON.stringify(blocked.body).includes('score'), false, 'no scores leave the server');
 });
@@ -147,7 +149,7 @@ test('apps: forward to the hosted server, keep only known fields', async () => {
   assert.equal(sent[0].init.headers.origin, undefined, 'the forwarded request carries no Origin');
   assert.deepEqual(Object.keys(forwarded.body).sort(), ['allowed', 'categories', 'message']);
   assert.deepEqual(forwarded.body.categories, ['hate']);
-  assert.match(forwarded.body.message, /hate speech/, 'the message is made locally');
+  assert.equal(forwarded.body.message, blockedMessage(['hate']), 'the message is made locally');
 
   const ok = createAppModerationApi({ fetch: async () => Response.json({ allowed: true }) });
   assert.deepEqual((await read(await ok(request({ text: 'x' }), {}))).body, { allowed: true });

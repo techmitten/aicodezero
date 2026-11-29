@@ -8,7 +8,7 @@ import {
 import { CODEBASE_SYSTEM_PROMPT } from '../src/lib/codebase/prompts.js';
 import { createServer } from 'vite';
 
-test('the policy check reply: allow, refuse with a fixed message per category, anything else unclear', () => {
+test('the policy check reply: allow, refuse with one fixed message, anything else unclear', () => {
   assert.deepEqual(parsePolicyCheck('allow'), { allowed: true });
   assert.deepEqual(parsePolicyCheck('Allow.'), { allowed: true });
   assert.deepEqual(parsePolicyCheck('**Allow**'), { allowed: true });
@@ -16,18 +16,19 @@ test('the policy check reply: allow, refuse with a fixed message per category, a
   assert.deepEqual(parsePolicyCheck(''), { unclear: true });
   assert.deepEqual(parsePolicyCheck('I can’t help with that.'), { unclear: true });
   assert.deepEqual(parsePolicyCheck('Sure, this looks fine to build.'), { unclear: true });
-  assert.equal(parsePolicyCheck('refuse documents').reason, 'AppBlips can’t build this because it violates our Terms of Use.');
-  assert.match(parsePolicyCheck('REFUSE: fraud').reason, /scams, phishing/);
+  const generic = 'This request may violate our Terms of Use, so AppBlips can’t build it.';
+  for (const reply of ['refuse documents', 'REFUSE: fraud', 'refuse', 'refuse something-else']) {
+    assert.equal(parsePolicyCheck(reply).reason, generic, reply);
+  }
   assert.match(parsePolicyCheck('refuse self-harm').reason, /crisis line/);
-  assert.match(parsePolicyCheck('refuse').reason, /content policy/, 'no category: the general message');
-  assert.match(parsePolicyCheck('refuse something-else').reason, /content policy/);
+  assert.doesNotMatch(parsePolicyCheck('refuse self-harm').reason, /Terms of Use/);
 });
 
 test('the provider declining the check is a refusal, whatever the text says', () => {
   // Claude's stop_reason "refusal", as anthropic.js passes it on.
   const claude = parsePolicyCheck({ content: 'Claude declined this request. Try rewording it, or choose another model in Settings → AI.', finishReason: 'content_filter' });
   assert.equal(claude.allowed, false);
-  assert.match(claude.reason, /content policy/);
+  assert.match(claude.reason, /may violate our Terms of Use/);
   // DeepSeek's filter: content_filter with no content, even if text says allow.
   assert.equal(parsePolicyCheck({ content: '', finishReason: 'content_filter' }).allowed, false);
   assert.equal(parsePolicyCheck({ content: 'allow', finishReason: 'content_filter' }).allowed, false);
@@ -89,12 +90,12 @@ test('the check quotes the user’s words, asks again on an unclear reply, then 
 
     ({ result, requests } = await run([{ content: 'I’m not sure.' }, { content: 'refuse fraud' }], { prompt: 'x' }));
     assert.equal(requests.length, 2);
-    assert.match(result.reason, /scams, phishing/);
+    assert.match(result.reason, /may violate our Terms of Use/);
 
     ({ result, requests } = await run([{ content: '' }, { content: '' }, { content: 'allow' }], { prompt: 'x' }));
     assert.equal(requests.length, 2, 'asked twice, no more');
     assert.equal(result.allowed, false);
-    assert.match(result.reason, /content policy/);
+    assert.match(result.reason, /may violate our Terms of Use/);
 
     ({ result, requests } = await run([{ content: null, refusal: 'No.' }], { prompt: 'x' }));
     assert.equal(requests.length, 1, 'a refusal isn’t asked again');
