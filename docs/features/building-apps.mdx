@@ -14,9 +14,9 @@ Each project belongs to one of three studios:
 - **Website studio** for sites with a menu and several pages, like a business, portfolio or event site. See [Multi-page websites](/features/multi-page-websites).
 - **Game studio** for 2D and 3D games you play with a keyboard, mouse or touch.
 
-AppBlips opens on the home page in the App studio. To switch, click a studio icon at the bottom of the prompt box (**App studio**, **Website studio** or **Game studio**). What you've typed stays in the box.
+AppBlips opens on the home page in **Smart studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To pick one yourself, click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box. What you've typed stays in the box.
 
-To start a new project later, click **New app**, **New website** or **New game** in the side panel. In a narrow window, open the menu (☰) and pick one under **New project**. If a build is running or your work isn't saved yet, AppBlips asks first.
+When you send your first build prompt, AppBlips names the project automatically from your prompt (you can rename it any time from the side panel). To start a new project later, click **New project** in the side panel (or in the menu (☰) in a narrow window). If a build is running or your work isn't saved yet, AppBlips asks first.
 
 ## Write your first prompt
 
@@ -155,13 +155,13 @@ In the Website studio, AppBlips adds ready-made libraries only when a site clear
 - **Lenis** for smooth scrolling.
 - **Alpine.js** for tabs, pop-ups and price switches.
 - **Chart.js** for charts.
-- **Leaflet** for maps.
+- **Leaflet** for interactive maps (simple single-location maps use an OpenStreetMap embed).
 
 A site gets at most three, and simple sites usually get none. Name a library in your prompt to choose yourself, or say "no libraries". To build with plain JavaScript only, turn off **Smart website add-ons**.
 
 ## Automatic error fixing
 
-After each build, AppBlips checks the code and watches for errors while your app runs. If it finds one, it asks the AI to fix it. The preview shows **Auto Error Checking**, and you can click **Cancel** to stop. The fix is saved as a version, so you can undo it.
+After each build, AppBlips checks the code and watches for runtime errors, failed script or stylesheet loads, and console errors while your app runs (ignoring errors from browser extensions). If it finds one, it asks the AI to fix it. The preview shows **Auto Error Checking**, and you can click **Cancel** to stop. The fix is saved as a version, so you can undo it.
 
 AppBlips only tries a few times. If it can't fix the problem, describe what's wrong in the chat or go back to an earlier version. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 
