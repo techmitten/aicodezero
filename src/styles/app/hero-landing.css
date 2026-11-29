@@ -776,9 +776,15 @@
   outline-offset: 2px;
 }
 
-/* The way to the full Saved apps window: quieter than the projects. */
+/* The way to the full Saved apps window: distinct accent link below the projects. */
 .hero-rail-manage {
-  color: var(--hero-rail-muted);
+  margin-top: 0.125rem;
+  font-weight: 600;
+  color: var(--hero-accent);
+}
+
+.hero-rail-manage:hover {
+  color: var(--hero-accent);
 }
 
 /* Desktop: the brand row is the rail's header. It takes the pane headers'

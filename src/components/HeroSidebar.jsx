@@ -314,7 +314,7 @@ export default function HeroSidebar({
               })}
               <li>
                 <button type="button" onClick={onOpenApps} className="hero-rail-recent hero-rail-manage">
-                  <span className="truncate">Manage saved projects</span>
+                  <span className="truncate">View All</span>
                 </button>
               </li>
             </ul>
