@@ -65,8 +65,8 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
     // preventDefault); onUnhandledRouteClick catches plain <a href="/x">.
     if (PROJECT_MODE && (a.tagName === 'A' || a.tagName === 'AREA')) return;
     e.preventDefault();
-    if (PROJECT_MODE && typeof window.__appblipsRouterNavigate === 'function') {
-      try { window.__appblipsRouterNavigate(raw); } catch (err) { /* router rejected it */ }
+    if (PROJECT_MODE && typeof window.__aicodezeroRouterNavigate === 'function') {
+      try { window.__aicodezeroRouterNavigate(raw); } catch (err) { /* router rejected it */ }
       return;
     }
     // A relative link may be an internal page ("about.html", "/pricing").
@@ -87,13 +87,13 @@ export default `  // Dead-link guard. The frame's document is about:srcdoc, so a
     var raw = (a.getAttribute('href') || '').trim();
     if (!raw || raw.charAt(0) === '#' || /^[a-z][a-z0-9+.-]*:/i.test(raw) || /^[/][/]/.test(raw)) return;
     e.preventDefault();
-    if (typeof window.__appblipsRouterNavigate === 'function') {
-      try { window.__appblipsRouterNavigate(raw); } catch (err) { /* router rejected it */ }
+    if (typeof window.__aicodezeroRouterNavigate === 'function') {
+      try { window.__aicodezeroRouterNavigate(raw); } catch (err) { /* router rejected it */ }
     }
   }
   if (PROJECT_MODE) {
     window.addEventListener('click', onUnhandledRouteClick);
-    window.__appblipsReportRoute = function (path) {
+    window.__aicodezeroReportRoute = function (path) {
       post('route-changed', { path: String(path || '/').slice(0, 2000) });
     };
   }

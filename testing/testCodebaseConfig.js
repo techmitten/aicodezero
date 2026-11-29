@@ -97,8 +97,8 @@ test('tailwind helpers: CDN versions, CommonJS configs, v4 browser-safe CSS', ()
   assert.equal(tailwindScriptUrl(3, '3.3.2'), 'https://cdn.tailwindcss.com/3.3.2');
   assert.equal(tailwindScriptUrl(4, '4.3.3'), 'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3');
   const esm = esmifyConfig("const animate = require('tailwindcss-animate')\nmodule.exports = { plugins: [animate, require(\"x\")] }");
-  assert.match(esm, /^import \* as __appblips_ns0 from "tailwindcss-animate";/);
-  assert.match(esm, /export default \{ plugins: \[animate, __appblips_req1\] \}/);
+  assert.match(esm, /^import \* as __aicodezero_ns0 from "tailwindcss-animate";/);
+  assert.match(esm, /export default \{ plugins: \[animate, __aicodezero_req1\] \}/);
   assert.equal(esm.split('\n').length, 2, 'config line numbers are kept');
   const { css, removed } = browserSafeV4Css('@import "tailwindcss";\n@import "tw-animate-css";\n@plugin "@tailwindcss/typography";\n@theme { --x: 1 }');
   assert.ok(css.includes('@import "tailwindcss";') && css.includes('@theme'));

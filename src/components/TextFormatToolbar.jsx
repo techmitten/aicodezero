@@ -54,7 +54,7 @@ const PRESET_NAMES = new Map([
 
 const FONT_CATEGORIES = ['System', 'Sans', 'Serif', 'Display', 'Handwriting', 'Mono'];
 
-const PREVIEW_LINK_ID = 'appblips-font-preview';
+const PREVIEW_LINK_ID = 'aicodezero-font-preview';
 
 const rgbToHex = (rgb) => {
   const m = typeof rgb === 'string' && rgb.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/);

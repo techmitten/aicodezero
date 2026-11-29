@@ -15,7 +15,7 @@ async function call(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    return { error: 'Couldn’t reach AppBlips’ Pollinations service. Try again.' };
+    return { error: 'Couldn’t reach AI Code Zero’s Pollinations service. Try again.' };
   }
   try {
     return await response.json();
@@ -32,7 +32,7 @@ const pollinationsImage = (url) => call('/api/pollinations/image', { method: 'PO
 
 const CONCURRENCY = 3;
 
-// The image URLs the AI wrote in `files` that AppBlips should generate, in
+// The image URLs the AI wrote in `files` that AI Code Zero should generate, in
 // order of appearance. In HTML attributes "&" is often written "&amp;".
 export const findImageRequests = (files) => {
   const found = new Set();
@@ -55,8 +55,8 @@ export const imagePrompt = (url) => {
   }
 };
 
-const PROMPT_BLOCKED = 'An image description may violate our Terms of Use, so AppBlips didn’t make that image.';
-const IMAGE_BLOCKED = 'An image that was made may violate our Terms of Use, so AppBlips can’t show it.';
+const PROMPT_BLOCKED = 'An image description may violate our Terms of Use, so AI Code Zero didn’t make that image.';
+const IMAGE_BLOCKED = 'An image that was made may violate our Terms of Use, so AI Code Zero can’t show it.';
 
 // Like AI Images (aiImages.js), each image's description is checked before it
 // goes to Pollinations and the image it made before it goes into the page

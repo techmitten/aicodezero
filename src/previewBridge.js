@@ -158,16 +158,16 @@ export const injectPreviewBridge = (code, options = {}) => {
   if (sourceFp) code = stampSourcePositions(code);
   // A srcdoc frame has no base URL for relative paths, so uploaded images
   // are pointed at their stored copies here, in the preview copy only.
-  // AI-made ones get #appblips-ai, so a right-click there offers Report image
+  // AI-made ones get #aicodezero-ai, so a right-click there offers Report image
   // (previewBridge/aiImageReport.js).
   if (options?.gallery) {
     const { images, toUrl } = options.gallery;
     code = rewriteGalleryRefs(code, images, (image) => {
       const url = toUrl(image);
-      return url && isAiGalleryImage(image) ? `${url}#appblips-ai` : url;
+      return url && isAiGalleryImage(image) ? `${url}#aicodezero-ai` : url;
     });
   }
-  // The Pollinations helper is AppBlips' own code, so it goes in after loop
+  // The Pollinations helper is AI Code Zero's own code, so it goes in after loop
   // protection, which only guards the app's loops. The bridge tag below lands
   // ahead of it, so the storage shim is ready when it reads sessionStorage.
   code = injectSheetsHelper(injectPollinationsHelper(injectLoopProtection(compileJsxScripts(code)), options?.pollinations), options?.sheets);

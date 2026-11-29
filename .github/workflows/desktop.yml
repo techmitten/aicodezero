@@ -12,8 +12,8 @@ name: Desktop
 # Publishing the GitHub draft is what rolls the update out: installed AppImage
 # builds check the latest published release, using the latest*.yml file
 # uploaded alongside. The release also gets
-# build/windows/AppBlips-Windows-Installer.exe, the small installer Microsoft
-# generates for the Store listing: it holds no app, just AppBlips' Store ID
+# build/windows/AICodeZero-Windows-Installer.exe, the small installer Microsoft
+# generates for the Store listing: it holds no app, just AI Code Zero's Store ID
 # (stamped into its signature, so renaming it is safe), and installs whatever
 # version the Store currently serves. It never needs replacing per release.
 
@@ -60,7 +60,7 @@ jobs:
         run: sudo snap install snapcraft --classic --channel=8.x/stable
       - run: npm run desktop:dist
       - name: Add the Microsoft Store installer
-        run: cp build/windows/AppBlips-Windows-Installer.exe dist-desktop/
+        run: cp build/windows/AICodeZero-Windows-Installer.exe dist-desktop/
       - name: Write SHA-256 checksums
         run: |
           cd dist-desktop
@@ -81,7 +81,7 @@ jobs:
             dist-desktop/*.AppImage
             dist-desktop/*.deb
             dist-desktop/*.snap
-            dist-desktop/AppBlips-Windows-Installer.exe
+            dist-desktop/AICodeZero-Windows-Installer.exe
             dist-desktop/*.blockmap
             dist-desktop/latest*.yml
             dist-desktop/SHA256SUMS.txt
@@ -130,16 +130,16 @@ jobs:
         shell: bash
         run: |
           # The submission API takes a zip containing the package.
-          appx="$(cd dist-desktop && ls AppBlips-Store-*.appx | head -1)"
+          appx="$(cd dist-desktop && ls AICodeZero-Store-*.appx | head -1)"
           # 7-Zip (preinstalled on Windows runners), not tar: in this bash
           # shell tar is GNU tar, which can't write zips.
-          (cd dist-desktop && 7z a -tzip AppBlips-Store.zip "$appx" >/dev/null)
+          (cd dist-desktop && 7z a -tzip AICodeZero-Store.zip "$appx" >/dev/null)
       - uses: actions/upload-artifact@v4
         with:
           name: store
           retention-days: 7
           if-no-files-found: error
-          path: dist-desktop/AppBlips-Store.zip
+          path: dist-desktop/AICodeZero-Store.zip
 
   # Publishes only once every build has succeeded, so a failed build leaves
   # nothing published anywhere. Order: the Microsoft Store submission, then
@@ -174,7 +174,7 @@ jobs:
           MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
           MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
           MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
-        run: node scripts/store-submit.js dist-desktop/AppBlips-Store.zip "$(unzip -Z1 dist-desktop/AppBlips-Store.zip | head -1)"
+        run: node scripts/store-submit.js dist-desktop/AICodeZero-Store.zip "$(unzip -Z1 dist-desktop/AICodeZero-Store.zip | head -1)"
       - name: Create draft release
         id: release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -184,7 +184,7 @@ jobs:
           files: |
             dist-desktop/*.AppImage
             dist-desktop/*.deb
-            dist-desktop/AppBlips-Windows-Installer.exe
+            dist-desktop/AICodeZero-Windows-Installer.exe
             dist-desktop/*.blockmap
             dist-desktop/latest*.yml
             dist-desktop/SHA256SUMS.txt

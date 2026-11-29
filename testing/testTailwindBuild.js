@@ -69,7 +69,7 @@ test('rewritePage removes the CDN setup and inlines the CSS at the end of <head>
   assert.ok(!out.includes('cdn.tailwindcss.com'));
   assert.ok(!out.includes('tailwind.config'));
   assert.ok(!out.includes('text/tailwindcss'));
-  assert.match(out, /<style>body \{ margin: 0; \}<\/style>\s*<style data-appblips-tailwind>\n\.bg-brand\{color:#f60\}\n<\/style>\n<\/head>/);
+  assert.match(out, /<style>body \{ margin: 0; \}<\/style>\s*<style data-aicodezero-tailwind>\n\.bg-brand\{color:#f60\}\n<\/style>\n<\/head>/);
   // The page's own scripts stay.
   assert.ok(out.includes("classList.toggle('bg-brand')"));
 });

@@ -25,7 +25,7 @@ async function shareOnAndroid(blob, fileName) {
     import('@capacitor/share'),
     import('./siteImages.js'),
   ]);
-  const safeName = fileName.replace(/[\\/:*?"<>|]+/g, '-') || 'appblips-export';
+  const safeName = fileName.replace(/[\\/:*?"<>|]+/g, '-') || 'aicodezero-export';
   const { uri } = await Filesystem.writeFile({
     directory: Directory.Cache,
     path: `exports/${safeName}`,

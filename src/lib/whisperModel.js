@@ -20,6 +20,7 @@ export const MODEL_TOTAL_BYTES = Object.values(MODEL_FILES).reduce((sum, [size])
 // For the download prompt: "about 76 MB".
 export const MODEL_SIZE_LABEL = `about ${Math.round(MODEL_TOTAL_BYTES / 1024 / 1024)} MB`;
 
+// legacy AppBlips id: kept so downloaded voice models survive the AI Code Zero rename.
 export const CACHE_PREFIX = 'appblips-whisper-';
 export const CACHE_NAME = `${CACHE_PREFIX}${MODEL_REVISION}`;
 

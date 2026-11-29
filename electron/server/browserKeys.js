@@ -17,9 +17,9 @@
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-export const KEY_HEADER = 'x-appblips-key';
-export const KEY_SET_HEADER = 'x-appblips-key-set';
-export const SESSION_HEADER = 'x-appblips-session';
+export const KEY_HEADER = 'x-aicodezero-key';
+export const KEY_SET_HEADER = 'x-aicodezero-key-set';
+export const SESSION_HEADER = 'x-aicodezero-session';
 // KEY_SET_HEADER's value when the key was cleared. Not an empty header,
 // which some proxies drop.
 export const KEY_CLEARED = 'none';
@@ -82,10 +82,11 @@ export function createBrowserKeys({ maxSessions = 5000 } = {}) {
 }
 
 // Files where older versions of the browser version kept these keys on the
-// server (in APPBLIPS_DATA_DIR, else ~/.appblips), and the sign-in token of
+// server (in AICODEZERO_DATA_DIR, else ~/.appblips, the folder's
+// name from before the AI Code Zero rename), and the sign-in token of
 // the removed AI Credits. Deleted at startup: on a shared server they were
 // whoever saved last's, and nothing reads them any more.
 const LEGACY_KEY_FILES = ['provider-key.json', 'surge-token.json', 'pollinations-key.json', 'pixabay-key.json', 'tavily-key.json', 'credits-key.json'];
 export const removeLegacyKeyFiles = (env = process.env) => Promise.all(LEGACY_KEY_FILES.map(
-  (name) => rm(join(env.APPBLIPS_DATA_DIR || join(homedir(), '.appblips'), name), { force: true }).catch(() => {}),
+  (name) => rm(join(env.AICODEZERO_DATA_DIR || join(homedir(), '.appblips'), name), { force: true }).catch(() => {}),
 ));

@@ -1,10 +1,10 @@
 // Settings → Data → "Download all projects": every saved project's current
 // version as files in one .zip, one folder per project. Unlike the JSON
-// backup (lib/projectBackup.js) it is for using the code outside AppBlips,
+// backup (lib/projectBackup.js) it is for using the code outside AI Code Zero,
 // not for importing back, so it carries no version history and includes
 // imported codebases too.
 //
-//   appblips-projects-2026-11-28/
+//   aicodezero-projects-2026-11-28/
 //     my-shop/index.html, about.html, images/logo.png, sitemap.xml
 //     imported-site/package.json, src/App.jsx, public/hero.jpg
 //
@@ -20,7 +20,7 @@ import { referencedTextHashes, unpackVersions } from './codebase/versions.js';
 const STORED = /\.(png|jpe?g|gif|webp|avif|ico|woff2?|mp4|webm|mp3|ogg|zip|gz|pdf)$/i;
 const encoder = new TextEncoder();
 
-export const projectsZipName = (now = new Date()) => `appblips-projects-${now.toISOString().slice(0, 10)}`;
+export const projectsZipName = (now = new Date()) => `aicodezero-projects-${now.toISOString().slice(0, 10)}`;
 
 const currentVersion = (data) => {
   const versions = Array.isArray(data?.versions) ? data.versions : [];

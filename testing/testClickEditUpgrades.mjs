@@ -148,11 +148,11 @@ try {
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
-  const liveFrame = () => page.frameLocator('iframe[data-appblips-browser="true"]');
+  const liveFrame = () => page.frameLocator('iframe[data-aicodezero-browser="true"]');
   await liveFrame().locator('#main-headline').waitFor({ timeout: 15000 });
 
   const evalInLiveFrame = async (fn, arg) => {
-    const handle = await page.locator('iframe[data-appblips-browser="true"]').elementHandle();
+    const handle = await page.locator('iframe[data-aicodezero-browser="true"]').elementHandle();
     const f = await handle.contentFrame();
     return f.evaluate(fn, arg);
   };

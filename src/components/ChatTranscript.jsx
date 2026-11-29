@@ -14,7 +14,7 @@ import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 
 // Prompt/reply bubbles as a two-sided conversation: the person's turn on the
 // right behind a neutral avatar, the app's reply on the left behind the
-// AppBlips mark. `chatBottomRef` anchors the auto-scroll-to-bottom effect in
+// AI Code Zero mark. `chatBottomRef` anchors the auto-scroll-to-bottom effect in
 // App.
 //
 // This replaced an earlier "star path" treatment (a hairline meridian with one

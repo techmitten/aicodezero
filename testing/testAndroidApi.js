@@ -36,7 +36,7 @@ const json = (method, body) => ({
   body: JSON.stringify(body),
 });
 
-test('requests other than AppBlips\' own /api/* go to the real fetch', async () => {
+test('requests other than AI Code Zero\' own /api/* go to the real fetch', async () => {
   await install();
   seen.length = 0;
   upstream = async () => new Response('ok');

@@ -1,14 +1,16 @@
-// The forms that email the AppBlips team ("Request a connector" and "Submit to
-// the showcase") post through Web3Forms. These are the only places the app
+// The forms that email the AI Code Zero team ("Request a connector", "Submit to
+// the showcase", feedback, AI image reports) post through Web3Forms. These are the only places the app
 // itself contacts Web3Forms, and only when the user presses Send. The access
-// key is public by design: it can only deliver mail to the AppBlips inbox, so
+// key is public by design: it can only deliver mail to the AI Code Zero inbox, so
 // it is fine in the bundle.
 import { CURRENT_VERSION } from './updates.js';
 
 export const WEB3FORMS_URL = 'https://api.web3forms.com/submit';
-export const APPBLIPS_FORMS_KEY = 'c0b38db4-3383-420f-aaff-4da44dad333b';
+export const AICODEZERO_FORMS_KEY = '5a07b322-1b3a-45aa-8b86-f15abfe946eb';
 // Feedback has its own Web3Forms key (and so its own inbox settings).
-export const APPBLIPS_FEEDBACK_KEY = '83b6bf7a-9b5b-428c-ae03-eeb2af83a5d7';
+export const AICODEZERO_FEEDBACK_KEY = '266c8e83-a873-48b7-9069-04ecd62e291b';
+// So do showcase submissions.
+export const AICODEZERO_SHOWCASE_KEY = '5c60bd75-0740-4d36-b7c4-6df294a1cda9';
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Basic bot protection. It only stops scripts that drive the forms; the key is
@@ -26,10 +28,10 @@ export const looksLikeBot = ({ botcheck = false, openedAt = -Infinity }, time) =
 // Posts `fields` (plus the key, version and Web3Forms' own honeypot) and
 // resolves to { ok, message }; never throws. On failure `message` is shown to
 // the user, and is '' when the send was aborted by closing the dialog.
-export const postToAppBlipsInbox = async (fields, { fetchImpl = fetch, signal, accessKey = APPBLIPS_FORMS_KEY } = {}) => {
+export const postToAICodeZeroInbox = async (fields, { fetchImpl = fetch, signal, accessKey = AICODEZERO_FORMS_KEY } = {}) => {
   const body = {
     access_key: accessKey,
-    from_name: 'AppBlips',
+    from_name: 'AI Code Zero',
     ...fields,
     app_version: CURRENT_VERSION,
     // Web3Forms' own honeypot field: it rejects submissions where it is set.

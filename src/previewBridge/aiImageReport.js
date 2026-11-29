@@ -10,7 +10,7 @@ export default `  // -----------------------------------------------------------
   // press on a phone, on an AI-made image asks the parent to open the
   // Report dialog. AI-made means: a Pollinations image (its URLs, or an
   // object URL Pollinations.image() returned), or a My images picture made
-  // with AI Images (the parent marks those URLs with #appblips-ai). Other
+  // with AI Images (the parent marks those URLs with #aicodezero-ai). Other
   // images keep the browser's own menu. In edit mode the image menu opens
   // instead, and carries the same report data (aiImageReportFor).
   // ------------------------------------------------------------------
@@ -19,8 +19,8 @@ export default `  // -----------------------------------------------------------
 
   function isAiImageSrc(src) {
     if (!src) return false;
-    if (/#appblips-ai$/.test(src)) return true;
-    try { if (window.__appblipsAiImages && window.__appblipsAiImages[src]) return true; } catch (err) { /* page replaced it */ }
+    if (/#aicodezero-ai$/.test(src)) return true;
+    try { if (window.__aicodezeroAiImages && window.__aicodezeroAiImages[src]) return true; } catch (err) { /* page replaced it */ }
     return POLLINATIONS_IMAGE_RE.test(src);
   }
 

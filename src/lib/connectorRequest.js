@@ -1,8 +1,8 @@
-// "Request a connector" (Settings → Extensions) emails the AppBlips team
-// through Web3Forms (lib/appblipsInbox.js).
-import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAppBlipsInbox } from './appblipsInbox.js';
+// "Request a connector" (Settings → Extensions) emails the AI Code Zero team
+// through Web3Forms (lib/aicodezeroInbox.js).
+import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox } from './aicodezeroInbox.js';
 
-export { MIN_FILL_MS, COOLDOWN_MS } from './appblipsInbox.js';
+export { MIN_FILL_MS, COOLDOWN_MS } from './aicodezeroInbox.js';
 export const MAX_SERVICE_LENGTH = 100;
 export const MAX_DETAILS_LENGTH = 2000;
 
@@ -37,7 +37,7 @@ export const sendConnectorRequest = async (
   };
   // Web3Forms uses `email` as the reply-to address, so only send one if given.
   if (email.trim()) fields.email = email.trim();
-  const result = await postToAppBlipsInbox(fields, { fetchImpl, signal });
+  const result = await postToAICodeZeroInbox(fields, { fetchImpl, signal });
   if (!result.ok) return result;
   lastSentAt = time;
   return { ok: true, message: SENT_MESSAGE };

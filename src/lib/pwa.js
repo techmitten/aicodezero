@@ -89,7 +89,8 @@ export function buildPwaManifest(projectName) {
  * Generates the minimal service worker for PWA installability and offline caching.
  */
 export function buildServiceWorker() {
-  return `// AppBlips PWA Service Worker
+  return `// AI Code Zero PWA Service Worker
+// legacy AppBlips id: kept so published sites' caches and choices survive the AI Code Zero rename.
 const CACHE_NAME = 'appblips-pwa-v1';
 
 self.addEventListener('install', (event) => {
@@ -122,9 +123,9 @@ self.addEventListener('fetch', (event) => {
  */
 export function buildPwaNotificationHtml(projectName) {
   const name = (projectName || 'App').trim() || 'App';
-  return `<!-- AppBlips PWA Installation Prompt -->
+  return `<!-- AI Code Zero PWA Installation Prompt -->
 <style>
-#appblips-pwa-prompt {
+#aicodezero-pwa-prompt {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom, 16px));
   left: 16px;
@@ -145,22 +146,22 @@ export function buildPwaNotificationHtml(projectName) {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: appblips-pwa-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: aicodezero-pwa-slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-@keyframes appblips-pwa-slide-in {
+@keyframes aicodezero-pwa-slide-in {
   from { transform: translateY(100%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-@keyframes appblips-pwa-fade-out {
+@keyframes aicodezero-pwa-fade-out {
   from { transform: translateY(0); opacity: 1; }
   to { transform: translateY(16px); opacity: 0; }
 }
-.appblips-pwa-main {
+.aicodezero-pwa-main {
   display: flex;
   align-items: flex-start;
   gap: 12px;
 }
-.appblips-pwa-icon-wrap {
+.aicodezero-pwa-icon-wrap {
   width: 40px;
   height: 40px;
   border-radius: 10px;
@@ -172,36 +173,36 @@ export function buildPwaNotificationHtml(projectName) {
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.appblips-pwa-icon {
+.aicodezero-pwa-icon {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.appblips-pwa-fallback-icon {
+.aicodezero-pwa-fallback-icon {
   width: 100%;
   height: 100%;
   align-items: center;
   justify-content: center;
   color: #818cf8;
 }
-.appblips-pwa-text {
+.aicodezero-pwa-text {
   flex: 1;
   min-width: 0;
 }
-.appblips-pwa-title {
+.aicodezero-pwa-title {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
   line-height: 1.3;
 }
-.appblips-pwa-desc {
+.aicodezero-pwa-desc {
   margin: 2px 0 0;
   font-size: 12px;
   color: #94a3b8;
   line-height: 1.4;
 }
-.appblips-pwa-guide {
+.aicodezero-pwa-guide {
   margin: 6px 0 0;
   padding: 6px 8px;
   background: rgba(79, 70, 229, 0.15);
@@ -211,7 +212,7 @@ export function buildPwaNotificationHtml(projectName) {
   color: #e0e7ff;
   line-height: 1.35;
 }
-.appblips-pwa-close {
+.aicodezero-pwa-close {
   background: transparent;
   border: none;
   color: #94a3b8;
@@ -224,15 +225,15 @@ export function buildPwaNotificationHtml(projectName) {
   justify-content: center;
   flex-shrink: 0;
 }
-.appblips-pwa-close:hover {
+.aicodezero-pwa-close:hover {
   color: #ffffff;
 }
-.appblips-pwa-actions {
+.aicodezero-pwa-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
-.appblips-pwa-btn {
+.aicodezero-pwa-btn {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
@@ -242,48 +243,48 @@ export function buildPwaNotificationHtml(projectName) {
   font-family: inherit;
   transition: opacity 0.15s, background-color 0.15s;
 }
-.appblips-pwa-btn-primary {
+.aicodezero-pwa-btn-primary {
   background: #4f46e5;
   color: #ffffff;
 }
-.appblips-pwa-btn-primary:hover {
+.aicodezero-pwa-btn-primary:hover {
   background: #4338ca;
 }
-.appblips-pwa-btn-secondary {
+.aicodezero-pwa-btn-secondary {
   background: rgba(255, 255, 255, 0.08);
   color: #cbd5e1;
 }
-.appblips-pwa-btn-secondary:hover {
+.aicodezero-pwa-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.15);
   color: #ffffff;
 }
 </style>
-<aside id="appblips-pwa-prompt" role="dialog" aria-labelledby="appblips-pwa-title" aria-describedby="appblips-pwa-desc" style="display:none">
-  <div class="appblips-pwa-main">
-    <div class="appblips-pwa-icon-wrap">
-      <img src="/favicon.png" alt="" class="appblips-pwa-icon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-      <div class="appblips-pwa-fallback-icon" style="display:none">
+<aside id="aicodezero-pwa-prompt" role="dialog" aria-labelledby="aicodezero-pwa-title" aria-describedby="aicodezero-pwa-desc" style="display:none">
+  <div class="aicodezero-pwa-main">
+    <div class="aicodezero-pwa-icon-wrap">
+      <img src="/favicon.png" alt="" class="aicodezero-pwa-icon" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+      <div class="aicodezero-pwa-fallback-icon" style="display:none">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
           <path d="M12 18h.01"/>
         </svg>
       </div>
     </div>
-    <div class="appblips-pwa-text">
-      <h3 id="appblips-pwa-title" class="appblips-pwa-title">Install ${escapeHtml(name)}</h3>
-      <p id="appblips-pwa-desc" class="appblips-pwa-desc">Install this site as an app on your device for quick access and full-screen use.</p>
-      <p id="appblips-pwa-guide" class="appblips-pwa-guide" style="display:none"></p>
+    <div class="aicodezero-pwa-text">
+      <h3 id="aicodezero-pwa-title" class="aicodezero-pwa-title">Install ${escapeHtml(name)}</h3>
+      <p id="aicodezero-pwa-desc" class="aicodezero-pwa-desc">Install this site as an app on your device for quick access and full-screen use.</p>
+      <p id="aicodezero-pwa-guide" class="aicodezero-pwa-guide" style="display:none"></p>
     </div>
-    <button type="button" id="appblips-pwa-close" class="appblips-pwa-close" aria-label="Dismiss">
+    <button type="button" id="aicodezero-pwa-close" class="aicodezero-pwa-close" aria-label="Dismiss">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="18" y1="6" x2="6" y2="18"/>
         <line x1="6" y1="6" x2="18" y2="18"/>
       </svg>
     </button>
   </div>
-  <div class="appblips-pwa-actions">
-    <button type="button" id="appblips-pwa-dismiss" class="appblips-pwa-btn appblips-pwa-btn-secondary">Not now</button>
-    <button type="button" id="appblips-pwa-install" class="appblips-pwa-btn appblips-pwa-btn-primary">Install</button>
+  <div class="aicodezero-pwa-actions">
+    <button type="button" id="aicodezero-pwa-dismiss" class="aicodezero-pwa-btn aicodezero-pwa-btn-secondary">Not now</button>
+    <button type="button" id="aicodezero-pwa-install" class="aicodezero-pwa-btn aicodezero-pwa-btn-primary">Install</button>
   </div>
 </aside>
 <script>
@@ -296,11 +297,11 @@ export function buildPwaNotificationHtml(projectName) {
   } catch (e) {}
 
   var deferredPrompt = null;
-  var promptEl = document.getElementById('appblips-pwa-prompt');
-  var installBtn = document.getElementById('appblips-pwa-install');
-  var dismissBtn = document.getElementById('appblips-pwa-dismiss');
-  var closeBtn = document.getElementById('appblips-pwa-close');
-  var guideEl = document.getElementById('appblips-pwa-guide');
+  var promptEl = document.getElementById('aicodezero-pwa-prompt');
+  var installBtn = document.getElementById('aicodezero-pwa-install');
+  var dismissBtn = document.getElementById('aicodezero-pwa-dismiss');
+  var closeBtn = document.getElementById('aicodezero-pwa-close');
+  var guideEl = document.getElementById('aicodezero-pwa-guide');
 
   window.addEventListener('beforeinstallprompt', function(e) {
     e.preventDefault();
@@ -314,7 +315,7 @@ export function buildPwaNotificationHtml(projectName) {
   function dismiss() {
     try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
     if (promptEl) {
-      promptEl.style.animation = 'appblips-pwa-fade-out 0.2s ease forwards';
+      promptEl.style.animation = 'aicodezero-pwa-fade-out 0.2s ease forwards';
       setTimeout(function() { if (promptEl) promptEl.remove(); }, 200);
     }
   }

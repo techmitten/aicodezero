@@ -56,7 +56,7 @@ const PAGE = '<!DOCTYPE html><html><head><title>x</title></head><body><script>Sh
 assert.equal(usesSheetsHelper('<p>no calls</p>'), false);
 assert.equal(injectSheetsHelper('<p>no calls</p>', URL_OK), '<p>no calls</p>');
 const injected = injectSheetsHelper(PAGE, URL_OK);
-assert.ok(injected.indexOf('data-appblips-sheets') < injected.indexOf('<title>'), 'helper goes first in <head>');
+assert.ok(injected.indexOf('data-aicodezero-sheets') < injected.indexOf('<title>'), 'helper goes first in <head>');
 assert.ok(injected.includes(JSON.stringify(URL_OK)));
 assert.ok(!injectSheetsHelper(PAGE, 'https://evil.example/exec').includes('evil'), 'only a valid URL is written in');
 
@@ -184,7 +184,7 @@ function fakeGoogle() {
     const text = JSON.stringify(g.post(init.body));
     return { json: async () => JSON.parse(text) };
   };
-  const helper = /<script data-appblips-sheets>([\s\S]*?)<\/script>/.exec(injectSheetsHelper(PAGE, URL_OK))[1];
+  const helper = /<script data-aicodezero-sheets>([\s\S]*?)<\/script>/.exec(injectSheetsHelper(PAGE, URL_OK))[1];
   const page = vm.createContext({ window: {}, fetch: fakeFetch, JSON, Promise, Error, Boolean });
   vm.runInContext(helper, page);
   const { SheetDB } = page.window;
@@ -207,7 +207,7 @@ function fakeGoogle() {
 
   // Connector off: the page still loads and calls explain saving isn't set up.
   const off = vm.createContext({ window: {}, fetch: fakeFetch, JSON, Promise, Error, Boolean });
-  vm.runInContext(/<script data-appblips-sheets>([\s\S]*?)<\/script>/.exec(injectSheetsHelper(PAGE, ''))[1], off);
+  vm.runInContext(/<script data-aicodezero-sheets>([\s\S]*?)<\/script>/.exec(injectSheetsHelper(PAGE, ''))[1], off);
   assert.equal(off.window.SheetDB.isSetUp(), false);
   await assert.rejects(off.window.SheetDB.table('A').add({}), (err) => err.code === 'not-set-up');
 

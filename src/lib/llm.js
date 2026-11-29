@@ -254,7 +254,7 @@ const looksLikeQuestion = (prompt) => {
   return text.includes('?') || QUESTION_START_RE.test(text);
 };
 
-// Whether AppBlips may act on this request under its content policy
+// Whether AI Code Zero may act on this request under its content policy
 // (prompts.js CONTENT_POLICY), judged by the user's own model before anything
 // else runs: clarifying questions, the opening reply, the build. Unlike the
 // moderation check before it, the model reasons about what is being built.
@@ -528,7 +528,7 @@ const assistantTurn = (message) => {
 const logModelReply = (message, finishReason) => {
   const text = typeof message?.content === 'string' ? message.content : '';
   const tools = (message?.tool_calls || []).map((call) => call.function?.name).filter(Boolean);
-  const line = `[AppBlips] AI reply: finish=${finishReason || '?'} text=${text.length} chars tools=[${tools.join(', ')}]`;
+  const line = `[AI Code Zero] AI reply: finish=${finishReason || '?'} text=${text.length} chars tools=[${tools.join(', ')}]`;
   if (text.trim() || tools.length) console.info(line);
   else console.warn(`${line} (empty reply)`);
 };
@@ -1151,7 +1151,7 @@ const generateAppCodeCore = async (
   // The Clarify skill (Settings → Skills): on, the agent may call it on
   // request after the first build, and the first build still asks.
   const clarifySkill = loadAskClarifyingQuestions();
-  // A skill command ("/clarify ...") is for AppBlips, not the AI: earlier
+  // A skill command ("/clarify ...") is for AI Code Zero, not the AI: earlier
   // prompts lose it, and this one runs the skill.
   chatHistory = chatHistory.map((m) => (m.role === 'user' && typeof m.content === 'string' ? { ...m, content: stripSkillCommand(m.content) } : m));
   const skillCall = isAutoFix ? null : parseSkillCommand(prompt);
@@ -1820,7 +1820,7 @@ export const generatePromptSuggestions = async ({ prompt, studioMode, files, cha
       messages: [
         {
           role: 'system',
-          content: `You suggest what a non-developer could ask for next while building ${noun === 'app' ? 'an' : 'a'} ${noun} with an AI. Given an outline of the ${noun} as it is now (what is on its page, and for some the start of its script) and the requests made so far, propose the ${MAX_SUGGESTIONS} most useful next requests: features or content it is clearly missing, improvements to what is there, or polish that would make it feel finished. Each one is a short instruction the user could send as-is, written as the user (for example "Add a dark mode toggle" or "Let players pause with the Escape key"), under 80 characters, in plain words with no code, file or technical terms. Make them specific to this ${noun}, different from each other, and never something already done or already asked for. Every one must be something AppBlips can build into this ${noun} from that one request, within the limits below. Reply with only a JSON array of strings.\n\n${describeBuildLimits(studioMode, getActiveConnectors())}`
+          content: `You suggest what a non-developer could ask for next while building ${noun === 'app' ? 'an' : 'a'} ${noun} with an AI. Given an outline of the ${noun} as it is now (what is on its page, and for some the start of its script) and the requests made so far, propose the ${MAX_SUGGESTIONS} most useful next requests: features or content it is clearly missing, improvements to what is there, or polish that would make it feel finished. Each one is a short instruction the user could send as-is, written as the user (for example "Add a dark mode toggle" or "Let players pause with the Escape key"), under 80 characters, in plain words with no code, file or technical terms. Make them specific to this ${noun}, different from each other, and never something already done or already asked for. Every one must be something AI Code Zero can build into this ${noun} from that one request, within the limits below. Reply with only a JSON array of strings.\n\n${describeBuildLimits(studioMode, getActiveConnectors())}`
         },
         {
           role: 'user',

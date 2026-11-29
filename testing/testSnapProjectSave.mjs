@@ -14,11 +14,11 @@ const project = (id, name) => ({ id, name, updatedAt: new Date().toISOString(), 
 for (const scenario of ['copied', 'empty', 'fresh']) {
   const existing = scenario === 'copied';
   const saved = scenario !== 'fresh';
-  const home = await mkdtemp(join(tmpdir(), 'appblips-snap-save-'));
-  const revision = join(home, 'snap', 'appblips', '2');
-  const common = join(home, 'snap', 'appblips', 'common');
-  const config = join(revision, '.config', 'appblips');
-  const previous = join(home, 'snap', 'appblips', '1', '.config', 'appblips', 'Projects');
+  const home = await mkdtemp(join(tmpdir(), 'aicodezero-snap-save-'));
+  const revision = join(home, 'snap', 'aicodezero', '2');
+  const common = join(home, 'snap', 'aicodezero', 'common');
+  const config = join(revision, '.config', 'aicodezero');
+  const previous = join(home, 'snap', 'aicodezero', '1', '.config', 'aicodezero', 'Projects');
   const expected = saved ? join(config, 'Projects') : join(common, 'Projects');
   let app;
   try {
@@ -32,16 +32,16 @@ for (const scenario of ['copied', 'empty', 'fresh']) {
     app = await electron.launch({
       args: ['.'],
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '', HOME: revision, XDG_CONFIG_HOME: join(revision, '.config'),
-        SNAP: '/snap/appblips/2', SNAP_USER_DATA: revision, SNAP_USER_COMMON: common },
+        SNAP: '/snap/aicodezero/2', SNAP_USER_DATA: revision, SNAP_USER_COMMON: common },
     });
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');
-    assert.equal(await page.evaluate(() => window.appblipsDesktop.folder.get()), expected);
+    assert.equal(await page.evaluate(() => window.aicodezeroDesktop.folder.get()), expected);
     if (existing) {
-      const { projects } = await page.evaluate(() => window.appblipsDesktop.projects.list());
+      const { projects } = await page.evaluate(() => window.aicodezeroDesktop.projects.list());
       assert.ok(projects.some((p) => p.row.id === '1'), 'projects copied by snapd remain visible');
     }
-    await page.evaluate((row) => window.appblipsDesktop.projects.save(row), project('2', 'University of Michigan'));
+    await page.evaluate((row) => window.aicodezeroDesktop.projects.save(row), project('2', 'University of Michigan'));
     assert.equal(JSON.parse(await readFile(join(expected, 'University of Michigan', 'project.json'), 'utf8')).id, '2');
     await expect.poll(async () => JSON.parse(await readFile(join(config, 'settings.json'), 'utf8')).projectsRoot).toBe(expected);
     assert.equal(existsSync(previous), false, 'never recreates or writes into the old revision');

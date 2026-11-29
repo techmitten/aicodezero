@@ -15,20 +15,20 @@ import { createElement, useEffect } from 'react';
 export * from ${target};
 
 const initialEntry = (basename) => {
-  const route = (typeof window !== 'undefined' && window.__APPBLIPS_INITIAL_ROUTE__) || '/';
+  const route = (typeof window !== 'undefined' && window.__AICODEZERO_INITIAL_ROUTE__) || '/';
   return [basename && basename !== '/' ? basename.replace(/\\/$/, '') + route : route];
 };
 const report = (location) => {
   if (!location || typeof window === 'undefined') return;
-  window.__appblipsReportRoute?.(location.pathname + (location.search || '') + (location.hash || ''));
+  window.__aicodezeroReportRoute?.(location.pathname + (location.search || '') + (location.hash || ''));
 };
 
-function AppBlipsRouteBridge() {
+function AICodeZeroRouteBridge() {
   const location = Real.useLocation();
   const navigate = Real.useNavigate();
   useEffect(() => {
-    window.__appblipsRouterNavigate = (to) => navigate(to);
-    return () => { if (window.__appblipsRouterNavigate) delete window.__appblipsRouterNavigate; };
+    window.__aicodezeroRouterNavigate = (to) => navigate(to);
+    return () => { if (window.__aicodezeroRouterNavigate) delete window.__aicodezeroRouterNavigate; };
   }, [navigate]);
   useEffect(() => { report(location); }, [location]);
   return null;
@@ -36,13 +36,13 @@ function AppBlipsRouteBridge() {
 
 export function BrowserRouter({ basename, children, future }) {
   return createElement(Real.MemoryRouter, { basename, future, initialEntries: initialEntry(basename) },
-    createElement(AppBlipsRouteBridge), children);
+    createElement(AICodeZeroRouteBridge), children);
 }
 
 export function createBrowserRouter(routes, opts = {}) {
   const router = Real.createMemoryRouter(routes, { ...opts, initialEntries: initialEntry(opts.basename) });
   router.subscribe((state) => report(state.location));
-  window.__appblipsRouterNavigate = (to) => router.navigate(to);
+  window.__aicodezeroRouterNavigate = (to) => router.navigate(to);
   report(router.state.location);
   return router;
 }

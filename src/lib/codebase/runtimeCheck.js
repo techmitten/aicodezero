@@ -52,7 +52,7 @@ export async function checkCodebaseRuntime({ files, assets, meta, blobs, assetUr
     const onMessage = (event) => {
       if (event.source !== frame.contentWindow) return;
       const data = event.data;
-      if (data?.__appblipsRuntime === runtimeCheckToken) {
+      if (data?.__aicodezeroRuntime === runtimeCheckToken) {
         if (data.type === 'module-ready') moduleReady = true;
         if (data.type === 'fetch-pending') fetches = data.count;
         scheduleSuccess();
@@ -68,7 +68,7 @@ export async function checkCodebaseRuntime({ files, assets, meta, blobs, assetUr
     };
     // Track startup fetches as well as synchronous module execution. The
     // wrapper lives only in this frame, never in exports or saved files.
-    const fetchTracker = `<script>(function(){var pending=0;var original=window.fetch;function post(){parent.postMessage({__appblipsRuntime:${jsonForScript(runtimeCheckToken)},type:'fetch-pending',count:pending},'*');}window.fetch=function(){pending++;post();return Promise.resolve().then(function(args){return original.apply(window,args);}.bind(null,arguments)).then(function(value){pending--;post();return value;},function(error){pending--;post();throw error;});};})();</script>`;
+    const fetchTracker = `<script>(function(){var pending=0;var original=window.fetch;function post(){parent.postMessage({__aicodezeroRuntime:${jsonForScript(runtimeCheckToken)},type:'fetch-pending',count:pending},'*');}window.fetch=function(){pending++;post();return Promise.resolve().then(function(args){return original.apply(window,args);}.bind(null,arguments)).then(function(value){pending--;post();return value;},function(error){pending--;post();throw error;});};})();</script>`;
     const head = /<head\b[^>]*>/i.exec(srcDoc);
     const at = head ? head.index + head[0].length : 0;
     window.addEventListener('message', onMessage);

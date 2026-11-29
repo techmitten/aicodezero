@@ -17,8 +17,9 @@ import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
 import { licensePlugin } from './scripts/licenses.js'
+import { withLegacyEnv } from './electron/server/legacyEnv.js'
 
-const loadAppEnv = (mode) => loadEnv(mode, process.cwd(), '')
+const loadAppEnv = (mode) => withLegacyEnv(loadEnv(mode, process.cwd(), ''))
 
 // Vite's connect server does not catch rejections from async middleware; on
 // modern Node that kills the whole dev server, so the proxy goes through this
@@ -48,21 +49,21 @@ function guarded(handler) {
 
 // Runs the desktop app's LLM proxy handler (electron/server/chatProxy.js) as
 // dev-server middleware, so the renderer can be developed in a browser with
-// hot-reload. This is for working on AppBlips itself; to run a copy in a
+// hot-reload. This is for working on AI Code Zero itself; to run a copy in a
 // browser, use server.js (npm start, or Docker). Reads a local .env with no
 // prefix filter (UNSPLASH_ACCESS_KEY, …): these never reach the client bundle
 // since they aren't VITE_-prefixed and are only read here, in Node config
 // code.
 function llmProxyDevMiddleware(mode) {
   return {
-    name: 'appblips-llm-proxy-dev-middleware',
+    name: 'aicodezero-llm-proxy-dev-middleware',
     configureServer(server) {
       const env = loadAppEnv(mode)
       // Saved keys come from the browser with each request, as in server.js
       // (browserKeys.js). These routes run before Vite's own host check, so
       // even when the server is put on the network (`npm run dev -- --host`)
       // saved keys are used only from this computer (or a host in
-      // APPBLIPS_ALLOWED_HOSTS), never by another device or a DNS-rebinding page.
+      // AICODEZERO_ALLOWED_HOSTS), never by another device or a DNS-rebinding page.
       const withKeys = createBrowserKeys()
       server.middlewares.use('/api/chat', guarded(async (req, res) => {
         if (req.method !== 'POST') {
@@ -75,7 +76,7 @@ function llmProxyDevMiddleware(mode) {
         // for another name.
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('AI requests are only answered for this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('AI requests are only answered for this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const incoming = await toChatRequest(req, res)
@@ -85,7 +86,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/provider', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Settings → AI is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Settings → AI is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -96,7 +97,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/surge', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Publishing is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Publishing is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -107,7 +108,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/pollinations', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Pollinations sign-in is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Pollinations sign-in is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -118,7 +119,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/pixabay', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Pixabay search is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Pixabay search is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -129,7 +130,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/tavily', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Tavily web search is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Tavily web search is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -140,7 +141,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/web', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Web search is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Web search is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const request = await toFetchRequest(req, res)
@@ -152,20 +153,20 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/unsplash', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('The photo library is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('The photo library is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const response = await handleUnsplashApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // Content checks with the .env's own OPENAI_MODERATION_API_KEY, never
-      // AppBlips' hosted check. The key is optional: without one nothing is
+      // AI Code Zero's hosted check. The key is optional: without one nothing is
       // checked (moderationApi.js).
       const handleModerationApi = createSelfHostedModerationApi()
       server.middlewares.use('/api/moderation', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Content checks are only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Content checks are only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const response = await handleModerationApi(await toFetchRequest(req, res), env)
@@ -175,7 +176,7 @@ function llmProxyDevMiddleware(mode) {
       server.middlewares.use('/api/seo/scan', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
-          res.end('Scanning a site is only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          res.end('Scanning a site is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
           return
         }
         const response = await handleSeoScanApi(await toFetchRequest(req, res), env, { lookup: resolveAddresses })
@@ -200,7 +201,7 @@ const appLicenseModules = new Set()
 export default defineConfig(({ mode }) => ({
   // The app's version, for the update check (src/lib/updates.js).
   define: {
-    __APPBLIPS_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
+    __AICODEZERO_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
   },
   plugins: [
     react(), llmProxyDevMiddleware(mode),

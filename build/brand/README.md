@@ -1,4 +1,4 @@
-# AppBlips — logo files
+# AI Code Zero — logo files
 
 Pure vector SVGs; the text is outlined (no font needed). Wordmark and mark have transparent backgrounds.
 Typeface reference: Montserrat SemiBold.
@@ -13,7 +13,7 @@ Typeface reference: Montserrat SemiBold.
 ## Files
 | File | Use |
 |------|-----|
-| `wordmark-*.svg` | "AppBlips" logotype — site header, docs, footer |
+| `wordmark-*.svg` | "AI Code Zero" logotype — site header, docs, footer |
 | `mark-*.svg` | The wave and blip (red dot) with no tile — small spaces, inline UI |
 | `app-icon.svg` | Rounded black tile with the white wave and blip — works on light *and* dark backgrounds |
 | `app-icon-inverted.svg` | White tile, black wave — for dark pages where you want the tile to stand out |
@@ -27,10 +27,10 @@ Suffixes: `-light` (for light backgrounds), `-dark` (for dark backgrounds), `-au
 ## Recipes
 ```html
 <!-- Follows the OS light/dark setting -->
-<img src="/brand/wordmark-auto.svg" alt="AppBlips" height="32">
+<img src="/brand/wordmark-auto.svg" alt="AI Code Zero" height="32">
 
 <!-- Site with its own theme toggle: swap files -->
-<img class="logo-l" src="/brand/wordmark-light.svg" alt="AppBlips" height="32">
+<img class="logo-l" src="/brand/wordmark-light.svg" alt="AI Code Zero" height="32">
 <img class="logo-d" src="/brand/wordmark-dark.svg" alt="" aria-hidden="true" height="32">
 <style>.logo-d{display:none}[data-theme=dark] .logo-l{display:none}[data-theme=dark] .logo-d{display:inline}</style>
 

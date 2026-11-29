@@ -41,7 +41,7 @@ function MediaPreview({ path, url }) {
   useEffect(() => {
     if (kind !== 'font' || !url) return undefined;
     let cancelled = false;
-    const family = `appblips-preview-${Math.random().toString(36).slice(2)}`;
+    const family = `aicodezero-preview-${Math.random().toString(36).slice(2)}`;
     const face = new FontFace(family, `url("${url}")`);
     face.load().then((loaded) => {
       if (cancelled) return;

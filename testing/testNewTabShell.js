@@ -19,7 +19,7 @@ const extract = (html, open) => html.split(open)[1].split(CLOSE)[0];
 // Boots the shell script against fakes. Returns hooks to drive it.
 function boot(options, { fetchImpl } = {}) {
   const html = buildNewTabShell({ files: FILES, title: 'My app', ...options });
-  const data = JSON.parse(extract(html, '<script type="application/json" id="appblips-shell-data">'));
+  const data = JSON.parse(extract(html, '<script type="application/json" id="aicodezero-shell-data">'));
   const posted = [];
   const loads = [];
   const contentWindow = { postMessage: (msg, target) => posted.push({ msg, target }) };
@@ -35,7 +35,7 @@ function boot(options, { fetchImpl } = {}) {
   };
   const doc = {
     title: '',
-    getElementById: (id) => (id === 'appblips-shell-data' ? { textContent: extract(html, '<script type="application/json" id="appblips-shell-data">') } : id === 'appblips-app' ? frame : null),
+    getElementById: (id) => (id === 'aicodezero-shell-data' ? { textContent: extract(html, '<script type="application/json" id="aicodezero-shell-data">') } : id === 'aicodezero-app' ? frame : null),
   };
   const context = vm.createContext({
     window: win,
@@ -56,7 +56,7 @@ const flush = () => new Promise((r) => setTimeout(r, 10));
 
 test('the app is sandboxed without same-origin or top navigation', () => {
   const { html } = boot({});
-  assert.match(html, new RegExp(`<iframe id="appblips-app"[^>]* sandbox="${NEW_TAB_SANDBOX}"`));
+  assert.match(html, new RegExp(`<iframe id="aicodezero-app"[^>]* sandbox="${NEW_TAB_SANDBOX}"`));
   assert.ok(!NEW_TAB_SANDBOX.includes('allow-same-origin'));
   assert.ok(!NEW_TAB_SANDBOX.includes('allow-top-navigation'));
   // Page HTML (even a stray closing script tag) cannot end the shell's scripts early.

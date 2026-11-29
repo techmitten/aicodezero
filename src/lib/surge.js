@@ -17,7 +17,7 @@ async function call(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    return { error: 'Couldn’t reach AppBlips’ publishing service. Try again.' };
+    return { error: 'Couldn’t reach AI Code Zero’s publishing service. Try again.' };
   }
   try {
     return await response.json();
@@ -189,7 +189,7 @@ export const savePwa = (projectId, enabled) => {
 // Per custom domain, what the Publish window remembers about getting its
 // certificate, so closing and reopening it doesn't start over:
 //   connectedAt    when its DNS was first seen pointing at Surge
-//   lastRequestAt  when AppBlips last asked Surge for a certificate
+//   lastRequestAt  when AI Code Zero last asked Surge for a certificate
 //   retryAt        until when Let's Encrypt refuses (its rate limits)
 const CERT_KEY = 'orion-surge-cert';
 

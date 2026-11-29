@@ -55,11 +55,11 @@ function runWithMocks(win) {
   assert.equal(appended[0].getAttribute('data-website-id'), 'd5b8a23c-5f0b-41ee-a4b1-508e45512d23');
 }
 
-// 2. Desktop app via window.appblipsDesktop: should not inject
+// 2. Desktop app via window.aicodezeroDesktop: should not inject
 {
   const win = {
     location: { protocol: 'https:' },
-    appblipsDesktop: {},
+    aicodezeroDesktop: {},
   };
   const appended = runWithMocks(win);
   assert.equal(appended.length, 0);

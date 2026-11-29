@@ -48,7 +48,7 @@ export function buildPreviewHtml({ files, meta, bundle, env = {}, publicMap = ne
   html = rewritePublicPaths(html, publicMap);
 
   const head = [];
-  head.push(`<script>window.__APPBLIPS_INITIAL_ROUTE__=${jsonForScript(route || '/')};${CLOSE_SCRIPT}`);
+  head.push(`<script>window.__AICODEZERO_INITIAL_ROUTE__=${jsonForScript(route || '/')};${CLOSE_SCRIPT}`);
   head.push(`<script type="importmap">${jsonForScript(bundle.importMap)}${CLOSE_SCRIPT}`);
   for (const href of bundle.cssLinks || []) head.push(`<link rel="stylesheet" href="${href.replace(/"/g, '&quot;')}">`);
 
@@ -77,7 +77,7 @@ export function buildPreviewHtml({ files, meta, bundle, env = {}, publicMap = ne
   } else if (tailwindCss) {
     head.push(`<style>${escapeInlineStyle(tailwindCss)}</style>`);
   }
-  if (bundle.css) head.push(`<style data-appblips-css>${escapeInlineStyle(bundle.css)}</style>`);
+  if (bundle.css) head.push(`<style data-aicodezero-css>${escapeInlineStyle(bundle.css)}</style>`);
 
   const headHtml = head.join('');
   const headMatch = /<head\b[^>]*>/i.exec(html);
@@ -91,7 +91,7 @@ export function buildPreviewHtml({ files, meta, bundle, env = {}, publicMap = ne
   const scriptOpen = '<script type="module">\n';
   // Check completion inside the app module, so failed imports/startup cannot
   // be mistaken for a successful load by a separate script.
-  const runtimeMarker = runtimeCheckToken ? `\nwindow.parent.postMessage({__appblipsRuntime:${jsonForScript(runtimeCheckToken)},type:'module-ready'},'*');` : '';
+  const runtimeMarker = runtimeCheckToken ? `\nwindow.parent.postMessage({__aicodezeroRuntime:${jsonForScript(runtimeCheckToken)},type:'module-ready'},'*');` : '';
   const script = scriptOpen + escapeInlineScript(bundle.js + runtimeMarker) + CLOSE_SCRIPT;
   const bodyClose = html.search(/<\/body\s*>/i);
   const at = bodyClose >= 0 ? bodyClose : html.length;

@@ -228,7 +228,7 @@ try {
       }
       await page.keyboard.press('Escape');
     }
-    await page.screenshot({ path: '/tmp/appblips-responsive-' + width + '.png' });
+    await page.screenshot({ path: '/tmp/aicodezero-responsive-' + width + '.png' });
     await page.locator('.preview-tabs').getByRole('button', { name: 'Code', exact: true }).click();
     await assertFits(page.locator('.code-view'), viewport, 'Code view');
     assert.deepEqual(errors, [], 'No runtime errors');

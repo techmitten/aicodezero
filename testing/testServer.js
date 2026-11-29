@@ -27,11 +27,11 @@ const get = (path, { method = 'GET', headers = {}, body } = {}) => new Promise((
 
 before(async () => {
   // A temp cwd, so a developer's own .env isn't loaded into the test.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OPENAI_') && !k.startsWith('APPBLIPS_')));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('OPENAI_') && !k.startsWith('AICODEZERO_')));
   server = spawn(process.execPath, [`${ROOT}server.js`], { cwd: tmpdir(), env: { ...env, PORT: String(PORT), HOST: '127.0.0.1' } });
   let output = '';
   await new Promise((resolve, reject) => {
-    server.stdout.on('data', (c) => { output += c; if (output.includes('AppBlips is running')) resolve(); });
+    server.stdout.on('data', (c) => { output += c; if (output.includes('AI Code Zero is running')) resolve(); });
     server.stderr.on('data', (c) => { output += c; });
     server.on('exit', (code) => reject(new Error(`server exited (${code}): ${output}`)));
   });

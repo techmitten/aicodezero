@@ -49,7 +49,7 @@ export default `(function () {
     subtree: true
   });
 
-  // Build mute: while AppBlips builds an edit, the old document keeps running
+  // Build mute: while AI Code Zero builds an edit, the old document keeps running
   // under the building overlay, and a game's sound would keep playing. The
   // parent sends set-muted; every Web Audio context the page makes is tracked
   // here (this script runs before the page's own) and suspended, and media

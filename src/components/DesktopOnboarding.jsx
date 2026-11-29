@@ -146,8 +146,8 @@ function ProviderSelect({ options, value, onChange, invalid }) {
 function NeedKeyModal({ providerLabel, onClose }) {
   // No label = no provider chosen yet.
   const copy = providerLabel
-    ? { title: 'Add your API key first', text: `AppBlips gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
-    : { title: 'Choose a provider first', text: 'AppBlips gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
+    ? { title: 'Add your API key first', text: `AI Code Zero gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
+    : { title: 'Choose a provider first', text: 'AI Code Zero gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
   return createPortal(
     <Modal
       zIndex={1200}
@@ -295,7 +295,7 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
 // are hosted online and aren't affected.
 function StoragePanel({ formRef, onSubmit }) {
   const points = [
-    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside AppBlips on this device, not as files on your computer, and not on AppBlips’ servers.' },
+    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside AI Code Zero on this device, not as files on your computer, and not on AI Code Zero’s servers.' },
     { icon: Trash2, title: 'Clearing browser data deletes them', text: 'Clearing your cache, cookies, or site data, using a private window, or switching browsers or devices will remove your projects.' },
     { icon: Globe, title: 'Published sites stay online', text: 'Anything you publish is hosted online, so clearing your browser won’t take it down.' },
     { icon: Download, title: 'Keep a backup', text: 'Use Settings → Data → Export all projects to save a backup file you can import later.' },
@@ -311,20 +311,20 @@ function StoragePanel({ formRef, onSubmit }) {
         ))}
       </ul>
       <p className="onboarding-key-help">
-        AppBlips is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
+        AI Code Zero is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
       </p>
     </form>
   );
 }
 
-// First slide: welcomes the user, explains what AppBlips is, and encourages
+// First slide: welcomes the user, explains what AI Code Zero is, and encourages
 // them to get started.
 function WelcomePanel({ formRef, onSubmit }) {
   const highlights = [
     {
       icon: Sparkles,
       title: 'Apps, websites & games from a prompt',
-      text: 'Describe what you want in plain English and AppBlips builds it for you—no coding required.',
+      text: 'Describe what you want in plain English and AI Code Zero builds it for you—no coding required.',
     },
     {
       icon: MonitorSmartphone,
@@ -349,8 +349,8 @@ function WelcomePanel({ formRef, onSubmit }) {
       </ul>
       <p className="onboarding-key-help">
         Want to learn more about the project?
-        <a href="https://appblips.com" target="_blank" rel="noopener noreferrer">
-          Visit appblips.com <ArrowUpRight size={15} aria-hidden="true" />
+        <a href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
+          Visit aicodezero.com <ArrowUpRight size={15} aria-hidden="true" />
         </a>
       </p>
     </form>
@@ -361,7 +361,7 @@ function WelcomePanel({ formRef, onSubmit }) {
 // Privacy Policy, agreed to with the "I agree" button before continuing.
 function TermsPanel({ formRef, onSubmit }) {
   const documents = [
-    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using AppBlips and the projects you build with it.' },
+    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using AI Code Zero and the projects you build with it.' },
     { icon: ShieldCheck, title: 'Privacy Policy', href: PRIVACY_URL, text: 'What information is collected, how it is used, and the choices you have.' },
   ];
   return (
@@ -662,8 +662,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
             <img src="/favicon.svg" alt="" aria-hidden="true" width={28} height={28} className="onboarding-brand-icon" />
-            <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
-            <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
+            <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="onboarding-wordmark-dark" />
+            <img src="/aicodezero-wordmark-light.svg" alt="AI Code Zero" width={1963} height={276} className="onboarding-wordmark-light" />
           </div>
           <div className="onboarding-topbar-actions">
             {onToggleTheme && (
@@ -690,7 +690,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         <div className="onboarding-viewport">
         <div className="onboarding-stage" key={step} ref={stageRef} data-dir={slide.dir}>
           <section className="onboarding-copy has-panel">
-            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : isWelcome ? 'Welcome to AppBlips' : `Step ${stepNumber} of ${stepCount}`}</span>
+            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : isWelcome ? 'Welcome to AI Code Zero' : `Step ${stepNumber} of ${stepCount}`}</span>
             {/* Greeted once, right after they give their name, not again on the AI step. */}
             {isAvatar && cleanName(name) && (
               <div className="onboarding-greeting">
@@ -726,11 +726,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </h1>
             )}
             {isWelcome ? (
-              <p>AppBlips turns plain-English prompts into working apps, websites, and browser games with a live preview. Let’s get you set up in under a minute.</p>
+              <p>AI Code Zero turns plain-English prompts into working apps, websites, and browser games with a live preview. Let’s get you set up in under a minute.</p>
             ) : isTerms ? (
               <p>{termsOnly
-                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AppBlips.'
-                : 'Please review how AppBlips works and how your data is handled before you continue.'}</p>
+                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
+                : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
             ) : isName ? (
               <p>Type your name or a nickname. It appears next to your messages in the chat.</p>
             ) : isAvatar ? (
@@ -738,7 +738,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 ? 'Pick a fun avatar for your chat messages, and choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
                 : 'Pick a fun avatar for your chat messages.'}</p>
             ) : isStorage ? (
-              <p>Before you start, here is how saving works in the web version of AppBlips.</p>
+              <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}

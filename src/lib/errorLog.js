@@ -3,7 +3,7 @@
 // warnings and errors). Pass the Error itself, not just its message, so the
 // stack is kept. Never log provider keys or the user's project contents.
 
-const PREFIX = '[AppBlips]';
+const PREFIX = '[AI Code Zero]';
 
 // Something failed and the user is affected (an error shown, work not saved).
 export const logError = (context, err) => {

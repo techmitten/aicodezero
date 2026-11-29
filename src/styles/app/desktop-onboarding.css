@@ -115,12 +115,12 @@
 .onboarding-topbar-actions { display: flex; align-items: center; gap: 12px; }
 
 .onboarding-topbar img {
-  width: 84px;
+  width: 137px;
   height: auto;
 }
 
 /* The app icon in front of the wordmark, as tall as the lettering
-   (120px x 276/1203). */
+   (137px x 276/1963). */
 .onboarding-brand {
   display: flex;
   align-items: center;
@@ -536,7 +536,7 @@
 
 @media (max-width: 560px) {
   .onboarding-topbar { height: 48px; }
-  .onboarding-topbar img { width: 68px; }
+  .onboarding-topbar img { width: 111px; }
   .onboarding-topbar .onboarding-brand-icon { width: 22px; height: 22px; }
   .onboarding-theme-toggle { width: 32px; height: 32px; }
   .onboarding-stage, .desktop-onboarding-card.is-setup .onboarding-stage { padding: 0.75rem 0.9rem; gap: 0.75rem; }

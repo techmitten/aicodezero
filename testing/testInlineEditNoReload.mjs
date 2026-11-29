@@ -83,12 +83,12 @@ try {
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
-  const liveFrame = () => page.frameLocator('iframe[data-appblips-browser="true"]');
+  const liveFrame = () => page.frameLocator('iframe[data-aicodezero-browser="true"]');
   await liveFrame().locator('#hero').waitFor({ timeout: 15000 });
 
   // Locate the underlying Playwright Frame object for the live preview iframe
   const getPreviewFrame = async () => {
-    const handle = await page.locator('iframe[data-appblips-browser="true"]').elementHandle();
+    const handle = await page.locator('iframe[data-aicodezero-browser="true"]').elementHandle();
     return handle.contentFrame();
   };
 

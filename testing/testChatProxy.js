@@ -249,7 +249,7 @@ test('self-hosted accepts its own origin, listed origins, the desktop scheme and
 
   assert.equal((await send('http://localhost:5175')).status, 200);
   assert.equal((await send(null)).status, 200);
-  assert.equal((await send('https://proxy.example', { APPBLIPS_CHAT_ALLOWED_ORIGINS: 'https://other.example, https://proxy.example' })).status, 200);
+  assert.equal((await send('https://proxy.example', { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'https://other.example, https://proxy.example' })).status, 200);
   assert.equal((await send('appblips://app', {}, 'appblips://app/api/chat')).status, 200);
 });
 

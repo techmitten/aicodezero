@@ -62,7 +62,7 @@ export function candidateClasses(html) {
  */
 export function rewritePage(html, css) {
   const safe = String(css).replace(/<\/style/gi, '<\\/style');
-  const tag = `<style data-appblips-tailwind>\n${safe}\n</style>`;
+  const tag = `<style data-aicodezero-tailwind>\n${safe}\n</style>`;
   let out = html
     .replace(CDN_SCRIPT_RE, '')
     .replace(TAILWIND_STYLE_RE, '')
@@ -87,22 +87,22 @@ export function compileTailwind({ src, configScripts, styleBlocks, classes, time
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
   // First in <head>: a script that fails to load or a config script that
   // throws marks the build as failed (capture also sees resource errors).
-  const guard = `<script>window.__appblipsTwFailed=false;window.addEventListener('error',function(){window.__appblipsTwFailed=true;},true);</script>`;
+  const guard = `<script>window.__aicodezeroTwFailed=false;window.addEventListener('error',function(){window.__aicodezeroTwFailed=true;},true);</script>`;
   // Last in <body>: sets the candidate classes, then reports the generated
   // CSS once it has stopped changing.
   const reporter = `<script>(function(){
 var token=${scriptJson(token)};
-document.getElementById('appblips-tw').className=${scriptJson(classes.join(' '))};
-var post=function(data){data.__appblipsTailwind=token;parent.postMessage(data,'*');};
+document.getElementById('aicodezero-tw').className=${scriptJson(classes.join(' '))};
+var post=function(data){data.__aicodezeroTailwind=token;parent.postMessage(data,'*');};
 var read=function(){return Array.prototype.filter.call(document.querySelectorAll('style'),function(s){return String(s.type||'').toLowerCase()!=='text/tailwindcss';}).map(function(s){return s.textContent;}).join('\\n');};
 window.addEventListener('load',function(){
 var last='';var same=0;
-var tick=function(){if(window.__appblipsTwFailed){post({error:true});return;}
+var tick=function(){if(window.__aicodezeroTwFailed){post({error:true});return;}
 var css=read();if(css&&css===last){same++;}else{same=0;last=css;}
 if(same>=3){post({css:css});return;}setTimeout(tick,100);};
 tick();});
 })();</script>`;
-  const srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8">${guard}<script src="${src.replace(/"/g, '&quot;')}"></script>${configScripts.join('')}${styleBlocks.join('')}</head><body><div id="appblips-tw" hidden></div>${reporter}</body></html>`;
+  const srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8">${guard}<script src="${src.replace(/"/g, '&quot;')}"></script>${configScripts.join('')}${styleBlocks.join('')}</head><body><div id="aicodezero-tw" hidden></div>${reporter}</body></html>`;
 
   return new Promise((resolve) => {
     const frame = document.createElement('iframe');
@@ -120,7 +120,7 @@ tick();});
       resolve(css);
     };
     const onMessage = (event) => {
-      if (event.source !== frame.contentWindow || event.data?.__appblipsTailwind !== token) return;
+      if (event.source !== frame.contentWindow || event.data?.__aicodezeroTailwind !== token) return;
       finish(!event.data.error && typeof event.data.css === 'string' && event.data.css.trim() ? event.data.css : null);
     };
     const deadline = setTimeout(() => finish(null), timeoutMs);

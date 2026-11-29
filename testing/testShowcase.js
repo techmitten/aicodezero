@@ -9,7 +9,7 @@ const {
   SHOWCASE_PROJECTS, SHOWCASE_SITE_URL, normalizeProjectUrl, validateShowcaseSubmission,
   sendShowcaseSubmission: send, MAX_DESCRIPTION_LENGTH,
 } = await import('../src/lib/showcase.js');
-const { MIN_FILL_MS, COOLDOWN_MS, APPBLIPS_FORMS_KEY } = await import('../src/lib/appblipsInbox.js');
+const { MIN_FILL_MS, COOLDOWN_MS } = await import('../src/lib/aicodezeroInbox.js');
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -69,7 +69,7 @@ let result = await sendShowcaseSubmission({ ...good, consent: false }, { fetchIm
 assert.equal(result.ok, false);
 assert.equal(calls.length, 0);
 
-// A good submission posts trimmed, normalized fields to the AppBlips inbox,
+// A good submission posts trimmed, normalized fields to the AI Code Zero inbox,
 // with the sender's email as the reply-to.
 result = await sendShowcaseSubmission(
   { ...good, description: ` ${'x'.repeat(MAX_DESCRIPTION_LENGTH + 20)} ` },
@@ -79,7 +79,7 @@ assert.deepEqual(result, { ok: true, message: 'Thanks! Your project was submitte
 assert.equal(calls[0].url, 'https://api.web3forms.com/submit');
 assert.equal(calls[0].init.method, 'POST');
 const { body } = calls[0];
-assert.equal(body.access_key, APPBLIPS_FORMS_KEY);
+assert.equal(body.access_key, '5c60bd75-0740-4d36-b7c4-6df294a1cda9');
 assert.equal(body.subject, 'Showcase submission: Pixel Pets');
 assert.equal(body.name, 'Ada');
 assert.equal(body.email, 'ada@example.com');

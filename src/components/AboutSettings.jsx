@@ -17,17 +17,17 @@ const ABOUT_BUTTON = `${SECONDARY_BUTTON} group transition-all duration-200 hove
 const ICON_MOTION = 'transition-transform duration-200';
 const CURRENT_YEAR = Math.max(2026, new Date().getFullYear());
 const COPYRIGHT = `© ${CURRENT_YEAR} TechMitten LLC`;
-const WEBSITE_URL = 'https://www.appblips.com';
+const WEBSITE_URL = 'https://www.aicodezero.com';
 const REPO_URL = 'https://github.com/TechMitten/app-blips';
 const BUG_REPORT_URL = `${REPO_URL}/issues/new`;
 const KOFI_URL = 'https://ko-fi.com/techray';
 const LEGAL_LINKS = [
-  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How AppBlips collects, uses and protects your data.', why: 'The Privacy Policy is published on the AppBlips website, not inside the app.', href: 'https://www.appblips.com/privacy' },
-  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use AppBlips.', why: 'The Terms of Service are published on the AppBlips website, not inside the app.', href: 'https://www.appblips.com/terms' },
-  // A service, not shipped code (Publish talks to Surge's API with AppBlips'
+  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How AI Code Zero collects, uses and protects your data.', why: 'The Privacy Policy is published on the AI Code Zero website, not inside the app.', href: 'https://www.aicodezero.com/privacy' },
+  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use AI Code Zero.', why: 'The Terms of Service are published on the AI Code Zero website, not inside the app.', href: 'https://www.aicodezero.com/terms' },
+  // A service, not shipped code (Publish talks to Surge's API with AI Code Zero'
   // own client, electron/server/surgeApi.js), so its terms go here, not under
   // Licenses.
-  { id: 'legal-surge', title: 'Surge Terms of Service', description: 'Publish puts your sites online with Surge, a hosting service. Surge\u2019s own terms apply to what you publish. No Surge code is included in AppBlips.', why: 'Surge\u2019s own terms apply to what you publish, and they are hosted by Surge.', href: 'https://surge.sh/terms' },
+  { id: 'legal-surge', title: 'Surge Terms of Service', description: 'Publish puts your sites online with Surge, a hosting service. Surge\u2019s own terms apply to what you publish. No Surge code is included in AI Code Zero.', why: 'Surge\u2019s own terms apply to what you publish, and they are hosted by Surge.', href: 'https://surge.sh/terms' },
 ];
 // h3: the dialog's own title is the h2. scroll-mt keeps a heading clear of the panel's top edge after a jump.
 const SECTION_CLASS = 'mt-8 mb-1 scroll-mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500 focus:outline-none';
@@ -56,18 +56,18 @@ export default function AboutSettings() {
     <div className="flex flex-col items-center py-6 text-center">
       <img src="/favicon.svg" alt="" aria-hidden="true" width={64} height={64} className="h-16 w-16" />
       {/* Two wordmarks, one visible per theme (as in the side rail). */}
-      <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="mt-4 hidden h-auto w-40 dark:block" />
-      <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="mt-4 block h-auto w-40 dark:hidden" />
+      <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="mt-4 hidden h-auto w-64 dark:block" />
+      <img src="/aicodezero-wordmark-light.svg" alt="AI Code Zero" width={1963} height={276} className="mt-4 block h-auto w-64 dark:hidden" />
       <p className="mt-3 text-sm font-semibold text-slate-700">
         Version {CURRENT_VERSION}
         <span className="font-normal text-slate-500"> · {isDesktop ? 'Desktop app' : 'Browser version'}</span>
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <ConfirmedLink href={WEBSITE_URL} why="To visit the AppBlips website for news, pricing and help." className={ABOUT_BUTTON}>
+        <ConfirmedLink href={WEBSITE_URL} why="To visit the AI Code Zero website for news, pricing and help." className={ABOUT_BUTTON}>
           <ExternalLink size={14} aria-hidden="true" className={`${ICON_MOTION} motion-safe:group-hover:translate-x-px motion-safe:group-hover:-translate-y-px`} />
           Website
         </ConfirmedLink>
-        <ConfirmedLink href={REPO_URL} why="To show you AppBlips&rsquo;s source code, which is public on GitHub." className={ABOUT_BUTTON}>
+        <ConfirmedLink href={REPO_URL} why="To show you AI Code Zero&rsquo;s source code, which is public on GitHub." className={ABOUT_BUTTON}>
           <ExternalLink size={14} aria-hidden="true" className={`${ICON_MOTION} motion-safe:group-hover:translate-x-px motion-safe:group-hover:-translate-y-px`} />
           Source code
         </ConfirmedLink>

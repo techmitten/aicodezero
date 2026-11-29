@@ -14,7 +14,7 @@ import { ROUTER_PACKAGES, routerShimSource } from './routerShim.js';
 import { mimeTypeFor } from './paths.js';
 import { TAILWIND_CONFIGS, esmifyConfig, findTailwindConfig, tailwindRuntimeSource, v4Directives } from './tailwind.js';
 
-const TAILWIND_ENTRY = '<appblips-tailwind-config>';
+const TAILWIND_ENTRY = '<aicodezero-tailwind-config>';
 
 const LOADERS = {
   ts: 'ts', tsx: 'tsx', mts: 'ts', cts: 'ts', js: 'jsx', jsx: 'jsx', mjs: 'js', cjs: 'js', json: 'json',
@@ -172,7 +172,7 @@ export async function bundleCodebase(esbuild, { files, assets = {}, meta, assetU
   const env = { BASE_URL: '/', MODE: 'development', DEV: true, PROD: false, SSR: false, ...envValues(files) };
 
   const plugin = {
-    name: 'appblips-vfs',
+    name: 'aicodezero-vfs',
     setup(build) {
       build.onResolve({ filter: /.*/ }, (args) => {
         const importer = args.namespace === 'vfs' ? args.importer : '';

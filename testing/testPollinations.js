@@ -43,7 +43,7 @@ const call = async (path, options, tokens, fetch) => {
 
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-test('sign-in: device code with AppBlips’ App Key, polls, then saves the key and account name', async () => {
+test('sign-in: device code with AI Code Zero’s App Key, polls, then saves the key and account name', async () => {
   const tokens = memoryTokens();
   const seen = [];
   let polls = 0;
@@ -287,7 +287,7 @@ test('resolveImages refuses images it couldn’t check, and stops when aborted',
 
 // Runs the injected helper in a bare context with a stubbed fetch.
 const runHelper = (html, fetch) => {
-  const source = html.match(/<script data-appblips-pollinations>([\s\S]*?)<\/script>/)[1];
+  const source = html.match(/<script data-aicodezero-pollinations>([\s\S]*?)<\/script>/)[1];
   const store = new Map();
   const context = {
     fetch, URLSearchParams, URL: { createObjectURL: () => 'blob:x' }, setTimeout, Promise, JSON, String, Object, Error, Date, Boolean,
@@ -303,7 +303,7 @@ test('the helper is only added to pages that call it, at the top of <head>', () 
   assert.equal(injectPollinationsHelper(plain), plain);
   const page = '<html><head><title>x</title></head><body><script>Pollinations.chat([])</script></body></html>';
   assert.ok(usesPollinationsHelper(page));
-  assert.ok(injectPollinationsHelper(page).startsWith('<html><head><script data-appblips-pollinations>'));
+  assert.ok(injectPollinationsHelper(page).startsWith('<html><head><script data-aicodezero-pollinations>'));
 });
 
 test('site mode: the key is scrambled in the page but sent as a Bearer token', async () => {
@@ -334,7 +334,7 @@ test('site key chosen but not added: AI calls fail with the friendly message and
   await assert.rejects(spent.chat([]), (err) => err.code === 'unavailable');
 });
 
-test('visitor mode: connect runs the device flow with AppBlips’ App Key and stores the visitor’s key', async () => {
+test('visitor mode: connect runs the device flow with AI Code Zero’s App Key and stores the visitor’s key', async () => {
   const html = injectPollinationsHelper('<head></head><script>Pollinations.chat()</script>', { visitors: true });
   const bodies = [];
   let chatAuth;
@@ -346,7 +346,7 @@ test('visitor mode: connect runs the device flow with AppBlips’ App Key and st
     return jsonResponse({ choices: [{ message: { content: 'ok' } }] });
   });
   assert.equal(helper.isConnected(), false);
-  // Visitors are told about AppBlips' fee where they connect.
+  // Visitors are told about AI Code Zero's fee where they connect.
   assert.ok(html.includes(POLLINATIONS_VISITOR_FEE_NOTE) === POLLINATIONS_EARNINGS);
   let shown;
   await helper.connect((info) => { shown = info; });

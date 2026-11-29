@@ -64,7 +64,7 @@ test('discovery reports auth, network, HTTP and malformed-response errors withou
 });
 
 test('desktop discovery reuses only the matching saved key and accepts draft replacement keys', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'appblips-models-'));
+  const dir = await mkdtemp(join(tmpdir(), 'aicodezero-models-'));
   try {
     const store = createProviderStore({ file: join(dir, 'provider.json'), crypto: {
       isEncryptionAvailable: () => true,

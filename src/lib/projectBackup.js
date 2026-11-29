@@ -4,7 +4,7 @@
 // backup. Pure helpers, no React, so testing/testProjectBackup.js
 // can load them in node.
 //
-// File shape: { format: 'appblips-backup', version: 1, exportedAt,
+// File shape: { format: 'aicodezero-backup', version: 1, exportedAt,
 //               projects: [{ row, appData }] }
 // where `row` is exactly a localStorage['orion-projects'] row and `appData`
 // the generated app's storage map (lib/previewStorage.js), or null.
@@ -13,7 +13,9 @@
 // skipped (and counted), never half-applied.
 import { validatePageName } from './pages.js';
 
-export const BACKUP_FORMAT = 'appblips-backup';
+export const BACKUP_FORMAT = 'aicodezero-backup';
+// legacy AppBlips id: backups made before the AI Code Zero rename still restore.
+export const LEGACY_BACKUP_FORMAT = 'appblips-backup';
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_PROJECTS = 1000;
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -40,7 +42,7 @@ export function buildBackup(rows, appDataFor, now = new Date()) {
   };
 }
 
-export const backupFileName = (now = new Date()) => `appblips-backup-${now.toISOString().slice(0, 10)}.json`;
+export const backupFileName = (now = new Date()) => `aicodezero-backup-${now.toISOString().slice(0, 10)}.json`;
 
 const validVersion = (version) => {
   if (!isPlainObject(version)) return false;
@@ -86,11 +88,11 @@ export function parseBackup(text) {
   } catch (err) {
     throw new Error('That file is not valid JSON.', { cause: err });
   }
-  if (!isPlainObject(parsed) || parsed.format !== BACKUP_FORMAT) {
-    throw new Error('That file is not an AppBlips backup.');
+  if (!isPlainObject(parsed) || (parsed.format !== BACKUP_FORMAT && parsed.format !== LEGACY_BACKUP_FORMAT)) {
+    throw new Error('That file is not an AI Code Zero backup.');
   }
   if (parsed.version !== BACKUP_VERSION) {
-    throw new Error('This backup was made by a newer version of AppBlips.');
+    throw new Error('This backup was made by a newer version of AI Code Zero.');
   }
   if (!Array.isArray(parsed.projects)) throw new Error('The backup has no project list.');
 

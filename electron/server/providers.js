@@ -65,7 +65,7 @@ export const USER_PROVIDER_OPTIONS = USER_PROVIDER_IDS.map((id) => ({
 export const providerLabel = (id) => PROVIDERS[id]?.label || id;
 
 // OpenRouter lists models sold as uncensored (Venice's "Uncensored", the
-// "abliterated" fine-tunes that have their refusals stripped out). AppBlips
+// "abliterated" fine-tunes that have their refusals stripped out). AI Code Zero
 // doesn't offer them: they're hidden from the model list and refused if typed
 // in by hand. Matched on the model's id and name only; descriptions mention
 // other models and words like "uncensored" in passing.
@@ -76,7 +76,7 @@ export const isOpenRouter = (provider) => {
   if (provider?.id === 'openrouter') return true;
   try { return /(^|\.)openrouter\.ai$/i.test(new URL(provider?.baseUrl).hostname); } catch { return false; }
 };
-export const UNCENSORED_ERROR = 'Uncensored models are not available in AppBlips. Choose a different model.';
+export const UNCENSORED_ERROR = 'Uncensored models are not available in AI Code Zero. Choose a different model.';
 
 const MAX_USER_KEY_LENGTH = 512;
 const MAX_USER_MODEL_LENGTH = 200;
@@ -127,7 +127,7 @@ export const resolveUserProvider = (input) => {
 // - OpenAI: prompt_cache_key does the same for its own servers.
 // - Everyone else caches automatically and gets the plain string, since not
 //   every provider accepts the field or text-part arrays.
-// `cacheKey` is the renderer's per-message ID (x-appblips-message): random,
+// `cacheKey` is the renderer's per-message ID (x-aicodezero-message): random,
 // shared by every request of one build, and naming nothing about the user.
 const CACHE_POINT = { type: 'ephemeral' };
 const OPENROUTER_CLAUDE = /^~?anthropic\//i;

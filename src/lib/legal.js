@@ -6,11 +6,11 @@ import { logWarn } from './errorLog.js';
 // The user agrees on onboarding's first slide; once either date there is newer
 // than the one they agreed to, the app asks again (components/DesktopOnboarding
 // with `termsOnly`).
-export const TERMS_URL = 'https://www.appblips.com/terms';
-export const PRIVACY_URL = 'https://www.appblips.com/privacy';
+export const TERMS_URL = 'https://www.aicodezero.com/terms';
+export const PRIVACY_URL = 'https://www.aicodezero.com/privacy';
 // The canonical host, so the fetch isn't redirected (a redirect would lose the
 // cross-origin header the file is served with).
-export const LEGAL_DATES_URL = 'https://appblips.com/legal.json';
+export const LEGAL_DATES_URL = 'https://aicodezero.com/legal.json';
 
 // The dates as of this build: used offline, or when the landing site can't be
 // reached, so a check that fails never asks for (or skips) more than this.

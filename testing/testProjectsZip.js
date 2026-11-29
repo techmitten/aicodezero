@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { buildProjectsZip, projectsZipName } from '../src/lib/projectsZip.js';
 
 const NOW = new Date('2026-11-28T10:00:00Z');
-const ROOT = 'appblips-projects-2026-11-28/';
+const ROOT = 'aicodezero-projects-2026-11-28/';
 const IMG_HASH = 'a'.repeat(64);
 const TXT_HASH = 'b'.repeat(64);
 const ASSET_HASH = 'c'.repeat(64);
@@ -73,5 +73,5 @@ test('no projects means no zip', async () => {
   const { zip, projects } = await run([]);
   assert.equal(zip, null);
   assert.equal(projects, 0);
-  assert.equal(projectsZipName(NOW), 'appblips-projects-2026-11-28');
+  assert.equal(projectsZipName(NOW), 'aicodezero-projects-2026-11-28');
 });

@@ -18,11 +18,12 @@ import ProjectRowMenu from './ProjectRowMenu';
 import { RenameProjectModal, DeleteProjectModal } from './ProjectActionModals';
 
 const MAX_RECENTS = 5;
-const PRIVACY_URL = 'https://www.appblips.com/privacy';
-const TERMS_URL = 'https://www.appblips.com/terms';
+const PRIVACY_URL = 'https://www.aicodezero.com/privacy';
+const TERMS_URL = 'https://www.aicodezero.com/terms';
 
 // Starting a new project returns to the smart studio picker ('auto'), which
 // automatically selects App, Website, or Game from the user's prompt.
+// legacy AppBlips id: kept so rail preferences survive the AI Code Zero rename.
 const SAVED_OPEN_KEY = 'appblips-rail-saved-open';
 const HISTORY_OPEN_KEY = 'appblips-rail-history-open';
 
@@ -218,8 +219,8 @@ export default function HeroSidebar({
           <img src="/favicon.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 shrink-0" />
           {/* Two wordmarks, one per theme. Fades out smoothly when the desktop rail collapses to icons. */}
           <span className="hero-rail-wordmark">
-            <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="hero-rail-wordmark-img studio-logo-dark" />
-            <img src="/appblips-wordmark-light.svg" alt="" aria-hidden="true" width={1203} height={276} className="hero-rail-wordmark-img studio-logo-light" />
+            <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="hero-rail-wordmark-img studio-logo-dark" />
+            <img src="/aicodezero-wordmark-light.svg" alt="" aria-hidden="true" width={1963} height={276} className="hero-rail-wordmark-img studio-logo-light" />
           </span>
         </span>
         <button
@@ -416,7 +417,7 @@ export default function HeroSidebar({
           </div>
         )}
         {onOpenShowcase && (
-          <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AppBlips" tour="explore" collapsed={collapsed} onClick={onOpenShowcase} />
+          <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenShowcase} />
         )}
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
@@ -429,23 +430,23 @@ export default function HeroSidebar({
         <RailItem icon={Plug} label="Extensions" tour="extensions" collapsed={collapsed} onClick={onOpenExtensions} />
         <RailItem icon={Settings} label="Settings" tour="settings" collapsed={collapsed} onClick={onOpenSettings} />
         <RailItem icon={MessageSquare} label="Feedback" collapsed={collapsed} onClick={() => setFeedbackOpen(true)} />
-        <RailItem icon={CircleHelp} label="Help" tip="Open the AppBlips docs" tipKey={SHORTCUT_HINTS.help} tour="help" collapsed={collapsed} href={DOCS_URL} />
+        <RailItem icon={CircleHelp} label="Help" tip="Open the AI Code Zero docs" tipKey={SHORTCUT_HINTS.help} tour="help" collapsed={collapsed} href={DOCS_URL} />
         <RailItem icon={ThemeIcon} label={resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'} tip={themeTip} collapsed={collapsed} onClick={onToggleTheme} />
         {workspaceActive && (
           <>
             <span className="hero-rail-sep" role="separator" />
             <RailItem icon={DoorOpen} label="Exit" tip="Close this project and go to the home page" collapsed={collapsed} onClick={onExit} />
             {isDesktop && (
-              <RailItem icon={Power} label="Quit" tip="Quit AppBlips" collapsed={collapsed} onClick={() => desktopBridge.app.quit()} />
+              <RailItem icon={Power} label="Quit" tip="Quit AI Code Zero" collapsed={collapsed} onClick={() => desktopBridge.app.quit()} />
             )}
           </>
         )}
         {/* Community and legal links, only while the rail shows labels. */}
         <div className={`hero-rail-links${collapsed ? ' is-collapsed' : ''}`} inert={collapsed} aria-hidden={collapsed}>
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AppBlips on GitHub" title="AppBlips on GitHub">
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AI Code Zero on GitHub" title="AI Code Zero on GitHub">
             <Github size={14} aria-hidden="true" />
           </a>
-          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AppBlips Discord" title="Join the AppBlips Discord">
+          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AI Code Zero Discord" title="Join the AI Code Zero Discord">
             <DiscordIcon size={14} />
           </a>
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy</a>
@@ -587,7 +588,7 @@ export default function HeroSidebar({
                 <DoorOpen size={18} aria-hidden="true" /> Exit
               </button>
               {isDesktop && (
-                <button type="button" className="studio-menu-item" aria-label="Quit AppBlips" onClick={() => desktopBridge.app.quit()}>
+                <button type="button" className="studio-menu-item" aria-label="Quit AI Code Zero" onClick={() => desktopBridge.app.quit()}>
                   <Power size={18} aria-hidden="true" /> Quit App
                 </button>
               )}

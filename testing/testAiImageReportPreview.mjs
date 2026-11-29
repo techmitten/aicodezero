@@ -28,7 +28,7 @@ const FIXTURE = `<!DOCTYPE html>
     var x = c.getContext('2d'); x.fillStyle = '#c00'; x.fillRect(0, 0, 300, 150);
     c.toBlob(function (b) {
       var u = URL.createObjectURL(b);
-      (window.__appblipsAiImages = window.__appblipsAiImages || {})[u] = 1;
+      (window.__aicodezeroAiImages = window.__aicodezeroAiImages || {})[u] = 1;
       document.getElementById('made').src = u;
     });
   </script>
@@ -67,7 +67,7 @@ try {
 </script></body></html>`);
 
   const injected = injectPreviewBridge(FIXTURE, { gallery });
-  check('AI My images URL is tagged', injected.srcDoc.includes(`${PNG}#appblips-ai`));
+  check('AI My images URL is tagged', injected.srcDoc.includes(`${PNG}#aicodezero-ai`));
   check('other My images URL is not', injected.srcDoc.includes(`src="${PNG}" alt="Our team"`));
   await page.evaluate((t) => { window.__token = t; }, injected.token);
   await page.evaluate((h) => window.__setSrc(h), injected.srcDoc);

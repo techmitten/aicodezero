@@ -31,7 +31,7 @@ try {
   const out = await page.evaluate((html) => window.__tw.inlineTailwind({ 'index.html': html }), PAGE);
   const html = out['index.html'];
   assert.ok(!html.includes('cdn.tailwindcss.com'), 'CDN script removed');
-  assert.ok(html.includes('<style data-appblips-tailwind>'), 'CSS inlined');
+  assert.ok(html.includes('<style data-aicodezero-tailwind>'), 'CSS inlined');
   assert.match(html, /\.bg-brand\s*\{[^}]*255 102 0|\.bg-brand\s*\{[^}]*#ff6600|\.bg-brand\s*\{[^}]*rgb\(255/i, 'config color compiled');
   assert.match(html, /\.btn\s*\{[^}]*border-radius/, '@apply compiled');
   assert.match(html, /\.backdrop-blur-sm/, 'script-only class compiled');

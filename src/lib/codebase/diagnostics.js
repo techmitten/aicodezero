@@ -14,7 +14,7 @@ export function createCodebaseDiagnostics(scope, context = {}) {
     ), (_key, value) => value instanceof Error ? { name: value.name, message: value.message } : value);
     // Keep copied console logs useful: browser consoles collapse a separate
     // object argument to "Object", hiding which tools ran and what failed.
-    console[level](`[AppBlips codebase][${runId}] ${event} ${detailsText}`);
+    console[level](`[AI Code Zero codebase][${runId}] ${event} ${detailsText}`);
   };
   return {
     info: (event, details) => write('info', event, details),

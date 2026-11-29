@@ -8,7 +8,7 @@ import { LICENSES_FILE, syncLicenses } from '../scripts/licenses.js';
 
 const data = JSON.parse(readFileSync(LICENSES_FILE, 'utf8'));
 
-assert.match(data.appblips, /MIT License/);
+assert.match(data.aicodezero, /MIT License/);
 assert.deepEqual(Object.keys(data.parts).sort(), ['app', 'desktop', 'server']);
 
 // Every listed package has an entry, and every entry is listed somewhere.

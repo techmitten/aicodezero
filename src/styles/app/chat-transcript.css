@@ -29,7 +29,7 @@
 /* --- Avatar-led transcript ---
 
    Each turn is a bubble with its speaker's avatar beside it: the person on the
-   right, the AppBlips mark on the left. This replaced a "star path" drawing
+   right, the AI Code Zero mark on the left. This replaced a "star path" drawing
    (a hairline meridian down the log with one node + mono vN tick per version).
    The version each reply produced now lives in the bot avatar's tooltip, and
    the status header above the log carries the live "vN of N" readout. */

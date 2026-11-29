@@ -1,4 +1,4 @@
-// The Pollinations helper for AI features in the pages AppBlips builds
+// The Pollinations helper for AI features in the pages AI Code Zero builds
 // (window.Pollinations: chat, image, a ready-made Connect button). Like loop
 // protection, it is added at preview/export time and never stored in `files`:
 // the AI only writes calls to it, so the helper is always this exact code and
@@ -7,7 +7,7 @@
 // Who pays is the user's choice (Settings → Extensions → Pollinations):
 //  - visitors (default, safer): each visitor connects their own Pollinations
 //    account with the device flow and spends their own Pollen. The flow sends
-//    AppBlips' publishable App Key, so the approval page names AppBlips; it
+//    AI Code Zero's publishable App Key, so the approval page names AI Code Zero; it
 //    can't spend anything, so it is safe in the page.
 //  - site key: the user's site key pays, so visitors need no account. That
 //    key is in the page, which is unavoidable without a server: it is
@@ -37,7 +37,7 @@ export const scrambleKey = (key, random = (n) => crypto.getRandomValues(new Uint
 
 const helperSource = ({ siteKey, visitors }) => {
   const scrambled = siteKey ? scrambleKey(siteKey) : null;
-  return `<script data-appblips-pollinations>
+  return `<script data-aicodezero-pollinations>
 window.Pollinations = (function () {
   var AUTH = ${JSON.stringify(POLLINATIONS_AUTH)}, API = ${JSON.stringify(POLLINATIONS_API)}, APP_KEY = ${JSON.stringify(POLLINATIONS_APP_KEY)};
   var TEXT_MODEL = ${JSON.stringify(POLLINATIONS_TEXT_MODEL)}, IMAGE_MODEL = ${JSON.stringify(POLLINATIONS_IMAGE_MODEL)}, SAFE = ${JSON.stringify(POLLINATIONS_SAFE)};
@@ -181,7 +181,7 @@ window.Pollinations = (function () {
       var res = await call('/image/' + encodeURIComponent(prompt) + '?' + params, { method: 'GET' });
       var url = URL.createObjectURL(await res.blob());
       // Known as AI-made, so the preview offers Report image on it.
-      try { (window.__appblipsAiImages = window.__appblipsAiImages || {})[url] = 1; } catch (e) { /* frozen window */ }
+      try { (window.__aicodezeroAiImages = window.__aicodezeroAiImages || {})[url] = 1; } catch (e) { /* frozen window */ }
       return url;
     }
   };

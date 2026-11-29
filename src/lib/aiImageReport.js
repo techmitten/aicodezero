@@ -1,17 +1,17 @@
 // "Report image": lets people flag an AI-generated image without leaving the
 // app (Google Play's AI-generated content policy asks for in-app reporting).
-// The report is emailed to the AppBlips team through Web3Forms
-// (lib/appblipsInbox.js) with its own key, so reports land in their own inbox.
+// The report is emailed to the AI Code Zero team through Web3Forms
+// (lib/aicodezeroInbox.js) with its own key, so reports land in their own inbox.
 // A Pollinations image is public, so its URL is sent. AI Images results and
 // My images exist only on the device, so those go as a 512×512 JPEG in base64.
 //
 // Any part of the app opens the dialog with requestAiImageReport(); the
 // dialog itself (AiImageReportHost) is mounted once, next to the app root.
-import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAppBlipsInbox } from './appblipsInbox.js';
+import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox } from './aicodezeroInbox.js';
 
 // Web3Forms key for AI image reports. Its inbox is set in the Web3Forms
-// dashboard (support@appblips.com), not here. Public by design, like the others.
-export const APPBLIPS_REPORTS_KEY = '1ddca12d-0ae2-4ff5-bbc0-00ff6d3b00b1';
+// dashboard (support@aicodezero.com), not here. Public by design, like the others.
+export const AICODEZERO_REPORTS_KEY = '9654647e-7656-4418-896f-018e9bfb63d3';
 
 export const REPORT_IMAGE_SIZE = 512;
 export const MAX_REPORT_DETAILS = 1000;
@@ -27,7 +27,7 @@ export const REPORT_REASONS = [
   'Other',
 ];
 
-const OPEN_EVENT = 'appblips:report-ai-image';
+const OPEN_EVENT = 'aicodezero:report-ai-image';
 
 // detail: { src, source: 'ai-images' | 'my-images' | 'preview', provider?, prompt?, name?, url? }
 //  - src: what to show and scale (object, data, blob or https URL), or
@@ -119,14 +119,14 @@ export const validateAiImageReport = ({ reason = '', email = '', image = '', url
   return '';
 };
 
-const SENT_MESSAGE = 'Thanks. Your report was sent to the AppBlips team.';
+const SENT_MESSAGE = 'Thanks. Your report was sent to the AI Code Zero team.';
 const SOURCES = { 'ai-images': 'AI Images', 'my-images': 'My images', preview: 'Preview' };
 let lastSentAt = -Infinity;
 
 // Resolves to { ok, message }; never throws. `message` is shown to the user.
 export const sendAiImageReport = async (
   { reason = '', details = '', email = '', image = '', url = '', source = '', provider = '', prompt = '', name = '', botcheck = false, openedAt = -Infinity },
-  { fetchImpl = fetch, signal, now = Date.now, accessKey = APPBLIPS_REPORTS_KEY, platform = '' } = {},
+  { fetchImpl = fetch, signal, now = Date.now, accessKey = AICODEZERO_REPORTS_KEY, platform = '' } = {},
 ) => {
   const problem = validateAiImageReport({ reason, email, image, url });
   if (problem) return { ok: false, message: problem };
@@ -137,7 +137,7 @@ export const sendAiImageReport = async (
     return { ok: false, message: 'You just sent a report. Please wait a minute before sending another.' };
   }
   const fields = {
-    subject: `AppBlips AI image report: ${reason}`,
+    subject: `AI Code Zero: AI image report (${reason})`,
     reason,
     details: String(details).trim().slice(0, MAX_REPORT_DETAILS) || '(none)',
     where: SOURCES[source] || 'Unknown',
@@ -150,7 +150,7 @@ export const sendAiImageReport = async (
     ...(url ? { image_url: url } : { image_base64: image }),
   };
   if (email.trim()) fields.email = email.trim();
-  const result = await postToAppBlipsInbox(fields, { fetchImpl, signal, accessKey });
+  const result = await postToAICodeZeroInbox(fields, { fetchImpl, signal, accessKey });
   if (!result.ok) return result;
   lastSentAt = time;
   return { ok: true, message: SENT_MESSAGE };

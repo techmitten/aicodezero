@@ -2,21 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolveProjectsPath } from '../electron/projectPaths.js';
 
-const base = '/home/techray/snap/appblips';
+const base = '/home/techray/snap/aicodezero';
 const options = {
   platform: 'linux',
-  env: { SNAP: '/snap/appblips/2', SNAP_USER_DATA: `${base}/2`, SNAP_USER_COMMON: `${base}/common` },
-  userData: `${base}/2/.config/appblips`,
-  legacy: '/home/techray/Documents/AppBlips/Projects',
+  env: { SNAP: '/snap/aicodezero/2', SNAP_USER_DATA: `${base}/2`, SNAP_USER_COMMON: `${base}/common` },
+  userData: `${base}/2/.config/aicodezero`,
+  legacy: '/home/techray/Documents/AI Code Zero/Projects',
   hasProjects: () => false,
 };
 
 test('Snap refresh rebases the saved projects path to the running revision', () => {
-  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/1/.config/appblips/Projects` }), `${base}/2/.config/appblips/Projects`);
+  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/1/.config/aicodezero/Projects` }), `${base}/2/.config/aicodezero/Projects`);
   assert.equal(resolveProjectsPath({ ...options, saved: `${base}/x1/Custom projects` }), `${base}/2/Custom projects`);
-  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/current/.config/appblips/Projects` }), `${base}/2/.config/appblips/Projects`);
+  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/current/.config/aicodezero/Projects` }), `${base}/2/.config/aicodezero/Projects`);
   // Also handles reverting to an earlier revision.
-  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/3/.config/appblips/Projects` }), `${base}/2/.config/appblips/Projects`);
+  assert.equal(resolveProjectsPath({ ...options, saved: `${base}/3/.config/aicodezero/Projects` }), `${base}/2/.config/aicodezero/Projects`);
 });
 
 test('Snap keeps shared data, chosen external folders and other snaps unchanged', () => {
@@ -32,7 +32,7 @@ test('new Snap installs use shared storage; existing project folders are preserv
 });
 
 test('non-Snap installs and incomplete Snap environments keep their previous defaults', () => {
-  for (const extra of [{ platform: 'win32' }, { env: {} }, { env: { SNAP: '/snap/appblips/2' } }]) {
+  for (const extra of [{ platform: 'win32' }, { env: {} }, { env: { SNAP: '/snap/aicodezero/2' } }]) {
     assert.equal(resolveProjectsPath({ ...options, ...extra }), `${options.userData}/Projects`);
     const saved = `${base}/1/Projects`;
     assert.equal(resolveProjectsPath({ ...options, ...extra, saved }), saved);

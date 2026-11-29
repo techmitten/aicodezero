@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 146 358 195" width="358" height="195" role="img" aria-label="AppBlips">
-  <title>AppBlips</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="80 146 358 195" width="358" height="195" role="img" aria-label="AI Code Zero">
+  <title>AI Code Zero</title>
   <style>
     .ink{stroke:var(--ab-ink, currentColor)} .dot{fill:var(--ab-dot, #E9604F)}
   </style>

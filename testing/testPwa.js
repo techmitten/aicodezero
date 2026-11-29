@@ -115,15 +115,15 @@ test('injectPwaPrompt injects notification banner and client script before </bod
   const original = '<!doctype html><html><head></head><body><div id="root">App</div></body></html>';
   const result = injectPwaPrompt(original, { projectName: 'Photo Studio' });
 
-  assert.ok(result.includes('id="appblips-pwa-prompt"'), 'has notification container');
+  assert.ok(result.includes('id="aicodezero-pwa-prompt"'), 'has notification container');
   assert.ok(result.includes('Install Photo Studio'), 'displays project name in title');
-  assert.ok(result.includes('id="appblips-pwa-install"'), 'has install button');
-  assert.ok(result.includes('id="appblips-pwa-dismiss"'), 'has dismiss button');
-  assert.ok(result.includes('id="appblips-pwa-close"'), 'has close button');
+  assert.ok(result.includes('id="aicodezero-pwa-install"'), 'has install button');
+  assert.ok(result.includes('id="aicodezero-pwa-dismiss"'), 'has dismiss button');
+  assert.ok(result.includes('id="aicodezero-pwa-close"'), 'has close button');
   assert.ok(result.includes('beforeinstallprompt'), 'handles beforeinstallprompt event');
   assert.ok(result.includes('display-mode: standalone'), 'checks standalone display mode');
   assert.ok(result.includes('serviceWorker'), 'registers /sw.js');
-  assert.ok(result.indexOf('id="appblips-pwa-prompt"') < result.indexOf('</body>'), 'banner placed before closing body');
+  assert.ok(result.indexOf('id="aicodezero-pwa-prompt"') < result.indexOf('</body>'), 'banner placed before closing body');
 });
 
 test('injectPwaPrompt handles bare HTML without head or body tags', () => {
@@ -131,7 +131,7 @@ test('injectPwaPrompt handles bare HTML without head or body tags', () => {
   const result = injectPwaPrompt(original, { projectName: 'Simple' });
 
   assert.ok(result.includes('<link rel="manifest" href="/manifest.webmanifest">'));
-  assert.ok(result.includes('id="appblips-pwa-prompt"'));
+  assert.ok(result.includes('id="aicodezero-pwa-prompt"'));
   assert.ok(result.includes('Install Simple'));
 });
 

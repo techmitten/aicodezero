@@ -38,7 +38,7 @@ const pickProvider = (payload) => {
 };
 
 // A single-user install has no sign-in, so a browser may call /api/chat only
-// from AppBlips' own page. Browsers label every cross-site POST with Origin --
+// from AI Code Zero's own page. Browsers label every cross-site POST with Origin --
 // including "simple" text/plain requests that skip the CORS preflight, which
 // any web page, or a sandboxed generated app (Origin "null"), could otherwise
 // send to spend the configured key without reading the reply. A request with
@@ -54,7 +54,7 @@ export const isForeignOrigin = (request, env) => {
     own = `${url.protocol}//${url.host}`;
   } catch { /* invalid request URL: nothing matches */ }
   if (own && origin === own) return false;
-  const allowed = String(env.APPBLIPS_CHAT_ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
+  const allowed = String(env.AICODEZERO_CHAT_ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean);
   return !allowed.includes(origin);
 };
 
@@ -182,7 +182,7 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
   // tool choices the provider would reject -- the refinement loop already
   // nudges the model if 'auto' returns no tool call.
   // The message ID keys prompt caching: every request of one build shares it.
-  const cacheKey = request.headers?.get?.('x-appblips-message') || '';
+  const cacheKey = request.headers?.get?.('x-aicodezero-message') || '';
   applyProviderSettings(bodyObj, provider, { effort: reasoning_effort ?? 'none', cacheKey });
 
   // The client going away (request.signal) cancels the upstream call at any

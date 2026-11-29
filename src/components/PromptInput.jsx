@@ -447,7 +447,7 @@ export default function PromptInput({
           confirmClass="brand-fill-text rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
         >
           <p className="text-sm text-slate-600 leading-relaxed">
-            Voice input uses Whisper, an open-source speech recognition model, to turn your speech into text. To use it, AppBlips needs to download the model from Hugging Face. This happens only once.
+            Voice input uses Whisper, an open-source speech recognition model, to turn your speech into text. To use it, AI Code Zero needs to download the model from Hugging Face. This happens only once.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
             After the download, your recordings are transcribed on this device and are never uploaded.

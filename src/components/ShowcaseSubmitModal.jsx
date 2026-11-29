@@ -9,7 +9,7 @@ import {
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
-// "Submit to the showcase": sends a published project to the AppBlips team
+// "Submit to the showcase": sends a published project to the AI Code Zero team
 // for review (lib/showcase.js). Opened from the Showcase and from Publish,
 // which pre-fills the address. Sits above whichever modal opened it, and
 // Escape closes only this dialog.
@@ -21,7 +21,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
   const [kind, setKind] = useState(SUBMISSION_KINDS.some((option) => option.key === initialKind) ? initialKind : '');
   const [description, setDescription] = useState('');
   const [consent, setConsent] = useState(false);
-  // Bot protection (see lib/appblipsInbox.js): a honeypot people never see,
+  // Bot protection (see lib/aicodezeroInbox.js): a honeypot people never see,
   // and when the form opened, to catch sends faster than anyone could type.
   const [botcheck, setBotcheck] = useState(false);
   const [openedAt] = useState(() => Date.now());
@@ -95,8 +95,8 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
           <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
             <p className="text-xs leading-snug text-slate-600">
-              Built something you&rsquo;re proud of? Send us its public link. The AppBlips team reviews every
-              submission, and approved projects appear in the showcase in the app and on appblips.com.
+              Built something you&rsquo;re proud of? Send us its public link. The AI Code Zero team reviews every
+              submission, and approved projects appear in the showcase in the app and on aicodezero.com.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -200,7 +200,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
                 className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
               />
               <span>
-                I made this project, and AppBlips may show it, its name and a screenshot in the showcase, credited to my name.
+                I made this project, and AI Code Zero may show it, its name and a screenshot in the showcase, credited to my name.
               </span>
             </label>
             {/* Honeypot: clipped out of view rather than display:none, which

@@ -1,8 +1,8 @@
 // "Open in new tab": the page the new tab shows.
 //
 // The tab is a blob: document, and a blob: document has the origin of the page
-// that created it -- AppBlips itself. Generated code placed directly in it
-// could read AppBlips' storage (a saved provider key, other projects) and call
+// that created it -- AI Code Zero itself. Generated code placed directly in it
+// could read AI Code Zero's storage (a saved provider key, other projects) and call
 // /api/chat as the user. So the tab holds only
 // this trusted shell, and the generated page runs inside it in an iframe
 // sandboxed WITHOUT allow-same-origin, exactly like the preview pane: an
@@ -44,17 +44,17 @@ const randomMarker = () => {
 // must never contain a closing script tag sequence or a template placeholder.
 const SHELL_SOURCE = `(function () {
   'use strict';
-  var DATA = JSON.parse(document.getElementById('appblips-shell-data').textContent);
+  var DATA = JSON.parse(document.getElementById('aicodezero-shell-data').textContent);
   var CHANNEL = DATA.channel;
   var VERSION = DATA.version;
-  var frame = document.getElementById('appblips-app');
+  var frame = document.getElementById('aicodezero-app');
   var tokens = Object.create(null);
   var store = Object.create(null);
   var FORBIDDEN = Object.create(null);
   FORBIDDEN['__proto__'] = FORBIDDEN.constructor = FORBIDDEN.prototype = true;
   var pendingHash = '';
 
-  // Cut the link back to the AppBlips tab that opened this one.
+  // Cut the link back to the AI Code Zero tab that opened this one.
   try { window.opener = null; } catch (e) {}
 
   Object.keys(DATA.storage || {}).forEach(function (k) {
@@ -157,7 +157,7 @@ export function buildNewTabShell({ files, title = 'Preview', initialStorage = {}
   // The storage seed is substituted when each page loads, so a page opened
   // later sees what earlier pages saved. A random marker stands in for it;
   // generated code cannot know it in advance, so it cannot collide.
-  const marker = `"appblips-storage-${randomMarker()}"`;
+  const marker = `"aicodezero-storage-${randomMarker()}"`;
   const pages = {};
   for (const [name, html] of Object.entries(files || {})) {
     if (typeof html !== 'string' || !html) continue;
@@ -194,8 +194,8 @@ export function buildNewTabShell({ files, title = 'Preview', initialStorage = {}
     + '<style>html,body{margin:0;height:100%;background:#fff}'
     + 'iframe{display:block;width:100%;height:100%;border:0}</style>'
     + '</head><body>'
-    + `<iframe id="appblips-app" title="${safeTitle}" sandbox="${NEW_TAB_SANDBOX}" allow="${NEW_TAB_ALLOW}"></iframe>`
-    + `<script type="application/json" id="appblips-shell-data">${json}${SCRIPT_CLOSE}`
+    + `<iframe id="aicodezero-app" title="${safeTitle}" sandbox="${NEW_TAB_SANDBOX}" allow="${NEW_TAB_ALLOW}"></iframe>`
+    + `<script type="application/json" id="aicodezero-shell-data">${json}${SCRIPT_CLOSE}`
     + `<script>${SHELL_SOURCE}${SCRIPT_CLOSE}`
     + '</body></html>';
 }

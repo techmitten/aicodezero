@@ -1,4 +1,4 @@
-// AppBlips desktop (Electron main process).
+// AI Code Zero desktop (Electron main process).
 //
 // The renderer is the desktop build in dist/, served from the privileged
 // custom scheme appblips://app. That gives it a stable origin (so UI
@@ -31,12 +31,12 @@ import { handleWebToolsApi } from './server/webToolsApi.js';
 import { createAppUnsplashApi } from './server/unsplashApi.js';
 import { createAppModerationApi } from './server/moderationApi.js';
 
-// The built-in photo library: searches go to AppBlips' hosted server, which
+// The built-in photo library: searches go to AI Code Zero's hosted server, which
 // has the Unsplash key (or use UNSPLASH_ACCESS_KEY when the app is started
 // with one).
 const handleUnsplashApi = createAppUnsplashApi();
 // Content checks (moderationApi.js) go to the same hosted server, which holds
-// AppBlips' OpenAI moderation key; the app never has it.
+// AI Code Zero's OpenAI moderation key; the app never has it.
 const handleModerationApi = createAppModerationApi();
 import { handleSeoScanApi } from './server/seoScanApi.js';
 import { resolveAddresses } from './server/dnsLookup.js';
@@ -44,16 +44,23 @@ import { withSavedProvider } from './server/savedProvider.js';
 import { createUpdater } from './updater.js';
 import { resolveProjectsPath } from './projectPaths.js';
 
+// legacy AppBlips id: kept so the page origin and its localStorage survive the AI Code Zero rename.
 const SCHEME = 'appblips';
 const APP_ORIGIN = `${SCHEME}://app`;
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
 const DIST_DIR = join(APP_DIR, 'dist');
-const DOCS_URL = 'https://docs.appblips.com';
+const DOCS_URL = 'https://docs.aicodezero.com';
 
 protocol.registerSchemesAsPrivileged([{
   scheme: SCHEME,
   privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
 }]);
+
+// legacy AppBlips id: Electron names the data folder after productName, which
+// was "AppBlips" before the AI Code Zero rename. That folder holds projects,
+// settings, the encrypted keys and the page's localStorage, so stay on it.
+// Must run before anything reads userData (including the instance lock).
+app.setPath('userData', join(app.getPath('appData'), 'AppBlips'));
 
 // One instance at a time: two processes writing the same project files would race.
 if (!app.requestSingleInstanceLock()) {
@@ -319,7 +326,7 @@ function registerIpc() {
   // its in-memory copy is rebuilt from the new folder.
   handle('desktop:folder:choose', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, {
-      title: 'Choose a folder for your AppBlips projects',
+      title: 'Choose a folder for your AI Code Zero projects',
       defaultPath: projectStore.root,
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -341,7 +348,7 @@ function registerIpc() {
         defaultId: 0,
         cancelId: 2,
         message: `Move your ${count} ${count === 1 ? 'project' : 'projects'} to the new folder?`,
-        detail: 'Projects left in the old folder will no longer appear in AppBlips until you switch back.',
+        detail: 'Projects left in the old folder will no longer appear in AI Code Zero until you switch back.',
       });
       if (response === 2) return { changed: false, root: projectStore.root, moved: 0 };
       move = response === 0;
@@ -365,15 +372,16 @@ const isAppUrl = (url) => url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`)
 // person clicks a link now and then; generated code could open hundreds of
 // browser tabs or mail drafts in a loop, so external opens are spaced out.
 const EXTERNAL_OPEN_GAP_MS = 1000;
-// Settings → "Check now" on a Store install opens AppBlips in the Microsoft
+// Settings → "Check now" on a Store install opens AI Code Zero in the Microsoft
 // Store app. Only this exact URL is let through, never the scheme in general.
 // Matches STORE_URL in src/lib/updates.js.
 const STORE_APP_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
-// The same for a snap install, opening AppBlips in Ubuntu's App Center.
+// The same for a snap install, opening AI Code Zero in Ubuntu's App Center.
 // Matches SNAP_STORE_URL in src/lib/updates.js.
+// legacy AppBlips id: kept so store IDs survive the AI Code Zero rename.
 const SNAP_APP_URL = 'snap://appblips';
 // Puter's sign-in (src/lib/puterHost.js) is a pop-up that reports back to
-// AppBlips through window.opener, so it opens as a child window here rather
+// AI Code Zero through window.opener, so it opens as a child window here rather
 // than in the system browser. Sandboxed, without Node, and it may move on to
 // other https pages (a "Sign in with Google" step) but never to the app.
 const isPuterSignIn = (url) => /^https:\/\/puter\.com\//i.test(url);
@@ -418,7 +426,7 @@ function lockDown(contents) {
   });
   contents.on('will-navigate', (event, url) => {
     if (isAppUrl(url) && isAppUrl(contents.getURL())) return;
-    // Within the Puter sign-in window (the only https window AppBlips opens).
+    // Within the Puter sign-in window (the only https window AI Code Zero opens).
     if (/^https:\/\//i.test(url) && /^https:\/\//i.test(contents.getURL())) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -455,7 +463,7 @@ function createWindow() {
     minHeight: 600,
     show: false,
     backgroundColor: '#f1f3f5',
-    title: 'AppBlips',
+    title: 'AI Code Zero',
     icon: join(APP_DIR, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -595,7 +603,7 @@ app.whenReady().then(() => {
     file: join(app.getPath('userData'), 'image-keys.json'),
     crypto: safeStorage,
   });
-  // AppBlips AI Credits and the agent computer were removed; delete the
+  // AI Code Zero AI Credits and the agent computer were removed; delete the
   // sign-in token and install ID older versions saved, so nothing is left
   // behind that no code uses.
   rm(join(app.getPath('userData'), 'credits.json'), { force: true }).catch(() => {});
@@ -625,7 +633,7 @@ app.whenReady().then(() => {
     allowed(permission) || allowMicCheck(permission, details)
   ));
 
-  console.log(`AppBlips desktop ${app.getVersion()} — projects in ${projectStore.root}`);
+  console.log(`AI Code Zero desktop ${app.getVersion()} — projects in ${projectStore.root}`);
   createWindow();
 });
 

@@ -20,7 +20,7 @@ const row = (id, name, extra = {}) => ({
 });
 
 async function withStore(fn) {
-  const dir = await mkdtemp(join(tmpdir(), 'appblips-store-'));
+  const dir = await mkdtemp(join(tmpdir(), 'aicodezero-store-'));
   const store = createProjectStore({ root: join(dir, 'Projects'), orphanDir: join(dir, 'app-data') });
   try {
     await fn(store, dir);
@@ -138,7 +138,7 @@ const fakeCrypto = (available = true) => ({
 });
 
 test('provider store encrypts the key and never describes it', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'appblips-provider-'));
+  const dir = await mkdtemp(join(tmpdir(), 'aicodezero-provider-'));
   try {
     const file = join(dir, 'provider.json');
     const store = createProviderStore({ file, crypto: fakeCrypto() });
@@ -176,7 +176,7 @@ test('provider store encrypts the key and never describes it', async () => {
 });
 
 test('a fresh provider store needs onboarding and a legacy file does not replay it', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'appblips-provider-first-run-'));
+  const dir = await mkdtemp(join(tmpdir(), 'aicodezero-provider-first-run-'));
   try {
     const file = join(dir, 'provider.json');
     assert.equal(createProviderStore({ file, crypto: fakeCrypto() }).describe().onboardingComplete, false);
@@ -231,7 +231,7 @@ test('codebase: orphan blobs move in on first save; site/ is the real project tr
   const saved = await readFile(join(folder, 'project.json'), 'utf8');
   assert.ok(!saved.includes('export default 1'));
 
-  // Next version drops App.tsx: only files AppBlips wrote are removed.
+  // Next version drops App.tsx: only files AI Code Zero wrote are removed.
   await mkdir(join(folder, 'site', 'node_modules', 'react'), { recursive: true });
   await writeFile(join(folder, 'site', 'node_modules', 'react', 'index.js'), 'user installed');
   const page = 'export const About = 1';

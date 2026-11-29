@@ -17,9 +17,9 @@ const PAGE = `<!DOCTYPE html><html><head><title>My Secret Project</title></head>
 // into the document, or null if the password was refused.
 function unlock(gate, password, session = {}) {
   const script = /<script>([\s\S]*?)<\/script>/.exec(gate)[1];
-  const data = /<script type="application\/json" id="appblips-gate-data">([\s\S]*?)<\/script>/.exec(gate)[1];
+  const data = /<script type="application\/json" id="aicodezero-gate-data">([\s\S]*?)<\/script>/.exec(gate)[1];
   const elements = {
-    'appblips-gate-data': { textContent: data },
+    'aicodezero-gate-data': { textContent: data },
     'gate-form': { addEventListener: (type, fn) => { elements['gate-form'].submit = fn; } },
     'gate-password': { value: password, focus() {} },
     'gate-submit': {},
@@ -68,10 +68,10 @@ test('one unlock opens the other pages through the saved key', async () => {
   assert.ok(saved && !saved.includes(PASSWORD), 'the key is kept, never the password');
   // The second page unlocks on load, without the form being submitted.
   const script = /<script>([\s\S]*?)<\/script>/.exec(pages['about.html'])[1];
-  const data = /id="appblips-gate-data">([\s\S]*?)<\/script>/.exec(pages['about.html'])[1];
+  const data = /id="aicodezero-gate-data">([\s\S]*?)<\/script>/.exec(pages['about.html'])[1];
   const written = await new Promise((resolve) => {
     let out = '';
-    const el = { 'appblips-gate-data': { textContent: data }, 'gate-form': { addEventListener() {} }, 'gate-password': {}, 'gate-submit': {}, 'gate-note': {} };
+    const el = { 'aicodezero-gate-data': { textContent: data }, 'gate-form': { addEventListener() {} }, 'gate-password': {}, 'gate-submit': {}, 'gate-note': {} };
     vm.runInNewContext(script, {
       document: { getElementById: (id) => el[id], open() {}, write: (h) => { out += h; }, close: () => resolve(out) },
       sessionStorage: { getItem: () => saved, removeItem() {} },
@@ -84,7 +84,7 @@ test('one unlock opens the other pages through the saved key', async () => {
 
 test('every page uses a fresh IV and the site shares one salt', async () => {
   const pages = await protectPages({ 'index.html': 'a', 'about.html': 'a' }, PASSWORD);
-  const read = (html) => JSON.parse(/id="appblips-gate-data">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const read = (html) => JSON.parse(/id="aicodezero-gate-data">([\s\S]*?)<\/script>/.exec(html)[1]);
   const [a, b] = Object.values(pages).map(read);
   assert.equal(a.salt, b.salt);
   assert.notEqual(a.iv, b.iv);

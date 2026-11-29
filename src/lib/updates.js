@@ -1,6 +1,6 @@
 // Update check for installs that don't update themselves. Asks GitHub for the
 // latest published release of this repo and compares it with the version baked
-// into the build (__APPBLIPS_VERSION__, from package.json via vite.config.js).
+// into the build (__AICODEZERO_VERSION__, from package.json via vite.config.js).
 //
 // The desktop app's AppImage builds update themselves instead
 // (electron/updater.js), and Microsoft Store installs are left to the Store;
@@ -15,17 +15,18 @@ export const UPDATE_REPO = 'TechMitten/app-blips';
 export const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases/latest`;
 // Only the browser version (from source or Docker) links here; the desktop
 // app updates itself or links to the installer.
-export const UPDATE_GUIDE_URL = 'https://docs.appblips.com/quickstart-source#updating';
+export const UPDATE_GUIDE_URL = 'https://docs.aicodezero.com/quickstart-source#updating';
 // .deb installs can't update themselves (it needs the user's password), so
 // their notice spells out the steps and links here for the long version.
-export const DESKTOP_UPDATE_GUIDE_URL = 'https://docs.appblips.com/quickstart-desktop#updates';
-// Settings → "Check now" on a Microsoft Store install opens AppBlips' page in
+export const DESKTOP_UPDATE_GUIDE_URL = 'https://docs.aicodezero.com/quickstart-desktop#updates';
+// Settings → "Check now" on a Microsoft Store install opens AI Code Zero's page in
 // the Store app itself (not apps.microsoft.com in the browser). The desktop
 // main process allows exactly this URL through its window-open handler
 // (electron/main.js, STORE_APP_URL), so keep the two in step.
 export const STORE_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
-// The same for a snap install: opens AppBlips in Ubuntu's App Center. Matches
+// The same for a snap install: opens AI Code Zero in Ubuntu's App Center. Matches
 // SNAP_APP_URL in electron/main.js.
+// legacy AppBlips id: kept so store IDs survive the AI Code Zero rename.
 export const SNAP_STORE_URL = 'snap://appblips';
 // Hourly, so a new release reaches people soon after it is published. One
 // request an hour per install stays far below the API limit above.
@@ -33,7 +34,7 @@ export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 export const CHECK_CACHE_KEY = 'orion-update-check';
 
 // Substituted at build time; absent when node tests load this file.
-export const CURRENT_VERSION = typeof __APPBLIPS_VERSION__ === 'string' ? __APPBLIPS_VERSION__ : '0.0.0';
+export const CURRENT_VERSION = typeof __AICODEZERO_VERSION__ === 'string' ? __AICODEZERO_VERSION__ : '0.0.0';
 
 const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
@@ -126,6 +127,6 @@ export function debUpdateCommand({ downloadUrl } = {}) {
   try {
     name = decodeURIComponent(String(downloadUrl || '').split('/').pop() || '');
   } catch { /* malformed escape: use the pattern below */ }
-  if (!/^[A-Za-z0-9][A-Za-z0-9._+-]*\.deb$/.test(name)) name = 'AppBlips-*.deb';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._+-]*\.deb$/.test(name)) name = 'AICodeZero-*.deb';
   return `sudo apt install ~/Downloads/${name}`;
 }

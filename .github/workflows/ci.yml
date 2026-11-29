@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t appblips:ci .
+      - run: docker build -t aicodezero:ci .
 
   # The Android app (Capacitor): web build, cap sync, then the Play bundle and
   # Android lint. No keystore here, so the bundle comes out unsigned

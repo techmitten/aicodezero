@@ -3,9 +3,9 @@
 // three hosts (electron/main.js, server.js, the Vite dev server), so Fetch
 // primitives only, like chatProxy.js and surgeApi.js.
 //
-// Sign-in is Pollinations' device flow with AppBlips' App Key: AppBlips asks
+// Sign-in is Pollinations' device flow with AI Code Zero's App Key: AI Code Zero asks
 // for a code, the user approves it on enter.pollinations.ai in their own
-// browser, and AppBlips collects a user key (sk_...) that spends the user's
+// browser, and AI Code Zero collects a user key (sk_...) that spends the user's
 // Pollen within the budget and expiry they chose there. The device flow needs
 // no redirect address, so it works the same from appblips://, localhost and
 // Docker. The device code and the key stay here like the Surge token: the page
@@ -145,7 +145,7 @@ const savedKey = (tokens) => {
 };
 
 // The URL the AI wrote, cleaned for fetching: only Pollinations' image
-// endpoint, never a key someone else put in it, and always AppBlips' own
+// endpoint, never a key someone else put in it, and always AI Code Zero's own
 // safety checks (a safe=false in the URL is replaced).
 function imageRequestUrl(value) {
   if (typeof value !== 'string' || !value || value.length > MAX_IMAGE_URL) return null;
@@ -224,7 +224,7 @@ async function generateImage({ url }, tokens, fetchImpl) {
   }
   if (response.status === 429) return json({ error: 'Pollinations is busy. Try again in a minute.' }, 429);
   if (!stored) return json({ error: `Pollinations couldn’t make the image (error ${response.status}).` }, 502);
-  if (!image) return json({ error: 'Pollinations sent an image AppBlips can’t use. Try again.' }, 502);
+  if (!image) return json({ error: 'Pollinations sent an image AI Code Zero can’t use. Try again.' }, 502);
   return json({ url: stored, image });
 }
 
@@ -245,7 +245,7 @@ async function keyBalance(key, fetchImpl) {
 }
 
 export async function handlePollinationsApi(request, env, tokens, { fetch: fetchImpl = globalThis.fetch } = {}) {
-  // Only AppBlips' own page may spend the saved key. A JSON body also forces
+  // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

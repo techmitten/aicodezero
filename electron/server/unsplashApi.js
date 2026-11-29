@@ -1,7 +1,7 @@
 // /api/unsplash/*: the built-in photo library. The AI build agent searches
 // Unsplash for real photos (src/lib/unsplash.js, the find_photos tool) instead
 // of recalling image addresses from memory. The host's own Unsplash app key
-// (UNSPLASH_ACCESS_KEY) signs every request, so nobody using AppBlips needs
+// (UNSPLASH_ACCESS_KEY) signs every request, so nobody using AI Code Zero needs
 // an Unsplash account; it stays on the server and is only sent to
 // api.unsplash.com. Without it the library is simply unavailable.
 //
@@ -9,7 +9,7 @@
 //   - photos are shown from Unsplash's own image URLs (`urls.raw` plus size
 //     parameters, keeping `ixid`), never copied;
 //   - every photo shown is credited to its photographer and Unsplash, with
-//     links carrying utm_source=appblips&utm_medium=referral (prompts.js tells
+//     links carrying utm_source=aicodezero&utm_medium=referral (prompts.js tells
 //     the AI how; `credit` here gives it the exact names and links);
 //   - when a build starts using a photo, its download is reported
 //     (POST /api/unsplash/track -> GET /photos/:id/download).
@@ -24,7 +24,7 @@
 import { isForeignOrigin } from './chatProxy.js';
 
 const API = 'https://api.unsplash.com';
-const UTM = 'utm_source=appblips&utm_medium=referral';
+const UTM = 'utm_source=aicodezero&utm_medium=referral';
 const TIMEOUT_MS = 15_000;
 const MAX_QUERY = 100;
 const PER_PAGE = 6;
@@ -153,7 +153,7 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (!['/api/unsplash/status', '/api/unsplash/search', '/api/unsplash/track'].includes(path)) return json(404, { error: 'Not found.' });
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
-    // Only AppBlips' own page may spend the shared key.
+    // Only AI Code Zero's own page may spend the shared key.
     if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
     let payload = {};
     try {
@@ -189,17 +189,17 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
 }
 
 // The desktop and Android apps hold no Unsplash key. Unless one is set in
-// their environment, they send photo searches to AppBlips' hosted server
-// (web.appblips.com, the browser version, whose server has the key), so the
+// their environment, they send photo searches to AI Code Zero's hosted server
+// (web.aicodezero.com, the browser version, whose server has the key), so the
 // key stays in one place and can be changed without a release. Called from
 // the app's own process, so the request carries no Origin and passes that
 // server's other-site check; that server's cache and per-visitor limits
-// apply. APPBLIPS_PHOTO_LIBRARY_URL points elsewhere ('off' turns it off).
-export const DEFAULT_PHOTO_LIBRARY_URL = 'https://web.appblips.com';
+// apply. AICODEZERO_PHOTO_LIBRARY_URL points elsewhere ('off' turns it off).
+export const DEFAULT_PHOTO_LIBRARY_URL = 'https://web.aicodezero.com';
 const FORWARD_TIMEOUT_MS = 20_000;
 
 export const photoLibraryUrl = (env) => {
-  const value = String(env?.APPBLIPS_PHOTO_LIBRARY_URL ?? '').trim();
+  const value = String(env?.AICODEZERO_PHOTO_LIBRARY_URL ?? '').trim();
   if (/^off$/i.test(value)) return '';
   try {
     const url = new URL(value || DEFAULT_PHOTO_LIBRARY_URL);

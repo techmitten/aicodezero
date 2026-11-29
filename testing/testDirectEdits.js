@@ -1232,7 +1232,7 @@ const CREDIT_PAGE = [
   '    <div class="frame aspect-[4/3] overflow-hidden">',
   '      <img src="https://images.unsplash.com/photo-old?w=1600&amp;q=80" alt="Old" class="w-full h-full object-cover">',
   '    </div>',
-  '    <p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https://unsplash.com/@old?utm_source=appblips&amp;utm_medium=referral">Old Name</a> on <a class="underline" href="https://unsplash.com/?utm_source=appblips&amp;utm_medium=referral">Unsplash</a></p>',
+  '    <p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https://unsplash.com/@old?utm_source=aicodezero&amp;utm_medium=referral">Old Name</a> on <a class="underline" href="https://unsplash.com/?utm_source=aicodezero&amp;utm_medium=referral">Unsplash</a></p>',
   '  </div>',
   '  <p>Some text</p>',
   '  <div class="empty-box"></div>',
@@ -1242,8 +1242,8 @@ const OLD_IMG = '<img src="https://images.unsplash.com/photo-old?w=1600&amp;q=80
 const oldImg = () => el({ tag: 'img', role: 'image', outerHTML: OLD_IMG, attributes: { alt: 'Old' } });
 const NEW_CREDIT = {
   photographer: 'Jane <Doe>',
-  photographerUrl: 'https://unsplash.com/@jane?utm_source=appblips&utm_medium=referral',
-  unsplashUrl: 'https://unsplash.com/?utm_source=appblips&utm_medium=referral',
+  photographerUrl: 'https://unsplash.com/@jane?utm_source=aicodezero&utm_medium=referral',
+  unsplashUrl: 'https://unsplash.com/?utm_source=aicodezero&utm_medium=referral',
 };
 
 check('credits: deleting a photo removes its credit, even with the empty frame left behind', () => {
@@ -1270,7 +1270,7 @@ check('credits: replacing with a library photo rewrites the credit in the pageâ€
   const result = applyDirectEdit(CREDIT_PAGE, oldImg(), { src: 'https://images.unsplash.com/photo-new?w=1600&q=80', credit: NEW_CREDIT });
   assert.ok(result.ok, `expected ok, got: ${result.reason}`);
   assert.ok(result.creditChanged);
-  assert.match(result.code, /<p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https:\/\/unsplash\.com\/@jane\?utm_source=appblips&amp;utm_medium=referral">Jane &lt;Doe&gt;<\/a> on <a class="underline" href="https:\/\/unsplash\.com\/\?utm_source=appblips&amp;utm_medium=referral">Unsplash<\/a><\/p>/);
+  assert.match(result.code, /<p class="mt-2 text-xs text-slate-500">Photo by <a class="underline" href="https:\/\/unsplash\.com\/@jane\?utm_source=aicodezero&amp;utm_medium=referral">Jane &lt;Doe&gt;<\/a> on <a class="underline" href="https:\/\/unsplash\.com\/\?utm_source=aicodezero&amp;utm_medium=referral">Unsplash<\/a><\/p>/);
   assert.doesNotMatch(result.code, /Old Name/);
   assert.strictEqual(result.code.match(/Photo by/g).length, 1);
 });

@@ -1,12 +1,12 @@
-// The Showcase: projects built with AppBlips, opened from the side rail's Explore.
+// The Showcase: projects built with AI Code Zero, opened from the side rail's Explore.
 // The examples are the same exports, in the same order, as
-// appblips.com/showcase (AppBlips-Landing, ShowcasePage.tsx), bundled in
+// aicodezero.com/showcase (AppBlips-Landing, ShowcasePage.tsx), bundled in
 // public/showcase so they open offline. People submit their own published
-// projects through Web3Forms (lib/appblipsInbox.js); nothing is listed until
-// the AppBlips team adds it to SHOWCASE_PROJECTS by hand.
-import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAppBlipsInbox } from './appblipsInbox.js';
+// projects through Web3Forms (lib/aicodezeroInbox.js); nothing is listed until
+// the AI Code Zero team adds it to SHOWCASE_PROJECTS by hand.
+import { AICODEZERO_SHOWCASE_KEY, COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox } from './aicodezeroInbox.js';
 
-export const SHOWCASE_SITE_URL = 'https://www.appblips.com/showcase';
+export const SHOWCASE_SITE_URL = 'https://www.aicodezero.com/showcase';
 
 // `file` is a bundled export in public/showcase; it is fetched and shown as
 // srcdoc in a sandboxed frame, since the app's own pages are served with
@@ -183,7 +183,7 @@ export const sendShowcaseSubmission = async (
     return { ok: false, message: 'You just submitted a project. Please wait a minute before sending another.' };
   }
   const title = projectName.trim().slice(0, MAX_PROJECT_NAME_LENGTH);
-  const result = await postToAppBlipsInbox({
+  const result = await postToAICodeZeroInbox({
     subject: `Showcase submission: ${title}`,
     name: name.trim().slice(0, MAX_NAME_LENGTH),
     // Web3Forms uses `email` as the reply-to, so approving is one reply away.
@@ -193,7 +193,7 @@ export const sendShowcaseSubmission = async (
     project_type: SUBMISSION_KINDS.find((option) => option.key === kind).label,
     description: description.trim().slice(0, MAX_DESCRIPTION_LENGTH) || '(none)',
     permission_to_feature: 'Yes',
-  }, { fetchImpl, signal });
+  }, { fetchImpl, signal, accessKey: AICODEZERO_SHOWCASE_KEY });
   if (!result.ok) return result;
   lastSentAt = time;
   return { ok: true, message: SENT_MESSAGE };

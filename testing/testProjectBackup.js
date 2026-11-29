@@ -17,19 +17,24 @@ test('round trip keeps rows and non-empty app data', () => {
   assert.equal(skipped, 0);
   assert.deepEqual(projects.map((p) => p.row), rows);
   assert.deepEqual(projects.map((p) => p.appData), [{ score: '9' }, null]);
-  assert.equal(backupFileName(new Date('2026-10-02T10:00:00Z')), 'appblips-backup-2026-10-02.json');
+  assert.equal(backupFileName(new Date('2026-10-02T10:00:00Z')), 'aicodezero-backup-2026-10-02.json');
 });
 
 test('non-backups are rejected with a readable message', () => {
   assert.throws(() => parseBackup('not json'), /not valid JSON/);
-  assert.throws(() => parseBackup('{"projects":[]}'), /not an AppBlips backup/);
-  assert.throws(() => parseBackup('{"format":"appblips-backup","version":2,"projects":[]}'), /newer version/);
+  assert.throws(() => parseBackup('{"projects":[]}'), /not an AI Code Zero backup/);
+  assert.throws(() => parseBackup('{"format":"aicodezero-backup","version":2,"projects":[]}'), /newer version/);
+});
+
+test('backups made before the AI Code Zero rename still restore', () => {
+  const text = JSON.stringify({ format: 'appblips-backup', version: 1, projects: [{ row: row('old', '2026-01-01T00:00:00.000Z') }] });
+  assert.deepEqual(parseBackup(text).projects.map((p) => p.row.id), ['old']);
 });
 
 test('malformed entries are skipped, not half-applied', () => {
   const good = row('ok', '2026-01-01T00:00:00.000Z');
   const text = JSON.stringify({
-    format: 'appblips-backup',
+    format: 'aicodezero-backup',
     version: 1,
     projects: [
       { row: good, appData: { a: '1', __proto__: 'x', n: 5 } },

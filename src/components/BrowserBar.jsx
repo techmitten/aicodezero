@@ -19,11 +19,11 @@ function RouteAddress({ route, onNavigateRoute, disabled }) {
     <form className="browser-address" onSubmit={(event) => {
       event.preventDefault();
       const address = new FormData(event.currentTarget).get('address').trim();
-      const path = address.replace(/^(?:https?:\/\/)?appblips\.local/i, '');
+      const path = address.replace(/^(?:https?:\/\/)?aicodezero\.local/i, '');
       onNavigateRoute(path.startsWith('/') ? path : `/${path}`);
     }}>
       <Globe size={14} aria-hidden="true" />
-      <input name="address" aria-label="Site address" defaultValue={`appblips.local${route}`} disabled={disabled} autoComplete="off" spellCheck="false" />
+      <input name="address" aria-label="Site address" defaultValue={`aicodezero.local${route}`} disabled={disabled} autoComplete="off" spellCheck="false" />
     </form>
   );
 }

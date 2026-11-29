@@ -25,7 +25,7 @@ export async function withSavedProvider(request, { keyFor, active = () => null }
   }
   const origin = request.headers.get('origin');
   // The per-message ID keys prompt caching (providers.js applyCacheSettings).
-  const messageId = request.headers.get('x-appblips-message');
+  const messageId = request.headers.get('x-aicodezero-message');
   return new Request(request.url, {
     method: 'POST',
     // Origin is kept for chatProxy's other-site check: a sandboxed app's
@@ -33,7 +33,7 @@ export async function withSavedProvider(request, { keyFor, active = () => null }
     headers: {
       'content-type': 'application/json',
       ...(origin ? { origin } : {}),
-      ...(messageId ? { 'x-appblips-message': messageId } : {}),
+      ...(messageId ? { 'x-aicodezero-message': messageId } : {}),
     },
     body: body ? JSON.stringify(body) : text,
   });

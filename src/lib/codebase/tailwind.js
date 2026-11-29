@@ -36,10 +36,10 @@ export function esmifyConfig(source) {
   let body = source.replace(/\brequire\(\s*(['"])([^'"]+)\1\s*\)/g, (_m, _q, spec) => {
     let index = imports.findIndex((i) => i.spec === spec);
     if (index < 0) { index = imports.length; imports.push({ spec }); }
-    return `__appblips_req${index}`;
+    return `__aicodezero_req${index}`;
   });
   body = body.replace(/\bmodule\.exports\s*=/, 'export default');
-  const header = imports.map((imp, i) => `import * as __appblips_ns${i} from ${JSON.stringify(imp.spec)}; const __appblips_req${i} = __appblips_ns${i}.default ?? __appblips_ns${i};`).join(' ');
+  const header = imports.map((imp, i) => `import * as __aicodezero_ns${i} from ${JSON.stringify(imp.spec)}; const __aicodezero_req${i} = __aicodezero_ns${i}.default ?? __aicodezero_ns${i};`).join(' ');
   // Kept on the first line so the config's own line numbers don't move.
   return header + body;
 }
@@ -114,11 +114,11 @@ try {
 } catch (err) {
   // A plugin or config the preview can't load: style the page without it
   // rather than not at all.
-  console.warn('[AppBlips preview] Tailwind config/plugins could not be loaded, so styling may differ:', err);
+  console.warn('[AI Code Zero preview] Tailwind config/plugins could not be loaded, so styling may differ:', err);
   compiler = await compile(CSS.replace(/@(plugin|config)\\s+["'][^"']+["'][^;]*;/g, ''), { base: '/', loadStylesheet });
 }
 const style = document.createElement('style');
-style.setAttribute('data-appblips-tailwind', '');
+style.setAttribute('data-aicodezero-tailwind', '');
 document.head.appendChild(style);
 const classes = new Set();
 let fresh = false;

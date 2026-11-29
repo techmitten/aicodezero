@@ -17,8 +17,8 @@ export default defineConfig([
     plugins: { react },
     languageOptions: {
       ecmaVersion: 2020,
-      // __APPBLIPS_VERSION__ is substituted by Vite's `define` (vite.config.js).
-      globals: { ...globals.browser, __APPBLIPS_VERSION__: 'readonly' },
+      // __AICODEZERO_VERSION__ is substituted by Vite's `define` (vite.config.js).
+      globals: { ...globals.browser, __AICODEZERO_VERSION__: 'readonly' },
       parserOptions: {
         ecmaVersion: 'latest',
         ecmaFeatures: { jsx: true },

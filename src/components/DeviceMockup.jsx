@@ -564,7 +564,7 @@ export default function DeviceMockup({
 
                 There are two of them (see useDoubleBufferedDoc). Only the live
                 one -- the frame holding the newest document -- gets the ref
-                and the data-appblips-browser marker, so the bridge and the
+                and the data-aicodezero-browser marker, so the bridge and the
                 tests address it. Their
                 order never changes: moving an iframe in the DOM reloads it.
                 The wrapper's own stacking context keeps the frames' z-index
@@ -577,8 +577,8 @@ export default function DeviceMockup({
                   <iframe
                     key={slot}
                     ref={isLive ? iframeRef : undefined}
-                    title="AppBlips Browser"
-                    data-appblips-browser={isLive ? 'true' : undefined}
+                    title="AI Code Zero Browser"
+                    data-aicodezero-browser={isLive ? 'true' : undefined}
                     srcDoc={frames.docs[slot]}
                     onLoad={isLive ? onLiveLoad : undefined}
                     inert={!isLive}
@@ -629,7 +629,7 @@ export default function DeviceMockup({
                 <div className="relative z-10 flex flex-col items-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
                   {/* The app icon, then two wordmarks, one visible per theme:
                       dark lettering for light, white for dark. */}
-                  <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-52' : 'w-54 sm:w-70'}`}>
+                  <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-76' : 'w-80 sm:w-104'}`}>
                     <img
                       src="/favicon.svg"
                       alt=""
@@ -638,18 +638,18 @@ export default function DeviceMockup({
                       draggable={false}
                     />
                     <img
-                      src="/appblips-wordmark-light.svg"
-                      alt="AppBlips"
-                      width={1203}
+                      src="/aicodezero-wordmark-light.svg"
+                      alt="AI Code Zero"
+                      width={1963}
                       height={276}
                       className="preview-empty-logo-img preview-empty-logo-light select-none"
                       draggable={false}
                     />
                     <img
-                      src="/appblips-wordmark-dark.svg"
+                      src="/aicodezero-wordmark-dark.svg"
                       alt=""
                       aria-hidden="true"
-                      width={1203}
+                      width={1963}
                       height={276}
                       className="preview-empty-logo-img preview-empty-logo-dark select-none"
                       draggable={false}

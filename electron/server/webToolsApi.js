@@ -268,8 +268,8 @@ async function searchGemini(query, { provider }, request, fetchImpl) {
 async function searchOpenRouter(query, { provider }, request, fetchImpl) {
   const result = await postJson('https://openrouter.ai/api/v1/chat/completions', {
     authorization: `Bearer ${provider.apiKey}`,
-    'http-referer': 'https://appblips.com',
-    'x-title': 'AppBlips',
+    'http-referer': 'https://aicodezero.com',
+    'x-title': 'AI Code Zero',
   }, {
     model: provider.model,
     messages: [{ role: 'user', content: searchPrompt(query) }],
@@ -345,7 +345,7 @@ export async function handleWebToolsApi(request, env, { fetch: fetchImpl = globa
   const kind = KINDS[new URL(request.url).pathname.replace(/\/+$/, '')];
   if (!kind) return json(404, { error: 'Not found.' });
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
-  // Only AppBlips' own page may spend the key. A JSON body also forces a
+  // Only AI Code Zero's own page may spend the key. A JSON body also forces a
   // CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
   if (!(request.headers.get('content-type') || '').includes('application/json')) return json(415, { error: 'Send JSON.' });

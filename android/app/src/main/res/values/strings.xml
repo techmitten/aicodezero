@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">AppBlips</string>
-    <string name="title_activity_main">AppBlips</string>
+    <string name="app_name">AI Code Zero</string>
+    <string name="title_activity_main">AI Code Zero</string>
     <string name="package_name">com.appblips.app</string>
     <string name="custom_url_scheme">com.appblips.app</string>
 </resources>

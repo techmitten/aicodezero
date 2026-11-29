@@ -1,5 +1,5 @@
 // The custom domain checklist's rules (src/lib/domainStatus.js): which step
-// a domain is waiting on, and when AppBlips may ask Surge for a certificate.
+// a domain is waiting on, and when AI Code Zero may ask Surge for a certificate.
 // Run: node testing/testDomainStatus.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

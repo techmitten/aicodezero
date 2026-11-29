@@ -1,13 +1,13 @@
 // The browser version's own-key requests, answered inside the page so the
 // user's keys go straight from this browser to the service they belong to and
-// never reach AppBlips' server. Loaded on first use by browserKeys.js, so the
+// never reach AI Code Zero's server. Loaded on first use by browserKeys.js, so the
 // desktop app and Android never fetch this chunk.
 //
 // The handlers are the same Fetch-only ones server.js, electron/main.js and
 // android.js use (one implementation, no drift); here they run with the page's
 // own fetch. Every AI provider preset, Tavily, Pixabay and the AI Images
 // providers (Gemini, OpenAI, OpenRouter) answer CORS for any
-// origin. What still goes to AppBlips' server: Surge and Pollinations, whose
+// origin. What still goes to AI Code Zero's server: Surge and Pollinations, whose
 // APIs don't allow browser requests, and chat or web search requests without
 // a provider (the server says to choose one).
 //
@@ -77,7 +77,7 @@ const usesOwnProvider = (text) => {
 const pageFetch = (fetchImpl) => (input, init = {}) => fetchImpl(input, init.redirect === 'manual' ? { ...init, redirect: 'follow' } : init);
 
 // -> handle(slot, request) returning a Response, or null when the request
-// should go to AppBlips' server as before (Surge, Pollinations…).
+// should go to AI Code Zero's server as before (Surge, Pollinations…).
 // `read(slot)` / `write(slot, value)` are browserKeys.js's storage.
 export function createDirectApi({ fetchImpl, read, write }) {
   const stores = new Map();

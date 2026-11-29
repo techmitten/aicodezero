@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Runs AppBlips in your browser from a container: the same app as the desktop
+# Runs AI Code Zero in your browser from a container: the same app as the desktop
 # version, served by server.js. See docs/self-hosting/docker.mdx.
 
 # ---- Build stage -----------------------------------------------------------
@@ -28,7 +28,7 @@ WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    APPBLIPS_DATA_DIR=/data
+    AICODEZERO_DATA_DIR=/data
 
 # Saved keys now live in each visitor's browser, not here. Older versions kept
 # them in this folder, and server.mjs deletes those files at startup, so it

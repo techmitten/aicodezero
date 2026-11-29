@@ -150,7 +150,7 @@ function ShowcaseViewer({ project, onBack, onClose }) {
 }
 
 // "Showcase", opened from Explore in the side rail: the projects on
-// appblips.com/showcase, playable in place, plus a way to submit your own.
+// aicodezero.com/showcase, playable in place, plus a way to submit your own.
 export default function ShowcaseModal({ onClose }) {
   const [filter, setFilter] = useState('all');
   const [activeProject, setActiveProject] = useState(null);
@@ -194,7 +194,7 @@ export default function ShowcaseModal({ onClose }) {
               <div className="min-w-0">
                 <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600">
                   <Sparkles size={13} aria-hidden="true" />
-                  Built with AppBlips
+                  Built with AI Code Zero
                 </p>
                 <h2 id="showcase-modal-title" className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
                   Showcase
@@ -281,7 +281,7 @@ export default function ShowcaseModal({ onClose }) {
                     </span>
                     <span className="text-base font-semibold text-slate-900">Submit your project</span>
                     <span className="max-w-xs text-sm leading-relaxed text-slate-600">
-                      Built something with AppBlips? Send us its link to be featured here.
+                      Built something with AI Code Zero? Send us its link to be featured here.
                     </span>
                   </button>
                 </li>

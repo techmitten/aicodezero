@@ -1,4 +1,4 @@
-// The browser version of AppBlips on Cloudflare Workers: the same /api/*
+// The browser version of AI Code Zero on Cloudflare Workers: the same /api/*
 // handlers as server.js (the desktop app and Docker are unchanged), with the
 // built client (dist/) served as static assets by Cloudflare before this runs
 // (wrangler.jsonc). Settings come from the Worker's variables and secrets.
@@ -9,7 +9,7 @@
 //   (worker/unsplashLimitsObject.js), since a Worker's memory doesn't last
 //   between requests; the moderation check counts in another
 //   (worker/moderationLimitsObject.js).
-// - It holds AppBlips' OpenAI moderation key (the OPENAI_MODERATION_API_KEY
+// - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
 // - The SEO scan has no DNS check (no resolver here); its name check stays,

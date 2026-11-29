@@ -98,9 +98,9 @@ test('exports get the real Puter.js once, first in <head>', () => {
 
 test('the preview gets the stand-in, and any real Puter.js tag is removed', () => {
   const out = injectPuterShim(PAGE.replace('<title>', `${REAL_TAG}<title>`), { token: 'tok' });
-  assert.ok(out.includes('<script data-appblips-puter>'));
+  assert.ok(out.includes('<script data-aicodezero-puter>'));
   assert.ok(!out.includes('js.puter.com'));
-  const source = out.match(/<script data-appblips-puter>([\s\S]*?)<\/script>/)[1];
+  const source = out.match(/<script data-aicodezero-puter>([\s\S]*?)<\/script>/)[1];
   assert.ok(!source.includes('</'), 'the stand-in never closes its own tag early');
 });
 
@@ -199,7 +199,7 @@ test('signed out: the first call waits for the builder to sign in, or fails if t
 // The stand-in in a bare context whose parent is the host, as in the preview.
 const connect = (host, { projectId = 'p1', token = 'tok' } = {}) => {
   const html = injectPuterShim(PAGE, { token, signedIn: true });
-  const source = html.match(/<script data-appblips-puter>([\s\S]*?)<\/script>/)[1];
+  const source = html.match(/<script data-aicodezero-puter>([\s\S]*?)<\/script>/)[1];
   const listeners = [];
   const context = {
     Blob, ArrayBuffer, Promise, Symbol, JSON, Object, Array, String, Error,
@@ -277,7 +277,7 @@ test('a streamed chat that fails rejects the loop', async () => {
 
 test('offline (the preview for now): calls show a notice in the page, fail, and post nothing', async () => {
   const html = injectPuterShim(PAGE, { token: 't', offline: true, signedIn: true });
-  const source = html.match(/<script data-appblips-puter>([\s\S]*?)<\/script>/)[1];
+  const source = html.match(/<script data-aicodezero-puter>([\s\S]*?)<\/script>/)[1];
   const added = [];
   const node = () => ({ style: {}, children: [], setAttribute() {}, appendChild(c) { this.children.push(c); }, remove() { added.splice(added.indexOf(this), 1); }, focus() {} });
   const document = { body: { appendChild: (el) => added.push(el) }, createElement: node };

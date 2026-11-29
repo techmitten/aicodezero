@@ -29,8 +29,8 @@ const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: 
 test('a photo keeps its ixid, gets a size, and carries credit links with utm parameters', () => {
   const photo = toPhoto(PHOTO);
   assert.equal(photo.url, 'https://images.unsplash.com/photo-1711672284661-bd70e38f31b2?ixid=abc&ixlib=rb-4.1.0&auto=format&fit=crop&w=1600&q=80');
-  assert.equal(photo.photographerUrl, 'https://unsplash.com/@elishaterada?utm_source=appblips&utm_medium=referral');
-  assert.equal(photo.unsplashUrl, 'https://unsplash.com/?utm_source=appblips&utm_medium=referral');
+  assert.equal(photo.photographerUrl, 'https://unsplash.com/@elishaterada?utm_source=aicodezero&utm_medium=referral');
+  assert.equal(photo.unsplashUrl, 'https://unsplash.com/?utm_source=aicodezero&utm_medium=referral');
   assert.equal(photo.description, 'a bakery filled with lots of baked goods');
   // Premium photos and addresses off Unsplash's hosts are dropped.
   assert.equal(toPhoto({ ...PHOTO, premium: true }), null);
@@ -109,7 +109,7 @@ test('photos found before a build become a PHOTOS block with their credits', () 
   const block = formatPhotoPicks([{ query: 'bakery', photos: [toPhoto(PHOTO)] }, { query: 'none', photos: [] }]);
   assert.match(block, /^PHOTOS/);
   assert.match(block, /For "bakery":/);
-  assert.match(block, /Photo by Elisha Terada \[https:\/\/unsplash\.com\/@elishaterada\?utm_source=appblips&utm_medium=referral\]/);
+  assert.match(block, /Photo by Elisha Terada \[https:\/\/unsplash\.com\/@elishaterada\?utm_source=aicodezero&utm_medium=referral\]/);
   assert.doesNotMatch(block, /"none"/);
   assert.equal(formatPhotoPicks([]), '');
 });
@@ -133,18 +133,18 @@ test('the system prompt gets the photo library rules except in games', () => {
 });
 
 test('the desktop and Android apps forward to the hosted server unless they have a key', async () => {
-  assert.equal(photoLibraryUrl({}), 'https://web.appblips.com');
-  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'https://my.example/path' }), 'https://my.example');
-  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'off' }), '');
-  assert.equal(photoLibraryUrl({ APPBLIPS_PHOTO_LIBRARY_URL: 'http://plain.example' }), '');
+  assert.equal(photoLibraryUrl({}), 'https://web.aicodezero.com');
+  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'https://my.example/path' }), 'https://my.example');
+  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'off' }), '');
+  assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'http://plain.example' }), '');
 
   const sent = [];
   const hosted = async (url, init) => { sent.push({ url, init }); return ok({ query: 'bakery', results: [toPhoto(PHOTO)] }); };
   const app = createAppUnsplashApi({ fetch: hosted });
-  const res = await app(request('/api/unsplash/search', { query: 'bakery' }, { origin: 'appblips://app' }), { APPBLIPS_CHAT_ALLOWED_ORIGINS: 'appblips://app' });
+  const res = await app(request('/api/unsplash/search', { query: 'bakery' }, { origin: 'appblips://app' }), { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'appblips://app' });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).results.length, 1);
-  assert.equal(sent[0].url, 'https://web.appblips.com/api/unsplash/search');
+  assert.equal(sent[0].url, 'https://web.aicodezero.com/api/unsplash/search');
   assert.equal(JSON.parse(sent[0].init.body).query, 'bakery');
   // No Origin goes along (the app's own process), so the hosted server's
   // other-site check lets it through.
@@ -154,7 +154,7 @@ test('the desktop and Android apps forward to the hosted server unless they have
   const down = createAppUnsplashApi({ fetch: async () => { throw new TypeError('offline'); } });
   assert.deepEqual(await (await down(request('/api/unsplash/status'), {})).json(), { available: false });
   assert.equal((await down(request('/api/unsplash/search', { query: 'x' }), {})).status, 503);
-  assert.deepEqual(await (await app(request('/api/unsplash/status'), { APPBLIPS_PHOTO_LIBRARY_URL: 'off' })).json(), { available: false });
+  assert.deepEqual(await (await app(request('/api/unsplash/status'), { AICODEZERO_PHOTO_LIBRARY_URL: 'off' })).json(), { available: false });
 
   // With a key of its own, the app searches Unsplash itself.
   const unsplash = stub(() => ok({ results: [PHOTO] }));

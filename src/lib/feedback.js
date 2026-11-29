@@ -1,8 +1,8 @@
-// "Send feedback" (the side rail) emails the AppBlips team
-// through Web3Forms (lib/appblipsInbox.js) with the feedback key.
+// "Send feedback" (the side rail) emails the AI Code Zero team
+// through Web3Forms (lib/aicodezeroInbox.js) with the feedback key.
 import {
-  APPBLIPS_FEEDBACK_KEY, COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAppBlipsInbox,
-} from './appblipsInbox.js';
+  AICODEZERO_FEEDBACK_KEY, COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox,
+} from './aicodezeroInbox.js';
 
 export const MAX_FEEDBACK_LENGTH = 3000;
 export const FEEDBACK_TYPES = ['Idea', 'Problem', 'Praise', 'Other'];
@@ -31,13 +31,13 @@ export const sendFeedback = async (
   }
   const kind = FEEDBACK_TYPES.includes(type) ? type : 'Other';
   const fields = {
-    subject: `AppBlips feedback: ${kind}`,
+    subject: `AI Code Zero feedback: ${kind}`,
     type: kind,
     message: message.trim().slice(0, MAX_FEEDBACK_LENGTH),
   };
   // Web3Forms uses `email` as the reply-to address, so only send one if given.
   if (email.trim()) fields.email = email.trim();
-  const result = await postToAppBlipsInbox(fields, { fetchImpl, signal, accessKey: APPBLIPS_FEEDBACK_KEY });
+  const result = await postToAICodeZeroInbox(fields, { fetchImpl, signal, accessKey: AICODEZERO_FEEDBACK_KEY });
   if (!result.ok) return result;
   lastSentAt = time;
   return { ok: true, message: SENT_MESSAGE };

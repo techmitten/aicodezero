@@ -1,7 +1,7 @@
 // One id per chat message the user sends. Every request that message causes
 // (the AI's turns, tool calls, automatic repairs) carries it in a header,
 // which keys prompt caching (electron/server/providers.js).
-const HEADER = 'x-appblips-message';
+const HEADER = 'x-aicodezero-message';
 let current = '';
 
 const newId = () => {

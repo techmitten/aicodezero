@@ -34,7 +34,7 @@ let result = await sendConnectorRequest({ service: '' }, { fetchImpl: replying(2
 assert.equal(result.ok, false);
 assert.equal(calls.length, 0);
 
-// A good request posts to Web3Forms with the AppBlips key, trimmed fields,
+// A good request posts to Web3Forms with the AI Code Zero key, trimmed fields,
 // and the email only when one was given.
 result = await sendConnectorRequest(
   { service: '  Calendly ', details: ` ${'x'.repeat(MAX_DETAILS_LENGTH + 50)} `, email: '' },
@@ -44,7 +44,7 @@ assert.deepEqual(result, { ok: true, message: 'Thanks! Your request was sent.' }
 assert.equal(calls[0].url, 'https://api.web3forms.com/submit');
 assert.equal(calls[0].init.method, 'POST');
 const { body } = calls[0];
-assert.equal(body.access_key, 'c0b38db4-3383-420f-aaff-4da44dad333b');
+assert.equal(body.access_key, '5a07b322-1b3a-45aa-8b86-f15abfe946eb');
 assert.equal(body.subject, 'Extension request: Calendly');
 assert.equal(body.service, 'Calendly');
 assert.equal(body.details.length, MAX_DETAILS_LENGTH);

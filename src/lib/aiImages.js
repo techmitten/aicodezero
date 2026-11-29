@@ -134,17 +134,17 @@ export async function generateAiImage({ provider, prompt, aspect, signal }) {
   const result = await call('/api/images/ai/generate', { method: 'POST', body: { provider, prompt, aspect }, signal });
   if (result.error) return result;
   const { base64, mimeType, provider: used, model } = result.image || {};
-  if (!base64 || !EXTENSIONS[mimeType]) return { error: 'The image service sent an image AppBlips can’t use. Try again.' };
+  if (!base64 || !EXTENSIONS[mimeType]) return { error: 'The image service sent an image AI Code Zero can’t use. Try again.' };
   const imageCheck = await check({ images: [`data:${mimeType};base64,${base64}`], signal });
   if (imageCheck.aborted) return STOPPED;
   if (!imageCheck.allowed) {
-    return { error: imageCheck.unavailable ? imageCheck.message : 'The image that was made may violate our Terms of Use, so AppBlips can’t show it.', blocked: true };
+    return { error: imageCheck.unavailable ? imageCheck.message : 'The image that was made may violate our Terms of Use, so AI Code Zero can’t show it.', blocked: true };
   }
   let bytes;
   try {
     bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   } catch {
-    return { error: 'The image service sent an image AppBlips can’t use. Try again.' };
+    return { error: 'The image service sent an image AI Code Zero can’t use. Try again.' };
   }
   const file = new File([bytes], aiImageFileName(prompt, mimeType), { type: mimeType });
   return { file, note: aiImageNote(prompt, used), url: URL.createObjectURL(file), provider: used, model };

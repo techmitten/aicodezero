@@ -1,7 +1,7 @@
 // Lazily starts esbuild-wasm in the renderer, the first time an imported
 // codebase needs building. Its ~11 MB wasm ships with the app (served from
 // appblips://app like any other asset, never fetched from the network) and is
-// loaded through a dynamic import, so the rest of AppBlips never pays for it.
+// loaded through a dynamic import, so the rest of AI Code Zero never pays for it.
 let ready = null;
 
 export function loadEsbuild() {

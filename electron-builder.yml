@@ -4,8 +4,10 @@
 # only through the Microsoft Store (npm run desktop:store, built by hand on a
 # Windows PC, see notes/RELEASING.md); the win: section below exists only to give
 # that package an icon, not to build a Windows installer.
+# legacy AppBlips ids (appId, appx identity, snap name): store-registered,
+# so they stay after the AI Code Zero rename.
 appId: com.appblips.desktop
-productName: AppBlips
+productName: AI Code Zero
 copyright: Copyright © 2026 TechMitten
 directories:
   output: dist-desktop
@@ -40,7 +42,7 @@ appx:
   publisher: CN=ADD5F838-06D7-4CA2-AAEB-75AF269F2969  # Package/Identity/Publisher
   publisherDisplayName: TechMitten           # Package/Properties/PublisherDisplayName
   applicationId: AppBlips
-  displayName: AppBlips
+  displayName: AI Code Zero
   # The icon's own background color, so Windows doesn't frame it in the accent color.
   backgroundColor: "#0A0A0A"
   languages: [en-US]
@@ -51,7 +53,7 @@ appx:
   # Voice input records the microphone; without this Windows blocks it for
   # Store installs.
   capabilities: [microphone]
-  artifactName: AppBlips-Store-${version}.${ext}
+  artifactName: AICodeZero-Store-${version}.${ext}
 linux:
   target:
     - target: AppImage
@@ -70,7 +72,7 @@ linux:
   # doesn't have, so the launcher and taskbar fall back to a generic icon.
   icon: build/icons
   synopsis: Turn a text prompt into a working app, website or game.
-  artifactName: AppBlips-${version}-${arch}.${ext}
+  artifactName: AICodeZero-${version}-${arch}.${ext}
 # after-install.tpl is electron-builder's own after-install script
 # (node_modules/app-builder-lib/templates/linux) plus a cleanup of the old
 # GitHub Pages apt source, so re-copy it when upgrading electron-builder.
@@ -79,7 +81,8 @@ deb:
 # Snap Store package, for Ubuntu's App Center. The Desktop workflow uploads it
 # to the stable channel (see notes/RELEASING.md). snapd updates it;
 # electron/updater.js checks the Snap Store for update notices.
-# The name is package.json's "name" (appblips).
+# The name is package.json's "name" (appblips, kept from the old AppBlips
+# name: renaming it would mean a new Snap Store listing).
 # core24 is built by snapcraft inside an LXD container (useLXD), with the gnome
 # extension supplying the desktop libraries and the usual desktop plugs, so the
 # build machine needs LXD (the workflow sets it up). Plugs:
@@ -110,12 +113,12 @@ snapcraft:
     plugs: [default, browser-support, password-manager-service, audio-record, removable-media]
     # Title, summary and description match the live store listing. Their words
     # are what Snap Store search matches (builder, maker, no-code, vibe coding,
-    # App Blips), so keep those words when rewording. The title defaults to
-    # productName ("AppBlips") if removed.
-    title: "AppBlips: AI App, Website & Game Builder"
+    # AppBlips, the former name), so keep those words when rewording. The title defaults to
+    # productName ("AI Code Zero") if removed.
+    title: "AI Code Zero: AI App, Website & Game Builder"
     summary: "AI builder: turn a text prompt into a working app, website or game."
     description: |
-      AppBlips turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Also known as App Blips.)
+      AI Code Zero turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Formerly AppBlips.)
 
       Key Features:
 
@@ -125,7 +128,7 @@ snapcraft:
       - Built-in Voice Input: Speak your ideas directly using local speech recognition.
       - Single or Multi-File Output: Save projects cleanly as standalone files with zero complex dependencies.
       - One-Click Publishing: Easily share your completed creations to the web.
-    artifactName: AppBlips-${version}-${arch}.${ext}
+    artifactName: AICodeZero-${version}-${arch}.${ext}
 # Where electron-updater looks for new versions (Windows and AppImage builds
 # update themselves; see electron/updater.js). Builds never upload by
 # themselves (--publish never): the Desktop workflow attaches the installers

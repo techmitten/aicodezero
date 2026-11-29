@@ -1,6 +1,6 @@
 // src/lib/browserKeys.js + browserDirect.js: in the browser version, own-key
 // requests (AI provider, Tavily, Pixabay) are answered inside the page and go
-// straight to the provider, so the key never reaches AppBlips' server. Chats
+// straight to the provider, so the key never reaches AI Code Zero's server. Chats
 // without a provider, Surge and Pollinations still go to the server. Runs in node with
 // a stand-in window and an in-memory localStorage.
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ globalThis.window = globalThis;
 globalThis.location = new URL('https://app.example/');
 
 const ORIGIN = 'https://app.example';
-// Every request the page's own fetch makes: to AppBlips' server (same origin)
+// Every request the page's own fetch makes: to AI Code Zero's server (same origin)
 // or straight to a provider.
 let seen = [];
 let providerReply = () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });

@@ -8,7 +8,7 @@
 // matches the bundle (a dependency was added, removed or updated), which keeps
 // CI and releases from shipping stale credits. `npm run licenses`
 // (scripts/update-licenses.js) reruns the builds with
-// APPBLIPS_UPDATE_LICENSES=1 to rewrite it.
+// AICODEZERO_UPDATE_LICENSES=1 to rewrite it.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,14 +85,14 @@ const keyOf = ({ name, version }) => `${name}@${version}`;
 
 const readFile = () => (existsSync(LICENSES_FILE) ? JSON.parse(readFileSync(LICENSES_FILE, 'utf8')) : null);
 
-// Checks (or, with APPBLIPS_UPDATE_LICENSES=1, rewrites) one part's packages.
+// Checks (or, with AICODEZERO_UPDATE_LICENSES=1, rewrites) one part's packages.
 export function syncLicenses(part, dirs) {
   const fresh = [...new Set([...dirs, ...ALWAYS[part].map((name) => join(ROOT, 'node_modules', name))])]
     .map(describePackage);
   const keys = [...new Set(fresh.map(keyOf))].sort();
   const current = readFile();
 
-  if (process.env.APPBLIPS_UPDATE_LICENSES !== '1') {
+  if (process.env.AICODEZERO_UPDATE_LICENSES !== '1') {
     const listed = current?.parts?.[part] || [];
     const added = keys.filter((key) => !listed.includes(key));
     const removed = listed.filter((key) => !keys.includes(key));
@@ -117,8 +117,8 @@ export function syncLicenses(part, dirs) {
     ...extra,
     text: readFileSync(join(ROOT, 'node_modules', textFrom), 'utf8').trim(),
   }));
-  const appblips = readFileSync(join(ROOT, 'LICENSE'), 'utf8').trim();
-  writeFileSync(LICENSES_FILE, `${JSON.stringify({ appblips, parts, packages, extras }, null, 2)}\n`);
+  const aicodezero = readFileSync(join(ROOT, 'LICENSE'), 'utf8').trim();
+  writeFileSync(LICENSES_FILE, `${JSON.stringify({ aicodezero, parts, packages, extras }, null, 2)}\n`);
   console.log(`Updated ${relative(ROOT, LICENSES_FILE)} (${PART_LABELS[part]}: ${keys.length} packages)`);
 }
 
@@ -127,7 +127,7 @@ export function syncLicenses(part, dirs) {
 // the app's collection), syncs them when the bundle closes.
 export function licensePlugin(part, { collected = new Set(), finish = true } = {}) {
   return {
-    name: 'appblips-licenses',
+    name: 'aicodezero-licenses',
     apply: 'build',
     generateBundle(_options, bundle) {
       for (const file of Object.values(bundle)) {

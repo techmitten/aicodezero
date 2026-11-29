@@ -1,4 +1,4 @@
-// The default AppBlips icon only goes on pages that have no icon of their own.
+// The default AI Code Zero icon only goes on pages that have no icon of their own.
 // Run: node --test testing/testDefaultFavicon.js
 import test from 'node:test';
 import assert from 'node:assert/strict';

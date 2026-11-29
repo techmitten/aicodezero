@@ -114,7 +114,7 @@ try {
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
 
   const getPreviewFrame = async () => {
-    const handle = await page.locator('iframe[data-appblips-browser="true"]').elementHandle();
+    const handle = await page.locator('iframe[data-aicodezero-browser="true"]').elementHandle();
     return handle.contentFrame();
   };
 
@@ -126,7 +126,7 @@ try {
     await locator.click(options);
   };
 
-  await page.frameLocator('iframe[data-appblips-browser="true"]').locator('#photo').waitFor({ timeout: 15000 });
+  await page.frameLocator('iframe[data-aicodezero-browser="true"]').locator('#photo').waitFor({ timeout: 15000 });
   let frame = await getPreviewFrame();
   const initialInstanceId = await frame.evaluate(() => window.__instanceId);
 

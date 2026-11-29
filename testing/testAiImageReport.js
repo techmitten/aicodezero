@@ -8,7 +8,7 @@ const {
   sendAiImageReport: send, validateAiImageReport, previewReportRequest, isReportImage, reportImageUrl,
   REPORT_REASONS, MAX_REPORT_IMAGE_CHARS,
 } = await import('../src/lib/aiImageReport.js');
-const { MIN_FILL_MS, COOLDOWN_MS, WEB3FORMS_URL } = await import('../src/lib/appblipsInbox.js');
+const { MIN_FILL_MS, COOLDOWN_MS, WEB3FORMS_URL } = await import('../src/lib/aicodezeroInbox.js');
 const { normalizeGallery, isAiGalleryImage } = await import('../src/lib/galleryImages.js');
 
 const KEY = 'test-reports-key';
@@ -37,7 +37,7 @@ const replying = (status, json) => async (url, init) => {
   const { url, body } = calls[0];
   assert.equal(url, WEB3FORMS_URL);
   assert.equal(body.access_key, KEY);
-  assert.equal(body.subject, 'AppBlips AI image report: Violent or graphic');
+  assert.equal(body.subject, 'AI Code Zero: AI image report (Violent or graphic)');
   assert.equal(body.reason, 'Violent or graphic');
   assert.equal(body.details, 'gore');
   assert.equal(body.image_base64, JPEG);

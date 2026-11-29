@@ -55,18 +55,18 @@
 }
 
 /* Logo lockup: the app icon, a gap, then the wordmark at 70% of the icon's
-   height. Width W, height H: W = H + 0.04W + 0.7H x 1203/276, so W/H = 4.22. */
+   height. Width W, height H: W = H + 0.04W + 0.7H x 1963/276, so W/H = 6.23. */
 .preview-empty-logo {
   display: flex;
   align-items: center;
   gap: 4%;
-  aspect-ratio: 422 / 100;
+  aspect-ratio: 623 / 100;
 }
 
 .preview-empty-logo-icon {
   /* Explicit width % instead of height: 100% so the flex item doesn't expand
      to max-width: 100% when the parent's height is derived from aspect-ratio. */
-  width: 23.7%;
+  width: 16.1%;
   height: auto;
   aspect-ratio: 1;
   flex-shrink: 0;

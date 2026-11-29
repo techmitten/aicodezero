@@ -197,7 +197,7 @@ fetch(endpoint + '/blog/index.json').then((response) => {
   const blogRow = await savedProject(blog);
   assert.ok(blogRow.data.versions[1].tree['public/blog/index.json']);
   assert.ok(sawRuntimeFeedback);
-  await blog.frameLocator('iframe[data-appblips-browser]').getByText('Local blog post', { exact: true }).waitFor();
+  await blog.frameLocator('iframe[data-aicodezero-browser]').getByText('Local blog post', { exact: true }).waitFor();
   await blog.waitForTimeout(1000);
   assert.equal(blogRequests.filter((request) => request.tools).length, 3, 'opening the repaired project does not launch another automatic repair');
   assert.equal(await blog.locator('iframe[aria-hidden=true]').count(), 0, 'test frames are cleaned up');
@@ -227,7 +227,7 @@ fetch(endpoint + '/blog/index.json').then((response) => {
 
     // Exercise HTML parsing of the actual tracker with a hostile token. Only
     // the runtime token is overridden; the bridge still gets a normal UUID.
-    const hostileToken = `"\\\n</ScRiPt><script>parent.postMessage({__appblipsInjection:true},'*')</script><!--\u2028\u2029`;
+    const hostileToken = `"\\\n</ScRiPt><script>parent.postMessage({__aicodezeroInjection:true},'*')</script><!--\u2028\u2029`;
     const originalUUID = crypto.randomUUID;
     let tokenUsed = false;
     crypto.randomUUID = () => {
@@ -238,8 +238,8 @@ fetch(endpoint + '/blog/index.json').then((response) => {
     let injected = false;
     const fetchCounts = [];
     const observe = (event) => {
-      if (event.data?.__appblipsInjection) injected = true;
-      if (event.data?.__appblipsRuntime === hostileToken && event.data.type === 'fetch-pending') fetchCounts.push(event.data.count);
+      if (event.data?.__aicodezeroInjection) injected = true;
+      if (event.data?.__aicodezeroRuntime === hostileToken && event.data.type === 'fetch-pending') fetchCounts.push(event.data.count);
     };
     window.addEventListener('message', observe);
     let hostile;

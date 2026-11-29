@@ -1,9 +1,9 @@
 // Aurora from React Bits (https://reactbits.dev/backgrounds/aurora),
 // JavaScript + CSS variant. Copyright (c) 2026 David Haz, MIT + Commons Clause
-// (full text in Settings → About → Licenses). Used here as part of AppBlips'
+// (full text in Settings → About → Licenses). Used here as part of AI Code Zero'
 // own UI, which the licence allows; it must not be offered on its own.
 // Kept as close to upstream as possible so it can be refreshed by pasting;
-// AppBlips-specific settings live where it is used (HeroLanding.jsx and
+// AI Code Zero-specific settings live where it is used (HeroLanding.jsx and
 // hero-landing.css), not here.
 
 import { useEffect, useRef } from 'react';

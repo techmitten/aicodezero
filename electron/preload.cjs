@@ -1,5 +1,5 @@
-// Preload for the AppBlips window. CommonJS because sandboxed preloads cannot
-// be ES modules. Exposes window.appblipsDesktop only to the app's own page:
+// Preload for the AI Code Zero window. CommonJS because sandboxed preloads cannot
+// be ES modules. Exposes window.aicodezeroDesktop only to the app's own page:
 // the blob: window Open in new tab creates inherits this preload, so the
 // protocol check keeps the API away from it (its generated code is sandboxed
 // in an iframe anyway, where preloads don't run). The main process
@@ -9,7 +9,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 if (window.location.protocol === 'appblips:') {
   const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 
-  contextBridge.exposeInMainWorld('appblipsDesktop', {
+  contextBridge.exposeInMainWorld('aicodezeroDesktop', {
     platform: process.platform,
     projects: {
       list: call('desktop:projects:list'),

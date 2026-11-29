@@ -1,21 +1,21 @@
-# Run AppBlips in your browser with: docker compose up -d
-# Then open http://localhost:3000 (or the port you set as APPBLIPS_PORT).
+# Run AI Code Zero in your browser with: docker compose up -d
+# Then open http://localhost:3000 (or the port you set as AICODEZERO_PORT).
 services:
-  appblips:
+  aicodezero:
     build:
       context: .
-    image: appblips:local
+    image: aicodezero:local
     ports:
-      # 127.0.0.1 keeps AppBlips on this computer. It has no sign-in, so
+      # 127.0.0.1 keeps AI Code Zero on this computer. It has no sign-in, so
       # anyone who can reach it can spend your API key: keep this prefix.
-      - "127.0.0.1:${APPBLIPS_PORT:-3000}:3000"
+      - "127.0.0.1:${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}:3000"
     environment:
       # Fixed inside the container; a PORT in .env is for `npm start`.
       PORT: 3000
       HOST: 0.0.0.0
-      APPBLIPS_PUBLIC_PORT: ${APPBLIPS_PORT:-3000}
+      AICODEZERO_PUBLIC_PORT: ${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}
       # The volume below. Set here so an empty one in .env can't override it.
-      APPBLIPS_DATA_DIR: /data
+      AICODEZERO_DATA_DIR: /data
     volumes:
       # Older versions kept the Settings → AI key here; it now stays in your
       # browser, and the server deletes the old files from this volume.
@@ -28,4 +28,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  # legacy AppBlips id: kept so existing installs keep their data volume.
   appblips-data:

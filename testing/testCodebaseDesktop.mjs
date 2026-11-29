@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zipFixture } from './helpers/codebaseFixture.js';
 
-const home = await mkdtemp(join(tmpdir(), 'appblips-desktop-'));
+const home = await mkdtemp(join(tmpdir(), 'aicodezero-desktop-'));
 const zipPath = join(home, 'acme-bakery.zip');
 await writeFile(zipPath, zipFixture('vite-ts-tw3', { top: 'acme-bakery/' }));
 const env = {
@@ -26,10 +26,10 @@ const env = {
 };
 // An existing provider file marks first-run onboarding as done (no AI
 // provider is needed: this test never sends a prompt).
-await mkdir(join(home, '.config', 'appblips'), { recursive: true });
+await mkdir(join(home, '.config', 'aicodezero'), { recursive: true });
 // Projects go in the temp folder too (the app's own projects-folder setting).
-await writeFile(join(home, '.config', 'appblips', 'settings.json'), JSON.stringify({ projectsRoot: join(home, 'Projects') }));
-await writeFile(join(home, '.config', 'appblips', 'provider.json'), '{}');
+await writeFile(join(home, '.config', 'aicodezero', 'settings.json'), JSON.stringify({ projectsRoot: join(home, 'Projects') }));
+await writeFile(join(home, '.config', 'aicodezero', 'provider.json'), '{}');
 const launch = () => electron.launch({ args: ['.'], env });
 const projectsRoot = join(home, 'Projects');
 
@@ -50,10 +50,10 @@ try {
   await page.getByRole('button', { name: /I’ll fill in the .env settings/ }).click();
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await page.getByRole('button', { name: 'Open site' }).click({ timeout: 15000 });
-  const frame = page.frameLocator('iframe[data-appblips-browser]');
+  const frame = page.frameLocator('iframe[data-aicodezero-browser]');
   await frame.locator('#headline').waitFor({ timeout: 60000 });
   const heroSrc = await frame.locator('#hero').getAttribute('src');
-  assert.match(heroSrc, /^appblips:\/\/assets\/\d+\/[a-f0-9]{64}\.png$/, 'image served from the asset host');
+  assert.match(heroSrc, /^aicodezero:\/\/assets\/\d+\/[a-f0-9]{64}\.png$/, 'image served from the asset host');
   assert.ok(await frame.locator('#hero').evaluate((el) => el.naturalWidth) > 0, 'asset host answers the sandboxed frame');
   await frame.locator('#nav-about').click();
   await frame.locator('#about-title').waitFor({ timeout: 5000 });
@@ -83,7 +83,7 @@ try {
   page = await app.firstWindow();
   await page.getByRole('button', { name: 'Saved projects' }).click({ timeout: 20000 });
   await page.getByRole('dialog', { name: 'Your projects' }).getByText('Acme Bakery').first().click();
-  const frame2 = page.frameLocator('iframe[data-appblips-browser]');
+  const frame2 = page.frameLocator('iframe[data-aicodezero-browser]');
   page.on('console', (m) => { if (m.type() === 'error') console.log('restart console error:', m.text().slice(0, 300)); });
   try {
     await frame2.locator('#headline').waitFor({ timeout: 60000 });

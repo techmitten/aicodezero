@@ -54,8 +54,10 @@ async function deriveKey(password, salt, iterations) {
 // the address bar behave as if it had been published unlocked. The derived key
 // (never the password) is kept in sessionStorage for the tab, so the visitor
 // unlocks once and the site's other pages open without asking again.
+// STORE is a legacy AppBlips id: kept so visitors of already-published sites
+// stay unlocked across the AI Code Zero rename.
 const GATE_SCRIPT = `(function () {
-  var data = JSON.parse(document.getElementById('appblips-gate-data').textContent);
+  var data = JSON.parse(document.getElementById('aicodezero-gate-data').textContent);
   var STORE = 'appblips-gate-key';
   var form = document.getElementById('gate-form');
   var input = document.getElementById('gate-password');
@@ -156,7 +158,7 @@ const gatePage = ({ salt, iv, ct }) => {
 </form>
 <noscript><p>Turn on JavaScript to unlock this page.</p></noscript>
 </main>
-<script type="application/json" id="appblips-gate-data">${data}</script>
+<script type="application/json" id="aicodezero-gate-data">${data}</script>
 <script>${GATE_SCRIPT}</script>
 </body>
 </html>

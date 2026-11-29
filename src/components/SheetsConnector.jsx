@@ -13,7 +13,7 @@ import useTestCooldown from '../hooks/useTestCooldown';
 // that the deployed script answers. The full steps are in "How it works".
 const TEST_RESULTS = {
   unreachable: 'Couldn’t reach your script. In Apps Script, check that “Who has access” is set to Anyone, and that you copied the Web app URL, not the script’s own address.',
-  'not-script': 'Something answered, but not the AppBlips script. Paste the script from this page into Apps Script, save it, and deploy a new version.',
+  'not-script': 'Something answered, but not the AI Code Zero script. Paste the script from this page into Apps Script, save it, and deploy a new version.',
   outdated: 'Your script works, but there is a newer one. Copy the script again, paste it over the old one in Apps Script, then use Deploy, Manage deployments, edit, and choose New version.',
 };
 
@@ -168,7 +168,7 @@ export default function SheetsConnector({ state, onChange }) {
               <span className="block">Google asks you to allow access: click <strong>Authorize access</strong> and choose your Google account. If Google says it hasn’t verified the app, click <strong>Advanced</strong>, then <strong>Go to … (unsafe)</strong>.</span>
               <Callout title="Why unsafe?" tone="ok">Opening scripts from people you don’t know is unsafe, so Google warns you about every script it hasn’t checked. You are opening your own script, not someone else’s.</Callout>
             </li>
-            <li>Google then shows a <strong>Web app URL</strong>. Copy it, come back here (to AppBlips) and paste it below.</li>
+            <li>Google then shows a <strong>Web app URL</strong>. Copy it, come back here (to AI Code Zero) and paste it below.</li>
           </ol>
 
           <div className="space-y-2 pt-2">

@@ -28,9 +28,9 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Videos</ti
 </script>
 </body></html>`;
 
-const home = await mkdtemp(join(tmpdir(), 'appblips-youtube-'));
+const home = await mkdtemp(join(tmpdir(), 'aicodezero-youtube-'));
 const projectsRoot = join(home, 'Projects');
-const configDir = join(home, '.config', 'appblips');
+const configDir = join(home, '.config', 'aicodezero');
 await mkdir(configDir, { recursive: true });
 await writeFile(join(configDir, 'settings.json'), JSON.stringify({ projectsRoot }));
 // An existing provider file marks first-run onboarding as done.
@@ -60,9 +60,9 @@ try {
   });
   const opened = () => app.evaluate(() => globalThis.__opened.slice());
   // Opens are paced one per second in main.js; wait out the gap each time.
-  // Every link that leaves AppBlips asks first (ExternalLinkGuard); confirm it.
+  // Every link that leaves AI Code Zero asks first (ExternalLinkGuard); confirm it.
   const expectOpened = async (count, url, what) => {
-    await page.getByText('This leaves AppBlips', { exact: true }).waitFor({ timeout: 5000 });
+    await page.getByText('This leaves AI Code Zero', { exact: true }).waitFor({ timeout: 5000 });
     assert.ok(await page.getByText('www.youtube.com', { exact: true }).isVisible(), `${what}: the prompt names YouTube`);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     for (let i = 0; i < 40 && (await opened()).length < count; i++) await new Promise((r) => setTimeout(r, 100));
@@ -85,7 +85,7 @@ try {
   await page.getByRole('button', { name: 'Saved projects' }).click({ timeout: 20000 });
   await page.getByRole('dialog', { name: 'Your projects' }).getByText('YouTube Test').first().click();
 
-  const frame = page.frameLocator('iframe[data-appblips-browser]');
+  const frame = page.frameLocator('iframe[data-aicodezero-browser]');
   await frame.locator('#title').waitFor({ timeout: 30000 });
 
   // 1. A written-in player becomes the poster; clicking it opens the video.

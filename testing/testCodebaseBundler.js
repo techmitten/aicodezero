@@ -44,7 +44,7 @@ test('fixture projects bundle: TSX, aliases, assets, env, router shim', async ()
     assert.ok(result.ok, `${name}: ${JSON.stringify(result.errors)}`);
     assert.deepEqual(result.undeclared, []);
     assert.ok(result.js.includes('appblips://assets/p1/'), `${name}: imported image becomes an asset URL`);
-    assert.ok(result.js.includes('__appblipsReportRoute'), `${name}: router shim is bundled`);
+    assert.ok(result.js.includes('__aicodezeroReportRoute'), `${name}: router shim is bundled`);
     assert.ok(!/from "\.\//.test(result.js), `${name}: no unresolved relative imports left`);
     assert.ok(result.tailwindCss.length > 0, `${name}: Tailwind entry CSS collected`);
     assert.ok(result.importMap.imports.react.startsWith('https://esm.sh/react@'));
@@ -90,7 +90,7 @@ test('preview document: entry replaced, import map first, nothing stored in file
   assert.ok(preview.ok);
   assert.ok(!preview.html.includes('src="/src/main.tsx"'), 'Vite entry script removed');
   assert.ok(preview.html.includes('<title>Acme Bakery</title>'), '%VITE_*% replaced');
-  assert.ok(preview.html.includes('window.__APPBLIPS_INITIAL_ROUTE__="/about"'));
+  assert.ok(preview.html.includes('window.__AICODEZERO_INITIAL_ROUTE__="/about"'));
   assert.ok(preview.html.indexOf('type="importmap"') < preview.html.indexOf('<script type="module">'));
   assert.ok(!preview.html.includes('data-orion-bridge'), 'bridge is added later, at render time');
   assert.equal(JSON.stringify(files), original, 'files are never modified');
@@ -185,7 +185,7 @@ test('exported project builds with npm (CODEBASE_REAL_BUILD=1)', { skip: !proces
     const home = imported.files['src/pages/Home.tsx'] ? 'src/pages/Home.tsx' : 'src/App.jsx';
     const files = { ...imported.files, [home]: imported.files[home].replace(/(id="headline"[^>]*>)[^<]+/, '$1Edited headline') };
     const { zip } = exportCodebaseZip({ files, assets: imported.assets, bytesOf: (h) => imported.blobs.get(h), folder: name });
-    const dir = await mkdtemp(join(tmpdir(), 'appblips-build-'));
+    const dir = await mkdtemp(join(tmpdir(), 'aicodezero-build-'));
     try {
       for (const [path, bytes] of Object.entries(unzipSync(zip))) {
         await mkdir(dirname(join(dir, path)), { recursive: true });
