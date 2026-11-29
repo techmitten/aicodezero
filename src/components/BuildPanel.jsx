@@ -1,4 +1,4 @@
-import { TriangleAlert, RotateCcw, X, Plus, History } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Plus } from 'lucide-react';
 import '../styles/app/build-panel.css';
 import '../styles/app/chat-transcript.css';
 import '../styles/app/clarifying-card.css';
@@ -40,8 +40,6 @@ export default function BuildPanel({
   onCancelGeneration,
   onChatModeChange,
   onNewChat,
-  isHistoryOpen = false,
-  onToggleHistory,
   onRewind,
   onApproveImages,
   onAnswerClarifyingQuestions,
@@ -89,16 +87,6 @@ export default function BuildPanel({
         </div>
         {/* Quick actions */}
         <div className="col-start-3 justify-self-end flex items-center">
-          <button
-            type="button"
-            onClick={onToggleHistory}
-            className={`history-header-toggle mr-2 inline-flex items-center justify-center rounded-lg p-1.5 transition-colors cursor-pointer ${isHistoryOpen ? 'text-indigo-500 dark:text-white bg-indigo-50 dark:bg-white/15' : 'text-slate-700 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'}`}
-            aria-label={isHistoryOpen ? 'Hide history' : 'Show history'}
-            aria-expanded={isHistoryOpen}
-            title={isHistoryOpen ? 'Hide history' : 'Show history'}
-          >
-            <History size={20} aria-hidden="true" />
-          </button>
           <button
             type="button"
             data-tour="newchat"

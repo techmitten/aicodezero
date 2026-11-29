@@ -98,7 +98,7 @@
 
 /* Keys at rest. */
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .history-header-toggle, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_) {
+  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_) {
   background: var(--key-bg);
   border: 1px solid var(--key-border);
   color: var(--key-ink);
@@ -113,7 +113,7 @@
 
 /* Lift. */
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .history-header-toggle, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):hover:not(:disabled) {
+  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):hover:not(:disabled) {
   background: var(--key-bg-hover);
   border-color: var(--key-border-hover);
   color: var(--key-ink-hover);
@@ -126,7 +126,7 @@
 
 /* Press: the key sinks into the bar instead of shrinking. */
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .history-header-toggle, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):active:not(:disabled) {
+  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):active:not(:disabled) {
   background: var(--key-pressed-bg);
   box-shadow: var(--key-shadow-pressed);
   transform: translateY(1px);
@@ -135,9 +135,9 @@
 /* On / selected: held down, with accent ink and a faint accent rim. The
    !important pair outranks .nav-segmented-btn-active's own. */
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost-active, .nav-segmented-btn-active, .element-bar-toggle[aria-pressed="true"], .history-header-toggle[aria-expanded="true"]):not(#_),
+  :is(.nav-ghost-active, .nav-segmented-btn-active, .element-bar-toggle[aria-pressed="true"]):not(#_),
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost-active, .nav-segmented-btn-active, .element-bar-toggle[aria-pressed="true"], .history-header-toggle[aria-expanded="true"]):not(#_):hover:not(:disabled) {
+  :is(.nav-ghost-active, .nav-segmented-btn-active, .element-bar-toggle[aria-pressed="true"]):not(#_):hover:not(:disabled) {
   background: var(--key-pressed-bg) !important;
   border-color: var(--key-on-rim);
   color: var(--key-on-ink) !important;
@@ -168,7 +168,7 @@
 /* The box-shadow above replaces .nav-btn:focus-visible's ring; put it back
    on top of the key's own shadow. */
 :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .history-header-toggle, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):focus-visible {
+  :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(.brand-fill-text, .nav-btn-primary):not(#_):focus-visible {
   outline: none;
   box-shadow:
     var(--key-shadow),
@@ -178,7 +178,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(.preview-pane-header, .build-panel-header, .embedded-browser-bar, .element-bar)
-    :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .history-header-toggle, .new-chat-btn):not(#_) {
+    :is(.nav-ghost, .nav-btn-secondary, .nav-segmented-btn, .new-chat-btn):not(#_) {
     transform: none !important;
   }
 }

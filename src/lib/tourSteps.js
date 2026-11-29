@@ -209,7 +209,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     view: 'preview',
     title: 'Every change is a version',
     body: wideScreen
-      ? `Step back and forward here (${SHORTCUT_HINTS.undo} / ${SHORTCUT_HINTS.redo}). History lists every checkpoint, grouped by chat session.`
+      ? `Step back and forward here (${SHORTCUT_HINTS.undo} / ${SHORTCUT_HINTS.redo}). History in the side panel lists every checkpoint, grouped by chat session.`
       : 'Preview tools step back and forward through versions. History in the menu lists every checkpoint, grouped by chat session.',
   });
 
@@ -260,9 +260,11 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     steps.push({
       id: 'finish',
       icon: 'finish',
+      // Opens the rail so History shows its label and versions list.
+      rail: true,
       target: ['history', 'tour', 'help'],
       title: 'You are ready',
-      body: `History opens every checkpoint of this ${noun}, grouped by chat. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Tour any time.`,
+      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Tour any time.`,
       tips: [
         'Settings: theme, chat font, Code tab, AI provider and reasoning.',
         'Settings → Extensions adds services like contact forms, payments, analytics, live chat and AI images; Settings → Tools has SEO and My images.',

@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom';
 import './App.css';
 import { isDesktop, providerApi, clearBrowserProjectStore } from './lib/desktop';
 
-const HistorySidebar = lazy(() => import('./components/HistorySidebar'));
 const BuildPanel = lazy(() => import('./components/BuildPanel'));
 const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
 const PreviewPane = lazy(() => import('./components/PreviewPane'));
@@ -133,11 +132,6 @@ export default function App({ coldStart = false }) {
   // nearest level this model accepts, or Off when it has no levels.
   const reasoning = useReasoningLevels();
   const effectiveReasoningEffort = nearestLevel(buildReasoningEffort, reasoning.levels) ?? 'none';
-  const [isHistoryOpen, setIsHistoryOpen] = useState(() => {
-    const stored = localStorage.getItem('orion-history-open');
-
-    return window.matchMedia('(min-width: 1280px)').matches && stored !== null ? stored === 'true' : false;
-  });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // Tab to open Settings on (e.g. the hero rail's Extensions link); null = last used.
   const [settingsInitialTab, setSettingsInitialTab] = useState(null);
@@ -557,7 +551,7 @@ export default function App({ coldStart = false }) {
     previewMode, setPreviewMode, isForcedMobile, previewOrientation, handleToggleOrientation,
     orientationFlipClass, setOrientationFlipClass, zoomLevel, fillSize, isBareFill, isContainerResizing, isAutoZoom,
     handleManualZoom, resetZoom,
-  } = usePreviewViewport({ activeTab, isHistoryOpen, fillDesktop: studioMode === 'website' || studioMode === 'codebase' });
+  } = usePreviewViewport({ activeTab, fillDesktop: studioMode === 'website' || studioMode === 'codebase' });
 
   // Website workspaces open on Full size (a site's primary viewport, at its
   // real size); the user can still switch devices per-preview. Re-fires when
@@ -1885,10 +1879,6 @@ export default function App({ coldStart = false }) {
   }, [isGenerating, devReloadApprovedRef]);
 
   useEffect(() => {
-    localStorage.setItem('orion-history-open', isHistoryOpen);
-  }, [isHistoryOpen]);
-
-  useEffect(() => {
     localStorage.setItem(SHOW_CODE_VIEW_KEY, showCodeView);
   }, [showCodeView]);
 
@@ -3157,9 +3147,8 @@ export default function App({ coldStart = false }) {
       setTourPart('home');
       return;
     }
-    tourLayoutRef.current = { mobileView, activeTab, isHistoryOpen };
+    tourLayoutRef.current = { mobileView, activeTab };
     setActiveTab('preview');
-    setIsHistoryOpen(false);
     setTourPart('build');
   };
   const closeTour = () => {
@@ -3167,7 +3156,6 @@ export default function App({ coldStart = false }) {
     if (tourLayoutRef.current) {
       setMobileView(tourLayoutRef.current.mobileView);
       setActiveTab(tourLayoutRef.current.activeTab);
-      setIsHistoryOpen(tourLayoutRef.current.isHistoryOpen);
     }
   };
 
@@ -3547,8 +3535,10 @@ export default function App({ coldStart = false }) {
         onOpenExtensions={() => { setSettingsInitialTab('connectors'); setIsSettingsOpen(true); }}
         isResuming={isResumingProject}
         versionsCount={versions.length}
-        isHistoryOpen={isHistoryOpen}
-        onToggleHistory={() => setIsHistoryOpen((open) => !open)}
+        versions={versions}
+        chatSessions={chatSessions}
+        currentVersionIndex={currentVersionIndex}
+        onSwitchVersion={switchVersion}
         onStartTour={startTour}
         railHeld={tourRailHeld}
         onToggleTheme={handleToggleTheme}
@@ -3559,15 +3549,6 @@ export default function App({ coldStart = false }) {
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
         workspace={showHero || isResumingProject ? null : (
         <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
-          <HistorySidebar
-            isOpen={isHistoryOpen}
-            versions={versions}
-            chatSessions={chatSessions}
-            currentVersionIndex={currentVersionIndex}
-            onSwitchVersion={switchVersion}
-            onCollapse={() => setIsHistoryOpen(false)}
-          />
-
           {/* Main Workspace */}
           <main className="flex-1 min-w-0 min-h-0 flex overflow-hidden relative">
 
@@ -3625,8 +3606,6 @@ export default function App({ coldStart = false }) {
                 webSearch={webSearchOn}
                 onWebSearchChange={setWebSearchOn}
                 onNewChat={requestNewChat}
-                isHistoryOpen={isHistoryOpen}
-                onToggleHistory={() => setIsHistoryOpen((open) => !open)}
                 suggestions={promptSuggestions ? versions[currentVersionIndex]?.suggestions : null}
                 onPickSuggestion={handlePickSuggestion}
                 chatBottomRef={chatBottomRef}

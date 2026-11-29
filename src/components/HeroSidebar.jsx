@@ -10,6 +10,7 @@ import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
 import { isDesktop, desktopBridge } from '../lib/desktop';
 import { safeStorage } from '../lib/config';
+import { displayBuildPrompt } from '../lib/buildMessages';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import ChatModeToggle from './ChatModeToggle';
@@ -23,23 +24,42 @@ const TERMS_URL = 'https://www.appblips.com/terms';
 // Starting a new project returns to the smart studio picker ('auto'), which
 // automatically selects App, Website, or Game from the user's prompt.
 const SAVED_OPEN_KEY = 'appblips-rail-saved-open';
+const HISTORY_OPEN_KEY = 'appblips-rail-history-open';
 
-// Whether the desktop rail's Saved projects list is shown. Open unless the user
-// has folded it away.
-const loadSavedOpen = () => {
+// Whether one of the desktop rail's fold-out lists (Saved projects, History)
+// is shown. Open unless the user has folded it away.
+const loadFoldOpen = (key) => {
   try {
-    return safeStorage('local')?.getItem(SAVED_OPEN_KEY) !== 'false';
+    return safeStorage('local')?.getItem(key) !== 'false';
   } catch {
     return true;
   }
 };
 
-const saveSavedOpen = (open) => {
+const saveFoldOpen = (key, open) => {
   try {
-    safeStorage('local')?.setItem(SAVED_OPEN_KEY, String(open));
+    safeStorage('local')?.setItem(key, String(open));
   } catch {
     // Storage unavailable: the choice just doesn't persist.
   }
+};
+
+// The project's versions for the History list: newest first, grouped by chat
+// session (newest session first). Each session is labelled Build N, or Chat N
+// when every prompt in it was sent in Ask mode.
+const historyGroups = (versions, chatSessions) => {
+  const sessions = chatSessions.length > 0
+    ? chatSessions
+    : (versions.length > 0 ? [{ id: 'all', start: 0, end: versions.length - 1 }] : []);
+  return sessions.map((session, position) => {
+    const items = versions.slice(session.start, session.end + 1);
+    const isAsk = items.length > 0 && items.every((ver) => ver.chatMode === 'ask');
+    return {
+      id: session.id ?? `session-${session.start}`,
+      label: `${isAsk ? 'Chat' : 'Build'} ${position + 1}`,
+      rows: items.map((ver, i) => ({ ver, idx: session.start + i })).reverse(),
+    };
+  }).reverse();
 };
 
 // Side rail of the studio shell (HeroLanding), shown from the home page
@@ -47,8 +67,9 @@ const saveSavedOpen = (open) => {
 // collapsed to an icon-only strip; below `lg` it folds into a compact top bar
 // with a slide-out menu. It holds the ways to begin (a new app, website or
 // game, Import, Explore), Tour (the part for the page you are on) and, once a
-// build exists (`workspaceActive`), the workspace controls: History, Exit
-// and (desktop) Quit, plus the
+// build exists (`workspaceActive`), the workspace controls: History (the
+// project's versions, a fold-out list; click one to restore it), Exit and
+// (desktop) Quit, plus the
 // Chat/Preview switch and new-chat key in the mobile top bar.
 function RailItem({ icon: Icon, label, tip = label, collapsed, onClick, href, badge = null, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaControls, ariaCurrent }) {
   const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}${collapsed ? ' is-collapsed' : ''}`;
@@ -102,8 +123,10 @@ export default function HeroSidebar({
   onOpenExtensions,
   workspaceActive = false,
   versionsCount = 0,
-  isHistoryOpen = false,
-  onToggleHistory,
+  versions = [],
+  chatSessions = [],
+  currentVersionIndex = -1,
+  onSwitchVersion,
   onStartTour,
   resolvedTheme = 'dark',
   onToggleTheme,
@@ -121,7 +144,7 @@ export default function HeroSidebar({
   // Desktop: with the rail open, Saved projects folds the saved list in and out
   // right here; collapsed to icons (or with nothing saved) it opens the
   // Saved projects window as before.
-  const [savedOpen, setSavedOpen] = useState(loadSavedOpen);
+  const [savedOpen, setSavedOpen] = useState(() => loadFoldOpen(SAVED_OPEN_KEY));
   const savedInline = !collapsed && recents.length > 0;
   const savedListShown = savedInline && savedOpen;
   const handleSavedClick = () => {
@@ -130,10 +153,23 @@ export default function HeroSidebar({
       return;
     }
     setSavedOpen((open) => {
-      saveSavedOpen(!open);
+      saveFoldOpen(SAVED_OPEN_KEY, !open);
       return !open;
     });
   };
+
+  // History: the project's versions fold out under its key. Folded to icons
+  // the list can't show, so a click there opens it for when the rail opens.
+  const [historyOpen, setHistoryOpen] = useState(() => loadFoldOpen(HISTORY_OPEN_KEY));
+  const historyShown = workspaceActive && !collapsed && historyOpen && versions.length > 0;
+  const groups = workspaceActive ? historyGroups(versions, chatSessions) : [];
+  const showGroupLabels = groups.length > 1;
+  const handleHistoryClick = () => {
+    const next = collapsed ? true : !historyOpen;
+    saveFoldOpen(HISTORY_OPEN_KEY, next);
+    setHistoryOpen(next);
+  };
+  const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
 
   // A saved project's ⋯ menu, and the Rename or Delete dialog it opens.
   const [rowMenuId, setRowMenuId] = useState(null);
@@ -321,18 +357,63 @@ export default function HeroSidebar({
           </div>
         )}
 
+        {/* One block (key + list) so the build tour's spotlight takes in
+            the versions too. */}
         {workspaceActive && (
-          <RailItem
-            icon={History}
-            label="History"
-            tip={isHistoryOpen ? 'Hide history drawer' : 'Show history drawer'}
-            tour="history"
-            collapsed={collapsed}
-            onClick={onToggleHistory}
-            active={isHistoryOpen}
-            ariaPressed={isHistoryOpen}
-            badge={versionsCount > 0 ? <span className="hero-rail-dot" aria-hidden="true" /> : null}
-          />
+          <div className="hero-rail-history flex flex-col items-stretch gap-1" data-tour="history">
+            <RailItem
+              icon={History}
+              label="History"
+              tip="Versions of this project"
+              collapsed={collapsed}
+              onClick={handleHistoryClick}
+              ariaExpanded={!collapsed && versions.length > 0 ? historyOpen : undefined}
+              ariaControls={!collapsed && versions.length > 0 ? 'hero-rail-history' : undefined}
+              badge={versionsCount > 0 ? (
+                <>
+                  <span className="hero-rail-count hidden lg:inline-flex">{versionsCount}</span>
+                  <ChevronDown size={14} aria-hidden="true" className={`hero-rail-chevron${historyOpen ? ' is-open' : ''}`} />
+                </>
+              ) : null}
+            />
+            {versions.length > 0 && (
+              <div
+                id="hero-rail-history"
+                className={`hero-rail-saved hidden lg:flex${historyShown ? '' : ' is-collapsed'}`}
+                inert={!historyShown}
+                aria-hidden={!historyShown}
+              >
+                <ul className="hero-rail-saved-inner chat-scrollbar flex flex-col gap-0.5 min-h-0" aria-label="Version history">
+                  {groups.map((group) => (
+                    <li key={group.id} className="flex flex-col gap-0.5">
+                      {showGroupLabels && <span className="hero-rail-history-group">{group.label}</span>}
+                      <ul className="flex flex-col gap-0.5">
+                        {group.rows.map(({ ver, idx }) => {
+                          const current = idx === currentVersionIndex;
+                          const text = displayBuildPrompt(ver) || 'Untitled change';
+                          return (
+                            <li key={ver.id ?? idx}>
+                              <button
+                                type="button"
+                                onClick={() => onSwitchVersion?.(idx)}
+                                className={`hero-rail-recent hero-rail-version${current ? ' is-current' : ''}`}
+                                aria-current={current ? 'true' : undefined}
+                                aria-label={`${versionLabel(idx)}: ${text}`}
+                                title={ver.timestamp ? `${text} · ${ver.timestamp}` : text}
+                              >
+                                <span className="hero-rail-version-num">v{idx + 1}</span>
+                                <span className="truncate">{text}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         )}
         {onOpenShowcase && (
           <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AppBlips" tour="explore" collapsed={collapsed} onClick={onOpenShowcase} />
@@ -411,15 +492,37 @@ export default function HeroSidebar({
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenApps)}>
             <FolderOpen size={18} aria-hidden="true" /> Projects{savedAppsCount > 0 ? ` (${savedAppsCount})` : ''}
           </button>
-          {workspaceActive && (
-            <button type="button" className="studio-menu-item" aria-expanded={isHistoryOpen} onClick={fromMenu(onToggleHistory)}>
-              <History size={18} aria-hidden="true" /> History{versionsCount > 0 ? ` (${versionsCount})` : ''}
-            </button>
-          )}
           {onOpenShowcase && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenShowcase)}>
               <LayoutGrid size={18} aria-hidden="true" /> Explore
             </button>
+          )}
+          {workspaceActive && versions.length > 0 && (
+            <>
+              <div className="studio-menu-sep" role="separator" />
+              <p className="studio-menu-heading" id="hero-menu-history">History</p>
+              <ul className="flex flex-col" aria-labelledby="hero-menu-history">
+                {groups.map((group) => group.rows.map(({ ver, idx }, i) => {
+                  const current = idx === currentVersionIndex;
+                  const text = displayBuildPrompt(ver) || 'Untitled change';
+                  return (
+                    <li key={ver.id ?? idx}>
+                      {showGroupLabels && i === 0 && <span className="studio-menu-subheading">{group.label}</span>}
+                      <button
+                        type="button"
+                        className="studio-menu-item studio-menu-version"
+                        aria-current={current ? 'true' : undefined}
+                        aria-label={`${versionLabel(idx)}: ${text}`}
+                        onClick={fromMenu(() => onSwitchVersion?.(idx))}
+                      >
+                        <span className="studio-menu-version-num">v{idx + 1}</span>
+                        <span className="truncate">{text}</span>
+                      </button>
+                    </li>
+                  );
+                }))}
+              </ul>
+            </>
           )}
           {recentProjects.length > 0 && (
             <>

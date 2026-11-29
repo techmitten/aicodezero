@@ -131,7 +131,7 @@ const COPY = {
 // The studio shell and the app's home page: a side rail plus a rounded,
 // brand-colored stage. Before the first prompt the stage holds one centered
 // composer for the current studio (the rail switches studios); once a build
-// exists App passes the workspace (chat, history drawer and preview) as
+// exists App passes the workspace (chat and preview) as
 // `workspace` and the stage shows that instead. What's New (from the rail)
 // covers the stage without unmounting what is under it.
 // The shell itself stays mounted across the hand-off, so the rail keeps its

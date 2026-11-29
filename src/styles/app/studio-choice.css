@@ -208,6 +208,26 @@
   background: var(--sc-fill-hover);
   font-weight: 650;
 }
+/* History rows in the menu: version number, then the prompt. */
+.studio-menu-version { min-height: 2.75rem; gap: 0.6rem; font-size: 0.875rem; }
+.studio-menu-version[aria-current="true"] { background: var(--sc-fill-hover); font-weight: 650; }
+.studio-menu-version-num {
+  flex: none;
+  min-width: 1.75rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--sc-text-muted);
+}
+.studio-menu-subheading {
+  display: block;
+  padding: 0.4rem 0.75rem 0.1rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sc-text-muted);
+}
 .studio-menu-sep { height: 1px; margin: 0.5rem 0.75rem; background: var(--sc-line); }
 .studio-menu-heading {
   padding: 0.35rem 0.75rem 0.2rem;

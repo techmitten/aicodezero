@@ -122,11 +122,11 @@ async function openNavigation(page, width, name) {
     // Let the drawer finish sliding in: clicking a key while it is still
     // partly off screen scrolls the clipped workspace sideways.
     await menu.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
-    // Projects and History carry a count after the label.
-    const labels = { Settings: /^Settings$/, Apps: /^Projects/, History: /^History/ };
+    // Projects carries a count after the label.
+    const labels = { Settings: /^Settings$/, Apps: /^Projects/ };
     await menu.getByRole('button', { name: labels[name] }).click();
   } else {
-    const anchors = { Settings: 'settings', Apps: 'apps', History: 'history' };
+    const anchors = { Settings: 'settings', Apps: 'apps' };
     await page.locator(`.hero-rail [data-tour="${anchors[name]}"]`).click();
   }
 }
@@ -190,9 +190,16 @@ try {
     // Help is no longer a modal -- it is an external docs link that opens in a
     // new tab, so assert it is present and reachable rather than clicking it.
     await assertHelpLink(page, width, viewport);
-    await openNavigation(page, width, 'History');
-    await assertFits(page.locator('.history-sidebar'), viewport, 'History');
-    await page.getByRole('button', { name: 'Restore version 1 and close history', exact: true }).click();
+    // History is a list in the rail (desktop) or the menu (below lg).
+    if (width < 1024) {
+      await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+      const menu = page.locator('#hero-mobile-menu');
+      await menu.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
+      await menu.getByRole('button', { name: /^Restore version 1:/ }).click();
+    } else {
+      await page.locator('.hero-rail').hover();
+      await page.locator('#hero-rail-history').getByRole('button', { name: /^Restore version 1:/ }).click();
+    }
     if (width < 1024) await page.getByRole('group', { name: 'Workspace view' }).getByRole('button', { name: 'Preview', exact: true }).click();
     await assertNoOverflow(page, 'Preview ' + width);
     await assertTapTargets(page, width, 'Preview ' + width);

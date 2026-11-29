@@ -4,7 +4,7 @@ import { getEffectivePreviewBox } from '../lib/helpers';
 
 // Device viewport state for the preview area: mode preset, orientation (with
 // flip animation), zoom (auto-fit or manual), all persisted to localStorage.
-// `activeTab`/`isHistoryOpen` gate the auto-fit recalculation exactly like the
+// `activeTab` gates the auto-fit recalculation exactly like the
 // original inline effect did.
 //
 // The container ref is created here as a callback ref mirrored into state:
@@ -38,7 +38,7 @@ const subscribeTouchOnly = (onChange) => {
 };
 const getTouchOnlySnapshot = () => (touchOnlyMql ? touchOnlyMql.matches : false);
 
-export default function usePreviewViewport({ activeTab, isHistoryOpen, fillDesktop = false }) {
+export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
   const [containerNode, setContainerNode] = useState(null);
   const containerRef = useCallback((node) => setContainerNode(node), []);
   const [chosenPreviewMode, setPreviewMode] = useState(() => {
@@ -190,7 +190,7 @@ export default function usePreviewViewport({ activeTab, isHistoryOpen, fillDeskt
       window.removeEventListener('resize', onContainerResize);
       clearTimeout(resizeTimerRef.current);
     };
-  }, [isAutoZoom, activeTab, previewMode, previewOrientation, isHistoryOpen, containerNode, fillDesktop, isBareFill, isFillMode]);
+  }, [isAutoZoom, activeTab, previewMode, previewOrientation, containerNode, fillDesktop, isBareFill, isFillMode]);
 
   const handleManualZoom = (multiplier) => {
     setIsAutoZoom(false);

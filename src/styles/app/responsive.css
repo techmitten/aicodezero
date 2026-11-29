@@ -181,14 +181,6 @@
 .mobile-menu-item svg { flex-shrink: 0; }
 .mobile-side-menu .nav-btn-icon { min-width: 44px; min-height: 44px; }
 
-@media (max-width: 1279px) {
-  .history-sidebar {
-    z-index: 35;
-    width: min(340px, calc(100% - 24px));
-    max-width: 100%;
-  }
-}
-
 @media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
   /* Phone layout shows no scrollbars anywhere; every box still scrolls by
      touch, wheel and keyboard. !important outranks the per-class styling
@@ -280,7 +272,6 @@
   .preview-tools-menu .nav-segmented-btn { min-width: 44px; min-height: 44px; }
   .chat-rewind-btn,
   .chat-copy-btn { min-width: 44px; min-height: 44px; }
-  .history-sidebar .history-icon-btn { min-width: 44px; min-height: 44px; }
   .new-chat-btn { min-width: 44px; min-height: 44px; }
 
   /* The four font-size keys are single glyphs, so the group has to stretch
@@ -349,11 +340,8 @@
   .modal-card.showcase-modal-card { height: 100%; overflow: hidden; }
   .modal-card.showcase-modal-card > .flex-1 { flex: 1 1 0%; min-height: 0; }
 }
-@media (hover: none) {
-  .history-sidebar .history-icon-btn { opacity: 1; min-width: 40px; min-height: 40px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .history-sidebar, .history-backdrop, .mobile-side-menu { transition: none; }
+  .mobile-side-menu { transition: none; }
 }
 
 /* ---------------------------------------------------------------------------

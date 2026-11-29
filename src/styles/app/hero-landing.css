@@ -553,42 +553,13 @@
   background: var(--hero-rail-hover);
 }
 
-/* History availability dot -- state, deliberately not a count. Sits at the
-   label's end when expanded and on the icon's corner when collapsed. */
 .hero-rail-item {
   position: relative;
-}
-
-.hero-rail-dot {
-  position: absolute;
-  top: 50%;
-  right: 0.72rem;
-  transform: translateY(-50%);
-  flex: none;
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--hero-rail-muted);
-  transition:
-    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    right 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hero-rail-item.is-collapsed .hero-rail-dot {
-  top: 0.4rem;
-  right: 0.4rem;
-  transform: translateY(0);
 }
 
 .hero-rail-item-active {
   background: var(--hero-rail-hover);
   color: var(--hero-rail-fg-strong);
-}
-
-.hero-rail-item-active .hero-rail-dot {
-  background: #3987d0;
-  box-shadow: 0 0 8px 1px rgb(57 135 208 / 0.9);
 }
 
 /* Saved apps list, folded in under its key. It takes the rail's free space
@@ -774,6 +745,49 @@
 .hero-rail-links a:focus-visible {
   outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;
+}
+
+/* The History key and its list, one block for the tour. It shrinks like
+   the Saved projects list so the keys below stay on screen. */
+.hero-rail-history {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* History rows: the version number sits in the icon column, so the prompts
+   line up with the key labels above like the saved project names do. */
+.hero-rail-version {
+  position: relative;
+}
+
+.hero-rail-version-num {
+  position: absolute;
+  left: 0.3rem;
+  width: calc(0.42rem + 17px + 0.7rem);
+  text-align: center;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--hero-rail-muted);
+}
+
+.hero-rail-version.is-current .hero-rail-version-num {
+  color: var(--hero-accent);
+}
+
+/* The version number marks the row; no bar needed. */
+.hero-rail-version.is-current::before {
+  content: none;
+}
+
+/* A chat session's label (Build 2, Chat 3) above its versions. */
+.hero-rail-history-group {
+  padding: 0.4rem 0.6rem 0.15rem calc(0.72rem + 17px + 0.7rem);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hero-rail-muted);
 }
 
 /* The way to the full Saved apps window: distinct accent link below the projects. */
@@ -997,7 +1011,6 @@
   .hero-rail-toggle,
   .hero-rail-item .hero-rail-label,
   .hero-rail-count,
-  .hero-rail-dot,
   .hero-rail-chevron,
   .hero-rail-saved {
     transition: none;
@@ -1270,8 +1283,8 @@
 }
 
 /* ===== Workspace inside the stage =====
-   After the first prompt the stage holds the build workspace (HistorySidebar,
-   BuildPanel, PreviewPane) instead of the centered composer. The panes drop
+   After the first prompt the stage holds the build workspace (BuildPanel,
+   PreviewPane) instead of the centered composer. The panes drop
    their own opaque grounds so the chat and the device mockups sit on the
    stage gradient; hairlines in the stage's edge colour separate them, and
    the pane headers become frosted strips. */
@@ -1507,17 +1520,6 @@
   background: linear-gradient(to bottom, transparent, var(--seam-gleam) 50%, transparent);
   box-shadow: none;
   filter: drop-shadow(0 0 3px var(--seam-gleam));
-}
-
-.hero-stage-workspace :is(.history-sidebar, .history-bg, .history-header-bg) {
-  background: var(--hero-pane-head);
-  background-image: none;
-  border-color: var(--hero-pane-line);
-}
-
-.hero-stage-workspace .history-sidebar {
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 /* The workspace composer gets the same lifted card as the hero's. */
