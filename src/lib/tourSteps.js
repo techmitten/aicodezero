@@ -50,8 +50,8 @@ export function buildHomeTourSteps({ wideScreen }) {
       id: 'studios',
       icon: 'studios',
       target: ['studios', 'prompt'],
-      title: 'Pick what you are making',
-      body: 'App, Website or Game: each studio is tuned for what it makes. The light at the top of the page shows which one you are in.',
+      title: 'Smart studio picker',
+      body: 'Leave it on Auto and AppBlips picks App, Website or Game for you from your prompt — or choose one yourself.',
       tips: ['Switching keeps what you have typed.'],
     },
   ];
@@ -66,8 +66,7 @@ export function buildHomeTourSteps({ wideScreen }) {
         rail: true,
         target: ['start'],
         title: 'Start something new',
-        body: 'Begin a new app, website or game here, or import a site you already have: an HTML page, a website .zip or a React + Vite project.',
-        tips: ['The studio you are in is highlighted.'],
+        body: 'Start a new project here, or import a site you already have: an HTML page, a website .zip or a React + Vite project.',
       },
       {
         id: 'saved',

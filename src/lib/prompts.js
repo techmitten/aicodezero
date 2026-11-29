@@ -393,6 +393,62 @@ export const buildWebsiteAddonDirective = (addons) => (addons?.length
   ? `ADD-ONS (chosen for this site): use ${addons.map((key) => WEBSITE_ADDONS[key]).join(', ')}, loaded and used exactly as the ADD-ON LIBRARIES section says. Do not load any other add-on.`
   : '');
 
+// Smart studio picker: chooses between App, Website, and Game studios based on
+// the user's initial prompt so they don't have to pick a studio upfront.
+export const STUDIO_ROUTER_SYSTEM_PROMPT = `You choose the best studio for a user's prompt in a no-code builder. Read the user's request and reply with exactly one word:
+- app: Interactive tools, utilities, calculators, trackers, timers, converters, dashboards, planners, todo/habit/budget/workout/recipe apps, forms with live state or calculations, or anything that works like a software tool or mobile/web application.
+- website: Content-first pages — landing pages, business/restaurant/bakery/agency/portfolio/event/wedding/blog/product showcase sites, informational or multi-page sites, or anything primarily about presenting information, branding, or editorial content.
+- game: Playable browser games — arcade, puzzle, word, trivia/quiz, card, board, platformer, shooter, racing, RPG, clicker/idle, 2D canvas or 3D games.
+When in doubt between app and website, pick app for interactive tools and website for informational or promotional pages.
+Reply with that single word only: no punctuation, no explanation.`;
+
+// 'app' | 'website' | 'game' from the studio router's reply, or null when unusable.
+export const parseStudioChoice = (reply) => {
+  const word = String(reply || '').toLowerCase().match(/\b(app|website|game)\b/)?.[1];
+  return word || null;
+};
+
+const STUDIO_CHOICE_NOTES = {
+  app: 'Studio: App Studio — interactive tool or dashboard.',
+  website: 'Studio: Website Studio — content-first page you can click to edit.',
+  game: 'Studio: Game Studio — playable browser game.',
+};
+
+export const describeStudioChoice = (studio, { failed = false } = {}) => {
+  if (failed) return 'Studio: App Studio (auto-picker was unavailable).';
+  return STUDIO_CHOICE_NOTES[studio] || STUDIO_CHOICE_NOTES.app;
+};
+
+// Auto-naming: invents a short project name (2-4 words) from the user's
+// initial prompt so they don't have to name the project before building.
+export const PROJECT_NAME_SYSTEM_PROMPT = `You invent a short, memorable project name (2 to 4 words, title case) for a user's app, website, or game prompt.
+Examples: "Sunrise Bakery", "Habit Pulse", "Nebula Blaster", "Recipe Vault", "Focus Timer".
+Reply with only the project name: no quotes, no trailing punctuation, no explanation.`;
+
+export const parseProjectName = (reply) => {
+  const cleaned = String(reply || '')
+    .split('\n')[0]
+    .trim()
+    .replace(/^[*_`"'\u201C\u2018]+|[*_`"'\u201D\u2019.,:;!?]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  return cleaned.length > 50 ? cleaned.slice(0, 50).trim() : cleaned;
+};
+
+export const makeUniqueProjectName = (baseName, existingNames = []) => {
+  const base = String(baseName || '').trim() || 'My Project';
+  const taken = new Set(
+    (existingNames || []).map((n) => String(n || '').trim().toLowerCase()).filter(Boolean)
+  );
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let i = 2; i < 1000; i += 1) {
+    const candidate = `${base} ${i}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+  return `${base} ${Date.now()}`;
+};
+
 export const GAME_CHAT_REPLY_SYSTEM_PROMPT = `You are the assistant in a game-building chat. The user has just asked to build a new game or change an existing one.
 Reply with ONE short, friendly sentence (roughly 15 words or fewer) that acknowledges the request and says what you are about to do. Write in the first person. Plain text only: no markdown, no bullet points, no code, no HTML, no quotation marks, and no questions back to the user. The game itself is generated separately after your reply, so never include or describe code.`;
 

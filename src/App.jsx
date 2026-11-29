@@ -13,7 +13,6 @@ const GuidedTour = lazy(() => import('./components/GuidedTour'));
 import { getTourState } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
-const NamingModal = lazy(() => import('./components/NamingModal'));
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
@@ -400,10 +399,6 @@ export default function App({ coldStart = false }) {
   const [codeTabOverride, setCodeTabOverride] = useState(null);
   const liveCodePageRef = useRef(null);
 
-  // --- Naming / new-app flow ---
-  const [isNamingModalOpen, setIsNamingModalOpen] = useState(false);
-  const [tempProjectName, setTempProjectName] = useState('');
-  const [shouldGenerateAfterNaming, setShouldGenerateAfterNaming] = useState(false);
   // Leaving the current work from the side rail (a new project in a studio,
   // Import, Exit) asks first when something would be lost. Holds what was
   // asked for -- 'app' | 'website' | 'game' | 'import' -- or null.
@@ -1964,11 +1959,11 @@ export default function App({ coldStart = false }) {
   // by projectId) or when both the job and the workspace have no project yet.
   useEffect(() => {
     if (isResumingProject) return; // Still loading — wait.
-    // Nothing resumed and no studio yet: the home page opens in the App
-    // studio, unless a pending build below pins another one.
+    // Nothing resumed and no studio yet: the home page opens in the Smart
+    // studio ('auto'), unless a pending build below pins another one.
     const openHome = () => {
       if (studioModeRef.current) return;
-      setStudioMode('app');
+      setStudioMode('auto');
       setPreviewMode(STUDIO_MODES.app.defaultPreviewMode);
     };
     // Cold launches always start on the home page. Keep interrupted work
@@ -2060,26 +2055,6 @@ export default function App({ coldStart = false }) {
       setAutoFixMessage(autoFixError || 'Runtime error detected');
     }
 
-    // Require naming for transition from Untitled or New App. Skipped in ask
-    // mode before any app exists -- a plain question shouldn't force naming a
-    // project that may never contain generated code. This deliberately does
-    // not check currentProjectId: an earlier Ask turn auto-saves the chat as a
-    // project under the untitled name, and the first Build prompt must still
-    // name it (handleConfirmNaming then renames that project in place).
-    const untitledName = STUDIO_MODES[studioMode]?.untitledName || 'Untitled App';
-    if (chatMode !== 'ask' && (projectName === untitledName || !projectName.trim())) {
-      if (isAutoFix) {
-        setIsAutoFixing(false);
-        isAutoFixingRef.current = false;
-        setAutoFixMessage(null);
-        setGenerationStatus(null);
-      }
-      setTempProjectName('');
-      setShouldGenerateAfterNaming(true);
-      setIsNamingModalOpen(true);
-      return;
-    }
-
     setHasSentFirstPrompt(true);
     const runId = ++generationRunRef.current;
     setIsGenerating(true);
@@ -2144,16 +2119,6 @@ export default function App({ coldStart = false }) {
       { role: 'assistant', content: v.reply || (v.editMode === 'clarify' ? '' : 'I have updated the code.') }
     ]);
 
-    // The SEO connector's answers go to the AI once: with the first request
-    // after they are saved or changed, and again in a new chat session, which
-    // forgets them. Marked as sent only when the request really built or edited
-    // (below), so a question, clarification or failure sends them next time.
-    const seoNote = !isAutoFix && chatMode !== 'ask' && studioMode !== 'codebase'
-      && seoPending({ enabled: isSeoEnabled(seoProfileRef.current), profile: seoProfileRef.current, sessionId: currentChatSessionId })
-      ? buildSeoNote(seoProfileRef.current.form, studioMode)
-      : '';
-    const seoSentHash = seoNote ? hashSeoForm(seoProfileRef.current.form) : '';
-
     // Every AI request this turn makes, added to this chat's total in the
     // Build pane's header. The turn's totals also stay on its version.
     const usageMeter = startUsageMeter();
@@ -2201,6 +2166,64 @@ export default function App({ coldStart = false }) {
         if (!policy.allowed) throw new ContentBlockedError(policy.reason);
         setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
+      const untitledNames = new Set(['Untitled App', 'Untitled Website', 'Untitled Game', 'Untitled Project']);
+      const needsStudioPick = studioMode === 'auto';
+      const needsAutoName = !isAutoFix
+        && chatMode !== 'ask'
+        && studioMode !== 'codebase'
+        && (!projectName.trim() || untitledNames.has(projectName));
+
+      let activeStudioMode = studioMode;
+      let studioNote = '';
+      let activeProjectName = projectName;
+      if (needsStudioPick || needsAutoName) {
+        setGenerationStatus(needsStudioPick ? 'Choosing the best studio...' : 'Naming your project...');
+        const { routeStudioMode, generateProjectName } = await import('./lib/llm');
+        const [picked, autoName] = await Promise.all([
+          needsStudioPick
+            ? routeStudioMode({ requestText: currentPrompt, signal: abortControllerRef.current.signal })
+            : null,
+          needsAutoName
+            ? generateProjectName({
+                requestText: currentPrompt,
+                existingNames: myProjects.map((p) => p.name),
+                signal: abortControllerRef.current.signal,
+              })
+            : null,
+        ]);
+        if (picked) {
+          activeStudioMode = picked.studio;
+          studioNote = picked.note;
+          setStudioMode(activeStudioMode);
+          studioModeRef.current = activeStudioMode;
+          setPreviewMode(STUDIO_MODES[activeStudioMode]?.defaultPreviewMode || 'mobile');
+        }
+        if (autoName) {
+          activeProjectName = autoName;
+          setProjectName(activeProjectName);
+        }
+        if (picked) {
+          savePendingJob({
+            projectId: currentProjectId,
+            prompt: currentPrompt,
+            typed: checkText,
+            isAutoFix,
+            chatMode,
+            studioMode: activeStudioMode,
+            startedAt: Date.now(),
+          });
+        }
+        setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
+      }
+      // The SEO connector's answers go to the AI once: with the first request
+      // after they are saved or changed, and again in a new chat session, which
+      // forgets them. Marked as sent only when the request really built or edited
+      // (below), so a question, clarification or failure sends them next time.
+      const seoNote = !isAutoFix && chatMode !== 'ask' && activeStudioMode !== 'codebase'
+        && seoPending({ enabled: isSeoEnabled(seoProfileRef.current), profile: seoProfileRef.current, sessionId: currentChatSessionId })
+        ? buildSeoNote(seoProfileRef.current.form, activeStudioMode)
+        : '';
+      const seoSentHash = seoNote ? hashSeoForm(seoProfileRef.current.form) : '';
       imageNotePromise = attachmentForRequest && !isAutoFix
         ? import('./lib/llm').then(({ describeAttachment }) => describeAttachment({ attachment: attachmentForRequest, prompt: currentPrompt, signal: abortControllerRef.current.signal }))
         : null;
@@ -2337,7 +2360,7 @@ export default function App({ coldStart = false }) {
           }
         }
       };
-      const generationResult = studioMode === 'codebase'
+      const generationResult = activeStudioMode === 'codebase'
         ? await (await import('./lib/codebase/llm')).generateCodebaseEdit({
             prompt: currentPrompt,
             projectId: currentProjectId,
@@ -2356,7 +2379,7 @@ export default function App({ coldStart = false }) {
             maxReadOnlyTurns: isAutoFix && codebaseMeta?.environmentResolution === 'ai' ? 3 : 0,
             reasoningEffort: effectiveReasoningEffort,
           })
-        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', abortControllerRef.current.signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, studioMode, files, projectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt);
+        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', abortControllerRef.current.signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote);
       isEvaluatingNewCodeRef.current = true;
       const newFiles = generationResult.files ?? { ...files, [LANDING_PAGE]: generationResult.code };
       clearPreviewSync(true);
@@ -2384,7 +2407,7 @@ export default function App({ coldStart = false }) {
         sessionId: currentChatSessionId,
         usage: finishUsage(),
       };
-      if (studioMode === 'codebase') newVersion.assets = generationResult.assets || currentAssets || {};
+      if (activeStudioMode === 'codebase') newVersion.assets = generationResult.assets || currentAssets || {};
       const isBuildVersion = newVersion.editMode === 'full-generation' || newVersion.editMode === 'surgical';
       // Suggested next prompts come with a finished build or edit. An
       // auto-fix, an Ask answer or a clarifying question leaves the project
@@ -2410,6 +2433,8 @@ export default function App({ coldStart = false }) {
       saveProject({
         versionsToSave: finalVersions,
         indexToSave: updatedVersions.length,
+        nameToSave: activeProjectName,
+        studioModeToSave: activeStudioMode,
         ...(seoToSave ? { seoToSave } : {})
       });
 
@@ -2418,7 +2443,7 @@ export default function App({ coldStart = false }) {
 
       // Check syntax: verify code is valid and has no unclosed/broken syntax.
       // Imported codebases were already build-checked inside their edit loop.
-      const syntaxCheck = studioMode === 'codebase' ? { errors: [] } : (await import('./lib/pageTools')).checkSyntaxFiles(newFiles);
+      const syntaxCheck = activeStudioMode === 'codebase' ? { errors: [] } : (await import('./lib/pageTools')).checkSyntaxFiles(newFiles);
       const syntaxErrors = (syntaxCheck.errors && syntaxCheck.errors.length > 0)
         ? syntaxCheck.errors
         : (generationResult.syntaxErrors && generationResult.syntaxErrors.length > 0)
@@ -2558,8 +2583,7 @@ export default function App({ coldStart = false }) {
     // next prompt would silently build under that name instead of asking for a
     // new one.
     if (versions.length === 0 && !generatedCode) {
-      setProjectName(STUDIO_MODES[studioModeRef.current]?.untitledName || 'Untitled App');
-      setTempProjectName('');
+      setProjectName(studioModeRef.current === 'auto' ? 'Untitled Project' : (STUDIO_MODES[studioModeRef.current]?.untitledName || 'Untitled App'));
       setHasSentFirstPrompt(false);
     }
   };
@@ -2820,9 +2844,8 @@ export default function App({ coldStart = false }) {
   // never got saved is worth a warning.
   const hasUnsavedWork = !currentProjectId && Boolean(generatedCode || versions.length > 0 || hasSentFirstPrompt || galleryImages.length);
 
-  // The studio Exit returns to: the home page of the studio you were in
-  // (an imported codebase has no empty workspace, so App).
-  const homeStudio = studioMode && studioMode !== 'codebase' ? studioMode : 'app';
+  // Exiting returns to the home page in Smart studio ('auto').
+  const homeStudio = 'auto';
 
   // Carries out a side-rail request to leave the current work: open a new
   // project in a studio, or open Import (which keeps the workspace as it is
@@ -2839,7 +2862,7 @@ export default function App({ coldStart = false }) {
       setIsImportSiteOpen(true);
       return;
     }
-    if (!STUDIO_MODES[target] || target === 'codebase') return;
+    if (target !== 'auto' && (!STUDIO_MODES[target] || target === 'codebase')) return;
     // Switching studios on the home page keeps what was typed so far.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(target);
@@ -2869,62 +2892,6 @@ export default function App({ coldStart = false }) {
       loadProject(project);
     }
   };
-
-  const handleCancelNaming = () => {
-    setShouldGenerateAfterNaming(false);
-    setTempProjectName('');
-    setIsNamingModalOpen(false);
-  };
-
-  // Naming an untitled project that already exists renames it, so its own
-  // saved row mustn't count as a clash.
-  const isRenamingUntitledProject = shouldGenerateAfterNaming && Boolean(currentProjectId);
-  const namingNameTaken = isProjectNameTaken(myProjects, tempProjectName, isRenamingUntitledProject ? currentProjectId : null);
-
-  const handleConfirmNaming = (e) => {
-    e?.preventDefault();
-    const trimmedName = tempProjectName.trim();
-    if (!trimmedName || namingNameTaken) return;
-
-    // Naming an untitled project that already exists (created by earlier Ask
-    // turns) renames it in place: keep its conversation and id.
-    if (isRenamingUntitledProject) {
-      setProjectName(trimmedName);
-      setTempProjectName('');
-      setIsNamingModalOpen(false);
-      return;
-    }
-
-    // If we are confirming a name for a new project triggered by a prompt,
-    // or if we explicitly clicked "New App", clear the workspace.
-    if (!shouldGenerateAfterNaming || (!currentProjectId && (projectName === 'Untitled App' || projectName === 'Untitled Website'))) {
-      clearFiles();
-      setPrompt(shouldGenerateAfterNaming ? prompt : ''); // Keep prompt if we're about to generate
-      setError(null);
-      setVersions([]);
-      setCurrentVersionIndex(-1);
-      setChatContextStartIndex(0);
-      setCurrentChatSessionId(newChatSessionId());
-    }
-
-    setProjectName(trimmedName);
-    setTempProjectName('');
-    setCurrentProjectId(null);
-    localStorage.removeItem('orion-current-project-id');
-    setIsNamingModalOpen(false);
-  };
-
-  useEffect(() => {
-    if (!shouldGenerateAfterNaming || isNamingModalOpen) return;
-
-    if ((projectName === 'Untitled App' || !projectName.trim()) || !prompt.trim()) {
-      setShouldGenerateAfterNaming(false);
-      return;
-    }
-
-    setShouldGenerateAfterNaming(false);
-    handleGenerateRef.current?.();
-  }, [shouldGenerateAfterNaming, isNamingModalOpen, projectName, prompt]);
 
   const switchVersion = async (index) => {
     if (index >= 0 && index < versions.length) {
@@ -3082,7 +3049,7 @@ export default function App({ coldStart = false }) {
     clearPendingJob();
   }, []);
 
-  const resetCurrentWorkspace = (nextStudioMode = studioModeRef.current) => {
+  const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
     pendingRuntimeErrorRef.current = null;
@@ -3114,13 +3081,10 @@ export default function App({ coldStart = false }) {
     setChatContextStartIndex(0);
     setCurrentChatSessionId(newChatSessionId());
     setCurrentProjectId(null);
-    setTempProjectName('');
-    setShouldGenerateAfterNaming(false);
-    setIsNamingModalOpen(false);
     setSelectedElement(null);
     setElementEditError(null);
     setStudioMode(nextStudioMode);
-    setProjectName(STUDIO_MODES[nextStudioMode]?.untitledName || 'Untitled App');
+    setProjectName(nextStudioMode === 'auto' ? 'Untitled Project' : (STUDIO_MODES[nextStudioMode]?.untitledName || 'Untitled App'));
     if (nextStudioMode !== studioModeRef.current) {
       setPreviewMode(STUDIO_MODES[nextStudioMode]?.defaultPreviewMode || 'mobile');
     }
@@ -3523,19 +3487,6 @@ export default function App({ coldStart = false }) {
             </span>
           </div>
         </ConfirmModal>
-      )}
-
-      {isNamingModalOpen && (
-        <Suspense fallback={null}>
-          <NamingModal
-            name={tempProjectName}
-            onNameChange={setTempProjectName}
-            nameTaken={namingNameTaken}
-            onConfirm={handleConfirmNaming}
-            onCancel={handleCancelNaming}
-            studioMode={studioMode}
-          />
-        </Suspense>
       )}
 
       {/* Publishes the same pages Export downloads (buildExportFiles). */}

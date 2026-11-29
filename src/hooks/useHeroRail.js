@@ -26,8 +26,16 @@ export default function useHeroRail({ held = false } = {}) {
     peeking,
     onToggleCollapsed: () => {
       setPinned((prev) => {
-        saveHeroRailCollapsed(prev);
-        return !prev;
+        const nextPinned = !prev;
+        saveHeroRailCollapsed(!nextPinned);
+        // Unpinning while the pointer or focus is on the toggle button would
+        // otherwise keep `peeking` true; clear them so the rail closes at once.
+        if (!nextPinned) {
+          clearTimeout(hoverTimerRef.current);
+          setHovered(false);
+          setFocused(false);
+        }
+        return nextPinned;
       });
     },
     onMouseEnter: () => {

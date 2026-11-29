@@ -56,6 +56,12 @@ import {
   parseWebsiteAddons,
   buildWebsiteAddonDirective,
   describeWebsiteAddons,
+  STUDIO_ROUTER_SYSTEM_PROMPT,
+  parseStudioChoice,
+  describeStudioChoice,
+  PROJECT_NAME_SYSTEM_PROMPT,
+  parseProjectName,
+  makeUniqueProjectName,
   CHAT_REPLY_SYSTEM_PROMPT,
   WEBSITE_CHAT_REPLY_SYSTEM_PROMPT,
   GAME_CHAT_REPLY_SYSTEM_PROMPT,
@@ -187,6 +193,57 @@ export const routeWebsiteAddons = async ({ requestText, signal = null }) => {
     logWarn(`Add-on router reply named no add-on, building without any. Reply: ${reply.slice(0, 300) || '(empty)'}`);
   }
   return { directive: buildWebsiteAddonDirective(addons), note: describeWebsiteAddons(addons) };
+};
+
+// Smart studio picker: asks the model which studio (app, website, or game)
+// best fits the user's initial prompt. Falls back to 'app' on failure.
+export const routeStudioMode = async ({ requestText, signal = null }) => {
+  try {
+    const message = await requestModelText({
+      messages: [
+        { role: 'system', content: STUDIO_ROUTER_SYSTEM_PROMPT },
+        { role: 'user', content: `Request: ${requestText}` }
+      ],
+      reasoningEffort: CHAT_REASONING_EFFORT,
+      signal
+    });
+    const reply = message?.content ?? message;
+    const studio = parseStudioChoice(reply);
+    if (!studio) {
+      logWarn(`Studio router reply named no studio, defaulting to app. Reply: ${String(reply || '').slice(0, 300) || '(empty)'}`);
+    }
+    const chosen = studio || 'app';
+    return { studio: chosen, note: describeStudioChoice(chosen) };
+  } catch (err) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
+    logWarn('Studio routing failed, defaulting to app', err);
+    return { studio: 'app', note: describeStudioChoice('app', { failed: true }), failed: true };
+  }
+};
+
+// Auto-names a new project from the user's initial prompt and ensures it does
+// not collide with any existing project name. Falls back to 'My Project'.
+export const generateProjectName = async ({ requestText, existingNames = [], signal = null }) => {
+  try {
+    const message = await requestModelText({
+      messages: [
+        { role: 'system', content: PROJECT_NAME_SYSTEM_PROMPT },
+        { role: 'user', content: `Prompt: ${requestText}` }
+      ],
+      reasoningEffort: CHAT_REASONING_EFFORT,
+      signal
+    });
+    const reply = message?.content ?? message;
+    const parsed = parseProjectName(reply);
+    if (!parsed) {
+      logWarn(`Project naming reply was empty, using fallback. Reply: ${String(reply || '').slice(0, 300) || '(empty)'}`);
+    }
+    return makeUniqueProjectName(parsed || 'My Project', existingNames);
+  } catch (err) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
+    logWarn('Project auto-naming failed, using fallback', err);
+    return makeUniqueProjectName('My Project', existingNames);
+  }
 };
 
 // Only messages that read like a question pay for the intent check below;
@@ -1072,7 +1129,8 @@ const generateAppCodeCore = async (
   // (click-to-edit's "Apply with AI" / right-click "Ask AI"): only these are
   // checked against My images. The quoted element names the picture already
   // on the page, which is not a request to use one.
-  galleryCheckPrompt = null
+  galleryCheckPrompt = null,
+  studioNote = ''
 ) => {
   const isWebsite = studioMode === 'website';
   const isGame = studioMode === 'game';
@@ -1276,7 +1334,8 @@ const generateAppCodeCore = async (
       routerNote = describeWebsiteAddons([], { failed: true });
     }
   }
-  if (routerNote && onChunk) onChunk(`${introReply ? '\n\n' : ''}${routerNote}`, 'reply');
+  const combinedRouterNote = [studioNote, routerNote].filter(Boolean).join('\n');
+  if (combinedRouterNote && onChunk) onChunk(`${introReply ? '\n\n' : ''}${combinedRouterNote}`, 'reply');
 
   if (!currentCode) {
     let research = '';
@@ -1370,7 +1429,7 @@ const generateAppCodeCore = async (
     // reply. Any other text only stands in for a missing intro reply.
     const leadingText = extractLeadingReply(rawText);
     const userNote = extractUserNotes(leadingText);
-    const reply = [introReply || (userNote ? '' : leadingText), routerNote].filter(Boolean).join('\n\n') || undefined;
+    const reply = [introReply || (userNote ? '' : leadingText), combinedRouterNote].filter(Boolean).join('\n\n') || undefined;
 
     // End-of-generation syntax gate: parse the finished document, and if it
     // doesn't parse, feed the errors back for correction. Repair requests use

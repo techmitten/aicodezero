@@ -4,7 +4,7 @@ import {
   FolderOpen, PanelLeftClose, PanelLeftOpen, Settings,
   CircleHelp, MessageSquare, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power, ChevronDown,
-  Smartphone, AppWindow, Gamepad2, FolderUp, LayoutGrid, Megaphone,
+  Sparkles, FolderUp, LayoutGrid, Megaphone,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
@@ -20,14 +20,8 @@ const MAX_RECENTS = 5;
 const PRIVACY_URL = 'https://www.appblips.com/privacy';
 const TERMS_URL = 'https://www.appblips.com/terms';
 
-// The three studios a new project can start in. On the home page the key of
-// the studio you are in is marked current; in a workspace each one starts a
-// new project there.
-const STUDIOS = [
-  { key: 'app', Icon: Smartphone, label: 'New app', tip: 'New mobile & web app', menuLabel: 'Mobile & web app' },
-  { key: 'website', Icon: AppWindow, label: 'New website', tip: 'New responsive website', menuLabel: 'Responsive website' },
-  { key: 'game', Icon: Gamepad2, label: 'New game', tip: 'New browser game', menuLabel: 'Browser game' },
-];
+// Starting a new project returns to the smart studio picker ('auto'), which
+// automatically selects App, Website, or Game from the user's prompt.
 const SAVED_OPEN_KEY = 'appblips-rail-saved-open';
 
 // Whether the desktop rail's Saved projects list is shown. Open unless the user
@@ -254,18 +248,15 @@ export default function HeroSidebar({
       <nav className="hidden lg:flex flex-col items-stretch gap-1 lg:flex-1 min-h-0" aria-label="Studio actions">
         {/* The ways to begin, one block so the home tour can point at it. */}
         <div className="flex flex-col items-stretch gap-1" data-tour="start">
-        {STUDIOS.map(({ key, Icon, label, tip }) => (
-          <RailItem
-            key={key}
-            icon={Icon}
-            label={label}
-            tip={tip}
-            collapsed={collapsed}
-            onClick={() => onNewProject?.(key)}
-            active={currentStudio === key}
-            ariaCurrent={currentStudio === key ? 'page' : undefined}
-          />
-        ))}
+        <RailItem
+          icon={Sparkles}
+          label="New project"
+          tip="Start a new project (auto-picks App, Website or Game)"
+          collapsed={collapsed}
+          onClick={() => onNewProject?.('auto')}
+          active={currentStudio === 'auto'}
+          ariaCurrent={currentStudio === 'auto' ? 'page' : undefined}
+        />
         {onImportSite && (
           <RailItem icon={FolderUp} label="Import a site" tip="Import an HTML page, a website .zip or a React + Vite project" collapsed={collapsed} onClick={onImportSite} />
         )}
@@ -397,17 +388,14 @@ export default function HeroSidebar({
         </div>
         <div className="studio-menu-list">
           <p className="studio-menu-heading">New project</p>
-          {STUDIOS.map(({ key, Icon, menuLabel }) => (
-            <button
-              key={key}
-              type="button"
-              className="studio-menu-item"
-              aria-current={currentStudio === key ? 'page' : undefined}
-              onClick={fromMenu(() => onNewProject?.(key))}
-            >
-              <Icon size={18} aria-hidden="true" /> {menuLabel}
-            </button>
-          ))}
+          <button
+            type="button"
+            className="studio-menu-item"
+            aria-current={currentStudio === 'auto' ? 'page' : undefined}
+            onClick={fromMenu(() => onNewProject?.('auto'))}
+          >
+            <Sparkles size={18} aria-hidden="true" /> New project
+          </button>
           {onImportSite && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onImportSite)}>
               <FolderUp size={18} aria-hidden="true" /> Import a site

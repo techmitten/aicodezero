@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState } from 'react';
-import { TriangleAlert, RotateCcw, X, Smartphone, AppWindow, Gamepad2 } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2 } from 'lucide-react';
 import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
@@ -13,6 +13,7 @@ import useHeroRail from '../hooks/useHeroRail';
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
 // pink with a mint edge.
 const AURORA_COLORS = {
+  auto: ['#ff8a6b', '#5ea8ff', '#a78bfa'],
   app: ['#ff8a6b', '#ffb36b', '#f2667a'],
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
@@ -23,6 +24,7 @@ const AURORA_COLORS = {
 // with the aurora's pink (its violet sat too close to Website's blue), and
 // Website keeps to sky blue.
 const SWITCH_TINT = {
+  auto: [AURORA_COLORS.app[0], AURORA_COLORS.website[0]],
   app: [AURORA_COLORS.app[0], AURORA_COLORS.app[2]],
   website: [AURORA_COLORS.website[0], AURORA_COLORS.website[1]],
   game: [AURORA_COLORS.game[1], AURORA_COLORS.game[0]],
@@ -53,6 +55,7 @@ const AURORA_PROPS = {
 // side rail. Same action as the rail's New app / New website / New game keys.
 // Named by the plain `title`: a styled tooltip would be clipped by the dock.
 const STUDIO_SWITCH = [
+  { key: 'auto', Icon: Sparkles, label: 'Smart studio (auto-pick)' },
   { key: 'app', Icon: Smartphone, label: 'App studio' },
   { key: 'website', Icon: AppWindow, label: 'Website studio' },
   { key: 'game', Icon: Gamepad2, label: 'Game studio' },
@@ -103,6 +106,11 @@ const prefersReducedMotion = () => (
 const SUBTITLE = 'Describe it in plain words, then try it right here.';
 
 const COPY = {
+  auto: {
+    eyebrow: 'Smart Studio',
+    titleNoun: 'something',
+    subtitle: SUBTITLE,
+  },
   website: {
     eyebrow: 'Website Studio',
     titleNoun: 'a website',
@@ -132,7 +140,7 @@ const COPY = {
 // shared with the workspace composer, so nothing typed here is lost.
 // `theme` is the app's resolved theme (see hero-landing.css).
 export default function HeroLanding({
-  studioMode = 'app',
+  studioMode = 'auto',
   theme = 'dark',
   chatMode,
   onChatModeChange,
@@ -164,7 +172,7 @@ export default function HeroLanding({
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
   // is in the workspace, so there is no Ask copy.
-  const studioKey = COPY[studioMode] ? studioMode : 'app';
+  const studioKey = COPY[studioMode] ? studioMode : 'auto';
   const copy = COPY[studioKey];
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
@@ -197,7 +205,7 @@ export default function HeroLanding({
   const closeWhatsNewThen = (fn) => (fn ? (...args) => { setShowWhatsNew(false); return fn(...args); } : fn);
 
   return (
-    <div className={`hero-landing${theme === 'light' ? '' : ' dark force-dark'}${workspaceActive ? ' hero-landing-workspace' : ''} flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row`}>
+    <div className={`hero-landing${theme === 'light' ? '' : ' dark force-dark'}${workspaceActive ? ' hero-landing-workspace' : ''}${rail.pinned ? ' hero-rail-pinned' : ''} flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row`}>
       <HeroSidebar
         {...rail}
         workspaceActive={workspaceActive}
@@ -231,7 +239,7 @@ export default function HeroLanding({
           {/* Aurora light behind the composer (light theme only; hero-landing.css). */}
           {theme === 'light' && (
             <div className="hero-aurora" aria-hidden="true">
-              <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS.app} />
+              <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS.auto} />
             </div>
           )}
           {!isResuming && (

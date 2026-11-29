@@ -379,13 +379,13 @@ export const loadReasoningEffort = () => {
 
 export const HERO_RAIL_COLLAPSED_KEY = 'orion-hero-rail-collapsed';
 
-// Boolean: whether the studio shell's side rail is icon-only. Collapsed by
-// default; it stays expanded only for someone who has expanded it.
+// Boolean: whether the studio shell's side rail is icon-only. Expanded by
+// default; it stays collapsed only for someone who has collapsed it.
 export const loadHeroRailCollapsed = () => {
   try {
-    return safeStorage('local')?.getItem(HERO_RAIL_COLLAPSED_KEY) !== 'false';
+    return safeStorage('local')?.getItem(HERO_RAIL_COLLAPSED_KEY) === 'true';
   } catch {
-    return true;
+    return false;
   }
 };
 
