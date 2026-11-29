@@ -6,6 +6,7 @@
 // last four characters of each key, so the menus know what to offer.
 import { MAX_GALLERY_NOTE } from './galleryImages.js';
 import { AI_IMAGE_PROVIDER_IDS, loadConnectors, saveConnectors } from './connectors.js';
+import { checkContent } from './moderation.js';
 
 export const AI_IMAGE_PROVIDERS = [
   {
@@ -112,13 +113,33 @@ export const aiImageFileName = (prompt, mimeType) => {
 
 export const aiImageNote = (prompt, provider) => `AI image (${aiImageProviderName(provider)}): ${String(prompt || '').replace(/\s+/g, ' ').trim()}`.slice(0, MAX_GALLERY_NOTE);
 
-// Makes one image. -> { file, note, url, provider, model } | { error, needsKey?, aborted? }
+// Makes one image. -> { file, note, url, provider, model } | { error, needsKey?, aborted?, blocked? }
 // `url` is an object URL for a preview; revoke it when done.
+// The prompt is checked before it goes to the image service, and the image it
+// made before it is shown (lib/moderation.js); a check that can't run refuses.
+const STOPPED = { error: 'Stopped.', aborted: true };
+const check = async (input) => {
+  try {
+    return await checkContent(input);
+  } catch (err) {
+    if (err?.name === 'AbortError') return { aborted: true };
+    throw err;
+  }
+};
+
 export async function generateAiImage({ provider, prompt, aspect, signal }) {
+  const promptCheck = await check({ text: prompt, signal });
+  if (promptCheck.aborted) return STOPPED;
+  if (!promptCheck.allowed) return { error: promptCheck.message, blocked: true };
   const result = await call('/api/images/ai/generate', { method: 'POST', body: { provider, prompt, aspect }, signal });
   if (result.error) return result;
   const { base64, mimeType, provider: used, model } = result.image || {};
   if (!base64 || !EXTENSIONS[mimeType]) return { error: 'The image service sent an image AppBlips can’t use. Try again.' };
+  const imageCheck = await check({ images: [`data:${mimeType};base64,${base64}`], signal });
+  if (imageCheck.aborted) return STOPPED;
+  if (!imageCheck.allowed) {
+    return { error: imageCheck.unavailable ? imageCheck.message : 'The image that was made can’t be shown because it goes against AppBlips’ content rules. Try describing it differently.', blocked: true };
+  }
   let bytes;
   try {
     bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));

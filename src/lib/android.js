@@ -33,6 +33,7 @@ import { handleTavilyApi } from '../../electron/server/tavilyApi.js';
 import { handleImageGenApi } from '../../electron/server/imageGenApi.js';
 import { handleWebToolsApi } from '../../electron/server/webToolsApi.js';
 import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
+import { createAppModerationApi } from '../../electron/server/moderationApi.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
@@ -166,6 +167,7 @@ export async function installAndroidApi() {
   const webFetch = window.fetch.bind(window);
 
   const unsplashApi = createAppUnsplashApi({ fetch: nativeFetch });
+  const moderationApi = createAppModerationApi({ fetch: nativeFetch });
 
   // The same routes, in the same order, as server.js.
   const routes = [
@@ -181,6 +183,9 @@ export async function installAndroidApi() {
     ['/api/web', (request) => withSavedProvider(request, keys).then((r) => handleWebToolsApi(r, ENV, { fetch: nativeFetch }))],
     // The photo library, through AppBlips' hosted server (unsplashApi.js).
     ['/api/unsplash', (request) => unsplashApi(request, ENV)],
+    // Content checks, through AppBlips' hosted server (moderationApi.js),
+    // which holds the moderation key.
+    ['/api/moderation', (request) => moderationApi(request, ENV)],
     ['/api/seo/scan', (request) => handleSeoScanApi(request, ENV, { fetch: nativeFetch })],
   ];
   const routeFor = (url) => (url.origin === window.location.origin

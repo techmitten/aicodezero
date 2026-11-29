@@ -11,6 +11,7 @@ import { handlePixabayApi } from './electron/server/pixabayApi.js'
 import { handleTavilyApi } from './electron/server/tavilyApi.js'
 import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
+import { createAppModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
@@ -155,6 +156,18 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const response = await handleUnsplashApi(await toFetchRequest(req, res), env)
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // Content checks: with the .env's OPENAI_MODERATION_API_KEY if set,
+      // otherwise through AppBlips' hosted server (moderationApi.js).
+      const handleModerationApi = createAppModerationApi()
+      server.middlewares.use('/api/moderation', guarded(async (req, res) => {
+        if (!hostAllowed(req.headers.host || '', env)) {
+          res.statusCode = 403
+          res.end('Content checks are only available on this computer. To allow this address, add it to APPBLIPS_ALLOWED_HOSTS.')
+          return
+        }
+        const response = await handleModerationApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.

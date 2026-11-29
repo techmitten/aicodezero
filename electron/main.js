@@ -29,11 +29,15 @@ import { handleImageGenApi } from './server/imageGenApi.js';
 import { createImageKeyStore } from './imageKeyStore.js';
 import { handleWebToolsApi } from './server/webToolsApi.js';
 import { createAppUnsplashApi } from './server/unsplashApi.js';
+import { createAppModerationApi } from './server/moderationApi.js';
 
 // The built-in photo library: searches go to AppBlips' hosted server, which
 // has the Unsplash key (or use UNSPLASH_ACCESS_KEY when the app is started
 // with one).
 const handleUnsplashApi = createAppUnsplashApi();
+// Content checks (moderationApi.js) go to the same hosted server, which holds
+// AppBlips' OpenAI moderation key; the app never has it.
+const handleModerationApi = createAppModerationApi();
 import { handleSeoScanApi } from './server/seoScanApi.js';
 import { resolveAddresses } from './server/dnsLookup.js';
 import { withSavedProvider } from './server/savedProvider.js';
@@ -243,6 +247,8 @@ async function handleAppRequest(request) {
       case '/api/unsplash/search':
       case '/api/unsplash/track':
         return withSecurityHeaders(await handleUnsplashApi(request, process.env));
+      case '/api/moderation':
+        return withSecurityHeaders(await handleModerationApi(request, process.env));
       case '/api/seo/scan':
         return withSecurityHeaders(await handleSeoScanApi(request, process.env, { lookup: resolveAddresses }));
       default:

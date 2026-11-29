@@ -36,6 +36,7 @@ import { TriangleAlert, Loader2 } from 'lucide-react';
 
 import { addUsage, addUsageDelta, onUsageCorrection, sessionUsageFromVersions, setChatUsageBase, startUsageMeter } from './lib/tokenUsage';
 import { compressImageDataUrl } from './lib/attachments';
+import { checkContent, ContentBlockedError } from './lib/moderation';
 import { slugifyName } from './lib/helpers';
 import { savePendingJob, clearPendingJob, loadPendingJob } from './lib/pendingJob';
 import {
@@ -2157,11 +2158,30 @@ export default function App({ coldStart = false }) {
       return turn;
     };
     // Described alongside the build and saved with this turn, so later turns
-    // still know what the image showed. Never rejects.
-    const imageNotePromise = attachmentForRequest && !isAutoFix
-      ? import('./lib/llm').then(({ describeAttachment }) => describeAttachment({ attachment: attachmentForRequest, prompt: currentPrompt, signal: abortControllerRef.current.signal }))
-      : null;
+    // still know what the image showed. Never rejects. Started once the
+    // content check below has passed.
+    let imageNotePromise = null;
     try {
+      // Nothing the user wrote or attached reaches their AI provider before
+      // AppBlips' content check passes (lib/moderation.js): the prompt (its
+      // words, not quoted code) and the attached image. For click-to-edit and
+      // Ask AI that is the typed instruction alone (galleryCheckPrompt), not
+      // the element's source and text the app adds. A request that can't be
+      // checked is refused too. Automatic repairs and the SEO connector's
+      // fixed request add no user content.
+      if (!isAutoFix && currentPrompt !== SEO_APPLY_PROMPT) {
+        setGenerationStatus('Checking your request...');
+        const check = await checkContent({
+          text: galleryCheckPrompt ?? currentPrompt,
+          images: attachmentForRequest?.dataUrl ? [attachmentForRequest.dataUrl] : [],
+          signal: abortControllerRef.current.signal,
+        });
+        if (!check.allowed) throw new ContentBlockedError(check.message);
+        setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
+      }
+      imageNotePromise = attachmentForRequest && !isAutoFix
+        ? import('./lib/llm').then(({ describeAttachment }) => describeAttachment({ attachment: attachmentForRequest, prompt: currentPrompt, signal: abortControllerRef.current.signal }))
+        : null;
       const handleChunk = (chunk, kind = 'content') => {
         // Repair details and model explanations remain internal. Code stream
         // markers still reach the preview, while chat shows general progress.
@@ -2421,6 +2441,15 @@ export default function App({ coldStart = false }) {
       isEvaluatingNewCodeRef.current = false;
       if (err.name === 'AbortError') {
         // Explicit user cancel — clear the job so no spurious resume banner.
+        clearPendingJob();
+        return;
+      }
+      if (err instanceof ContentBlockedError) {
+        // Refused by the content check: nothing was sent to the AI. The
+        // request and its image come back so the user can change them.
+        setError(err.message);
+        setPrompt(currentPrompt);
+        if (attachmentForRequest) setAttachment(attachmentForRequest);
         clearPendingJob();
         return;
       }

@@ -43,3 +43,13 @@ test('no limit when perHour is 0', async () => {
   const store = createUnsplashLimitsStore(memoryStorage(), { perHour: 0 });
   for (let i = 0; i < 5; i += 1) assert.equal(await store.allow('v1'), true);
 });
+
+test('a prefix keeps another limit’s counts (moderation checks) under its own keys', async () => {
+  const storage = memoryStorage();
+  const store = createUnsplashLimitsStore(storage, { perHour: 1, prefix: 'm:' });
+  assert.equal(await store.allow('v'), true);
+  assert.equal(await store.allow('v'), false);
+  assert.deepEqual([...(await storage.list()).keys()], ['m:v']);
+  const restarted = createUnsplashLimitsStore(storage, { perHour: 1, prefix: 'm:' });
+  assert.equal(await restarted.allow('v'), false, 'the saved count survives a restart');
+});

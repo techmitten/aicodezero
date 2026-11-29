@@ -7,7 +7,10 @@
 // - The visitor's address is CF-Connecting-IP, set by Cloudflare itself.
 // - The per-visitor Unsplash search counts live in one Durable Object
 //   (worker/unsplashLimitsObject.js), since a Worker's memory doesn't last
-//   between requests.
+//   between requests; the moderation check counts in another
+//   (worker/moderationLimitsObject.js).
+// - It holds AppBlips' OpenAI moderation key (the OPENAI_MODERATION_API_KEY
+//   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
 // - The SEO scan has no DNS check (no resolver here); its name check stays,
 //   and a Worker can't reach private networks anyway.
@@ -21,12 +24,14 @@ import { handlePixabayApi } from '../electron/server/pixabayApi.js';
 import { handleTavilyApi } from '../electron/server/tavilyApi.js';
 import { handleWebToolsApi } from '../electron/server/webToolsApi.js';
 import { createUnsplashApi } from '../electron/server/unsplashApi.js';
+import { createModerationApi } from '../electron/server/moderationApi.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
 import { SECURITY_HEADERS } from '../electron/server/staticFiles.js';
 import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp.js';
 
 export { UnsplashLimits } from './unsplashLimitsObject.js';
+export { ModerationLimits } from './moderationLimitsObject.js';
 
 const withKeys = createBrowserKeys();
 
@@ -49,6 +54,27 @@ const unsplashApiFor = (env) => {
     }));
   }
   return unsplashApis.get(env.UNSPLASH_LIMITS);
+};
+
+const moderationApis = new WeakMap();
+// Checks signed with the moderation key are counted per visitor in their own
+// Durable Object. If the counter can't be reached the check is refused, and
+// the app then refuses the request (it never goes unchecked).
+const moderationApiFor = (env) => {
+  if (!moderationApis.has(env.MODERATION_LIMITS)) {
+    const stub = () => env.MODERATION_LIMITS.get(env.MODERATION_LIMITS.idFromName('site'));
+    moderationApis.set(env.MODERATION_LIMITS, createModerationApi({
+      allowVisitor: async (visitor) => {
+        try {
+          return await stub().allow(visitor);
+        } catch (err) {
+          console.error('[moderation-limits] the counter could not be reached:', err);
+          return false;
+        }
+      },
+    }));
+  }
+  return moderationApis.get(env.MODERATION_LIMITS);
 };
 
 const WORKER_SECURITY_HEADERS = {
@@ -88,6 +114,7 @@ async function handleApi(request, env, path) {
   if (startsWithPath(path, '/api/tavily')) return withKeys('tavily', request, (keys) => handleTavilyApi(request, env, keys));
   if (path.startsWith('/api/web/')) return withKeys('provider', request, async (keys) => handleWebToolsApi(await withSavedProvider(request, keys), env));
   if (path.startsWith('/api/unsplash/')) return unsplashApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
+  if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
   return null;
 }
