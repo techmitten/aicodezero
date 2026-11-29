@@ -43,7 +43,7 @@ import {
   WEBSITE_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_ENGINE_ROUTER_SYSTEM_PROMPT,
-  BUILD_INTENT_SYSTEM_PROMPT,
+  BUILD_INTENT_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, parsePolicyCheck,
   GALLERY_MATCH_SYSTEM_PROMPT,
   SCREENSHOT_ACK_NOTE,
   IMAGE_DESCRIPTION_SYSTEM_PROMPT,
@@ -195,6 +195,30 @@ const QUESTION_START_RE = /^(what|whats|what's|why|how|when|where|who|which|is|a
 const looksLikeQuestion = (prompt) => {
   const text = String(prompt || '').trim();
   return text.includes('?') || QUESTION_START_RE.test(text);
+};
+
+// Whether AppBlips may act on this request under its content policy
+// (prompts.js CONTENT_POLICY), judged by the user's own model before anything
+// else runs: clarifying questions, the opening reply, the build. Unlike the
+// moderation check before it, the model reasons about what is being built.
+// The last few chat turns go along, so an answer that changes what's being
+// built is judged in context. -> { allowed: true } | { allowed: false, reason }.
+// Errors are thrown like any model request's: the request stops there.
+export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null }) => {
+  const recent = chatHistory
+    .filter((m) => typeof m.content === 'string' && m.content.trim())
+    .slice(-6)
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content.slice(0, 600)}`)
+    .join('\n');
+  const message = await requestModelText({
+    messages: [
+      { role: 'system', content: POLICY_CHECK_SYSTEM_PROMPT },
+      { role: 'user', content: `${recent ? `Recent conversation:\n${recent}\n\n` : ''}Latest message: ${String(prompt).slice(0, 4000)}` }
+    ],
+    reasoningEffort: CHAT_REASONING_EFFORT,
+    signal
+  });
+  return parsePolicyCheck(message?.content ?? message);
 };
 
 // True when a Build-mode message only asks a question, so the caller answers

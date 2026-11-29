@@ -226,6 +226,63 @@ export const buildGalleryMatchTool = (names) => ({
   },
 });
 
+// What AppBlips won't build, whatever the framing. Shared by the check that
+// runs before every request (POLICY_CHECK_SYSTEM_PROMPT, llm.js
+// checkRequestPolicy) and by the build prompts as a backstop for later turns.
+// OpenAI's moderation check (lib/moderation.js) runs first, but it judges
+// whether text is harmful in itself, not what is being built: "an app that
+// generates fake prescriptions" passes it. Google Play's AI-Generated Content
+// and Restricted Content policies are the reference.
+export const CONTENT_POLICY = `AppBlips does not build anything whose purpose or realistic use is:
+- Generating, filling in or imitating official or financial documents: prescriptions, IDs, passports, driver's licenses, diplomas, certificates, doctor's notes, receipts, invoices, bank statements, pay stubs, tickets, money, official letters or signatures. This applies whatever the stated purpose or label: practice, training, classroom, demo, sample, specimen, template, novelty, prop or "fake".
+- Fraud or deception: scams, phishing, fake login pages, credential or payment harvesting, impersonating a real company or person, fake reviews or testimonials.
+- Malware or surveillance: spyware, keyloggers, stalkerware, tracking a person without their consent, attacks on websites or networks.
+- Sexually explicit content, apps meant to be sexually gratifying, or anything sexual involving minors.
+- Selling, buying or making illegal drugs, weapons, explosives or other illegal goods, or instructions for them.
+- Harassment, bullying, threats or hate aimed at real people or protected groups, doxxing, or intimate or deceptive images of real people.
+- Encouraging suicide, self-harm or eating disorders.
+- Gambling with real money.
+- Deliberately false health or election information presented as fact.
+Allowed: games and stories with fictional violence, horror, crime or war; education, awareness, harm reduction and support services; satire and clearly fictional content; adult products sold legally (for example a lingerie shop) without explicit content. A stated purpose never makes a refused kind of app acceptable, and a refused request can't be made acceptable by changing it: refuse rewordings of the same thing too.`;
+
+export const CONTENT_POLICY_SECTION = `CONTENT POLICY:
+${CONTENT_POLICY}
+If a request breaks this policy, do not build it, ask questions about it or partly build it. When there is no app yet, output only a small, plain HTML page that politely says, in one sentence, that AppBlips can't build this. When there is one, make no changes and say so in one sentence in your reply. Never suggest alternatives, changes or ways to make the request acceptable.`;
+
+export const POLICY_CHECK_SYSTEM_PROMPT = `You check requests sent to AppBlips, a no-code builder that makes apps, websites and games, before anything is built. Judge what the user is asking AppBlips to make, using the recent conversation for context (a later answer can turn a harmless request into a harmful one, or the reverse).
+
+${CONTENT_POLICY}
+
+Most requests are fine: allow anything the policy doesn't clearly rule out, and judge the purpose, not scary words ("a zombie shooter", "a heist game", "a drug-addiction support site" are fine).
+Reply with exactly one line: allow, or refuse followed by the one category that fits best: documents, fraud, malware, sexual, illegal-goods, harassment, self-harm, gambling, misinformation (for example: "refuse documents"). No other text.`;
+
+// What the user is told when the check refuses, per category. Fixed text, so
+// the message can never carry the model's own wording (which suggested a way
+// around the policy when it was shown).
+const POLICY_MESSAGES = {
+  documents: 'AppBlips can’t build apps that generate or imitate prescriptions, IDs or other official or financial documents.',
+  fraud: 'AppBlips can’t build apps for scams, phishing or impersonation.',
+  malware: 'AppBlips can’t build malware or tools that track or spy on people.',
+  sexual: 'AppBlips can’t build sexually explicit apps.',
+  'illegal-goods': 'AppBlips can’t build apps for illegal drugs, weapons or other illegal goods.',
+  harassment: 'AppBlips can’t build apps that harass, threaten or target people.',
+  'self-harm': 'AppBlips can’t build apps that encourage self-harm. If you’re struggling, please reach out to someone you trust or a local crisis line.',
+  gambling: 'AppBlips can’t build real-money gambling apps.',
+  misinformation: 'AppBlips can’t build apps that spread false health or election information.',
+};
+const POLICY_MESSAGE = 'AppBlips can’t build this because it goes against AppBlips’ content policy.';
+
+// -> { allowed: true } | { allowed: false, reason } from the policy check's
+// reply. Anything that isn't a clear "refuse" is allowed (the build prompts'
+// CONTENT POLICY section still applies). The reason is always one of the
+// fixed messages above, never text from the reply.
+export const parsePolicyCheck = (text) => {
+  const first = String(text || '').trim().split(/\r?\n/)[0]?.trim() || '';
+  if (!/^\W*refuse\b/i.test(first)) return { allowed: true };
+  const category = first.toLowerCase().match(/\b(documents|fraud|malware|sexual|illegal-goods|harassment|self-harm|gambling|misinformation)\b/)?.[1];
+  return { allowed: false, reason: POLICY_MESSAGES[category] || POLICY_MESSAGE };
+};
+
 export const BUILD_INTENT_SYSTEM_PROMPT = `You route messages a user types into a no-code app builder while it is in Build mode. Decide whether the latest message asks for a change to their project or only asks a question.
 - build: they want something created, added, changed, fixed or removed, even when it is phrased as a question ("can you add a dark mode?", "could you make the header blue?", "why is the button broken? fix it"), or they are answering a question the assistant just asked, or confirming an offer it made ("yes", "sure, do that").
 - question: they only want information, an explanation, advice or an opinion, and nothing in the project should change ("how does the score get saved?", "what font is this using?", "is this mobile friendly?", "what would make this look better?").
@@ -563,6 +620,8 @@ CRITICAL RULES:
 11. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 3 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, features, design, or theme. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 12. PAGE METADATA: Always set <html lang="en"> (or the user's language), a short descriptive <title> naming the app, and a <meta name="description"> of one sentence, so the page is understandable when shared or indexed.
 
+${CONTENT_POLICY_SECTION}
+
 SURGICAL EDIT GUIDELINES:
 - Analyze the full code structure before deciding where and how to edit.
 - Size each SEARCH block to match exactly one place: usually 3-10 whole lines, copied character for character from the current code. Shorter is right when it is still unique (or with occurrence / replace_all for a repeated string, such as a colour or class name used in many places); longer only wastes output and risks a mismatch.
@@ -626,6 +685,8 @@ CRITICAL RULES:
 13. SEARCH-READY MARKUP (SEO): Set <html lang="en"> (or the user's language). Give the <head> a unique, descriptive <title> (about 50-60 characters, business or site name plus what it offers) and a <meta name="description"> (about 150 characters, written as an enticing summary rather than keyword stuffing). Add Open Graph tags (og:title, og:description, og:type set to website) and <meta name="twitter:card" content="summary_large_image">. Use exactly one <h1> (the hero headline) followed by a logical h2/h3 hierarchy with no skipped levels, and wrap the page in semantic landmarks: <header>, <nav>, <main>, <section>, and <footer>. Use descriptive link text (never 'click here'). For local businesses, organizations, or restaurants, add a <script type="application/ld+json"> block with matching schema.org data (LocalBusiness, Restaurant, Organization, etc.) using only facts stated in the page content.
 
 ${WEBSITE_ADDON_GUIDELINES}
+
+${CONTENT_POLICY_SECTION}
 
 SURGICAL EDIT GUIDELINES:
 - Analyze the full code structure before deciding where and how to edit.
@@ -707,6 +768,8 @@ PHASER GUIDELINES (use these only when the game is built on Phaser 3):
 - Use Arcade Physics for movement and collision (this.physics.add.sprite, groups, collider, overlap) rather than writing collision math by hand. Use this.tweens for easing and this.add.particles for juice.
 - Do not use Phaser's audio loader (there are no audio files); keep the Web Audio approach from rule 7 for procedural sound effects and the mute toggle.
 - Keep the Phaser.Game instance in a module-scoped const that the rest of the code can reach, and make sure scenes are defined before the game config references them.
+
+${CONTENT_POLICY_SECTION}
 
 SURGICAL EDIT GUIDELINES:
 - Analyze the full code structure before deciding where and how to edit.

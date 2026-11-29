@@ -2177,6 +2177,13 @@ export default function App({ coldStart = false }) {
           signal: abortControllerRef.current.signal,
         });
         if (!check.allowed) throw new ContentBlockedError(check.message);
+        // Then the user's own model judges what is being asked for against
+        // AppBlips' content policy (llm.js checkRequestPolicy), with the recent
+        // chat for context. Moderation can't: "an app that generates fake
+        // prescriptions" isn't harmful text in itself.
+        const { checkRequestPolicy } = await import('./lib/llm');
+        const policy = await checkRequestPolicy({ prompt: currentPrompt, chatHistory, signal: abortControllerRef.current.signal });
+        if (!policy.allowed) throw new ContentBlockedError(policy.reason);
         setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
       imageNotePromise = attachmentForRequest && !isAutoFix
