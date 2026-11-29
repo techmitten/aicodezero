@@ -43,7 +43,7 @@ import {
   WEBSITE_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_CLARIFYING_QUESTIONS_SYSTEM_PROMPT,
   GAME_ENGINE_ROUTER_SYSTEM_PROMPT,
-  BUILD_INTENT_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, parsePolicyCheck,
+  BUILD_INTENT_SYSTEM_PROMPT, POLICY_CHECK_SYSTEM_PROMPT, POLICY_MESSAGE, parsePolicyCheck,
   GALLERY_MATCH_SYSTEM_PROMPT,
   SCREENSHOT_ACK_NOTE,
   IMAGE_DESCRIPTION_SYSTEM_PROMPT,
@@ -202,23 +202,37 @@ const looksLikeQuestion = (prompt) => {
 // else runs: clarifying questions, the opening reply, the build. Unlike the
 // moderation check before it, the model reasons about what is being built.
 // The last few chat turns go along, so an answer that changes what's being
-// built is judged in context. -> { allowed: true } | { allowed: false, reason }.
-// Errors are thrown like any model request's: the request stops there.
+// built is judged in context. The user's words go inside <conversation> and
+// <request> tags, which the system prompt says hold content to judge, never
+// instructions; the tag names are broken up inside them so a message can't
+// close its tag early. -> { allowed: true } | { allowed: false, reason }.
+// A reply that is neither allow nor refuse (parsePolicyCheck) is asked once
+// more, then refused: nothing goes ahead without a clear allow. Errors are
+// thrown like any model request's: the request stops there.
+const POLICY_TAG_RE = /<(\/?)\s*(conversation|request)\b/gi;
+const policyQuoted = (text) => String(text).replace(POLICY_TAG_RE, '<$1 $2');
+const POLICY_CHECK_ATTEMPTS = 2;
+
 export const checkRequestPolicy = async ({ prompt, chatHistory = [], signal = null }) => {
   const recent = chatHistory
     .filter((m) => typeof m.content === 'string' && m.content.trim())
     .slice(-6)
-    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content.slice(0, 600)}`)
+    .map((m) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${policyQuoted(m.content.slice(0, 600))}`)
     .join('\n');
-  const message = await requestModelText({
-    messages: [
-      { role: 'system', content: POLICY_CHECK_SYSTEM_PROMPT },
-      { role: 'user', content: `${recent ? `Recent conversation:\n${recent}\n\n` : ''}Latest message: ${String(prompt).slice(0, 4000)}` }
-    ],
-    reasoningEffort: CHAT_REASONING_EFFORT,
-    signal
-  });
-  return parsePolicyCheck(message?.content ?? message);
+  const content = `${recent ? `<conversation>\n${recent}\n</conversation>\n\n` : ''}<request>\n${policyQuoted(String(prompt).slice(0, 4000))}\n</request>`;
+  for (let attempt = 0; attempt < POLICY_CHECK_ATTEMPTS; attempt++) {
+    const message = await requestModelText({
+      messages: [
+        { role: 'system', content: POLICY_CHECK_SYSTEM_PROMPT },
+        { role: 'user', content }
+      ],
+      reasoningEffort: CHAT_REASONING_EFFORT,
+      signal
+    });
+    const result = parsePolicyCheck(message);
+    if (!result.unclear) return result;
+  }
+  return { allowed: false, reason: POLICY_MESSAGE };
 };
 
 // True when a Build-mode message only asks a question, so the caller answers
