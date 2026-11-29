@@ -42,8 +42,8 @@
   --hero-rail-primary-edge: rgb(255 255 255 / 0.1);
   --hero-rail-muted: rgb(255 255 255 / 0.5);
   --hero-rail-sep: rgb(255 255 255 / 0.08);
+  --hero-rail-edge: rgb(255 255 255 / 0.1);
   --hero-rail-float-shadow:
-    1px 0 0 rgb(255 255 255 / 0.1),
     24px 0 48px -16px rgb(0 0 0 / 0.85);
   --hero-chip-bg: rgb(255 255 255 / 0.035);
   --hero-chip-bg-hover: rgb(255 255 255 / 0.07);
@@ -833,9 +833,22 @@
     padding-top: 0.375rem;
   }
 
-  /* Peeking, the rail is a floating panel: an edge and a soft cast shadow
-     lift it off the stage it now covers. */
-  .hero-rail.is-peeking {
+  /* Divider on the rail's vertical edge, in every state (icon strip, peek,
+     pinned), so the rail reads as its own panel beside the stage. */
+  .hero-rail::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: var(--hero-rail-edge);
+    pointer-events: none;
+  }
+
+  /* Open, the rail is a floating panel: an edge and a soft cast shadow lift
+     it off the stage. Pinned keeps the same depth as a peek, so pinning an
+     open rail doesn't flatten it. */
+  .hero-rail.is-peeking,
+  .hero-rail-slot.is-pinned .hero-rail {
     box-shadow: var(--hero-rail-float-shadow);
   }
 
@@ -1080,8 +1093,8 @@
   --hero-rail-primary-hover: #ffffff;
   --hero-rail-muted: #4b5468;
   --hero-rail-sep: rgb(15 23 42 / 0.1);
+  --hero-rail-edge: rgb(15 23 42 / 0.12);
   --hero-rail-float-shadow:
-    1px 0 0 rgb(15 23 42 / 0.1),
     20px 0 40px -18px rgb(15 23 42 / 0.35);
   --hero-chip-bg: #ffffff;
   --hero-chip-bg-hover: #ffffff;
