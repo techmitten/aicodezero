@@ -630,8 +630,9 @@ CRITICAL RULES:
    - Rigid-body physics (things that fall, collide, bounce, stack) -> Matter.js. Simple particle effects (confetti, sparkles) need no library: a small <canvas> loop or CSS keyframes.
    - Icon sets (more than a couple of one-off icons) -> lucide-react (for React apps) or lucide.
    - Drag-and-drop or sortable lists -> SortableJS.
+   - Interactive maps -> Leaflet (with keyless CARTO basemap tiles; never OpenStreetMap or unconfigured API-key tile providers).
 
-   The entries below are verified working. Copy the specifier and import shape exactly, and include ONLY the entries the app actually uses. Prefer them. When the app truly needs something they don't cover (dates, markdown, maps, a rich-text editor), you may add another well-known library the same way: an import map entry pointing at https://esm.sh/<package>@<exact version>, with ?external=react added if it is a React library. Never import a package you are not sure exists under that name and version: a wrong import leaves the whole app blank.
+   The entries below are verified working. Copy the specifier and import shape exactly, and include ONLY the entries the app actually uses. Prefer them. When the app truly needs something they don't cover (dates, markdown, a rich-text editor), you may add another well-known library the same way: an import map entry pointing at https://esm.sh/<package>@<exact version>, with ?external=react added if it is a React library. Never import a package you are not sure exists under that name and version: a wrong import leaves the whole app blank.
    <script type="importmap">{"imports":{
      "react": "${REACT_IMPORTS.react}",
      "react/jsx-runtime": "${REACT_IMPORTS['react/jsx-runtime']}",
@@ -642,7 +643,8 @@ CRITICAL RULES:
      "three/addons/": "https://esm.sh/three@0.160.0/examples/jsm/",
      "matter-js": "https://esm.sh/matter-js@0.19.0",
      "lucide": "https://esm.sh/lucide@0.400.0",
-     "sortablejs": "https://esm.sh/sortablejs@1.15.0"
+     "sortablejs": "https://esm.sh/sortablejs@1.15.0",
+     "leaflet": "https://esm.sh/leaflet@1.9.4"
    }}</script>
    <script type="text/jsx">
      import { useState, useEffect } from 'react';
@@ -654,6 +656,7 @@ CRITICAL RULES:
      import Matter from 'matter-js';
      import Sortable from 'sortablejs';
      import { createIcons, icons } from 'lucide';
+     import L from 'leaflet';
    </script>
    REACT APPS (CRITICAL to avoid blank screens):
    - Write the app as real React ${REACT_VERSION} function components with JSX, in ONE <script type="text/jsx"> block. AppBlips compiles that block to a JavaScript module before it runs, so it has ES module semantics: top-level import statements resolved through the import map, no require(). JSX anywhere else (a type="module" or plain <script>) is a syntax error, and NEVER load Babel standalone.
@@ -667,6 +670,7 @@ CRITICAL RULES:
    - 'three/addons/' needs the trailing slash on BOTH the map key and its value, and addon imports need the full '.js' path.
    - Chart.js must come from the 'chart.js/auto' subpath (it self-registers the controllers) and is a DEFAULT export.
    - matter-js and sortablejs are CommonJS: default import (Matter.Engine, Sortable.create), never named imports.
+   - Leaflet maps: also include <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"> in <head>, give the map container an explicit height (e.g. h-[380px]), and ALWAYS use keyless CARTO basemap tiles ('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' or 'dark_all' for dark themes, with { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }). Never use tile.openstreetmap.org, openstreetmap.org/export/embed.html, or unconfigured tile providers that require an API key or Referer.
 6. Include modern UI elements, rounded corners, good typography, and smooth interactions.
 7. Ensure any JavaScript is fully functional and self-contained within a <script> tag.
 8. For mobile-focused apps, build a native smartphone app, not a shrunk-down website. Do not use website conventions like top nav bars with a logo, hamburger menus, hero sections, or footers. Instead use native app patterns: a fixed bottom tab bar or top app bar, full-bleed screens, card-based lists, sheets/modals that slide up from the bottom, large tappable rows, and a floating action button where appropriate. Always include a viewport-fit=cover meta tag and safe-area-inset padding.
@@ -710,7 +714,7 @@ const WEBSITE_ADDON_GUIDELINES = `ADD-ON LIBRARIES (load one only as rule 6 allo
 - GLightbox (full-screen photos): <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/css/glightbox.min.css"> and <script src="https://cdn.jsdelivr.net/npm/glightbox@3.3.1/dist/js/glightbox.min.js"></script>, then GLightbox({ selector: '.glightbox' }). Wrap each thumbnail <img> in <a href="(large image URL)" class="glightbox" data-gallery="(group name)">, so without the script the link still opens the photo.
 - Alpine.js (interactive UI): <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script> (this one may go in the <head>, with defer). Use x-data, x-show, x-transition, @click and :class to toggle tabs, menus, modals, accordions and pricing toggles whose content is all written in the markup. Never use x-text, x-html or x-for for visible content (rule 5); for a monthly/yearly price toggle write both prices in the markup and x-show the right one. Add [x-cloak]{display:none} and x-cloak on elements that start hidden.
 - Chart.js: <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>, which exposes the global Chart. Draw into a <canvas> inside a sized container with responsive: true and maintainAspectRatio: false, using the site's palette. Also state the key figures in the static text (a caption, list or table), since a canvas is not readable or editable text.
-- Map embed (maps): an <iframe> of OpenStreetMap's own embed page, with no library and no script: <iframe title="Map showing (place name)" src="https://www.openstreetmap.org/export/embed.html?bbox=(lng-0.006)%2C(lat-0.004)%2C(lng+0.006)%2C(lat+0.004)&amp;layer=mapnik&amp;marker=(lat)%2C(lng)" loading="lazy" style="border:0;width:100%;height:380px"></iframe>, with a link under it: <a href="https://www.openstreetmap.org/?mlat=(lat)&amp;mlon=(lng)#map=16/(lat)/(lng)" target="_blank" rel="noopener noreferrer">View larger map</a>. Fill in real decimal coordinates for the place or its town. Do NOT load Leaflet or any raw map-tile URL (tile.openstreetmap.org and similar): their servers refuse requests without a website Referer, which shows "Access blocked" in the map. Write the street address in the static markup next to the map. If the request gives no address, use the placeholder "123 Main Street" with the town the site is about (or a plausible one) and put the map on that town's coordinates, so the map is never left empty or broken.`;
+- Map embed (maps): <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"> in <head> and <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script> at the end of <body>, then L.map('map').setView([lat, lng], 15) with a keyless CARTO basemap tile layer ('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' for light themes or 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png' for dark themes, with { subdomains: 'abcd', maxZoom: 20, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' }) and a marker with a popup. Give the map container (<div id="map">) an explicit height (e.g. w-full h-[380px] rounded-2xl) so it never collapses to zero height. Do NOT use OpenStreetMap's embed iframe (openstreetmap.org/export/embed.html), tile.openstreetmap.org, or unconfigured tile providers that require an API key or Referer: they fail or show API/access errors in sandboxed previews. Fill in real decimal coordinates for the place or its town, and write the street address in the static markup next to the map. If the request gives no address, use the placeholder "123 Main Street" with the town the site is about (or a plausible one) and put the map on that town's coordinates, so the map is never left empty or broken.`;
 
 // The Website Studio variant: same delivery format and edit tooling as the
 // app prompt, but inverted content rules -- website anatomy (nav, hero,

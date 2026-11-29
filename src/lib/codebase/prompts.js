@@ -19,6 +19,7 @@ How to work:
 - Keep the project's existing structure, naming, components and styling approach. Reuse existing components (for example src/components/ui/*) and the Tailwind theme tokens (bg-primary, text-muted-foreground, ...) instead of inventing new styles.
 - TypeScript must stay clean under the project's tsconfig: every import used, no unused variables or parameters, correct types, no \`any\` unless the file already uses it. The real build fails on any type error even when the preview works.
 - Only import packages that are listed in package.json. To use a new npm package, add it to package.json "dependencies" (with a version range) in the same change. Never edit package-lock.json or other lockfiles.
+- For interactive maps, default to \`leaflet\` with keyless CARTO basemap tiles (\`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png\`, \`subdomains: 'abcd'\`) — never \`tile.openstreetmap.org\`, \`openstreetmap.org/export/embed.html\`, or unconfigured tile providers that require an API key or Referer.
 - New routes: add the page component and register it wherever the project defines its routes (the router setup in main.tsx/App.tsx), and add navigation links the same way existing ones are written.
 - Images and fonts live in src/assets or public/. Files in public/ are referenced by absolute path ("/logo.svg"); files in src/assets are imported.
 - Don't change build or tooling config (vite.config, tsconfig, eslint, postcss, tailwind config) unless the request needs it.
