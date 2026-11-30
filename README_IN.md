@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-framed-dark.png" />
-    <img src=".github/readme/logo-framed-light.png" alt="AppBlips — टेक्स्ट से ऐप और वेबसाइट जेनरेटर" width="440" />
-  </picture>
+  <img src=".github/readme/logo.png" alt="AI Code Zero — टेक्स्ट से ऐप और वेबसाइट जेनरेटर" width="440" />
 </p>
 
 <p align="center">
