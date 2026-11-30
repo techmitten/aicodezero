@@ -56,11 +56,14 @@ protocol.registerSchemesAsPrivileged([{
   privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
 }]);
 
-// legacy AppBlips id: Electron names the data folder after productName, which
-// was "AppBlips" before the AI Code Zero rename. That folder holds projects,
-// settings, the encrypted keys and the page's localStorage, so stay on it.
+// legacy AppBlips id: the data folder every release up to 0.1.44 used. The
+// packaged package.json has no productName (it's only in electron-builder.yml),
+// so Electron named the app and the folder after package.json's "name":
+// lowercase "appblips" (~/.config/appblips on Linux). That folder holds
+// projects, settings, the encrypted keys and the page's localStorage, so stay
+// on it. Lowercase matters on Linux; Windows paths ignore case.
 // Must run before anything reads userData (including the instance lock).
-app.setPath('userData', join(app.getPath('appData'), 'AppBlips'));
+app.setPath('userData', join(app.getPath('appData'), 'appblips'));
 
 // One instance at a time: two processes writing the same project files would race.
 if (!app.requestSingleInstanceLock()) {

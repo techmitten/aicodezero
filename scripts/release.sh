@@ -2,10 +2,10 @@
 # One-command desktop release: npm run release [patch|minor|major|store]
 #
 # Bumps the version, pushes the matching v* tag (which starts the Desktop
-# workflow), waits for GitHub to build the Linux installers and the Microsoft
-# Store package, then publishes the draft release once you confirm. GitHub
-# publishes nothing unless every build succeeds (a draft release, a Store
-# submission that goes live by itself once certified, and the snap on stable).
+# workflow), waits for GitHub to build and publish the three independent tracks
+# (a draft release with the AppImage and .deb, the snap on stable, and a Store
+# submission that goes live by itself once certified), then publishes the draft
+# release once you confirm. A failed track doesn't hold back the others.
 # `npm run release store` skips all of that: it only builds and submits the
 # Microsoft Store package for the latest release tag, or another one: `npm run release store v0.1.35` (no version bump).
 # See notes/RELEASING.md for the manual steps this automates.
@@ -95,21 +95,35 @@ done
 [ -n "$run_id" ] || fail "The build didn't start. Check the Actions tab on GitHub."
 
 say "Building (this usually takes 10-20 minutes)…"
-if ! gh run watch "$run_id" --exit-status --interval 30; then
-  fail "The GitHub build failed, so nothing was published. See: $(gh run view "$run_id" --json url --jq .url)
-If the fix was outside the code (e.g. a pending Partner Center submission,
-or an expired secret), rerun just the failed jobs once the run has finished:
-  gh run rerun $run_id --failed
-then publish the draft: gh release edit $tag --draft=false --notes \"...\"
-If the code needed fixing, delete the tag:
-  git tag -d $tag && git push origin :refs/tags/$tag
-then tag the fixed commit and push it again: git tag $tag && git push origin $tag"
+all_ok=true
+gh run watch "$run_id" --exit-status --interval 30 || all_ok=false
+
+# Each track (GitHub release, snap, Microsoft Store) builds and publishes on its
+# own, so report them one by one.
+job_ok() {
+  [ "$(gh run view "$run_id" --json jobs --jq ".jobs[] | select(.name == \"$1\") | .conclusion")" = success ]
+}
+say "Results for $tag:"
+if job_ok publish-snap; then echo "  Snap: out on stable (App Center users get it now)."
+else echo "  Snap: FAILED, not published."; fi
+if job_ok publish-store; then echo "  Microsoft Store: in certification, goes live automatically when it passes."
+else echo "  Microsoft Store: FAILED, not submitted."; fi
+if job_ok publish-github; then echo "  GitHub: draft release ready."
+else echo "  GitHub: FAILED, no draft release."; fi
+
+if [ "$all_ok" = false ]; then
+  echo
+  echo "See: $(gh run view "$run_id" --json url --jq .url)"
+  echo "If the fix was outside the code (e.g. a pending Partner Center submission,"
+  echo "or an expired secret), rerun just the failed jobs:"
+  echo "  gh run rerun $run_id --failed"
+  echo "If the code needed fixing, release the fix as a new version, or build"
+  echo "just the Store package for this tag: npm run release store $tag"
 fi
 
 # --- Publish -----------------------------------------------------------------
-say "Build finished. The draft release $tag is ready on GitHub."
-echo "Already out: the snap (App Center users get it now). The Microsoft Store"
-echo "version is in certification and goes live automatically when it passes."
+job_ok publish-github || fail "There is no GitHub draft to publish."
+echo
 echo "Installers: $(gh release view "$tag" --json assets --jq '[.assets[].name] | join(", ")')"
 echo
 if ask "Publish $tag on GitHub now? AppImage and .deb users will start getting the update."; then

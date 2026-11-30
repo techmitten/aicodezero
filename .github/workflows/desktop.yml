@@ -1,12 +1,17 @@
 name: Desktop
 
-# Builds the desktop packages: the Linux installers (AppImage, .deb and snap)
-# on Ubuntu 24.04 and the Microsoft Store package on Windows. Pushing a tag
-# like v0.1.0 (npm run release) also publishes them, but only once every
-# build has succeeded (the publish job): a draft GitHub Release, a Microsoft
-# Store submission (goes live by itself once certified), and the snap on the Snap Store's stable channel
-# (Ubuntu's App Center; SNAPCRAFT_STORE_CREDENTIALS, made with
-# `snapcraft export-login` with stable channel access; see notes/RELEASING.md).
+# Builds the desktop packages: the Linux AppImage and .deb, the snap (both on
+# Ubuntu 24.04) and the Microsoft Store package on Windows. Pushing a tag like
+# v0.1.0 (npm run release) also publishes them. The three are independent: each
+# one is built and published by its own pair of jobs, so a failure in one never
+# holds back the others.
+#   - linux -> publish-github: a draft GitHub Release with the AppImage and .deb.
+#   - snap  -> publish-snap: the snap on the Snap Store's stable channel
+#     (Ubuntu's App Center; SNAPCRAFT_STORE_CREDENTIALS, made with
+#     `snapcraft export-login` with stable channel access; see notes/RELEASING.md).
+#   - store -> publish-store: a Microsoft Store submission (goes live by itself
+#     once certified).
+# A failed track can be retried on its own with `gh run rerun <id> --failed`.
 # Run by hand from the Actions tab it only builds, or with store_only it
 # builds and submits just the Store package (npm run release store).
 # Publishing the GitHub draft is what rolls the update out: installed AppImage
@@ -35,7 +40,46 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  # The AppImage and .deb. Publishes nothing: publish-github does that.
+  linux:
+    if: ${{ !inputs.store_only }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Only these two targets; the snap job builds the third
+      # (electron-builder.yml lists all three for local builds).
+      - run: npm run desktop:dist -- --linux AppImage deb
+      - name: Add the Microsoft Store installer
+        run: cp build/windows/AICodeZero-Windows-Installer.exe dist-desktop/
+      - name: Write SHA-256 checksums
+        run: |
+          cd dist-desktop
+          : > SHA256SUMS.txt
+          for f in *.AppImage *.deb *.exe; do
+            [ -e "$f" ] || continue
+            sha256sum "$f" >> SHA256SUMS.txt
+          done
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.deb
+            dist-desktop/AICodeZero-Windows-Installer.exe
+            dist-desktop/*.blockmap
+            dist-desktop/latest*.yml
+            dist-desktop/SHA256SUMS.txt
+
+  # The snap. Publishes nothing: publish-snap does that.
+  snap:
     if: ${{ !inputs.store_only }}
     # 24.04 explicitly: the core24 snap is built on it, and ubuntu-latest moves
     # to newer releases on its own.
@@ -48,8 +92,7 @@ jobs:
           cache: npm
       - run: npm ci
       # electron-builder builds the snap with snapcraft inside an LXD container
-      # (snapcraft.core24.useLXD in electron-builder.yml); snapcraft also
-      # uploads it.
+      # (snapcraft.core24.useLXD in electron-builder.yml).
       - uses: canonical/setup-lxd@v0.1.3
       # snapcraft 8, not the default 9: electron-builder 26 writes the menu entry
       # to snap/gui/ for snapcraft to copy into the snap, and snapcraft 9 checks
@@ -58,36 +101,16 @@ jobs:
       # electron-builder.
       - name: Install snapcraft
         run: sudo snap install snapcraft --classic --channel=8.x/stable
-      - run: npm run desktop:dist
-      - name: Add the Microsoft Store installer
-        run: cp build/windows/AICodeZero-Windows-Installer.exe dist-desktop/
-      - name: Write SHA-256 checksums
-        run: |
-          cd dist-desktop
-          : > SHA256SUMS.txt
-          for f in *.AppImage *.deb *.exe; do
-            [ -e "$f" ] || continue
-            sha256sum "$f" >> SHA256SUMS.txt
-          done
-          cat SHA256SUMS.txt
-      # Nothing is published here: the publish job does that once this and
-      # the Store build have both succeeded.
+      - run: npm run desktop:dist -- --linux snap
       - uses: actions/upload-artifact@v4
         with:
-          name: linux
+          name: snap
           retention-days: 7
           if-no-files-found: error
-          path: |
-            dist-desktop/*.AppImage
-            dist-desktop/*.deb
-            dist-desktop/*.snap
-            dist-desktop/AICodeZero-Windows-Installer.exe
-            dist-desktop/*.blockmap
-            dist-desktop/latest*.yml
-            dist-desktop/SHA256SUMS.txt
+          path: dist-desktop/*.snap
 
-  # Builds the Microsoft Store package on Windows. Like build, it publishes
-  # nothing. Runs for v* tags, or by hand with store_only (npm run release
+  # Builds the Microsoft Store package on Windows. Publishes nothing:
+  # publish-store does that. Runs for v* tags, or by hand with store_only (npm run release
   # store). Needs these repository secrets, from Partner Center → Account
   # settings → Microsoft Entra ID (app with the Manager role) and the app's
   # Product identity: MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID,
@@ -114,8 +137,8 @@ jobs:
           node-version: 22
           cache: npm
       # Fail before building if Partner Center can't take a new submission (bad
-      # secrets, or a submission still pending), so the release stops before
-      # anything is published.
+      # secrets, or a submission still pending). Only the Store track stops;
+      # the Linux builds and the snap carry on.
       - name: Check Partner Center
         shell: bash
         env:
@@ -141,19 +164,52 @@ jobs:
           if-no-files-found: error
           path: dist-desktop/AICodeZero-Store.zip
 
-  # Publishes only once every build has succeeded, so a failed build leaves
-  # nothing published anywhere. Order: the Microsoft Store submission, then
-  # the GitHub draft release, then the snap to the Snap Store's stable channel
-  # (the only step users see straight away), last. If a step fails, what the
-  # steps before it made is deleted again. The Store submission goes to
-  # Microsoft's certification (a few days) set to publish immediately: users
-  # get it as soon as certification passes, with no click in Partner Center. The .appx is never
-  # uploaded anywhere else. store_only runs do just the Store submission.
-  publish:
-    needs: [build, store]
-    if: >-
-      always() && needs.store.result == 'success'
-      && (needs.build.result == 'success' || (inputs.store_only && needs.build.result == 'skipped'))
+  # The AppImage and .deb into a draft GitHub release. Publishing the draft
+  # (npm run release asks) is what rolls the update out to those users.
+  publish-github:
+    needs: linux
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist-desktop
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.deb
+            dist-desktop/AICodeZero-Windows-Installer.exe
+            dist-desktop/*.blockmap
+            dist-desktop/latest*.yml
+            dist-desktop/SHA256SUMS.txt
+
+  # The snap to the Snap Store's stable channel: App Center users get it
+  # straight away, even while the GitHub release is still a draft.
+  publish-snap:
+    needs: snap
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snap
+          path: dist-desktop
+      - name: Install snapcraft
+        run: sudo snap install snapcraft --classic --channel=8.x/stable
+      - name: Upload the snap to the Snap Store (stable)
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: snapcraft upload --release=stable dist-desktop/*.snap
+
+  # The Store package to Microsoft's certification (a few days), set to publish
+  # immediately: users get it as soon as certification passes, with no click in
+  # Partner Center. The .appx is never uploaded anywhere else. Also the only
+  # publish job of store_only runs.
+  publish-store:
+    needs: store
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -165,8 +221,8 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
+          name: store
           path: dist-desktop
-          merge-multiple: true
       - name: Send the package to Microsoft Store certification
         id: store
         env:
@@ -175,36 +231,8 @@ jobs:
           MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
           MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
         run: node scripts/store-submit.js dist-desktop/AICodeZero-Store.zip "$(unzip -Z1 dist-desktop/AICodeZero-Store.zip | head -1)"
-      - name: Create draft release
-        id: release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          files: |
-            dist-desktop/*.AppImage
-            dist-desktop/*.deb
-            dist-desktop/AICodeZero-Windows-Installer.exe
-            dist-desktop/*.blockmap
-            dist-desktop/latest*.yml
-            dist-desktop/SHA256SUMS.txt
-      - name: Install snapcraft
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: sudo snap install snapcraft --classic --channel=8.x/stable
-      - name: Upload the snap to the Snap Store (stable)
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        run: snapcraft upload --release=stable dist-desktop/*.snap
-      # Undo the earlier steps if a later one failed.
-      - name: Delete the GitHub draft release
-        if: failure() && steps.release.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ "$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
-            gh release delete "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --yes
-          fi
+      # If the upload failed after the submission was created, delete it so
+      # the next attempt isn't blocked by a half-made pending submission.
       - name: Delete the Partner Center submission
         if: failure() && steps.store.outputs.submission != ''
         env:

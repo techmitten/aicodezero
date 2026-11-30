@@ -16,7 +16,7 @@ Code signing adds a digital signature to a program, so your computer can tell wh
 
 Releases are built automatically on GitHub's servers from the [`TechMitten/aicodezero`](https://github.com/TechMitten/aicodezero) repository, by the [Desktop workflow](https://github.com/TechMitten/aicodezero/blob/master/.github/workflows/desktop.yml). Nobody builds the files by hand.
 
-The workflow builds the AppImage, `.deb` and Snap on Linux and the Store package on Windows. It publishes only if every build succeeds:
+The workflow builds the AppImage, `.deb` and Snap on Linux and the Store package on Windows. Each one is published only if its own build succeeds, so a problem with one doesn't hold back the others:
 
 - The Store package goes to Microsoft for review. After Microsoft signs and approves it, it's published through the Store.
 - The Snap goes to the Snap Store.
