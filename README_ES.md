@@ -20,8 +20,6 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="Estrellas en GitHub" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
-  <a href="https://discord.gg/a7QfqbvaF9"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white"></a>
-  <a href="https://web.appblips.com/"><img alt="Probar la demo en vivo" src="https://img.shields.io/badge/Try-Live_Demo-4F46E5?style=flat"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
