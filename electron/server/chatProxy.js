@@ -11,7 +11,7 @@
 // `user_provider`. There is no server-side provider.
 
 import { lookupGenerationUsage } from './generationUsage.js';
-import { resolveUserProvider, applyProviderSettings, providerLabel, DEFAULT_BUILD_MAX_TOKENS } from './providers.js';
+import { resolveUserProvider, applyProviderSettings, providerLabel, defaultBuildMaxTokens } from './providers.js';
 import { relayUpstream } from './relay.js';
 import { callAnthropic } from './anthropic.js';
 
@@ -80,17 +80,30 @@ const upstreamErrorMessage = async (upstream) => {
 // A smaller output limit to retry with after a provider rejected `current`,
 // or null when no useful limit is left. Dropping the limit instead would fall
 // back to the provider's own default, often a few thousand tokens, which cuts
-// a whole app off halfway: the problem DEFAULT_BUILD_MAX_TOKENS exists for.
+// a whole app off halfway: the problem the build default exists for.
 const MIN_RETRY_LIMIT = 1024;
-const OUTPUT_LIMIT_ERROR = /max_(?:completion_)?tokens|max(?:imum)?[ _-]?output|output[ _-]?tokens/i;
+// An output limit above the model's maximum, or one that doesn't fit in the
+// context window together with the input.
+const CONTEXT_ERROR = /context[ _-]?(?:length|window)/i;
+const OUTPUT_LIMIT_ERROR = new RegExp(`max_(?:completion_)?tokens|max(?:imum)?[ _-]?output|output[ _-]?tokens|${CONTEXT_ERROR.source}`, 'i');
+const roomLeft = (room, current) => (room >= MIN_RETRY_LIMIT && room < current ? room : null);
 export const smallerOutputLimit = (detail, current) => {
   const text = String(detail).replace(/(\d),(?=\d{3}\b)/g, '$1');
   // "input + max_tokens > context" (Anthropic): the room left after the input.
   const sum = text.match(/(\d+)\s*\+\s*(\d+)\s*>\s*(\d+)/);
-  if (sum && Number(sum[2]) === current) {
-    const room = Number(sum[3]) - Number(sum[1]);
-    return room >= MIN_RETRY_LIMIT && room < current ? room : null;
+  if (sum && Number(sum[2]) === current) return roomLeft(Number(sum[3]) - Number(sum[1]), current);
+  // "maximum context length is 128000 tokens. However, you requested 140000
+  // tokens (12000 in the messages, 128000 in the completion)" (OpenAI,
+  // DeepSeek; OpenRouter says "about"): the total includes the limit, so
+  // the room left is the window minus everything else.
+  const window = text.match(/context[ _-]?(?:length|window)[^\d]{0,40}?(\d+)/i);
+  const requested = text.match(/requested\s+(?:about\s+)?(\d+)/i);
+  if (window && requested && Number(requested[1]) > current) {
+    return roomLeft(Number(window[1]) - (Number(requested[1]) - current), current);
   }
+  // A context overflow in another wording: its numbers are the window and
+  // the input, not a maximum output, so halve.
+  if (CONTEXT_ERROR.test(text)) return roomLeft(Math.floor(current / 2), current);
   // Most providers name their maximum ("at most 16384", "range [1, 8192]");
   // otherwise halve.
   const named = (text.match(/\b\d+\b/g) || []).map(Number).filter((n) => n >= MIN_RETRY_LIMIT && n < current);
@@ -127,7 +140,7 @@ export async function handleChatProxy(request, env, { connectTimeoutMs = UPSTREA
   }
 
   // Settings → AI may supply an output limit. Without one, builds get
-  // DEFAULT_BUILD_MAX_TOKENS and Ask uses the provider's default.
+  // defaultBuildMaxTokens() and Ask uses the provider's default.
   const maxTokens = payload?.max_tokens;
   if (maxTokens != null && (!Number.isSafeInteger(maxTokens) || maxTokens <= 0)) {
     return badRequest('The output token limit must be a positive whole number. Change it in Settings → AI.');
@@ -171,7 +184,7 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
   // where a rejection can be retried.
   const defaultLimit = maxTokens == null && (payload.ask !== true || provider.id === 'anthropic');
   if (maxTokens != null) bodyObj.max_tokens = maxTokens;
-  else if (defaultLimit) bodyObj.max_tokens = DEFAULT_BUILD_MAX_TOKENS;
+  else if (defaultLimit) bodyObj.max_tokens = defaultBuildMaxTokens(provider.id, model);
 
   if (tools) bodyObj.tools = tools;
   if (tool_choice) bodyObj.tool_choice = tool_choice;

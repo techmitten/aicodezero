@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
 import { loadOutputTokenLimit, saveOutputTokenLimit } from '../lib/config';
-import { DEFAULT_BUILD_MAX_TOKENS } from '../../electron/server/providers.js';
+import { defaultBuildMaxTokens } from '../../electron/server/providers.js';
 
-// Building has an app default (applied by the chat proxy); Ask leaves the
-// limit to the AI provider.
-const defaultLabel = (askMode) => (askMode ? 'Provider default' : `Default (${DEFAULT_BUILD_MAX_TOKENS.toLocaleString('en-US')})`);
+// Building has an app default for the saved model (applied by the chat
+// proxy); Ask leaves the limit to the AI provider.
+const formatTokens = (count) => count.toLocaleString('en-US');
+const defaultLabel = (askMode, buildDefault) => (askMode ? 'Provider default' : `Default (${formatTokens(buildDefault)})`);
 
-function OutputTokenLimit({ askMode = false, title, description }) {
+function OutputTokenLimit({ askMode = false, buildDefault, title, description }) {
   const [draft, setDraft] = useState(() => String(loadOutputTokenLimit(askMode) ?? ''));
   const [invalid, setInvalid] = useState(false);
   const id = askMode ? 'set-max-tokens-ask' : 'set-max-tokens-build';
@@ -41,7 +42,7 @@ function OutputTokenLimit({ askMode = false, title, description }) {
           step="1"
           value={draft}
           onChange={changeLimit}
-          placeholder={defaultLabel(askMode)}
+          placeholder={defaultLabel(askMode, buildDefault)}
           aria-labelledby={id}
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : undefined}
@@ -56,9 +57,10 @@ function OutputTokenLimit({ askMode = false, title, description }) {
 // `provider`: the saved AI settings (provider.get() result), null until read.
 export default function OutputTokenSettings({ provider }) {
   if (!provider) return null;
+  const buildDefault = defaultBuildMaxTokens(provider.id, provider.model);
   return (
     <>
-      <OutputTokenLimit title="Output tokens: building" description={`Maximum tokens per response when building, including thinking. Leave empty for the default of ${DEFAULT_BUILD_MAX_TOKENS.toLocaleString('en-US')}.`} />
+      <OutputTokenLimit buildDefault={buildDefault} title="Output tokens: building" description={`Maximum tokens per response when building, including thinking. Leave empty for the default of ${formatTokens(buildDefault)}.`} />
       <OutputTokenLimit askMode title="Output tokens: Ask" description="Maximum tokens per Ask response. Leave empty to let your AI provider choose." />
     </>
   );

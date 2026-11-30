@@ -54,6 +54,19 @@ const OFF_EFFORTS = new Set([false, 'none', 'off', 'disabled', '']);
 // default, except on Anthropic, which requires a limit.
 export const DEFAULT_BUILD_MAX_TOKENS = 64000;
 
+// Claude models that can write up to 128K tokens per reply. Their thinking
+// counts toward max_tokens, and at a high effort a build can spend all of
+// 64K on thinking and stop before it writes any code. These models get the
+// full 128K by default. A wrong guess is still safe: the proxy retries
+// with the limit named in the model's error (chatProxy.js).
+const CLAUDE_128K_OUTPUT = /^claude-(?:(?:opus|sonnet|fable|mythos)-(?:[5-9]|4-[6-9])|haiku-(?:5-[5-9]|[6-9]))/;
+export const CLAUDE_BUILD_MAX_TOKENS = 128000;
+
+// The output limit used when Settings → AI sets none.
+export const defaultBuildMaxTokens = (providerId, model) => (
+  providerId === 'anthropic' && CLAUDE_128K_OUTPUT.test(String(model || '')) ? CLAUDE_BUILD_MAX_TOKENS : DEFAULT_BUILD_MAX_TOKENS
+);
+
 // The first entry is the default in onboarding and Settings.
 export const USER_PROVIDER_IDS = ['anthropic', 'openai', 'gemini', 'xai', 'deepseek', 'openrouter'];
 export const USER_PROVIDER_OPTIONS = USER_PROVIDER_IDS.map((id) => ({

@@ -122,7 +122,7 @@ test('a streamed reply becomes OpenAI chunks through the SDK', async () => {
   assert.equal(sent.headers.get('x-api-key'), 'sk-ant-test');
   assert.match(sent.headers.get('anthropic-beta'), /server-side-fallback-2026-07-01/);
   assert.equal(sent.body.stream, true);
-  assert.equal(sent.body.max_tokens, 64000);
+  assert.equal(sent.body.max_tokens, 128000);
   const chunks = (await response.text()).split('\n\n').filter(Boolean).map((line) => line.slice(6));
   assert.equal(chunks.at(-1), '[DONE]');
   // The input counts come first, from message_start, so a stream stopped
@@ -155,9 +155,11 @@ test('non-streamed replies and errors keep the OpenAI-compatible shape', async (
 });
 
 test('Anthropic sends the given limit, or the app default without one', async () => {
-  for (const [max_tokens, expected] of [[undefined, 64000], [4000, 4000]]) {
+  // Models with a 128K output limit get all of it, so thinking can't use up
+  // the whole reply before any code is written.
+  for (const [model, max_tokens, expected] of [['claude-test', undefined, 64000], ['claude-test', 4000, 4000], ['claude-opus-5-5', undefined, 128000]]) {
     let requests = 0;
-    const response = await callAnthropic({ model: 'claude-test', max_tokens, messages: [{ role: 'user', content: 'hi' }] }, provider, {
+    const response = await callAnthropic({ model, max_tokens, messages: [{ role: 'user', content: 'hi' }] }, provider, {
       fetchImpl: async (url, init) => {
         requests++;
         assert.equal(init.method, 'POST');

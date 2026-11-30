@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { handleChatProxy, smallerOutputLimit } from '../electron/server/chatProxy.js';
+import { defaultBuildMaxTokens } from '../electron/server/providers.js';
 
 const env = {};
 // Every request runs on the user's own provider (Settings → AI).
@@ -123,12 +124,30 @@ test('providers get the 64K build default; Ask does not', async (t) => {
   }
 });
 
+test('Claude models with a 128K output limit get it as their build default', () => {
+  for (const model of ['claude-opus-5-5', 'claude-opus-4-6', 'claude-sonnet-4-6', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-haiku-5-5']) {
+    assert.equal(defaultBuildMaxTokens('anthropic', model), 128000, model);
+  }
+  for (const [id, model] of [['anthropic', 'claude-haiku-4-5'], ['anthropic', 'claude-opus-4-1-20250805'], ['anthropic', 'claude-sonnet-4-5'], ['openrouter', 'claude-opus-5-5'], ['openai', 'gpt-5']]) {
+    assert.equal(defaultBuildMaxTokens(id, model), 64000, `${id} ${model}`);
+  }
+});
+
 test('smallerOutputLimit reads the allowed limit from provider errors', () => {
   // DeepSeek, Anthropic model cap, OpenAI, Anthropic context overflow.
   assert.equal(smallerOutputLimit('Invalid max_tokens value, the valid range of max_tokens is [1, 8192]', 64000), 8192);
   assert.equal(smallerOutputLimit('max_tokens: 64000 > 32000, which is the maximum allowed number of output tokens for claude-opus-4-1-20250805', 64000), 32000);
   assert.equal(smallerOutputLimit('This model supports at most 16,384 completion tokens.', 64000), 16384);
   assert.equal(smallerOutputLimit('input length and `max_tokens` exceed context limit: 150000 + 64000 > 200000, decrease input length or `max_tokens` and try again', 64000), 50000);
+  // OpenAI/DeepSeek and OpenRouter context overflows: the window minus the
+  // input (and tools), not the input size.
+  assert.equal(smallerOutputLimit("This model's maximum context length is 128000 tokens. However, you requested 140000 tokens (12000 in the messages, 128000 in the completion). Please reduce the length of the messages or completion.", 128000), 116000);
+  assert.equal(smallerOutputLimit("This model's maximum context length is 131072 tokens. However, you requested 150000 tokens (20000 in the messages, 2000 in the functions, 128000 in the completion).", 128000), 109072);
+  assert.equal(smallerOutputLimit("This endpoint's maximum context length is 131072 tokens. However, you requested about 140000 tokens (12000 of text input, 128000 in the output). Please reduce the length of either one.", 128000), 119072);
+  // An overflow in unknown wording halves rather than taking the input size.
+  assert.equal(smallerOutputLimit('Request exceeds the context window (input 12000 tokens)', 64000), 32000);
+  // The input alone fills the window: nothing to retry with.
+  assert.equal(smallerOutputLimit("This model's maximum context length is 128000 tokens. However, you requested 191000 tokens (127000 in the messages, 64000 in the completion).", 64000), null);
   // No room left after the input, or nothing left to halve.
   assert.equal(smallerOutputLimit('input length and `max_tokens` exceed context limit: 199500 + 64000 > 200000', 64000), null);
   assert.equal(smallerOutputLimit('max_tokens too large', 1500), null);
@@ -165,6 +184,10 @@ test('a provider that rejects the default limit gets the request again with a sm
   const custom = await run({ max_tokens: 99999 }, () => reject(400, 'max_tokens is too large'));
   assert.equal(custom.status, 400);
   assert.equal(bodies.length, 1);
+  // A context overflow is retried with the room left in the window.
+  const overflow = await run({}, () => reject(400, "This model's maximum context length is 70000 tokens. However, you requested 76000 tokens (12000 in the messages, 64000 in the completion)."));
+  assert.equal(overflow.status, 200);
+  assert.deepEqual(bodies.map((b) => b.max_completion_tokens), [64000, 58000]);
   const unrelated = await run({}, () => reject(400, 'Invalid model'));
   assert.equal(unrelated.status, 400);
   assert.equal(bodies.length, 1);

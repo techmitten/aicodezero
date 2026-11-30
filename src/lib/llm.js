@@ -1,5 +1,6 @@
 import { applySurgicalEdits, listSections, viewCode, sanitizeHtmlResponse, extractLeadingReply, extractUserNotes, invalidArgumentsError } from './edits';
 import { messageHeaders } from './messageId';
+import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
 import { loadAskClarifyingQuestions, loadOutputTokenLimit, loadPromptSuggestions } from './config';
 import { describeProjectForSuggestions, describeBuildLimits, recentRequests, parseSuggestions, MAX_SUGGESTIONS } from './promptSuggestions';
@@ -822,13 +823,31 @@ export const CONTINUE_INSTRUCTION = 'Your reply was cut off by the output limit.
 // when the joined text is parsed (sanitizeHtmlResponse).
 const LEADING_FENCE_RE = /^\s*```[a-z]*[ \t]*\n?/i;
 
+// Thinking counts toward the output limit. At a high effort a model can think
+// until it reaches the limit and stop before writing anything. Sending the
+// same request again would only repeat that, so the retry asks for less
+// reasoning.
+export const REDUCED_EFFORT = 'low';
+const thoughtThroughLimit = (message) => (
+  message?.finishReason === 'length' && !String(message.content || '').trim() && !message.tool_calls?.length
+);
+const aboveReducedEffort = (effort) => EFFORT_SCALE.indexOf(effort) > EFFORT_SCALE.indexOf(REDUCED_EFFORT);
+
 // requestModelText for replies that are whole documents. Providers stop at
 // their output limit and say so with finish_reason 'length'; a page cut off
 // halfway can't be fixed by search/replace repairs, so ask the model to
 // continue and join the parts. Streamed continuation text reaches onChunk
 // like the first part, so live views keep growing.
-export const requestFullText = async ({ messages, onChunk = null, ...options }) => {
+export const requestFullText = async ({ messages, onChunk = null, ...requestOptions }) => {
+  let options = requestOptions;
   let message = await requestModelText({ messages, onChunk, ...options });
+  if (thoughtThroughLimit(message) && aboveReducedEffort(options.reasoningEffort)) {
+    if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (onChunk) onChunk('The AI used its whole output limit on reasoning. Retrying with less reasoning…', 'status');
+    // Continuations below keep the reduced effort too.
+    options = { ...options, reasoningEffort: REDUCED_EFFORT };
+    message = await requestModelText({ messages, onChunk, ...options });
+  }
   let text = message.content || '';
   let continuations = 0;
   while (message.finishReason === 'length' && text && continuations < MAX_CONTINUATIONS) {

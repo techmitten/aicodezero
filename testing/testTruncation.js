@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 const savedFetch = globalThis.fetch;
 try {
-  const { requestFullText, generateAppCode, executeRefinementTool, CONTINUE_INSTRUCTION, MAX_CONTINUATIONS } = await server.ssrLoadModule('/src/lib/llm.js');
+  const { requestFullText, generateAppCode, executeRefinementTool, CONTINUE_INSTRUCTION, MAX_CONTINUATIONS, REDUCED_EFFORT } = await server.ssrLoadModule('/src/lib/llm.js');
   const { sanitizeHtmlResponse, extractLeadingReply } = await server.ssrLoadModule('/src/lib/edits.js');
   const { checkSyntax } = await server.ssrLoadModule('/src/lib/syntaxCheck.js');
 
@@ -62,6 +62,30 @@ try {
   assert.equal(requests.length, MAX_CONTINUATIONS + 1);
   assert.equal(capped.content, 'x'.repeat(MAX_CONTINUATIONS + 1));
   assert.equal(capped.truncated, true);
+
+  // A reply that spent the whole limit on reasoning (no text, no tool calls)
+  // is asked again with less reasoning, not repeated as it was.
+  responses = [
+    { parts: [], finish: 'length' },
+    { parts: ['<!DOCTYPE html><html><body>ok</body></html>'], finish: 'stop' },
+  ];
+  requests = [];
+  statuses.length = 0;
+  const rethought = await requestFullText({
+    messages: [{ role: 'user', content: 'Build it' }],
+    onChunk: (chunk, kind) => { if (kind === 'status') statuses.push(chunk); },
+    reasoningEffort: 'high',
+    retry: false,
+  });
+  assert.equal(rethought.content, '<!DOCTYPE html><html><body>ok</body></html>');
+  assert.deepEqual(requests.map((body) => body.reasoning_effort), ['high', REDUCED_EFFORT]);
+  assert.ok(statuses.some((s) => /less reasoning/.test(s)));
+  // Already at the reduced effort: nothing to lower, so no extra request.
+  responses = [{ parts: [], finish: 'length' }];
+  requests = [];
+  const atLow = await requestFullText({ messages: [{ role: 'user', content: 'Build it' }], onChunk: () => {}, reasoningEffort: REDUCED_EFFORT, retry: false });
+  assert.equal(requests.length, 1);
+  assert.equal(atLow.content, '');
 
   // Full generation (non-streamed): the build comes back whole, with no
   // syntax errors and no repair round.

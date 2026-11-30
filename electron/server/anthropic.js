@@ -8,7 +8,7 @@
 // unchanged.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { DEFAULT_BUILD_MAX_TOKENS } from './providers.js';
+import { defaultBuildMaxTokens } from './providers.js';
 import { ADAPTIVE_CLAUDE as ADAPTIVE_MODEL, parseAnthropicCapabilities } from './reasoning.js';
 
 // Claude's thinking blocks carry signatures and must be sent back exactly as
@@ -383,7 +383,7 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     const params = toAnthropicParams(body);
     // Messages requires max_tokens. chatProxy.js always sends one; this is
     // only a backstop for other callers.
-    params.max_tokens ??= DEFAULT_BUILD_MAX_TOKENS;
+    params.max_tokens ??= defaultBuildMaxTokens('anthropic', params.model);
     console.info(`[anthropic] request: ${describeParams(params)}${body.stream ? ' (streaming)' : ''}`);
     source = client.beta.messages.stream(params);
     if (!body.stream) {
