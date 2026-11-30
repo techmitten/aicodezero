@@ -9,7 +9,7 @@ const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
 const PreviewPane = lazy(() => import('./components/PreviewPane'));
 const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
-import { getTourState } from './lib/tourSteps';
+import { getTourState, hasBuildToTour } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 import { isProjectNameTaken } from './lib/projectsStorage';
@@ -3316,8 +3316,9 @@ export default function App({ coldStart = false }) {
     <>
     <div className="app-shell fixed inset-0 overflow-hidden bg-slate-50 flex flex-col font-sans">
 
-      {/* The home tour starts on its own (homeTourReady); only the build tour is offered. */}
-      {!isResumingProject && !showHero && (
+      {/* The home tour starts on its own (homeTourReady); only the build tour is
+          offered, and only once there is a build (not while clarifying questions wait). */}
+      {!isResumingProject && !showHero && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
           <TourInvitation part="build" onStart={startTour} building={isGenerating} />
         </Suspense>

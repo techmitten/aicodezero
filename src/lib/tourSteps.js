@@ -33,6 +33,15 @@ export function setTourState(state, part = 'build') {
   try { localStorage.setItem(TOUR_KEYS[part], state); } catch { /* Optional preference. */ }
 }
 
+// Whether the project has a build for the build tour to show, so its
+// invitation ("Your build is ready") can be offered. Clarifying questions and
+// image confirmations ('clarify') and Ask answers come before the first build
+// and change nothing, so they don't count. Imports and versions saved without
+// an editMode do.
+export function hasBuildToTour(versions) {
+  return Array.isArray(versions) && versions.some((v) => v && v.editMode !== 'clarify' && v.editMode !== 'ask');
+}
+
 // The home page, before anything is built.
 export function buildHomeTourSteps({ wideScreen }) {
   const steps = [

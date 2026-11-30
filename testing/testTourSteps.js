@@ -1,7 +1,7 @@
 // Run: node testing/testTourSteps.js
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { buildHomeTourSteps, buildTourSteps, HOME_TOUR_KEY, TOUR_KEY } from '../src/lib/tourSteps.js';
+import { buildHomeTourSteps, buildTourSteps, hasBuildToTour, HOME_TOUR_KEY, TOUR_KEY } from '../src/lib/tourSteps.js';
 
 // Every anchor a step names must exist somewhere in the UI, or the step loses
 // its spotlight (it falls back to the next anchor, and the last one is final).
@@ -85,5 +85,15 @@ for (const studioMode of ['app', 'website', 'game', 'codebase']) {
     }
   }
 }
+
+// The build tour's invitation says the build is ready, so it waits for one:
+// not while clarifying questions (or an image confirmation) are unanswered.
+assert.equal(hasBuildToTour([]), false, 'no versions: nothing built yet');
+assert.equal(hasBuildToTour([{ editMode: 'clarify', clarifyingQuestions: [{ question: 'Style?', options: ['Clean', 'Bold'] }] }]), false, 'clarifying questions waiting');
+assert.equal(hasBuildToTour([{ editMode: 'clarify', imageConfirm: { matches: [] } }]), false, 'image confirmation waiting');
+assert.equal(hasBuildToTour([{ editMode: 'ask', reply: 'An answer' }]), false, 'Ask answer only');
+assert.equal(hasBuildToTour([{ editMode: 'clarify' }, { editMode: 'full-generation' }]), true, 'built after answering');
+assert.equal(hasBuildToTour([{ editMode: 'import' }]), true, 'imported codebase');
+assert.equal(hasBuildToTour([{ code: '<p>saved</p>' }]), true, 'version saved without editMode');
 
 console.log('tour steps ok');
