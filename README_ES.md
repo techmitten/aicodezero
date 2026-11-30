@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Descargar para Windows" src=".github/readme/download-windows.svg" width="200" height="61"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Descargar para Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.appblips.com/"><img alt="Pruébalo en tu navegador" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
+  <a href="https://web.aicodezero.com/"><img alt="Pruébalo en tu navegador" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Ejecútalo localmente con tu propia clave de API (Anthropic, OpenAI, Gemini, xAI
 
 ## Demo en vivo
 
-Prueba AppBlips directamente en tu navegador en **[web.appblips.com](https://web.appblips.com/)**.
+Prueba AppBlips directamente en tu navegador en **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 Para disfrutar de la experiencia completa (proyectos guardados como carpetas en tu disco y almacenamiento de claves cifrado mediante el llavero del sistema operativo), descarga la aplicación de escritorio arriba o ejecuta tu propia copia con `npm start` o Docker.
 
@@ -91,7 +91,7 @@ Abre [http://localhost:3000](http://localhost:3000). Detén el servicio con `doc
 Requiere [Node.js](https://nodejs.org/) 22.12 LTS o superior.
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start

@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="下载 Windows 版" src=".github/readme/download-windows.svg" width="200" height="61"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="下载 Ubuntu 版" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.appblips.com/"><img alt="在浏览器中体验" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
+  <a href="https://web.aicodezero.com/"><img alt="在浏览器中体验" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ## 在线演示
 
-访问 **[web.appblips.com](https://web.appblips.com/)**，直接在浏览器中体验 AppBlips。
+访问 **[web.aicodezero.com](https://web.aicodezero.com/)**，直接在浏览器中体验 AppBlips。
 
 如需体验完整功能（将项目作为文件夹保存到本地磁盘，以及通过系统钥匙串加密存储 API 密钥），请下载上方的桌面端应用，或使用 `npm start` 或 Docker 运行你自己的实例。
 
@@ -91,7 +91,7 @@ docker compose up -d
 需要 [Node.js](https://nodejs.org/) 22.12 LTS 或更高版本。
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start

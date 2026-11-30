@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Niżżel għal Windows" src=".github/readme/download-windows.svg" width="200" height="61"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.appblips.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
+  <a href="https://web.aicodezero.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ## Demo Live
 
-Ipprova AppBlips fil-browser tiegħek fuq **[web.appblips.com](https://web.appblips.com/)**.
+Ipprova AppBlips fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħażna kriptata taċ-ċwievet permezz tal-OS keychain), niżżel l-app tad-desktop hawn fuq jew ħaddem il-kopja tiegħek permezz ta' `npm start` jew Docker.
 
@@ -91,7 +91,7 @@ Iftaħ [http://localhost:3000](http://localhost:3000). Waqqfu permezz ta' `docke
 Jeħtieġ [Node.js](https://nodejs.org/) 22.12 LTS jew aktar ġdid.
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start

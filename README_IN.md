@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows के लिए डाउनलोड करें" src=".github/readme/download-windows.svg" width="200" height="61"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu के लिए डाउनलोड करें" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.appblips.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
+  <a href="https://web.aicodezero.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ## लाइव डेमो
 
-**[web.appblips.com](https://web.appblips.com/)** पर अपने ब्राउज़र में AppBlips को आज़माएँ।
+**[web.aicodezero.com](https://web.aicodezero.com/)** पर अपने ब्राउज़र में AppBlips को आज़माएँ।
 
 पूर्ण अनुभव (डिस्क पर फ़ोल्डर के रूप में सहेजे गए प्रोजेक्ट्स, और एक एन्क्रिप्टेड OS-कीचेन की-स्टोर) के लिए, ऊपर दिया गया डेस्कटॉप ऐप डाउनलोड करें या `npm start` अथवा Docker के साथ अपनी खुद की कॉपी चलाएँ।
 
@@ -91,7 +91,7 @@ docker compose up -d
 इसके लिए [Node.js](https://nodejs.org/) 22.12 LTS या नए संस्करण की आवश्यकता है।
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start

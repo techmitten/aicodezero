@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows版をダウンロード" src=".github/readme/download-windows.svg" width="200" height="61"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.appblips.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
+  <a href="https://web.aicodezero.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ## ライブデモ
 
-**[web.appblips.com](https://web.appblips.com/)** から、ブラウザ上で直接 AppBlips をお試しいただけます。
+**[web.aicodezero.com](https://web.aicodezero.com/)** から、ブラウザ上で直接 AppBlips をお試しいただけます。
 
 すべての機能（ディスク上のフォルダへのプロジェクト保存や、OSキーチェーンによる暗号化キーストアなど）を利用するには、上記からデスクトップアプリをダウンロードするか、`npm start` または Docker を使用してご自身の環境で実行してください。
 
@@ -91,7 +91,7 @@ docker compose up -d
 [Node.js](https://nodejs.org/) 22.12 LTS 以降が必要です。
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start
