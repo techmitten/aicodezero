@@ -114,8 +114,9 @@ snapcraft:
     # Title, summary and description match the live store listing. Their words
     # are what Snap Store search matches (builder, maker, no-code, vibe coding,
     # AppBlips, the former name), so keep those words when rewording. The title defaults to
-    # productName ("AI Code Zero") if removed.
-    title: "AI Code Zero: AI App, Website & Game Builder"
+    # productName ("AI Code Zero") if removed. Snapcraft rejects a title over
+    # 40 characters, which fails the whole Desktop build.
+    title: "AI Code Zero: AI App & Website Builder"
     summary: "AI builder: turn a text prompt into a working app, website or game."
     description: |
       AI Code Zero turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Formerly AppBlips.)
