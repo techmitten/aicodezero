@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleAlert, CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import Modal, { ModalCloseButton } from '../Modal';
-import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../SettingControls';
+import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON, SelectMenu } from '../SettingControls';
 import {
-  MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_PROJECT_NAME_LENGTH, MAX_URL_LENGTH, SUBMISSION_KINDS,
-  sendStoreSubmission, validateStoreSubmission,
+  MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_PROJECT_NAME_LENGTH, MAX_SCREENSHOTS, MAX_URL_LENGTH,
+  MIN_SCREENSHOTS, SUBMISSION_KINDS, categoriesFor, sendStoreSubmission, validateStoreSubmission,
 } from '../../lib/store/submit';
+import { makeStoreIcon, makeStoreScreenshot } from '../../lib/store/images';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
@@ -19,8 +20,20 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
   const [projectName, setProjectName] = useState(initialProjectName);
   const [projectUrl, setProjectUrl] = useState(initialUrl);
   const [kind, setKind] = useState(SUBMISSION_KINDS.some((option) => option.key === initialKind) ? initialKind : '');
+  const [category, setCategory] = useState('');
+  const [secondaryCategory, setSecondaryCategory] = useState('');
   const [description, setDescription] = useState('');
   const [consent, setConsent] = useState(false);
+  // Data URLs of the picked images (lib/store/images.js), sent as base64.
+  const [icon, setIcon] = useState('');
+  const [screenshots, setScreenshots] = useState([]);
+  // '' | 'icon' | 'screenshots': which picker is reading files.
+  const [reading, setReading] = useState('');
+  const [imageError, setImageError] = useState('');
+  // A category dropdown is open: Escape closes it before the dialog.
+  const [selectOpen, setSelectOpen] = useState(false);
+  const iconInputRef = useRef(null);
+  const screenshotInputRef = useRef(null);
   // Bot protection (see lib/aicodezeroInbox.js): a honeypot people never see,
   // and when the form opened, to catch sends faster than anyone could type.
   const [botcheck, setBotcheck] = useState(false);
@@ -32,18 +45,77 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || selectOpen) return;
       event.stopPropagation();
       onClose();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  }, [onClose, selectOpen]);
 
   // Closing mid-send drops the submission instead of updating an unmounted dialog.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const fields = { name, email, projectName, projectUrl, kind, description, consent };
+  // A different kind means a different category list: drop any choice that
+  // no longer applies.
+  const chooseKind = (nextKind) => {
+    setKind(nextKind);
+    const categories = categoriesFor(nextKind);
+    if (!categories.includes(category)) setCategory('');
+    if (!categories.includes(secondaryCategory) || secondaryCategory === category) setSecondaryCategory('');
+  };
+
+  const chooseCategory = (nextCategory) => {
+    setCategory(nextCategory);
+    if (secondaryCategory === nextCategory) setSecondaryCategory('');
+  };
+
+  const fields = { name, email, projectName, projectUrl, kind, description, category, secondaryCategory, icon, screenshots, consent };
+
+  const pickIcon = async (event) => {
+    const file = event.target.files?.[0];
+    // Let the same file be picked again after a failure.
+    event.target.value = '';
+    if (!file) return;
+    setReading('icon');
+    setImageError('');
+    try {
+      setIcon(await makeStoreIcon(file));
+    } catch (error) {
+      setImageError(error.message);
+    } finally {
+      setReading('');
+    }
+  };
+
+  const pickScreenshots = async (event) => {
+    const files = [...(event.target.files || [])];
+    event.target.value = '';
+    if (!files.length) return;
+    const room = MAX_SCREENSHOTS - screenshots.length;
+    if (room <= 0) {
+      setImageError(`You can add up to ${MAX_SCREENSHOTS} screenshots.`);
+      return;
+    }
+    setReading('screenshots');
+    setImageError(files.length > room ? `Only the first ${room} were added: the limit is ${MAX_SCREENSHOTS} screenshots.` : '');
+    const added = [];
+    for (const file of files.slice(0, room)) {
+      try {
+        added.push(await makeStoreScreenshot(file));
+      } catch (error) {
+        setImageError(error.message);
+      }
+    }
+    if (added.length) setScreenshots((current) => [...current, ...added].slice(0, MAX_SCREENSHOTS));
+    setReading('');
+  };
+
+  const removeScreenshot = (index) => {
+    setImageError('');
+    setScreenshots((current) => current.filter((_, i) => i !== index));
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     const problem = validateStoreSubmission(fields);
@@ -65,6 +137,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
   };
 
   const sending = state === 'sending';
+  const busy = sending || Boolean(reading);
   return (
     <Modal
       zIndex={zIndex}
@@ -170,7 +243,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                       name="store-submit-kind"
                       value={option.key}
                       checked={kind === option.key}
-                      onChange={() => setKind(option.key)}
+                      onChange={() => chooseKind(option.key)}
                       className="accent-brand"
                     />
                     {option.label}
@@ -178,9 +251,49 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                 ))}
               </div>
             </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="store-submit-category" className={LABEL_CLASS}>Category</label>
+                <SelectMenu
+                  id="store-submit-category"
+                  label="Category"
+                  value={category}
+                  onChange={chooseCategory}
+                  options={categoriesFor(kind).map((name) => ({ value: name, label: name }))}
+                  fullWidth
+                  searchable
+                  placeholder={kind ? 'Choose a category' : 'Choose App or Game first'}
+                  searchPlaceholder="Search categories…"
+                  disabled={!kind}
+                  onOpenChange={setSelectOpen}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="store-submit-secondary-category" className={LABEL_CLASS}>
+                  Second category <span className="font-normal text-slate-500">(optional)</span>
+                </label>
+                <SelectMenu
+                  id="store-submit-secondary-category"
+                  label="Second category"
+                  value={secondaryCategory}
+                  onChange={setSecondaryCategory}
+                  options={[
+                    { value: '', label: 'None' },
+                    ...categoriesFor(kind)
+                      .filter((name) => name !== category)
+                      .map((name) => ({ value: name, label: name })),
+                  ]}
+                  fullWidth
+                  searchable
+                  searchPlaceholder="Search categories…"
+                  disabled={!kind}
+                  onOpenChange={setSelectOpen}
+                />
+              </div>
+            </div>
             <div className="space-y-1.5">
               <label htmlFor="store-submit-description" className={LABEL_CLASS}>
-                Tell us about it <span className="font-normal text-slate-500">(optional)</span>
+                Tell us about it
               </label>
               <textarea
                 id="store-submit-description"
@@ -192,6 +305,106 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                 className={`${FIELD_CLASS} resize-y`}
               />
             </div>
+            <div className="space-y-1.5">
+              <span id="store-submit-icon-title" className={LABEL_CLASS}>Icon image</span>
+              <div className="flex items-center gap-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  {icon
+                    ? <img src={icon} alt="" className="h-full w-full object-contain" />
+                    : <ImagePlus size={20} className="text-slate-400" aria-hidden="true" />}
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={iconInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={pickIcon}
+                      className="hidden"
+                      aria-labelledby="store-submit-icon-title"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => iconInputRef.current?.click()}
+                      disabled={busy}
+                      className={`${SECONDARY_BUTTON} py-1 text-xs`}
+                    >
+                      {reading === 'icon' && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
+                      {icon ? 'Change icon…' : 'Choose icon…'}
+                    </button>
+                    {icon && (
+                      <button
+                        type="button"
+                        onClick={() => { setImageError(''); setIcon(''); }}
+                        disabled={busy}
+                        aria-label="Remove icon image"
+                        className="rounded-md p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs leading-snug text-slate-500">
+                    Square works best. It&rsquo;s shown in the App Store.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <span id="store-submit-screenshots-title" className={LABEL_CLASS}>Screenshots</span>
+              {screenshots.length > 0 && (
+                <ul className="flex flex-wrap gap-2 pt-1">
+                  {screenshots.map((image, index) => (
+                    <li key={index} className="relative">
+                      <img
+                        src={image}
+                        alt={`Screenshot ${index + 1}`}
+                        className="h-20 w-20 rounded-lg border border-slate-200 bg-slate-50 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeScreenshot(index)}
+                        disabled={busy}
+                        aria-label={`Remove screenshot ${index + 1}`}
+                        className="absolute -right-1.5 -top-1.5 rounded-full border border-slate-200 bg-white p-1 text-slate-600 shadow-sm transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  ref={screenshotInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={pickScreenshots}
+                  className="hidden"
+                  aria-labelledby="store-submit-screenshots-title"
+                  aria-describedby="store-submit-screenshots-hint"
+                />
+                <button
+                  type="button"
+                  onClick={() => screenshotInputRef.current?.click()}
+                  disabled={busy || screenshots.length >= MAX_SCREENSHOTS}
+                  className={`${SECONDARY_BUTTON} py-1 text-xs`}
+                >
+                  {reading === 'screenshots' && <Loader2 size={13} className="animate-spin" aria-hidden="true" />}
+                  Add screenshots…
+                </button>
+                <span className="text-xs text-slate-500">{screenshots.length} of {MAX_SCREENSHOTS}</span>
+              </div>
+              <p id="store-submit-screenshots-hint" className="text-xs leading-snug text-slate-500">
+                At least {MIN_SCREENSHOTS}, so people can see what it looks like. Portrait or landscape.
+              </p>
+            </div>
+            {imageError && (
+              <p role="alert" className="flex items-start gap-1.5 text-xs text-red-600">
+                <CircleAlert size={14} className="mt-px shrink-0" aria-hidden="true" />{imageError}
+              </p>
+            )}
             <label className="flex items-start gap-2.5 text-xs leading-snug text-slate-700">
               <input
                 type="checkbox"
@@ -218,7 +431,8 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
               />
             </div>
             <p className="text-xs leading-snug text-slate-600">
-              Only what you type here is sent, through the Web3Forms email service. Your email is never shown publicly.
+              Only what you enter here is sent, through the Web3Forms email service. Images are converted to
+              base64 and emailed with it. Your email is never shown publicly.
             </p>
             {state === 'error' && message && (
               <p role="alert" className="flex items-start gap-1.5 text-xs text-red-600">
@@ -228,8 +442,8 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-2">
             <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
-            <button type="submit" disabled={sending} className={PRIMARY_BUTTON}>
-              {sending ? 'Sending…' : 'Submit project'}
+            <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+              {sending ? 'Sending…' : reading ? 'Preparing images…' : 'Submit project'}
             </button>
           </div>
         </form>

@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 const {
   normalizeProjectUrl, validateStoreSubmission: validateShowcaseSubmission,
-  sendStoreSubmission: send, MAX_DESCRIPTION_LENGTH,
+  sendStoreSubmission: send, MAX_DESCRIPTION_LENGTH, MIN_SCREENSHOTS, MAX_SCREENSHOTS,
 } = await import('../src/lib/store/submit.js');
+const { isStoreIcon, isStoreScreenshot, makeStoreIcon, makeStoreScreenshot } = await import('../src/lib/store/images.js');
 const { MIN_FILL_MS, COOLDOWN_MS } = await import('../src/lib/aicodezeroInbox.js');
 const {
   APPS_DOMAIN, ICON_FILES, PREVIEW_APPS_DOMAIN, appUrl, catalogUrl, checkEntry, filterEntries, mediaUrl, publishedEntries, readCatalog,
@@ -115,8 +116,24 @@ for (const bad of ['', 'localhost:3000', 'http://localhost', 'https://192.168.1.
 
 const good = {
   name: ' Ada ', email: ' ada@example.com ', projectName: ' Pixel Pets ', projectUrl: 'pixel-pets.surge.sh',
-  kind: 'game', description: '', consent: true,
+  kind: 'game', category: 'Puzzle', secondaryCategory: 'Arcade', description: ' A game about pixel pets. ',
+  consent: true,
 };
+// Tiny stand-ins for what lib/store/images.js produces (a real canvas isn't
+// available in Node): an icon and two screenshots as base64 data URLs.
+const ICON = 'data:image/png;base64,iVBORw0KGgo=';
+const SHOTS = ['data:image/jpeg;base64,/9j/4AAQ', 'data:image/jpeg;base64,/9j/4AAQSk'];
+good.icon = ICON;
+good.screenshots = SHOTS;
+assert.equal(isStoreIcon(ICON), true);
+assert.equal(isStoreScreenshot(SHOTS[0]), true);
+assert.equal(isStoreIcon('https://example.com/icon.png'), false);
+assert.equal(isStoreScreenshot(`data:image/png;base64,${'A'.repeat(500_000)}`), false);
+// Picked files are checked before anything is read (the drawing itself needs a browser).
+await assert.rejects(makeStoreIcon(null), /isn’t an image/);
+await assert.rejects(makeStoreScreenshot({ type: 'text/plain', size: 10 }), /isn’t an image/);
+await assert.rejects(makeStoreScreenshot({ type: 'image/png', size: 11 * 1024 * 1024 }), /too big/);
+
 assert.equal(validateShowcaseSubmission(good), '');
 assert.match(validateShowcaseSubmission({ ...good, name: ' ' }), /name/);
 assert.match(validateShowcaseSubmission({ ...good, email: '' }), /email/);
@@ -125,6 +142,18 @@ assert.match(validateShowcaseSubmission({ ...good, projectName: '' }), /project�
 assert.match(validateShowcaseSubmission({ ...good, projectUrl: '' }), /address/);
 assert.match(validateShowcaseSubmission({ ...good, projectUrl: 'http://localhost:5175' }), /doesn’t look right/);
 assert.match(validateShowcaseSubmission({ ...good, kind: 'tool' }), /app or a game/);
+assert.match(validateShowcaseSubmission({ ...good, category: '' }), /Choose a category/);
+// The kind picks the list: an app category isn't offered for a game.
+assert.match(validateShowcaseSubmission({ ...good, category: 'Productivity' }), /Choose a category/);
+assert.match(validateShowcaseSubmission({ ...good, secondaryCategory: 'Puzzle' }), /different from the first/);
+assert.match(validateShowcaseSubmission({ ...good, secondaryCategory: 'Nope' }), /second category/);
+assert.equal(validateShowcaseSubmission({ ...good, secondaryCategory: '' }), '');
+assert.match(validateShowcaseSubmission({ ...good, description: ' ' }), /Tell us about/);
+assert.match(validateShowcaseSubmission({ ...good, icon: '' }), /icon image/);
+assert.match(validateShowcaseSubmission({ ...good, icon: 'https://example.com/icon.png' }), /icon image/);
+assert.match(validateShowcaseSubmission({ ...good, screenshots: SHOTS.slice(0, MIN_SCREENSHOTS - 1) }), /at least 2/);
+assert.match(validateShowcaseSubmission({ ...good, screenshots: [SHOTS[0], 'nope'] }), /couldn’t be read/);
+assert.match(validateShowcaseSubmission({ ...good, screenshots: Array(MAX_SCREENSHOTS + 1).fill(SHOTS[0]) }), /at most 4/);
 assert.match(validateShowcaseSubmission({ ...good, consent: false }), /Tick/);
 
 // A clock the test moves by hand, as in testConnectorRequest.js.
@@ -162,13 +191,20 @@ assert.equal(body.email, 'ada@example.com');
 assert.equal(body.project_name, 'Pixel Pets');
 assert.equal(body.project_url, 'https://pixel-pets.surge.sh/');
 assert.equal(body.project_type, 'Game');
+assert.equal(body.category, 'Puzzle');
+assert.equal(body.secondary_category, 'Arcade');
 assert.equal(body.description.length, MAX_DESCRIPTION_LENGTH);
 assert.equal(body.permission_to_feature, 'Yes');
+assert.equal(body.icon_base64, ICON);
+assert.equal(body.screenshot_count, 2);
+assert.equal(body.screenshot_1_base64, SHOTS[0]);
+assert.equal(body.screenshot_2_base64, SHOTS[1]);
 assert.equal(typeof body.app_version, 'string');
 assert.equal(body.botcheck, false);
 
-await sendShowcaseSubmission(good, { fetchImpl: replying(200, { success: true }) });
-assert.equal(calls[1].body.description, '(none)');
+await sendShowcaseSubmission({ ...good, secondaryCategory: '' }, { fetchImpl: replying(200, { success: true }) });
+assert.equal(calls[1].body.description, 'A game about pixel pets.');
+assert.equal(calls[1].body.secondary_category, '(none)');
 
 // Failures come back as messages, never throws.
 result = await sendShowcaseSubmission(good, { fetchImpl: replying(400, { success: false, message: 'Invalid access key' }) });

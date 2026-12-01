@@ -416,9 +416,6 @@ export default function HeroSidebar({
             )}
           </div>
         )}
-        {onOpenStore && (
-          <RailItem icon={Store} label="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenStore} />
-        )}
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
         {onStartTour && (
@@ -428,6 +425,9 @@ export default function HeroSidebar({
           <RailItem icon={Megaphone} label="What’s New" tip="Updates and announcements" collapsed={collapsed} onClick={onToggleWhatsNew} active={whatsNewOpen} ariaPressed={whatsNewOpen} />
         )}
         <RailItem icon={Plug} label="Extensions" tour="extensions" collapsed={collapsed} onClick={onOpenExtensions} />
+        {onOpenStore && (
+          <RailItem icon={Store} label="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenStore} />
+        )}
         <RailItem icon={Settings} label="Settings" tour="settings" collapsed={collapsed} onClick={onOpenSettings} />
         <RailItem icon={MessageSquare} label="Feedback" collapsed={collapsed} onClick={() => setFeedbackOpen(true)} />
         <RailItem icon={CircleHelp} label="Help" tip="Open the AI Code Zero docs" tipKey={SHORTCUT_HINTS.help} tour="help" collapsed={collapsed} href={DOCS_URL} />
