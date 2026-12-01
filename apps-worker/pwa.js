@@ -59,10 +59,12 @@ const attr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quo
 
 // The install prompt. Clicking "Install" in the App Store opens the app with
 // ?install=1, which shows a dialog whose button asks the browser to install
-// the app natively. On an ordinary visit, a smaller pill appears instead when
-// the browser offers installing (beforeinstallprompt). Where the page can't
-// ask (Safari, Firefox), the dialog says how to install. Never inside a frame
-// (the App Store's own preview) or once installed.
+// the app natively. The app page is loaded but kept hidden behind the dialog;
+// dismissing it closes that window, or shows the app where a script isn't
+// allowed to close it. On an ordinary visit, a smaller pill appears instead when the browser offers installing
+// (beforeinstallprompt). Where the page can't ask (Safari, Firefox), the
+// dialog says how to install. Never inside a frame (the App Store's own
+// preview) or once installed.
 const installScript = (name) => `(() => {
   const NAME = ${scriptJson(name)};
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register(${scriptJson(SW_PATH)}).catch(() => {}); } catch {}
@@ -74,6 +76,22 @@ const installScript = (name) => `(() => {
   let dismissed = false;
   try { dismissed = sessionStorage.getItem('acz-install-dismissed') === '1'; } catch {}
   if (dismissed && !asked) return;
+  // Asked from the App Store (?install=1): the app page stays loaded, since
+  // that is what the browser installs, but none of it is ever shown. This
+  // script runs in <head>, before the body paints, so hiding the body (and
+  // keeping the dialog's host visible) leaves only a plain backdrop. Not now
+  // closes the window, falling back to showing the app if it can't be closed.
+  let curtain = null;
+  const raiseCurtain = () => {
+    if (curtain) return;
+    const parent = document.head || document.documentElement;
+    if (!parent) return;
+    curtain = document.createElement('style');
+    curtain.id = 'acz-install-curtain';
+    curtain.textContent = 'html{background:#0f172a;overflow:hidden}body{visibility:hidden}body>[data-acz-install]{visibility:visible}';
+    parent.appendChild(curtain);
+  };
+  if (asked) raiseCurtain();
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg/.test(ua);
@@ -89,7 +107,14 @@ const installScript = (name) => `(() => {
   const whenReady = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn());
   const close = (remember) => {
     closed = true;
-    if (remember) { try { sessionStorage.setItem('acz-install-dismissed', '1'); } catch {} }
+    if (remember) {
+      try { sessionStorage.setItem('acz-install-dismissed', '1'); } catch {}
+      // Dismissed from the App Store (?install=1): that window was only opened
+      // for the dialog, so close it. A link opened by hand can't be closed by
+      // script; it falls through and shows the app instead of a blank page.
+      if (asked) { try { window.close(); } catch {} }
+    }
+    if (curtain) { curtain.remove(); curtain = null; }
     if (host) host.remove();
     host = null;
   };
@@ -119,10 +144,21 @@ const installScript = (name) => `(() => {
     go.onclick = install;
     root.querySelector('.acz-x').onclick = () => close(true);
   };
+  // While the browser decides whether it can install (beforeinstallprompt),
+  // show the app's icon and name on the backdrop instead of a blank screen.
+  const splash = () => {
+    const root = mount();
+    if (!root) return;
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0f172a';
+    root.innerHTML = '<style>:host{all:initial}.acz-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 15px/1.4 system-ui,-apple-system,sans-serif;color:#cbd5e1}.acz-wait img{width:72px;height:72px;border-radius:18px;object-fit:cover;box-shadow:0 10px 30px rgba(0,0,0,.35)}.acz-wait span{max-width:80vw;text-align:center}</style><div class="acz-wait"><img src="/icon-192.png" alt=""><span></span></div>';
+    root.querySelector('span').textContent = NAME;
+    const icon = root.querySelector('img');
+    icon.addEventListener('error', () => icon.remove());
+  };
   const modal = (message) => {
     const root = mount();
     if (!root) return;
-    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6)';
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:16px;background:#0f172a';
     root.innerHTML = '<style>:host{all:initial}.acz-modal{width:min(360px,100%);padding:24px;border-radius:20px;background:#fff;color:#0f172a;box-shadow:0 24px 64px -12px rgba(0,0,0,.5);text-align:center;font:400 14px/1.5 system-ui,-apple-system,sans-serif;box-sizing:border-box}.acz-icon{width:64px;height:64px;border-radius:15px;object-fit:cover;box-shadow:0 1px 2px rgba(0,0,0,.15)}h2{margin:14px 0 0;font-size:19px;line-height:1.25;font-weight:600}.acz-desc{margin:6px 0 0;color:#475569}.acz-hint{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#eef2ff;color:#3730a3;font-size:13px;text-align:left}.acz-actions{display:flex;flex-direction:column;gap:8px;margin-top:20px}.acz-actions button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 16px;cursor:pointer}.acz-go{background:#4f46e5;color:#fff}.acz-later{background:#f1f5f9;color:#334155}@media (prefers-color-scheme: dark){.acz-modal{background:#17171c;color:#f8fafc}.acz-desc{color:#94a3b8}.acz-hint{background:rgba(99,102,241,.16);color:#c7d2fe}.acz-later{background:#26262e;color:#cbd5e1}}</style><div class="acz-modal" role="dialog" aria-modal="true" aria-labelledby="acz-install-title"><img class="acz-icon" src="/icon-192.png" alt=""><h2 id="acz-install-title"></h2><p class="acz-desc">Install this app on your device for quick access and full-screen use.</p><p class="acz-hint"></p><div class="acz-actions"><button class="acz-go" type="button"></button><button class="acz-later" type="button">Not now</button></div></div>';
     root.querySelector('#acz-install-title').textContent = 'Install ' + NAME;
     const icon = root.querySelector('.acz-icon');
@@ -147,8 +183,13 @@ const installScript = (name) => `(() => {
   addEventListener('appinstalled', () => close(false));
   if (asked) {
     whenReady(() => {
+      raiseCurtain();
+      if (closed) return;
       if (deferred) modal('');
-      else setTimeout(() => { if (!deferred && !closed) modal(hint); }, 1500);
+      else {
+        splash();
+        setTimeout(() => { if (!deferred && !closed) modal(hint); }, 1500);
+      }
     });
   }
 })();`;
