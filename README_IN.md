@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** किसी को भी प्राकृतिक-भाषा (natural-language) के विवरणों से कार्यात्मक ऐप्स, वेबसाइट और 3D गेम्स बनाने की सुविधा देता है—इसके लिए कोडिंग की आवश्यकता नहीं है, और जब आप चाहें तो आपको पूरा कोड एक्सेस भी मिलता है।
+**AI Code Zero** किसी को भी प्राकृतिक-भाषा (natural-language) के विवरणों से कार्यात्मक ऐप्स, वेबसाइट और 3D गेम्स बनाने की सुविधा देता है—इसके लिए कोडिंग की आवश्यकता नहीं है, और जब आप चाहें तो आपको पूरा कोड एक्सेस भी मिलता है।
 
 इसे अपनी खुद की API कुंजी (Anthropic, OpenAI, Gemini, xAI, DeepSeek, या OpenRouter) के साथ स्थानीय रूप से चलाएँ। इसमें कोई वेंडर लॉक-इन नहीं है: जेनरेट किया गया कोड हमेशा आपका अपना रहता है।
 
 ## लाइव डेमो
 
-**[web.aicodezero.com](https://web.aicodezero.com/)** पर अपने ब्राउज़र में AppBlips को आज़माएँ।
+**[web.aicodezero.com](https://web.aicodezero.com/)** पर अपने ब्राउज़र में AI Code Zero को आज़माएँ।
 
 पूर्ण अनुभव (डिस्क पर फ़ोल्डर के रूप में सहेजे गए प्रोजेक्ट्स, और एक एन्क्रिप्टेड OS-कीचेन की-स्टोर) के लिए, ऊपर दिया गया डेस्कटॉप ऐप डाउनलोड करें या `npm start` अथवा Docker के साथ अपनी खुद की कॉपी चलाएँ।
 
@@ -70,7 +70,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## त्वरित शुरुआत (Quick Start)
 
 ### 1. डेस्कटॉप ऐप (Windows, Linux, macOS)
-- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** से इंस्टॉल करें (इसमें स्वचालित अपडेट शामिल हैं)। प्रत्येक [GitHub रिलीज़](https://github.com/TechMitten/aicodezero/releases/latest) में `AppBlips-Windows-Installer.exe` भी होता है, जो Microsoft का छोटा Store इंस्टॉलर है और वही Store संस्करण इंस्टॉल करता है।
+- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** से इंस्टॉल करें (इसमें स्वचालित अपडेट शामिल हैं)। प्रत्येक [GitHub रिलीज़](https://github.com/TechMitten/aicodezero/releases/latest) में `AICodeZero-Windows-Installer.exe` भी होता है, जो Microsoft का छोटा Store इंस्टॉलर है और वही Store संस्करण इंस्टॉल करता है।
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** से `.AppImage` या `.deb` पैकेज डाउनलोड करें।
 - **macOS:** अपनी खुद की API कुंजी के साथ लोकल ब्राउज़र संस्करण चलाने के लिए **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** के माध्यम से इंस्टॉल करें, या नीचे दिए गए Docker / सोर्स का उपयोग करें।
 
@@ -121,9 +121,9 @@ scripts/             # बिल्ड स्क्रिप्ट्स, जि
 
 ```
 
-## AppBlips का समर्थन करें
+## AI Code Zero का समर्थन करें
 
-यदि AppBlips आपके लिए उपयोगी है, तो Product Hunt पर एक अपवोट या GitHub पर एक स्टार अन्य लोगों को इसे खोजने में मदद करता है, और Ko-fi पर एक टिप डेवलपमेंट को जारी रखने में मदद करती है।
+यदि AI Code Zero आपके लिए उपयोगी है, तो Product Hunt पर एक अपवोट या GitHub पर एक स्टार अन्य लोगों को इसे खोजने में मदद करता है, और Ko-fi पर एक टिप डेवलपमेंट को जारी रखने में मदद करती है।
 
 ## लाइसेंस
 

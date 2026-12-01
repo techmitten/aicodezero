@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** は、自然言語の説明だけで実用的なアプリ、Webサイト、3Dゲームを構築できるツールです。コーディング不要でありながら、必要に応じてすべてのコードにフルアクセスできます。
+**AI Code Zero** は、自然言語の説明だけで実用的なアプリ、Webサイト、3Dゲームを構築できるツールです。コーディング不要でありながら、必要に応じてすべてのコードにフルアクセスできます。
 
 ご自身のAPIキー（Anthropic、OpenAI、Gemini、xAI、DeepSeek、または OpenRouter）を使ってローカル環境で実行可能。ベンダーロックインは一切なく、生成されたコードは常にあなたのものです。
 
 ## ライブデモ
 
-**[web.aicodezero.com](https://web.aicodezero.com/)** から、ブラウザ上で直接 AppBlips をお試しいただけます。
+**[web.aicodezero.com](https://web.aicodezero.com/)** から、ブラウザ上で直接 AI Code Zero をお試しいただけます。
 
 すべての機能（ディスク上のフォルダへのプロジェクト保存や、OSキーチェーンによる暗号化キーストアなど）を利用するには、上記からデスクトップアプリをダウンロードするか、`npm start` または Docker を使用してご自身の環境で実行してください。
 
@@ -70,7 +70,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## クイックスタート
 
 ### 1. デスクトップアプリ（Windows、Linux、macOS）
-- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AppBlips-Windows-Installer.exe` を用意しています。
+- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AICodeZero-Windows-Installer.exe` を用意しています。
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
 - **macOS:** **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** 経由でインストールすると、ご自身のAPIキーを使ってローカルブラウザ版を実行できます。あるいは、以下の Docker またはソースコードからの実行をご利用ください。
 
@@ -121,9 +121,9 @@ scripts/             # Whisperモデルの取得などを行うビルドスク�
 
 ```
 
-## AppBlips を支援する
+## AI Code Zero を支援する
 
-AppBlips が役に立ったと感じたら、Product Hunt での Upvote や GitHub でのスターをいただけると、より多くの人にこのプロジェクトを知ってもらう助けになります。また、Ko-fi でのチップも開発継続の大きな励みになります。
+AI Code Zero が役に立ったと感じたら、Product Hunt での Upvote や GitHub でのスターをいただけると、より多くの人にこのプロジェクトを知ってもらう助けになります。また、Ko-fi でのチップも開発継続の大きな励みになります。
 
 ## ライセンス
 

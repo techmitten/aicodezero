@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** permite a cualquier persona crear aplicaciones funcionales, sitios web y juegos en 3D a partir de descripciones en lenguaje natural, sin necesidad de programar y con acceso total al código cuando lo desees.
+**AI Code Zero** permite a cualquier persona crear aplicaciones funcionales, sitios web y juegos en 3D a partir de descripciones en lenguaje natural, sin necesidad de programar y con acceso total al código cuando lo desees.
 
 Ejecútalo localmente con tu propia clave de API (Anthropic, OpenAI, Gemini, xAI, DeepSeek u OpenRouter). Sin dependencia de proveedores: el código generado siempre es tuyo.
 
 ## Demo en vivo
 
-Prueba AppBlips directamente en tu navegador en **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Prueba AI Code Zero directamente en tu navegador en **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 Para disfrutar de la experiencia completa (proyectos guardados como carpetas en tu disco y almacenamiento de claves cifrado mediante el llavero del sistema operativo), descarga la aplicación de escritorio arriba o ejecuta tu propia copia con `npm start` o Docker.
 
@@ -70,7 +70,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ## Inicio rápido
 
 ### 1. Aplicación de escritorio (Windows, Linux, macOS)
-- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/aicodezero/releases/latest) también incluye `AppBlips-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
+- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/aicodezero/releases/latest) también incluye `AICodeZero-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
 - **Linux:** Descarga el paquete `.AppImage` o `.deb` desde **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
 - **macOS:** Instálalo a través de **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** para ejecutar la edición local en navegador con tu propia clave de API, o utiliza Docker / el código fuente a continuación.
 
@@ -121,9 +121,9 @@ scripts/             # Scripts de compilación, incluida la descarga del modelo 
 
 ```
 
-## Apoya a AppBlips
+## Apoya a AI Code Zero
 
-Si AppBlips te resulta útil, un voto positivo en Product Hunt o una estrella en GitHub ayuda a que más personas lo descubran, y una propina en Ko-fi contribuye a mantener el desarrollo activo.
+Si AI Code Zero te resulta útil, un voto positivo en Product Hunt o una estrella en GitHub ayuda a que más personas lo descubran, y una propina en Ko-fi contribuye a mantener el desarrollo activo.
 
 ## Licencia
 

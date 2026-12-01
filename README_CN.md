@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** 让任何人都能通过自然语言描述构建功能完善的应用、网站和 3D 游戏——无需编写代码，同时在需要时随时拥有完整的源代码访问权限。
+**AI Code Zero** 让任何人都能通过自然语言描述构建功能完善的应用、网站和 3D 游戏——无需编写代码，同时在需要时随时拥有完整的源代码访问权限。
 
 使用你自己的 API 密钥（Anthropic、OpenAI、Gemini、xAI、DeepSeek 或 OpenRouter）在本地运行。无任何供应商锁定：生成的代码永远归你所有。
 
 ## 在线演示
 
-访问 **[web.aicodezero.com](https://web.aicodezero.com/)**，直接在浏览器中体验 AppBlips。
+访问 **[web.aicodezero.com](https://web.aicodezero.com/)**，直接在浏览器中体验 AI Code Zero。
 
 如需体验完整功能（将项目作为文件夹保存到本地磁盘，以及通过系统钥匙串加密存储 API 密钥），请下载上方的桌面端应用，或使用 `npm start` 或 Docker 运行你自己的实例。
 
@@ -70,7 +70,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## 快速开始
 
 ### 1. 桌面端应用（Windows、Linux、macOS）
-- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/aicodezero/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AppBlips-Windows-Installer.exe`，用于安装同一商店版本。
+- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/aicodezero/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
 - **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
 - **macOS：** 通过 **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** 安装，使用你自己的 API 密钥运行本地浏览器版本；或者通过下方的 Docker / 源码方式运行。
 
@@ -121,9 +121,9 @@ scripts/             # 构建脚本，包含 Whisper 语音模型的自动下载
 
 ```
 
-## 支持 AppBlips
+## 支持 AI Code Zero
 
-如果 AppBlips 对你有所帮助，欢迎在 Product Hunt 上为我们点赞或在 GitHub 上点亮 Star，让更多人发现这个项目；也欢迎在 Ko-fi 上打赏支持，助力项目持续迭代开发。
+如果 AI Code Zero 对你有所帮助，欢迎在 Product Hunt 上为我们点赞或在 GitHub 上点亮 Star，让更多人发现这个项目；也欢迎在 Ko-fi 上打赏支持，助力项目持续迭代开发。
 
 ## 开源协议
 

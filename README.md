@@ -43,13 +43,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
+**AI Code Zero** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
 
 Run it locally with your own API key (Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter). There is no vendor lock-in: the generated code is always yours to keep.
 
 ## Live Demo
 
-Try AppBlips in your browser at **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Try AI Code Zero in your browser at **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 For the full experience (projects saved as folders on disk, and an encrypted OS-keychain key store), download the desktop app above or run your own copy with `npm start` or Docker.
 
@@ -80,7 +80,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ## Quick Start
 
 ### 1. Desktop App (Windows, Linux, macOS)
-- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AppBlips-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
+- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AICodeZero-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
 - **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
 - **macOS:** Install via **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** to run the local browser edition with your own API key, or use Docker / source below.
 
@@ -131,9 +131,9 @@ scripts/             # Build scripts, including Whisper model fetching
 
 ```
 
-## Support AppBlips
+## Support AI Code Zero
 
-If AppBlips is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
+If AI Code Zero is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
 
 ## License
 

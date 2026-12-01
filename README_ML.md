@@ -33,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AppBlips** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
+**AI Code Zero** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
 
 Ħaddmu lokalment biċ-ċavetta tal-API tiegħek stess (Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter). M'hemm l-ebda dipendenza fuq fornitur wieħed (vendor lock-in): il-kodiċi ġġenerat jibqa' dejjem tiegħek.
 
 ## Demo Live
 
-Ipprova AppBlips fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Ipprova AI Code Zero fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħażna kriptata taċ-ċwievet permezz tal-OS keychain), niżżel l-app tad-desktop hawn fuq jew ħaddem il-kopja tiegħek permezz ta' `npm start` jew Docker.
 
@@ -70,7 +70,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ## Bidu Mgħaġġel
 
 ### 1. App tad-Desktop (Windows, Linux, macOS)
-- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AppBlips-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
+- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
 - **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
 - **macOS:** Installa permezz ta' **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek, jew uża Docker / is-sors hawn taħt.
 
@@ -121,9 +121,9 @@ scripts/             # Skripts tal-bini, inkluż it-tniżżil tal-mudell Whisper
 
 ```
 
-## Appoġġja lil AppBlips
+## Appoġġja lil AI Code Zero
 
-Jekk AppBlips huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
+Jekk AI Code Zero huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
 
 ## Liċenzja
 
