@@ -2,8 +2,7 @@
 
 /* The AI Code Zero wordmark has no descenders, so at Mintlify's default
    logo height (h-6, 24px) its capitals fill the whole box and it reads
-   too large next to the navbar. 18px brings the capitals back to the
-   size the old AppBlips logo showed. */
+   too large next to the navbar. */
 img.nav-logo {
-  height: 1.125rem;
+  height: 1rem;
 }
