@@ -1,0 +1,91 @@
+[
+  {
+    "slug": "pinball-hero",
+    "status": "approved",
+    "name": "Pinball Hero",
+    "author": "AI Code Zero",
+    "kind": "game",
+    "category": "Arcade game",
+    "description": "A playable neon pinball game with flippers, bumpers, multiball, high scores, and keyboard or touch controls.",
+    "longDescription": "A neon pinball table that plays in your browser. Work the flippers, light up the bumpers, trigger multiball and chase your high score, with keyboard controls on a computer or touch on a phone.",
+    "features": [
+      "Flippers and bumpers",
+      "Multiball",
+      "High scores",
+      "Keyboard and touch controls"
+    ],
+    "screenshots": [
+      "screenshot-1.webp"
+    ],
+    "background": "#0a0320",
+    "themeColor": "#0a0320",
+    "version": "1.0",
+    "updatedAt": "2026-10-24"
+  },
+  {
+    "slug": "paperglide",
+    "status": "approved",
+    "name": "PaperGlide",
+    "author": "AI Code Zero",
+    "kind": "game",
+    "category": "Arcade game",
+    "description": "Throw a paper plane with a drag-and-release launch, ride updrafts, dodge obstacles, collect stars, and beat your longest flight.",
+    "longDescription": "Drag back and release to launch a paper plane, then keep it in the air as long as you can. Ride the updrafts, dodge obstacles, collect stars, and try to beat your longest flight.",
+    "features": [
+      "Drag-and-release launch",
+      "Updrafts and obstacles",
+      "Star collecting",
+      "Best-distance record"
+    ],
+    "screenshots": [
+      "screenshot-1.webp"
+    ],
+    "background": "#0b1020",
+    "themeColor": "#0b1020",
+    "version": "1.0",
+    "updatedAt": "2026-10-24"
+  },
+  {
+    "slug": "operation",
+    "status": "approved",
+    "name": "Operation",
+    "author": "AI Code Zero",
+    "kind": "game",
+    "category": "Arcade game",
+    "description": "Test your steady hand by pulling funny ailments out of Sam without touching the metal edges, using mouse, keyboard, or touch controls.",
+    "longDescription": "A test of a steady hand. Pull the funny ailments out of Sam one by one without touching the metal edges. Play with a mouse, the keyboard or touch.",
+    "features": [
+      "Steady-hand challenge",
+      "Mouse, keyboard and touch controls"
+    ],
+    "screenshots": [
+      "screenshot-1.webp"
+    ],
+    "background": "#050a12",
+    "themeColor": "#050a12",
+    "version": "1.0",
+    "updatedAt": "2026-10-24"
+  },
+  {
+    "slug": "shooter",
+    "status": "approved",
+    "name": "Shooter",
+    "author": "AI Code Zero",
+    "kind": "game",
+    "category": "3D arena shooter",
+    "description": "A fast first-person 3D arena shooter where you survive escalating waves of hostile drones and aliens on desktop or phone.",
+    "longDescription": "A fast first-person 3D arena shooter. Survive wave after wave of hostile drones and aliens as they get tougher, on a computer or a phone.",
+    "features": [
+      "First-person 3D",
+      "Escalating waves",
+      "Desktop and phone controls"
+    ],
+    "screenshots": [
+      "screenshot-1.webp"
+    ],
+    "background": "#05070f",
+    "themeColor": "#05070f",
+    "version": "1.0",
+    "updatedAt": "2026-10-24"
+  }
+]

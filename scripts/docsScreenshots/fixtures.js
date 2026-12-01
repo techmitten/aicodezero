@@ -1,9 +1,9 @@
 // Seed projects for scripts/docs-screenshots.mjs. Hand-written stand-ins for
 // what the AI builds, so the docs screenshots need no provider or tokens.
-// Ray's Ski Resort is the real Showcase project from public/showcase/.
+// Ray's Ski Resort is the real App Store app from store/apps/.
 import { readFileSync } from 'node:fs';
 
-const skiResort = readFileSync(new URL('../../public/showcase/ray-s-ski-resort.html', import.meta.url), 'utf8');
+const skiResort = readFileSync(new URL('./ray-s-ski-resort.html', import.meta.url), 'utf8');
 
 const tipApp = `<!doctype html>
 <html lang="en">

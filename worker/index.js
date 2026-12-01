@@ -9,6 +9,8 @@
 //   (worker/unsplashLimitsObject.js), since a Worker's memory doesn't last
 //   between requests; the moderation check counts in another
 //   (worker/moderationLimitsObject.js).
+// - It answers App Store reviews from its D1 database (storeApi.js); every
+//   other host forwards them here.
 // - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
@@ -26,6 +28,9 @@ import { handleWebToolsApi } from '../electron/server/webToolsApi.js';
 import { createUnsplashApi } from '../electron/server/unsplashApi.js';
 import { createModerationApi } from '../electron/server/moderationApi.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
+import { createStoreApi } from '../electron/server/storeApi.js';
+import { publishedEntries } from '../src/lib/store/catalog.js';
+import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
 import { SECURITY_HEADERS } from '../electron/server/staticFiles.js';
 import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp.js';
@@ -77,6 +82,10 @@ const moderationApiFor = (env) => {
   return moderationApis.get(env.MODERATION_LIMITS);
 };
 
+// App Store reviews in the D1 database, for the apps published in
+// store/catalog.json (deployed with this Worker on every push).
+const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
+
 const WORKER_SECURITY_HEADERS = {
   ...SECURITY_HEADERS,
   'Content-Security-Policy': "frame-ancestors 'none'; base-uri about:; object-src 'none'",
@@ -116,6 +125,7 @@ async function handleApi(request, env, path) {
   if (path.startsWith('/api/unsplash/')) return unsplashApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
+  if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;
 }
 

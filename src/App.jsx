@@ -24,7 +24,7 @@ const loadSettingsModal = () => import('./components/SettingsModal');
 const SettingsModal = lazy(loadSettingsModal);
 const ProjectsListModal = lazy(() => import('./components/ProjectsListModal'));
 const ImportSiteDialog = lazy(() => import('./components/ImportSiteDialog'));
-const ShowcaseModal = lazy(() => import('./components/ShowcaseModal'));
+const StoreModal = lazy(() => import('./components/store/StoreModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
@@ -246,7 +246,7 @@ export default function App({ coldStart = false }) {
     setChatUsageState(ledger);
   }, []);
   const [isImportSiteOpen, setIsImportSiteOpen] = useState(false);
-  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
+  const [isStoreOpen, setIsStoreOpen] = useState(false);
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   // The route the preview is on (reported by the router shim). Read by the
   // next rebuild, so edits don't throw the user back to the home page.
@@ -3345,9 +3345,9 @@ export default function App({ coldStart = false }) {
         </Suspense>
       )}
 
-      {isShowcaseOpen && (
+      {isStoreOpen && (
         <Suspense fallback={null}>
-          <ShowcaseModal onClose={() => setIsShowcaseOpen(false)} />
+          <StoreModal onClose={() => setIsStoreOpen(false)} />
         </Suspense>
       )}
       {isImportSiteOpen && (
@@ -3524,7 +3524,7 @@ export default function App({ coldStart = false }) {
         onDismissInterruptedJob={handleDismissInterruptedJob}
         onNewProject={requestLeave}
         onImportSite={() => requestLeave('import')}
-        onOpenShowcase={() => setIsShowcaseOpen(true)}
+        onOpenStore={() => setIsStoreOpen(true)}
         onOpenApps={() => setIsProjectsListOpen(true)}
         savedAppsCount={myProjects.length}
         recents={myProjects}

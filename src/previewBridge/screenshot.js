@@ -16,6 +16,31 @@ export default `  // -----------------------------------------------------------
   // that into a canvas (rasterizeDomSnapshot in src/lib/attachments.js).
   // ------------------------------------------------------------------
 
+  // A WebGL canvas clears its drawing buffer after every composite unless it
+  // was created with preserveDrawingBuffer, so toDataURL() from a message
+  // handler (outside the frame that drew it) reads back an empty, black
+  // bitmap. Phaser, three.js and PixiJS all default to WebGL, so games
+  // captured as a black screen. This bridge runs before any app script, so
+  // forcing the flag here covers every context the app creates.
+  (function preserveWebglBuffers() {
+    var proto = window.HTMLCanvasElement && window.HTMLCanvasElement.prototype;
+    if (!proto || !proto.getContext) return;
+    var originalGetContext = proto.getContext;
+    proto.getContext = function (type, attrs) {
+      if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+        var forced = {};
+        if (attrs && typeof attrs === 'object') {
+          for (var key in attrs) {
+            if (Object.prototype.hasOwnProperty.call(attrs, key)) forced[key] = attrs[key];
+          }
+        }
+        forced.preserveDrawingBuffer = true;
+        return originalGetContext.call(this, type, forced);
+      }
+      return originalGetContext.apply(this, arguments);
+    };
+  })();
+
   function isBlankColor(c) {
     return !c || c === 'transparent' || c.indexOf('rgba(0, 0, 0, 0)') === 0;
   }

@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck } from 'lucide-react';
-import Modal, { ModalCloseButton } from './Modal';
-import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
+import Modal, { ModalCloseButton } from '../Modal';
+import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../SettingControls';
 import {
   MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, MAX_PROJECT_NAME_LENGTH, MAX_URL_LENGTH, SUBMISSION_KINDS,
-  sendShowcaseSubmission, validateShowcaseSubmission,
-} from '../lib/showcase';
+  sendStoreSubmission, validateStoreSubmission,
+} from '../../lib/store/submit';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
-// "Submit to the showcase": sends a published project to the AI Code Zero team
-// for review (lib/showcase.js). Opened from the Showcase and from Publish,
+// "Submit to the App Store": sends a published project to the AI Code Zero team
+// for review (lib/store/submit.js). Opened from the App Store and from Publish,
 // which pre-fills the address. Sits above whichever modal opened it, and
 // Escape closes only this dialog.
-export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialProjectName = '', initialKind = '', zIndex = 80 }) {
+export default function StoreSubmitModal({ onClose, initialUrl = '', initialProjectName = '', initialKind = '', zIndex = 80 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [projectName, setProjectName] = useState(initialProjectName);
@@ -46,7 +46,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
   const fields = { name, email, projectName, projectUrl, kind, description, consent };
   const submit = async (event) => {
     event.preventDefault();
-    const problem = validateShowcaseSubmission(fields);
+    const problem = validateStoreSubmission(fields);
     if (problem) {
       setState('error');
       setMessage(problem);
@@ -55,7 +55,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
     setState('sending');
     setMessage('');
     abortRef.current = new AbortController();
-    const result = await sendShowcaseSubmission(
+    const result = await sendStoreSubmission(
       { ...fields, botcheck, openedAt },
       { signal: abortRef.current.signal },
     );
@@ -69,11 +69,11 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
     <Modal
       zIndex={zIndex}
       cardClass="w-full max-w-md xl:max-w-lg bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden animate-scale-in flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]"
-      cardProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'showcase-submit-title' }}
+      cardProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'store-submit-title' }}
     >
       <div className="shrink-0 px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-        <h2 id="showcase-submit-title" className="text-base 2xl:text-lg font-semibold text-slate-900">
-          Submit to the showcase
+        <h2 id="store-submit-title" className="text-base 2xl:text-lg font-semibold text-slate-900">
+          Submit to the App Store
         </h2>
         <ModalCloseButton onClick={onClose} />
       </div>
@@ -84,7 +84,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
               <CircleCheck size={18} className="mt-px shrink-0" aria-hidden="true" />{message}
             </p>
             <p className="mt-2">
-              We look at every submission. If we feature it, we&rsquo;ll email you at {email.trim()} before it goes live.
+              We look at every submission. If it&rsquo;s approved, we&rsquo;ll email you at {email.trim()} before it appears in the App Store.
             </p>
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end">
@@ -96,13 +96,13 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
           <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
             <p className="text-xs leading-snug text-slate-600">
               Built something you&rsquo;re proud of? Send us its public link. The AI Code Zero team reviews every
-              submission, and approved projects appear in the showcase in the app and on aicodezero.com.
+              submission. Approved projects appear in the App Store, where anyone can install them as an app.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor="showcase-submit-name" className={LABEL_CLASS}>Your name</label>
+                <label htmlFor="store-submit-name" className={LABEL_CLASS}>Your name</label>
                 <input
-                  id="showcase-submit-name"
+                  id="store-submit-name"
                   type="text"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
@@ -113,9 +113,9 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="showcase-submit-email" className={LABEL_CLASS}>Your email</label>
+                <label htmlFor="store-submit-email" className={LABEL_CLASS}>Your email</label>
                 <input
-                  id="showcase-submit-email"
+                  id="store-submit-email"
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
@@ -126,9 +126,9 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
               </div>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="showcase-submit-project" className={LABEL_CLASS}>Project name</label>
+              <label htmlFor="store-submit-project" className={LABEL_CLASS}>Project name</label>
               <input
-                id="showcase-submit-project"
+                id="store-submit-project"
                 type="text"
                 value={projectName}
                 onChange={(event) => setProjectName(event.target.value)}
@@ -138,19 +138,19 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="showcase-submit-url" className={LABEL_CLASS}>Published link</label>
+              <label htmlFor="store-submit-url" className={LABEL_CLASS}>Published link</label>
               <input
-                id="showcase-submit-url"
+                id="store-submit-url"
                 type="url"
                 inputMode="url"
                 value={projectUrl}
                 onChange={(event) => setProjectUrl(event.target.value)}
                 maxLength={MAX_URL_LENGTH}
                 placeholder="https://my-project.surge.sh"
-                aria-describedby="showcase-submit-url-hint"
+                aria-describedby="store-submit-url-hint"
                 className={FIELD_CLASS}
               />
-              <p id="showcase-submit-url-hint" className="text-xs leading-snug text-slate-500">
+              <p id="store-submit-url-hint" className="text-xs leading-snug text-slate-500">
                 Where anyone can open it. Not published yet? Use <span className="font-medium">Publish</span> in the
                 workspace to put it online for free.
               </p>
@@ -167,7 +167,7 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
                   >
                     <input
                       type="radio"
-                      name="showcase-submit-kind"
+                      name="store-submit-kind"
                       value={option.key}
                       checked={kind === option.key}
                       onChange={() => setKind(option.key)}
@@ -179,11 +179,11 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
               </div>
             </fieldset>
             <div className="space-y-1.5">
-              <label htmlFor="showcase-submit-description" className={LABEL_CLASS}>
+              <label htmlFor="store-submit-description" className={LABEL_CLASS}>
                 Tell us about it <span className="font-normal text-slate-500">(optional)</span>
               </label>
               <textarea
-                id="showcase-submit-description"
+                id="store-submit-description"
                 rows={3}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
@@ -200,15 +200,15 @@ export default function ShowcaseSubmitModal({ onClose, initialUrl = '', initialP
                 className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
               />
               <span>
-                I made this project, and AI Code Zero may show it, its name and a screenshot in the showcase, credited to my name.
+                I made this project, and AI Code Zero may copy it, its name and a screenshot into the App Store for anyone to use and install, credited to my name.
               </span>
             </label>
             {/* Honeypot: clipped out of view rather than display:none, which
                 some bots skip; hidden from screen readers and the Tab order. */}
             <div aria-hidden="true" className="sr-only">
-              <label htmlFor="showcase-submit-botcheck">Leave this unticked</label>
+              <label htmlFor="store-submit-botcheck">Leave this unticked</label>
               <input
-                id="showcase-submit-botcheck"
+                id="store-submit-botcheck"
                 type="checkbox"
                 name="botcheck"
                 tabIndex={-1}

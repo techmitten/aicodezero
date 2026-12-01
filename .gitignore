@@ -64,3 +64,6 @@ opencode.json
 .wrangler/
 # Cloudflare Worker (wrangler.jsonc): local settings for wrangler dev
 .dev.vars*
+# App Store build (scripts/buildStore.js)
+store/dist/
+store/dist-preview/

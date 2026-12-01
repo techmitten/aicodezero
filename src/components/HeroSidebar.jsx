@@ -4,7 +4,7 @@ import {
   FolderOpen, PanelLeftClose, PanelLeftOpen, Settings,
   CircleHelp, MessageSquare, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power, ChevronDown,
-  Sparkles, FolderUp, LayoutGrid, Megaphone,
+  Sparkles, FolderUp, Store, Megaphone,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
@@ -110,7 +110,7 @@ export default function HeroSidebar({
   studioMode = null,
   onNewProject,
   onImportSite,
-  onOpenShowcase,
+  onOpenStore,
   whatsNewOpen = false,
   onToggleWhatsNew,
   onOpenApps,
@@ -416,8 +416,8 @@ export default function HeroSidebar({
             )}
           </div>
         )}
-        {onOpenShowcase && (
-          <RailItem icon={LayoutGrid} label="Explore" tip="See what others built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenShowcase} />
+        {onOpenStore && (
+          <RailItem icon={Store} label="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenStore} />
         )}
         <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
@@ -493,9 +493,9 @@ export default function HeroSidebar({
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenApps)}>
             <FolderOpen size={18} aria-hidden="true" /> Projects{savedAppsCount > 0 ? ` (${savedAppsCount})` : ''}
           </button>
-          {onOpenShowcase && (
-            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenShowcase)}>
-              <LayoutGrid size={18} aria-hidden="true" /> Explore
+          {onOpenStore && (
+            <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenStore)}>
+              <Store size={18} aria-hidden="true" /> App Store
             </button>
           )}
           {workspaceActive && versions.length > 0 && (

@@ -34,6 +34,7 @@ import { handleImageGenApi } from '../../electron/server/imageGenApi.js';
 import { handleWebToolsApi } from '../../electron/server/webToolsApi.js';
 import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
 import { createAppModerationApi } from '../../electron/server/moderationApi.js';
+import { createAppStoreApi } from '../../electron/server/storeApi.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
@@ -168,6 +169,7 @@ export async function installAndroidApi() {
 
   const unsplashApi = createAppUnsplashApi({ fetch: nativeFetch });
   const moderationApi = createAppModerationApi({ fetch: nativeFetch });
+  const storeApi = createAppStoreApi({ fetch: nativeFetch });
 
   // The same routes, in the same order, as server.js.
   const routes = [
@@ -186,6 +188,8 @@ export async function installAndroidApi() {
     // Content checks, through AI Code Zero's hosted server (moderationApi.js),
     // which holds the moderation key.
     ['/api/moderation', (request) => moderationApi(request, ENV)],
+    // App Store reviews, kept by AI Code Zero's hosted server (storeApi.js).
+    ['/api/store', (request) => storeApi(request, ENV)],
     ['/api/seo/scan', (request) => handleSeoScanApi(request, ENV, { fetch: nativeFetch })],
   ];
   const routeFor = (url) => (url.origin === window.location.origin

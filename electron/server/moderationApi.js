@@ -137,6 +137,15 @@ async function moderate(key, input, fetchImpl) {
   return results;
 }
 
+// One text check under the same policy, for other handlers on the server
+// that holds the key (App Store reviews, storeApi.js): -> { allowed,
+// categories }. Throws when the check can't run, so callers fail closed.
+export async function checkTextWithKey(key, text, { fetch: fetchImpl = globalThis.fetch } = {}) {
+  const results = await moderate(key, textPieces(text), fetchImpl);
+  const categories = [...new Set(results.flatMap((result) => blockedCategories(result, 'text')))];
+  return { allowed: !categories.length, categories };
+}
+
 // The handler for a server that holds the key (the hosted Worker, or any
 // host whose environment sets OPENAI_MODERATION_API_KEY). `allowVisitor`
 // (visitor) -> boolean | Promise<boolean> rations checks per visitor.

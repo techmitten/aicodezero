@@ -42,7 +42,10 @@
     {
       "binding": "DB",
       "database_name": "appblips",
-      "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4"
+      "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4",
+      // App Store reviews (0002_store_reviews.sql). Apply before deploying:
+      // npx wrangler d1 migrations apply appblips --remote
+      "migrations_dir": "worker/migrations"
     }
   ],
   // v3 deletes the old Free AI counter and its stored counts.

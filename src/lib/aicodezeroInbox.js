@@ -1,5 +1,5 @@
 // The forms that email the AI Code Zero team ("Request a connector", "Submit to
-// the showcase", feedback, AI image reports) post through Web3Forms. These are the only places the app
+// the App Store", feedback, AI image reports) post through Web3Forms. These are the only places the app
 // itself contacts Web3Forms, and only when the user presses Send. The access
 // key is public by design: it can only deliver mail to the AI Code Zero inbox, so
 // it is fine in the bundle.
@@ -9,7 +9,7 @@ export const WEB3FORMS_URL = 'https://api.web3forms.com/submit';
 export const AICODEZERO_FORMS_KEY = '5a07b322-1b3a-45aa-8b86-f15abfe946eb';
 // Feedback has its own Web3Forms key (and so its own inbox settings).
 export const AICODEZERO_FEEDBACK_KEY = '266c8e83-a873-48b7-9069-04ecd62e291b';
-// So do showcase submissions.
+// So do App Store submissions (the key keeps its old name: same inbox).
 export const AICODEZERO_SHOWCASE_KEY = '5c60bd75-0740-4d36-b7c4-6df294a1cda9';
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

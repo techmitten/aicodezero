@@ -13,10 +13,14 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
+import { createAppStoreApi } from './electron/server/storeApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
 import { licensePlugin } from './scripts/licenses.js'
+import { startStorePreview } from './scripts/storePreview.js'
+import { createDevStoreReviews } from './scripts/devStoreReviews.js'
+import { PREVIEW_PORT } from './src/lib/store/catalog.js'
 import { withLegacyEnv } from './electron/server/legacyEnv.js'
 
 const loadAppEnv = (mode) => withLegacyEnv(loadEnv(mode, process.cwd(), ''))
@@ -170,6 +174,51 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const response = await handleModerationApi(await toFetchRequest(req, res), env)
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // The App Store's apps, served on this computer like the apps Worker
+      // serves them (scripts/storePreview.js), at http://<slug>.localhost:8790/.
+      // The page uses them in dev (src/lib/store/appsHost.js). If the port is
+      // taken, a running `npm run store:preview` serves the same apps.
+      // Vite restarts itself when this file or what it imports changes; the
+      // previous preview is closed first so the new one gets the port.
+      const storePreview = Promise.resolve(globalThis.__aczStorePreview?.close()).then(() => startStorePreview({ quiet: true })).then((preview) => {
+        globalThis.__aczStorePreview = preview
+        if (preview) console.log(`  App Store apps: http://localhost:${PREVIEW_PORT}/ (${preview.published.length} apps)`)
+        else console.warn(`[store] port ${PREVIEW_PORT} is in use; using the App Store preview already running there`)
+        return preview
+      }, (err) => {
+        console.error('[store] the App Store preview could not start:', err?.message || err)
+        return null
+      })
+      // App Store reviews: a local database of their own, or, with
+      // AICODEZERO_STORE_URL, passed on to that server (a `npx wrangler dev`
+      // or the hosted one) like the desktop app does (storeApi.js).
+      const forwardStoreApi = createAppStoreApi({ base: env.AICODEZERO_STORE_URL || undefined })
+      const localReviews = env.AICODEZERO_STORE_URL ? Promise.resolve(null) : storePreview.then(async () => {
+        // Every app in the catalog, pending ones too, like the preview.
+        const slugs = () => JSON.parse(readFileSync(new URL('./store/catalog.json', import.meta.url), 'utf8')).map((entry) => entry?.slug).filter(Boolean)
+        const reviews = await createDevStoreReviews({ slugs })
+        if (!reviews) console.warn('[store] this Node has no node:sqlite, so reviews go to the hosted server')
+        return reviews
+      })
+      // store:add and catalog edits show up without restarting.
+      server.watcher.on('all', async (_event, file) => {
+        const path = file.replace(/\\/g, '/')
+        if (!/\/store\/(?:catalog\.json$|apps\/)/.test(path)) return
+        const preview = await storePreview
+        if (!preview) return
+        try {
+          preview.rebuild()
+          ;(await localReviews)?.reset()
+        } catch (err) {
+          console.error('[store] the App Store preview could not be rebuilt:', err?.message || err)
+        }
+      })
+      server.middlewares.use('/api/store', guarded(async (req, res) => {
+        const request = await toFetchRequest(req, res)
+        const reviews = await localReviews
+        const response = reviews ? await reviews.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.

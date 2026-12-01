@@ -31,6 +31,7 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
+import { createAppStoreApi } from './electron/server/storeApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
 import { SECURITY_HEADERS, MIME_TYPES } from './electron/server/staticFiles.js';
@@ -58,6 +59,9 @@ const handleUnsplashApi = createUnsplashApi();
 // AI Code Zero's hosted check. The key is optional: without one nothing is
 // checked (moderationApi.js).
 const handleModerationApi = createSelfHostedModerationApi();
+// App Store ratings and reviews are one shared set, kept by AI Code Zero's
+// hosted server: this server only passes them on (storeApi.js).
+const handleStoreApi = createAppStoreApi();
 removeLegacyKeyFiles();
 
 const sendText = (res, status, text, headers = {}) => {
@@ -207,6 +211,14 @@ const server = createServer((req, res) => {
   if (req.url === '/api/moderation') {
     toFetchRequest(req, res)
       .then((request) => handleModerationApi(request, process.env))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
+  if (req.url.startsWith('/api/store/')) {
+    toFetchRequest(req, res)
+      .then((request) => handleStoreApi(request, process.env))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

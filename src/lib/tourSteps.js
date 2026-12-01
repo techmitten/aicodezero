@@ -93,7 +93,7 @@ export function buildHomeTourSteps({ wideScreen }) {
         rail: true,
         target: ['explore', 'start'],
         title: 'Get inspired',
-        body: 'Explore shows what others have built with AI Code Zero. Open one to see how it works.',
+        body: 'The App Store has apps, websites and games built with AI Code Zero. Try one, or install it on your device.',
       },
       {
         id: 'extensions',
@@ -135,7 +135,7 @@ export function buildHomeTourSteps({ wideScreen }) {
       title: 'Everything else is in the menu',
       body: 'Start a new app, website or game, import a site you already have, or reopen your saved projects.',
       tips: [
-        'Explore shows what others have built with AI Code Zero.',
+        'The App Store has apps built with AI Code Zero to try and install.',
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],
