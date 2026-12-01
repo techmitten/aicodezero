@@ -45,8 +45,15 @@ export default function useProjects({ workspace }) {
     versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, codebaseMeta, galleryImages, seoProfile, chatUsageRef,
     setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage,
     setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
-    setIsResumingProject, clearStreamingState
+    setIsResumingProject, clearStreamingState, setAgentSession,
   } = workspace;
+
+  // Agent chats (studioMode 'agent', components/AgentWorkspace.jsx) have no
+  // build versions: their row holds the conversation in `data.agent`
+  // ({ items, messages }), and opening one reopens the Agent workspace.
+  const openAgentChat = useCallback((projectId, agent) => {
+    setAgentSession?.({ key: `${projectId}:${Date.now()}`, projectId, saved: agent || { items: [], messages: [] } });
+  }, [setAgentSession]);
 
   // Adopting a project (load or save) cancels a pending start-fresh marker:
   // once a project is anchored, the next reload should come back to it.
@@ -95,6 +102,7 @@ export default function useProjects({ workspace }) {
       setChatContextStartIndex(Math.min(projectData.chatContextStartIndex ?? 0, migrated.versions.length));
       setCurrentChatSessionId(migrated.currentChatSessionId);
       setStudioMode(normalizeStudioMode(projectData.studioMode));
+      if (projectData.studioMode === 'agent') openAgentChat(projectId, projectData.agent);
       setCodebaseMeta(projectData.codebase || null);
       // The bytes load in the background (useImageGallery); a backup restored
       // elsewhere has the list but not the images.
@@ -112,7 +120,7 @@ export default function useProjects({ workspace }) {
     } catch (err) {
       logError(`Could not load project ${projectId}`, err);
     }
-  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt]);
+  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat]);
 
   const saveProject = useCallback(async (params = {}) => {
     const {
@@ -203,6 +211,36 @@ export default function useProjects({ workspace }) {
     }
   }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, codebaseMeta, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
 
+  // Saves an Agent chat as a project row ({ items, messages } from
+  // AgentWorkspace). -> the project id. Adopts it as the open project, like
+  // saveProject, so a reload comes back to it.
+  const saveAgentChat = useCallback(({ id, name, agent }) => {
+    const projectId = id || Date.now().toString();
+    try {
+      const rows = readProjectRows();
+      const row = {
+        id: projectId,
+        name,
+        data: { versions: [], currentVersionIndex: -1, studioMode: 'agent', agent },
+        updatedAt: new Date().toISOString(),
+      };
+      const index = rows.findIndex((r) => r.id === projectId);
+      if (index >= 0) rows[index] = { ...row, name: rows[index].name || name };
+      else rows.push(row);
+      writeProjectRows(rows);
+      if (currentProjectId !== projectId) setCurrentProjectId(projectId);
+      rememberProjectId(projectId);
+      loadUserProjects();
+    } catch (err) {
+      logError(`Could not save Agent chat ${projectId}`, err);
+      const full = err?.name === 'QuotaExceededError' || /quota|exceeded/i.test(String(err?.message || ''));
+      reportStorageError(full
+        ? 'This chat could not be saved: the browser\'s storage for AI Code Zero is full. Delete some projects and try again.'
+        : `This chat could not be saved: ${err?.message || err}.`);
+    }
+    return projectId;
+  }, [currentProjectId, loadUserProjects, setCurrentProjectId]);
+
   // Writes only the token ledger into the saved row, for a turn that ended
   // without a new version (failed or cancelled). Saving the whole workspace
   // there could write back versions a newer run has since replaced.
@@ -290,6 +328,7 @@ export default function useProjects({ workspace }) {
     setChatContextStartIndex(Math.min(project.chatContextStartIndex ?? 0, migrated.versions.length));
     setCurrentChatSessionId(migrated.currentChatSessionId);
     setStudioMode(normalizeStudioMode(project.studioMode));
+    if (project.studioMode === 'agent') openAgentChat(project.id, project.agent);
     setCodebaseMeta(project.codebase || null);
     // As in loadProjectById: the gallery is per project, and the next save
     // writes whatever is loaded here into this project.
@@ -380,6 +419,7 @@ export default function useProjects({ workspace }) {
     loadUserProjects,
     loadProject,
     saveProject,
+    saveAgentChat,
     saveChatUsage,
     renameProject,
     deleteProject,

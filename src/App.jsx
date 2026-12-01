@@ -12,6 +12,8 @@ const GuidedTour = lazy(() => import('./components/GuidedTour'));
 import { getTourState, hasBuildToTour } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
+const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
+import { agentConfig } from './lib/agentSignIn';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
@@ -221,6 +223,18 @@ export default function App({ coldStart = false }) {
   // `assets` (path -> blob hash) its images and fonts. `codebaseMeta` is what
   // the import found (entry file, Tailwind version, ...), saved with the project.
   const isCodebase = studioMode === 'codebase';
+  // The Agent studio (components/AgentWorkspace.jsx): offered only where the
+  // server runs it (the hosted browser version). A chat starts from the home
+  // composer, or reopens from saved projects, and lives in its own workspace
+  // outside the build pipeline: { key, prompt?, projectId?, saved? } while
+  // one is open. It saves itself as a project (useProjects saveAgentChat).
+  const [agentAvailable, setAgentAvailable] = useState(false);
+  const [agentSession, setAgentSession] = useState(null);
+  useEffect(() => {
+    let live = true;
+    agentConfig().then((config) => { if (live) setAgentAvailable(Boolean(config.enabled)); });
+    return () => { live = false; };
+  }, []);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
@@ -483,16 +497,32 @@ export default function App({ coldStart = false }) {
   // --- Projects (list / persistence) ---
   const {
     myProjects, isProjectsListOpen, setIsProjectsListOpen,
-    loadProject, saveProject, saveChatUsage, renameProject, deleteProject, deleteAllProjects,
+    loadProject, saveProject, saveAgentChat, saveChatUsage, renameProject, deleteProject, deleteAllProjects,
   } = useProjects({
     workspace: {
       versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, codebaseMeta: codebaseMetaToSave, galleryImages, seoProfile, chatUsageRef,
       setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setGalleryImages, setSeoProfile, setChatUsage,
       setCodebaseMeta: applyCodebaseMeta,
       setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
-      setIsResumingProject, clearStreamingState,
+      setIsResumingProject, clearStreamingState, setAgentSession,
     },
   });
+
+  // An Agent chat saves itself as a project after each reply. Its first
+  // save names it after the opening message (unique in the projects list).
+  const handleSaveAgentChat = (projectId, agent) => {
+    let name = projectName;
+    if (!projectId) {
+      const first = agent.items.find((item) => item.kind === 'user')?.text || 'Agent chat';
+      const base = first.replace(/\s+/g, ' ').trim().slice(0, 48).trim() || 'Agent chat';
+      name = base;
+      for (let n = 2; isProjectNameTaken(myProjects, name); n += 1) name = `${base} (${n})`;
+      setProjectName(name);
+    }
+    const id = saveAgentChat({ id: projectId, name, agent });
+    setAgentSession((session) => (session ? { ...session, projectId: id } : session));
+    return id;
+  };
   // The import flow resets the workspace and saves in one go; calling through
   // this ref after a flushSync uses the fresh saveProject, not one that still
   // remembers the previous project's id.
@@ -1834,7 +1864,7 @@ export default function App({ coldStart = false }) {
   // The studio shell (HeroLanding) shows its centered composer until the first
   // prompt is submitted (which flips isChatActive), then the same shell's stage
   // holds the build/preview workspace for good.
-  const showHero = !isChatActive;
+  const showHero = !isChatActive && !agentSession;
   // The home page has no Build/Ask key (it lives in the build pane's header),
   // so a first message always builds, even if Ask was left on last time.
   if (showHero && chatMode === 'ask') setChatMode('build');
@@ -2024,6 +2054,12 @@ export default function App({ coldStart = false }) {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
     if (!currentPrompt.trim()) return;
+    if (studioMode === 'agent') {
+      // The Agent has its own loop and workspace; it takes the message from here.
+      setAgentSession({ key: Date.now(), prompt: currentPrompt });
+      setPrompt('');
+      return;
+    }
     if (!isAutoFix) {
       // Every request this prompt causes shares one message id (prompt caching).
       startUserMessage();
@@ -3040,6 +3076,7 @@ export default function App({ coldStart = false }) {
   }, []);
 
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
+    setAgentSession(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
     pendingRuntimeErrorRef.current = null;
@@ -3548,7 +3585,19 @@ export default function App({ coldStart = false }) {
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        workspace={showHero || isResumingProject ? null : (
+        agentAvailable={agentAvailable}
+        workspace={agentSession ? (
+          <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
+            <AgentWorkspace
+              key={agentSession.key}
+              initialPrompt={agentSession.prompt}
+              saved={agentSession.saved}
+              projectId={agentSession.projectId || null}
+              onSave={handleSaveAgentChat}
+              onNewChat={() => requestLeave('agent')}
+            />
+          </div>
+        ) : showHero || isResumingProject ? null : (
         <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
           {/* Main Workspace */}
           <main className="flex-1 min-w-0 min-h-0 flex overflow-hidden relative">

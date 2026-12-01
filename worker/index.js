@@ -14,6 +14,10 @@
 // - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
+// - It runs the Agent studio on its own Pollinations key (agentApi.js): spend
+//   and each user's sandbox live in a Durable Object
+//   (worker/agentLimitsObject.js), and a cron trigger deletes sandboxes left
+//   behind by closed tabs.
 // - The SEO scan has no DNS check (no resolver here); its name check stays,
 //   and a Worker can't reach private networks anyway.
 import { handleChatProxy } from '../electron/server/chatProxy.js';
@@ -29,6 +33,7 @@ import { createUnsplashApi } from '../electron/server/unsplashApi.js';
 import { createModerationApi } from '../electron/server/moderationApi.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createStoreApi } from '../electron/server/storeApi.js';
+import { createAgentApi, MAX_AGENT_BODY_BYTES } from '../electron/server/agentApi.js';
 import { publishedEntries } from '../src/lib/store/catalog.js';
 import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
@@ -37,6 +42,7 @@ import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp
 
 export { UnsplashLimits } from './unsplashLimitsObject.js';
 export { ModerationLimits } from './moderationLimitsObject.js';
+export { AgentLimits } from './agentLimitsObject.js';
 
 const withKeys = createBrowserKeys();
 
@@ -82,6 +88,14 @@ const moderationApiFor = (env) => {
   return moderationApis.get(env.MODERATION_LIMITS);
 };
 
+// The Agent studio's spend and sandboxes, in their own Durable Object. A
+// stub can only be used by the request that made it, so each request gets a
+// fresh one. If the object can't be reached, agentApi.js refuses the request
+// rather than run unmetered.
+const agentApiFor = (env) => createAgentApi({
+  limits: env.AGENT_LIMITS.get(env.AGENT_LIMITS.idFromName('site')),
+});
+
 // App Store reviews in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
 const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
@@ -115,6 +129,10 @@ async function handleApi(request, env, path) {
     if (tooLarge(request, MAX_CHAT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
     return withKeys('provider', request, async (keys) => handleChatProxy(await withSavedProvider(request, keys), env));
   }
+  if (startsWithPath(path, '/api/agent')) {
+    if (tooLarge(request, MAX_AGENT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
+    return agentApiFor(env).handle(request, env);
+  }
   if (tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
   if (startsWithPath(path, '/api/provider')) return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));
   if (startsWithPath(path, '/api/surge')) return withKeys('surge', request, (keys) => handleSurgeApi(request, env, keys));
@@ -140,5 +158,10 @@ export default {
       console.error('[worker] request failed:', path, err);
       return text(500, 'Internal error.');
     }
+  },
+
+  // Every 10 minutes (wrangler.jsonc): delete Agent sandboxes left behind.
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(agentApiFor(env).cleanUp(env).catch((err) => console.error('[agent] clean-up failed:', err)));
   },
 };

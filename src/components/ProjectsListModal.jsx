@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  FolderOpen, Search, X, Check, Pencil, Trash2, Smartphone, AppWindow, ChevronRight, Layers, Gamepad2, FileCode2,
+  FolderOpen, Search, X, Check, Pencil, Trash2, Smartphone, AppWindow, ChevronRight, Layers, Gamepad2, FileCode2, Bot, MessageSquare,
 } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
@@ -15,6 +15,7 @@ const STUDIO_ICONS = {
   website: { Icon: AppWindow, label: 'Website', tile: 'bg-sky-100 text-sky-700 ring-sky-200/80 dark:ring-sky-400/25' },
   game: { Icon: Gamepad2, label: 'Game', tile: 'bg-violet-100 text-violet-700 ring-violet-200/80 dark:ring-violet-400/25' },
   codebase: { Icon: FileCode2, label: 'Imported site', tile: 'bg-emerald-100 text-emerald-700 ring-emerald-200/80 dark:ring-emerald-400/25' },
+  agent: { Icon: Bot, label: 'Agent chat', tile: 'bg-teal-100 text-teal-700 ring-teal-200/80 dark:ring-teal-400/25' },
 };
 
 const FILTERS = [
@@ -23,7 +24,11 @@ const FILTERS = [
   { key: 'website', label: 'Websites' },
   { key: 'game', label: 'Games' },
   { key: 'codebase', label: 'Imported' },
+  { key: 'agent', label: 'Agent' },
 ];
+
+// Filters for studios that only some people use appear once there is one.
+const OPTIONAL_FILTERS = new Set(['codebase', 'agent']);
 
 const studioOf = (project) => normalizeStudioMode(project.studioMode);
 
@@ -60,6 +65,7 @@ export default function ProjectsListModal({
     website: projects.filter((p) => studioOf(p) === 'website').length,
     game: projects.filter((p) => studioOf(p) === 'game').length,
     codebase: projects.filter((p) => studioOf(p) === 'codebase').length,
+    agent: projects.filter((p) => studioOf(p) === 'agent').length,
   };
   const trimmedQuery = query.trim().toLowerCase();
   const visibleProjects = projects.filter((p) =>
@@ -191,7 +197,7 @@ export default function ProjectsListModal({
             </div>
 
             <div role="tablist" aria-label="Filter by studio" className="flex shrink-0 overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex dark:bg-black/30 dark:ring-1 dark:ring-white/10">
-              {FILTERS.filter(({ key }) => key !== 'codebase' || counts.codebase > 0).map(({ key, label }) => {
+              {FILTERS.filter(({ key }) => !OPTIONAL_FILTERS.has(key) || counts[key] > 0).map(({ key, label }) => {
                 const active = filter === key;
                 return (
                   <button
@@ -348,10 +354,20 @@ export default function ProjectsListModal({
                           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-slate-500">
                             <span>{studio.label}</span>
                             <span aria-hidden="true" className="text-slate-300 max-sm:hidden">·</span>
-                            <span className="inline-flex items-center gap-1 max-sm:hidden">
-                              <Layers size={11} aria-hidden="true" />
-                              {versionCount} version{versionCount !== 1 ? 's' : ''}
-                            </span>
+                            {studioOf(project) === 'agent' ? (() => {
+                              const messages = (project.agent?.items || []).filter((item) => item.kind === 'user').length;
+                              return (
+                                <span className="inline-flex items-center gap-1 max-sm:hidden">
+                                  <MessageSquare size={11} aria-hidden="true" />
+                                  {messages} message{messages !== 1 ? 's' : ''}
+                                </span>
+                              );
+                            })() : (
+                              <span className="inline-flex items-center gap-1 max-sm:hidden">
+                                <Layers size={11} aria-hidden="true" />
+                                {versionCount} version{versionCount !== 1 ? 's' : ''}
+                              </span>
+                            )}
                             <span aria-hidden="true" className="text-slate-300">·</span>
                             <span className="truncate" title={formatModifiedTime(project.lastModified)}>
                               Edited {formatRelativeTime(project.lastModified)}

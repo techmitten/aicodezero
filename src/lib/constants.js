@@ -42,6 +42,17 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'mobile',
     description: 'Playable browser games — canvas and Phaser engines, physics, scores and sound — with touch and keyboard controls.',
   },
+  // A chat with an assistant that has its own Linux computer
+  // (components/AgentWorkspace.jsx). Only on the hosted browser version,
+  // which pays for it (electron/server/agentApi.js); never auto-picked.
+  agent: {
+    key: 'agent',
+    label: 'Agent',
+    article: 'agent',
+    untitledName: 'Agent chat',
+    defaultPreviewMode: 'fill',
+    description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
+  },
   // An imported React + Vite project (src/lib/codebase/): real files and
   // folders instead of generated HTML pages. Only created by importing a .zip.
   codebase: {

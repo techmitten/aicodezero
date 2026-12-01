@@ -2,7 +2,7 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2 } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot } from 'lucide-react';
 import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
@@ -17,6 +17,7 @@ const AURORA_COLORS = {
   app: ['#ff8a6b', '#ffb36b', '#f2667a'],
   website: ['#5ea8ff', '#7dd3fc', '#8b8cff'],
   game: ['#a78bfa', '#f472b6', '#5eead4'],
+  agent: ['#34d399', '#22d3ee', '#a3e635'],
 };
 
 // The selected studio key's tint: [icon and edge, second wash stop], taken
@@ -28,6 +29,7 @@ const SWITCH_TINT = {
   app: [AURORA_COLORS.app[0], AURORA_COLORS.app[2]],
   website: [AURORA_COLORS.website[0], AURORA_COLORS.website[1]],
   game: [AURORA_COLORS.game[1], AURORA_COLORS.game[0]],
+  agent: [AURORA_COLORS.agent[0], AURORA_COLORS.agent[1]],
 };
 
 // The light theme's moving backdrop: React Bits' Aurora drawn as soft pastel
@@ -60,6 +62,8 @@ const STUDIO_SWITCH = [
   { key: 'website', Icon: AppWindow, label: 'Website studio' },
   { key: 'game', Icon: Gamepad2, label: 'Game studio' },
 ];
+// Shown only where the server offers the Agent (the hosted browser version).
+const AGENT_SWITCH = { key: 'agent', Icon: Bot, label: 'Agent (its own computer)' };
 
 // Switching studio fades the aurora from one studio's colours to the next
 // instead of snapping. Only this wrapper re-renders while it fades; Aurora
@@ -126,6 +130,12 @@ const COPY = {
     titleNoun: 'an app',
     subtitle: SUBTITLE,
   },
+  agent: {
+    eyebrow: 'Agent',
+    titleLead: "Let's get ",
+    titleNoun: 'it done',
+    subtitle: 'An assistant with its own Linux computer: it runs code, installs packages and works with files for you.',
+  },
 };
 
 // The studio shell and the app's home page: a side rail plus a rounded,
@@ -164,11 +174,13 @@ export default function HeroLanding({
   onRetryInterruptedJob,
   onDismissInterruptedJob,
   workspace = null,
+  agentAvailable = false,
   isResuming = false,
   railHeld = false,
   ...sidebarProps
 }) {
   const rail = useHeroRail({ held: railHeld });
+  const studioSwitch = agentAvailable ? [...STUDIO_SWITCH, AGENT_SWITCH] : STUDIO_SWITCH;
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
   // is in the workspace, so there is no Ask copy.
@@ -251,7 +263,7 @@ export default function HeroLanding({
             <div className="hero-column mx-auto flex min-h-full w-full max-w-2xl flex-col items-stretch justify-center gap-4 px-4 sm:px-6">
               <div className="hero-heading animate-stagger-1">
                 <h1 className="hero-title">
-                  {"Let's build "}
+                  {copy.titleLead || "Let's build "}
                   <span key={studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
                     {copy.titleNoun}
                   </span>
@@ -275,9 +287,9 @@ export default function HeroLanding({
                   attachmentError={attachmentError}
                   isCapturingScreenshot={isCapturingScreenshot}
                   onAttachScreenshot={onAttachScreenshot}
-                  onAttachFile={onAttachFile}
+                  onAttachFile={studioMode === 'agent' ? undefined : onAttachFile}
                   onRemoveAttachment={onRemoveAttachment}
-                  webSearchAvailable={webSearchAvailable}
+                  webSearchAvailable={studioMode !== 'agent' && webSearchAvailable}
                   webSearchProvider={webSearchProvider}
                   webSearch={webSearch}
                   onWebSearchChange={onWebSearchChange}
@@ -290,12 +302,12 @@ export default function HeroLanding({
                         className="hero-studio-indicator"
                         aria-hidden="true"
                         style={{
-                          '--studio-index': Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode)),
+                          '--studio-index': Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode)),
                           '--studio-a': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[0],
                           '--studio-b': (SWITCH_TINT[studioMode] || SWITCH_TINT.auto)[1],
                         }}
                       />
-                      {STUDIO_SWITCH.map(({ key, Icon, label }) => (
+                      {studioSwitch.map(({ key, Icon, label }) => (
                         <button
                           key={key}
                           type="button"
@@ -312,9 +324,9 @@ export default function HeroLanding({
                       {(() => {
                         // Phones: one key showing the current studio; each tap
                         // moves to the next (Smart, App, Website, Game).
-                        const index = Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode));
-                        const { key, Icon, label } = STUDIO_SWITCH[index];
-                        const next = STUDIO_SWITCH[(index + 1) % STUDIO_SWITCH.length];
+                        const index = Math.max(0, studioSwitch.findIndex((s) => s.key === studioMode));
+                        const { key, Icon, label } = studioSwitch[index];
+                        const next = studioSwitch[(index + 1) % studioSwitch.length];
                         return (
                           <button
                             type="button"
