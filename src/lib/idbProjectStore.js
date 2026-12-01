@@ -30,6 +30,14 @@ export const indexedDbAvailable = () => {
 
 export function createIdbProjectBackend({ idb = globalThis.indexedDB, storage = globalThis.localStorage } = {}) {
   let dbPromise = null;
+  let current = null; // the connection dbPromise resolved to
+  // Forgets a connection that can't be used any more, so the next open()
+  // makes a new one.
+  const drop = (db) => {
+    if (current !== db) return;
+    current = null;
+    dbPromise = null;
+  };
   const open = () => {
     if (!dbPromise) {
       const request = idb.open(DB_NAME, 1);
@@ -37,12 +45,36 @@ export function createIdbProjectBackend({ idb = globalThis.indexedDB, storage = 
         request.result.createObjectStore('rows');
         request.result.createObjectStore('appData');
       };
-      dbPromise = promised(request).catch((err) => {
+      dbPromise = promised(request).then((db) => {
+        current = db;
+        // The browser can close the connection under the page: site data
+        // cleared, a backing-store error, an automated browser resetting
+        // storage. Every later transaction on it would throw.
+        db.onclose = () => drop(db);
+        // Another tab deleting the database (Settings → Reset) waits until
+        // this connection closes.
+        db.onversionchange = () => { db.close(); drop(db); };
+        return db;
+      }, (err) => {
         dbPromise = null;
         throw err;
       });
     }
     return dbPromise;
+  };
+
+  // A transaction on a live connection. One the browser has closed throws
+  // InvalidStateError, sometimes before its close event arrives: drop it and
+  // open the database again, once.
+  const transaction = async (stores, mode) => {
+    const db = await open();
+    try {
+      return db.transaction(stores, mode);
+    } catch (err) {
+      if (err?.name !== 'InvalidStateError') throw err;
+      drop(db);
+      return (await open()).transaction(stores, mode);
+    }
   };
 
   // Copies localStorage projects and app data in, then removes them there.
@@ -81,8 +113,7 @@ export function createIdbProjectBackend({ idb = globalThis.indexedDB, storage = 
   };
 
   const write = async (store, id, value) => {
-    const db = await open();
-    const tx = db.transaction(store, 'readwrite');
+    const tx = await transaction(store, 'readwrite');
     if (value === null) tx.objectStore(store).delete(id);
     else tx.objectStore(store).put(value, id);
     await done(tx);
@@ -96,7 +127,7 @@ export function createIdbProjectBackend({ idb = globalThis.indexedDB, storage = 
       await migrateLegacy(db);
       // Ask the browser not to evict the projects when the disk runs low.
       globalThis.navigator?.storage?.persist?.().catch(() => {});
-      const tx = db.transaction(['rows', 'appData'], 'readonly');
+      const tx = await transaction(['rows', 'appData'], 'readonly');
       const [rowKeys, rows, dataKeys, data] = await Promise.all([
         promised(tx.objectStore('rows').getAllKeys()),
         promised(tx.objectStore('rows').getAll()),
@@ -115,6 +146,7 @@ export function createIdbProjectBackend({ idb = globalThis.indexedDB, storage = 
     async clearAll() {
       const db = await dbPromise?.catch(() => null);
       db?.close();
+      current = null;
       dbPromise = null;
       await promised(idb.deleteDatabase(DB_NAME));
     },

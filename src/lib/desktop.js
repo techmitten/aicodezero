@@ -85,7 +85,9 @@ const report = (what) => (err) => {
   logError(`${what} failed`, err);
   reportStorageError(isDesktop
     ? `${what} failed: ${ipcErrorMessage(err)}. Your latest changes may not be saved to disk; check that the projects folder (Settings → Data) is writable.`
-    : `${what} failed: ${ipcErrorMessage(err) || 'the browser refused to save it'}. The browser's storage may be full: export your projects from Settings → Data before leaving the page.`);
+    : err?.name === 'QuotaExceededError'
+      ? `${what} failed: the browser's storage is full. Export your projects from Settings → Data before leaving the page.`
+      : `${what} failed: ${ipcErrorMessage(err) || 'the browser refused to save it'}. Your latest changes may not be saved: export your projects from Settings → Data before leaving the page.`);
 };
 
 // Shows `message` in the storage notice (DesktopStorageNotice.jsx) until it

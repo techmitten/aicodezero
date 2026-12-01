@@ -29,23 +29,56 @@ function storedFor(projectId) {
 
 // --- IndexedDB backend (web/dev only) ---
 let dbPromise = null;
+let currentDb = null; // the connection dbPromise resolved to
+// Forgets a connection that can't be used any more, so the next openDb()
+// makes a new one.
+function dropDb(db) {
+  if (currentDb !== db) return;
+  currentDb = null;
+  dbPromise = null;
+}
 function openDb() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
       // legacy AppBlips id: kept so stored images survive the AI Code Zero rename.
       const request = indexedDB.open('appblips-blobs', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('blobs');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        currentDb = db;
+        // The browser can close the connection under the page (site data
+        // cleared, a backing-store error, an automated browser resetting
+        // storage); another tab's delete waits for this one to close.
+        db.onclose = () => dropDb(db);
+        db.onversionchange = () => { db.close(); dropDb(db); };
+        resolve(db);
+      };
+      request.onerror = () => {
+        dbPromise = null;
+        reject(request.error);
+      };
     });
   }
   return dbPromise;
 }
 
-async function idbPut(entries) {
+// A transaction on a live connection. One the browser has closed throws
+// InvalidStateError, sometimes before its close event arrives: drop it and
+// open the database again, once.
+async function blobTransaction(mode) {
   const db = await openDb();
+  try {
+    return db.transaction('blobs', mode);
+  } catch (err) {
+    if (err?.name !== 'InvalidStateError') throw err;
+    dropDb(db);
+    return (await openDb()).transaction('blobs', mode);
+  }
+}
+
+async function idbPut(entries) {
+  const tx = await blobTransaction('readwrite');
   await new Promise((resolve, reject) => {
-    const tx = db.transaction('blobs', 'readwrite');
     for (const { hash, bytes } of entries) tx.objectStore('blobs').put(bytes, hash);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
@@ -53,9 +86,8 @@ async function idbPut(entries) {
 }
 
 async function idbGet(hashes) {
-  const db = await openDb();
+  const tx = await blobTransaction('readonly');
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('blobs', 'readonly');
     const out = [];
     for (const hash of hashes) {
       const request = tx.objectStore('blobs').get(hash);
