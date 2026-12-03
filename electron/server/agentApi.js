@@ -1,59 +1,43 @@
-// /api/agent/*: the Agent studio, a general-purpose assistant with its own
-// Linux computer, paid for by the hosted server's Pollinations key
-// (POLLINATIONS_AGENT_KEY). Only the hosted browser version (worker/index.js)
-// runs it; the other servers (server.js, the Vite dev server) mount
-// handleAgentOff instead, so GET /api/agent answers { enabled: false } and the
-// studio stays hidden.
+// /api/pollinations/agent/*: the Agent studio, a general-purpose assistant
+// with its own Linux computer, run on the user's own Pollinations sign-in
+// (the Pollinations connector's key, pollinationsApi.js, which hands these
+// paths here). Everything is paid from the user's Pollen, within the budget
+// they approved on Pollinations; the sign-in asks for the Machines permission
+// the computer needs. Every host that answers /api/pollinations runs it.
 //
 // The agent loop runs in the page (src/lib/agent.js), and each step comes
-// here, so the key never reaches the browser and this server decides
-// everything that costs money or touches a computer:
+// here, so the key never reaches the page and this handler decides:
 //   - the model, system prompt, tools and output limit (whatever the page
 //     sends for them is ignored);
-//   - each user's sandbox: the page and the model never name a sandbox id,
-//     they are looked up here by signed-in user;
-//   - daily spending caps per user and for the whole site, counted from the
-//     usage Pollinations reports and the sandboxes' running time.
+//   - how each computer is used: the page only holds its sandbox id, and the
+//     user's key can only reach the user's own sandboxes.
 //
-//   GET  /api/agent             -> { enabled, publishableKey? }
-//   POST /api/agent/chat        { messages } -> { message, finishReason }
-//   POST /api/agent/computer    { action: run|read|write|list|download|end, conversationId, ... }
+//   GET  /api/pollinations/agent          -> { signedIn, username, machines }
+//   POST /api/pollinations/agent/chat     { messages } -> { message, finishReason }
+//   POST /api/pollinations/agent/computer { action: run|read|write|list|download|end, sandboxId?, ... }
+//
+// The computer: a Pollinations Machines (E2B) sandbox, created with POST
+// /alpha/e2b/sandboxes on the first tool call (its id goes back to the page
+// as `sandboxId`) and used through the Machines MCP server's tools. Each use
+// renews its lease; Pollinations deletes it after 10 minutes unused, and the
+// page deletes it when the chat ends.
 //
 // The user's files: each computer has one folder, OUTPUTS_DIR, where the agent
 // saves what the user should get. The page's Files panel lists it (`list`)
 // and downloads from it (`download`, paths inside that folder only). Neither
-// starts a computer or renews its lease, so viewing files never costs
-// anything; they only read a computer that is already running.
-//
-// A Clerk sign-in (agentAuth.js) is required for both POST routes. Sandboxes
-// come from Pollinations Machines (E2B): created with POST /alpha/e2b/sandboxes,
-// used through the Machines MCP server's tools, and deleted when the chat ends,
-// when unused for 10 minutes (their lease runs out), or after an hour.
+// starts a computer or renews its lease.
 //
 // Fetch primitives only, like the other handlers.
-import { agentSignInConfig, checkAgentSignIn } from './agentAuth.js';
-import { isForeignOrigin } from './chatProxy.js';
 
 const POLLINATIONS = 'https://gen.pollinations.ai';
 export const AGENT_MODEL = 'openai/gpt-5.4-nano';
-// Pollinations' listed price for AGENT_MODEL (GET /v1/models, 2026-12-01),
-// in US dollars per token. Update with the model.
-const PRICE = { input: 0.00000015, cached: 0.000000015, output: 0.0000009375 };
-// The 'pollinations' template: 2 vCPU and 2 GiB at $0.0000035 per vCPU-second
-// and $0.000001125 per GiB-second (GET /alpha/e2b/pricing).
 const SANDBOX_TEMPLATE = 'pollinations';
-const SANDBOX_USD_PER_SECOND = 2 * 0.0000035 + 2 * 0.000001125;
 // Each use renews the lease to this many seconds from now; an unused
-// sandbox is deleted by Pollinations when it runs out. Pollinations bills a
-// lease in advance (the first 10 minutes at creation, then each renewal's
-// extension) and doesn't refund unused time, so that is what is counted here.
+// sandbox is deleted by Pollinations when it runs out.
 const SANDBOX_LEASE_SECONDS = 600;
-export const SANDBOX_MAX_AGE_MS = 60 * 60_000;
-const SANDBOX_IDLE_MS = SANDBOX_LEASE_SECONDS * 1000;
 const SANDBOX_TAG = 'aicodezero-agent';
+const SANDBOX_ID_RE = /^[A-Za-z0-9-]{1,100}$/;
 
-export const DEFAULT_USER_DAILY_USD = 0.10;
-export const DEFAULT_SITE_DAILY_USD = 5;
 const MAX_OUTPUT_TOKENS = 4000;
 const MAX_MESSAGES = 80;
 const MAX_HISTORY_CHARS = 240_000;
@@ -125,36 +109,16 @@ const TOOLS = [
   },
 ];
 
-const read = (env, name) => String(env?.[name] ?? '').trim();
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, error, extra = {}) => json({ error, ...extra }, status);
 
-const dollars = (env, name, fallback) => {
-  const value = Number(read(env, name));
-  return Number.isFinite(value) && value >= 0 && read(env, name) !== '' ? value : fallback;
-};
-
-export const agentEnabled = (env) => Boolean(read(env, 'POLLINATIONS_AGENT_KEY') && agentSignInConfig(env));
-
-export const LIMIT_REACHED = {
-  user: 'You have used today’s Agent allowance. It resets at midnight UTC.',
-  site: 'The Agent has reached today’s limit for everyone. Please try again tomorrow.',
-};
-export const COMPUTERS_BUSY = 'All Agent computers are in use right now. Please try again in a few minutes.';
+export const SIGNED_OUT = 'Sign in to Pollinations to use the Agent. It runs on your own Pollen.';
+export const NO_POLLEN = 'Your Pollinations sign-in has used up its Pollen budget, or your account is out of Pollen. Add Pollen on Pollinations, or sign in again with a bigger budget.';
+export const NO_MACHINES = 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and tick “Machines” on the Pollinations approval page.';
+export const NO_MODEL = `Your Pollinations sign-in doesn’t allow the Agent’s model (${AGENT_MODEL}). Sign in again and allow text models.`;
+export const COMPUTERS_BUSY = 'Your Pollinations account is running as many computers as it can. Close other Agent chats, or wait up to 10 minutes for unused computers to stop, then try again.';
 const UNAVAILABLE = 'The Agent is unavailable right now. Please try again later.';
-
-// Cost in dollars of one chat completion's reported usage.
-export const usageCost = (usage) => {
-  if (!usage || typeof usage !== 'object') return 0;
-  const prompt = Number(usage.prompt_tokens) || 0;
-  const cached = Math.min(prompt, Number(usage.prompt_tokens_details?.cached_tokens) || 0);
-  const output = Number(usage.completion_tokens) || 0;
-  return (prompt - cached) * PRICE.input + cached * PRICE.cached + output * PRICE.output;
-};
-
-// What Pollinations bills to extend a lease ending at `leaseUntil` (ms) to
-// SANDBOX_LEASE_SECONDS from `now`; a new sandbox has leaseUntil = now.
-export const leaseCost = (leaseUntil, now) => Math.max(0, (now + SANDBOX_LEASE_SECONDS * 1000 - leaseUntil) / 1000) * SANDBOX_USD_PER_SECOND;
+const ENDED = 'This chat’s computer is no longer available (computers are deleted after 10 minutes without use). Start a new chat to get a fresh one.';
 
 // Only plain chat turns pass: roles user/assistant/tool with string content,
 // assistant tool calls and tool results. The system prompt is always ours.
@@ -232,299 +196,258 @@ const callMachines = async (fetchImpl, key, name, args) => {
 const looksBusy = (status, body) => status === 429
   || /concurren|max(?:imum)?\s*running|maxRunning|too many (?:running )?sandbox|sandbox limit/i.test(String(body || ''));
 
-// /api/agent/* on servers without the Agent: no spending store to meter it
-// with, so it is off whatever the environment says.
-export const handleAgentOff = (request) => {
-  const path = new URL(request.url).pathname.replace(/\/+$/, '');
-  if (path === '/api/agent' && request.method === 'GET') return json({ enabled: false });
-  return fail(404, 'The Agent is not available here.');
+// A refusal that is about the user's sign-in rather than the request: it
+// stops the agent and tells the page what to offer. Thrown inside the
+// handlers, answered by handleAgentApi.
+class Refusal extends Error {
+  constructor(response) {
+    super('refused');
+    this.response = response;
+  }
+}
+
+// The refusal for a Pollinations answer, or null when it is something else.
+// A 401 means the key expired or was revoked, so it is forgotten, as the
+// image requests do.
+const refusalFor = async (status, body, tokens, { model = false } = {}) => {
+  const text = String(body || '');
+  if (status === 401) {
+    await tokens.clear();
+    return fail(401, 'Your Pollinations sign-in has ended. Sign in again to use the Agent.', { signIn: true });
+  }
+  if (status === 402) return fail(402, NO_POLLEN, { pollen: true });
+  if (/account:machines/i.test(text) || (status === 403 && !model)) return fail(403, NO_MACHINES, { signIn: true, machines: true });
+  if (status === 403) return fail(403, NO_MODEL, { signIn: true });
+  return null;
 };
 
-export function createAgentApi({
-  limits,
-  verify,
-  fetchImpl = (...args) => fetch(...args),
-  now = Date.now,
-  log = console,
-} = {}) {
-  const signIn = (request, env) => checkAgentSignIn(request, env, verify ? { verify } : {});
+const rethrowRefusal = async (err, tokens) => {
+  const refused = await refusalFor(err.status, `${err.body || ''} ${err.message || ''}`, tokens);
+  if (refused && (err.status || /account:machines/i.test(`${err.body || ''} ${err.message || ''}`))) throw new Refusal(refused);
+};
 
-  // Refusal for a user who is over a cap, or null.
-  const overLimit = async (env, user) => {
-    const spent = await limits.spent(user);
-    if (spent.total >= dollars(env, 'AGENT_DAILY_USD', DEFAULT_SITE_DAILY_USD)) return fail(402, LIMIT_REACHED.site, { limit: 'site' });
-    if (spent.user >= dollars(env, 'AGENT_USER_DAILY_USD', DEFAULT_USER_DAILY_USD)) return fail(402, LIMIT_REACHED.user, { limit: 'user' });
-    return null;
-  };
+const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`;
 
-  // Deletes a sandbox. Its leases were charged when they were bought.
-  const killSandbox = async (env, record) => {
-    if (!record) return;
+// GET /api/pollinations/agent: whether the saved sign-in can run the Agent.
+// `machines` is null when Pollinations couldn't be asked (the Agent then
+// just tries).
+const agentStatus = async (key, tokens, fetchImpl) => {
+  if (!key) return json({ signedIn: false, username: '', machines: false });
+  try {
+    const res = await fetchImpl(`${POLLINATIONS}/account/key`, {
+      headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.status === 401) {
+      await tokens.clear();
+      return json({ signedIn: false, username: '', machines: false, expired: true });
+    }
+    const info = res.ok ? await res.json().catch(() => null) : null;
+    const account = info?.permissions?.account;
+    return json({ signedIn: true, username: tokens.describe().id, machines: Array.isArray(account) ? account.includes('machines') : null });
+  } catch {
+    return json({ signedIn: true, username: tokens.describe().id, machines: null });
+  }
+};
+
+const handleChat = async (body, { key, tokens, fetchImpl, log }) => {
+  const messages = cleanMessages(body?.messages);
+  if (!messages) return fail(400, 'The conversation could not be read.');
+  const res = await fetchImpl(`${POLLINATIONS}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: AGENT_MODEL,
+      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+      tools: TOOLS,
+      tool_choice: 'auto',
+      max_tokens: MAX_OUTPUT_TOKENS,
+      reasoning_effort: 'low',
+      stream: false,
+    }),
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { /* below */ }
+  if (!res.ok || !data?.choices?.[0]?.message) {
+    const refused = await refusalFor(res.status, text, tokens, { model: true });
+    if (refused) return refused;
+    if (res.status === 400 && /content_blocked/.test(text)) return fail(400, 'This request was blocked by the content policy.');
+    log.error?.('[agent] chat failed:', res.status, text.slice(0, 300));
+    return fail(res.status === 429 ? 429 : 502, res.status === 429 ? 'The Agent is busy. Please try again in a moment.' : UNAVAILABLE);
+  }
+  const { content = '', tool_calls: toolCalls } = data.choices[0].message;
+  return json({
+    message: {
+      role: 'assistant',
+      content: typeof content === 'string' ? content : '',
+      ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
+    },
+    finishReason: data.choices[0].finish_reason || null,
+  });
+};
+
+// The chat's computer: the one the page names, renewed, or a new one.
+// -> { sandboxId, started } or { refused }.
+const sandboxFor = async (sandboxId, { key, tokens, fetchImpl, log }) => {
+  if (sandboxId) {
     try {
-      await callMachines(fetchImpl, read(env, 'POLLINATIONS_AGENT_KEY'), 'kill_sandbox', { sandboxId: record.sandboxId });
+      await callMachines(fetchImpl, key, 'connect_sandbox', { sandboxId, timeout: SANDBOX_LEASE_SECONDS });
+      return { sandboxId };
     } catch (err) {
-      // Already gone (its lease ran out) is fine.
-      if (!/not found|404/i.test(`${err.message} ${err.body || ''}`)) log.warn?.('[agent] could not delete a sandbox:', err.message);
+      await rethrowRefusal(err, tokens);
+      // Its lease ran out, or it was deleted.
+      return { refused: fail(410, ENDED, { ended: true }) };
     }
-  };
-
-  // Ends the user's sandbox, if any.
-  const endSandbox = async (env, user) => killSandbox(env, await limits.clearSandbox(user));
-
-  // The user's sandbox for this conversation: reused, or a new one (ending a
-  // sandbox left from another conversation first).
-  const sandboxFor = async (env, user, conversationId) => {
-    const key = read(env, 'POLLINATIONS_AGENT_KEY');
-    let record = await limits.sandbox(user);
-    if (record && (record.conversationId !== conversationId || now() - record.startedAt > SANDBOX_MAX_AGE_MS)) {
-      await endSandbox(env, user);
-      if (record.conversationId === conversationId) {
-        return { refused: fail(410, 'This chat’s computer reached its one-hour limit and was deleted. Start a new chat to get a fresh one.', { ended: true }) };
-      }
-      record = null;
-    }
-    if (record) {
-      // Renew the lease; if it already ran out the sandbox is gone.
-      const leaseUntil = Number(record.leaseUntil) || record.lastUsed + SANDBOX_IDLE_MS;
-      if (leaseUntil <= now()) {
-        await limits.clearSandbox(user);
-        return { refused: fail(410, 'This chat’s computer was deleted after 10 minutes without use. Start a new chat to get a fresh one.', { ended: true }) };
-      }
-      try {
-        await callMachines(fetchImpl, key, 'connect_sandbox', { sandboxId: record.sandboxId, timeout: SANDBOX_LEASE_SECONDS });
-      } catch {
-        await limits.clearSandbox(user);
-        return { refused: fail(410, 'This chat’s computer is no longer available. Start a new chat to get a fresh one.', { ended: true }) };
-      }
-      await limits.charge(user, leaseCost(leaseUntil, now()));
-      record = { ...record, lastUsed: now(), leaseUntil: now() + SANDBOX_LEASE_SECONDS * 1000 };
-      await limits.setSandbox(user, record);
-      return { record };
-    }
-    const refused = await overLimit(env, user);
+  }
+  const res = await fetchImpl(`${POLLINATIONS}/alpha/e2b/sandboxes`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      templateID: SANDBOX_TEMPLATE,
+      timeout: SANDBOX_LEASE_SECONDS,
+      autoPause: false,
+      metadata: { app: SANDBOX_TAG },
+    }),
+  });
+  const body = await res.text();
+  if (!res.ok) {
+    const refused = await refusalFor(res.status, body, tokens);
     if (refused) return { refused };
-    const res = await fetchImpl(`${POLLINATIONS}/alpha/e2b/sandboxes`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        templateID: SANDBOX_TEMPLATE,
-        timeout: SANDBOX_LEASE_SECONDS,
-        autoPause: false,
-        metadata: { app: SANDBOX_TAG },
-      }),
-    });
-    const body = await res.text();
-    if (!res.ok) {
-      if (looksBusy(res.status, body)) return { refused: fail(503, COMPUTERS_BUSY, { busy: true }) };
-      log.error?.('[agent] could not create a sandbox:', res.status, body.slice(0, 300));
-      return { refused: fail(502, UNAVAILABLE) };
-    }
-    let sandboxId = '';
-    try { sandboxId = String(JSON.parse(body).sandboxID || ''); } catch { /* below */ }
-    if (!sandboxId) return { refused: fail(502, UNAVAILABLE) };
-    // The user's folder exists from the start, so the Files panel and the
-    // agent agree on where it is.
-    try {
-      await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `mkdir -p ${OUTPUTS_DIR}`, timeoutMs: 10_000 });
-    } catch (err) {
-      log.warn?.('[agent] could not create the outputs folder:', err.message);
-    }
-    await limits.charge(user, leaseCost(now(), now()));
-    record = { conversationId, sandboxId, startedAt: now(), lastUsed: now(), leaseUntil: now() + SANDBOX_LEASE_SECONDS * 1000 };
-    await limits.setSandbox(user, record);
-    return { record, started: true };
-  };
+    if (looksBusy(res.status, body)) return { refused: fail(503, COMPUTERS_BUSY, { busy: true }) };
+    log.error?.('[agent] could not create a sandbox:', res.status, body.slice(0, 300));
+    return { refused: fail(502, UNAVAILABLE) };
+  }
+  let created = '';
+  try { created = String(JSON.parse(body).sandboxID || ''); } catch { /* below */ }
+  if (!SANDBOX_ID_RE.test(created)) return { refused: fail(502, UNAVAILABLE) };
+  // The user's folder exists from the start, so the Files panel and the
+  // agent agree on where it is.
+  try {
+    await callMachines(fetchImpl, key, 'run_command', { sandboxId: created, command: `mkdir -p ${OUTPUTS_DIR}`, timeoutMs: 10_000 });
+  } catch (err) {
+    log.warn?.('[agent] could not create the outputs folder:', err.message);
+  }
+  return { sandboxId: created, started: true };
+};
 
-  const handleChat = async (request, env, user) => {
-    const refused = await overLimit(env, user);
-    if (refused) return refused;
-    let body;
-    try { body = await request.json(); } catch { return fail(400, 'The request is not valid JSON.'); }
-    const messages = cleanMessages(body?.messages);
-    if (!messages) return fail(400, 'The conversation could not be read.');
-    const res = await fetchImpl(`${POLLINATIONS}/v1/chat/completions`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${read(env, 'POLLINATIONS_AGENT_KEY')}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: AGENT_MODEL,
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-        tools: TOOLS,
-        tool_choice: 'auto',
-        max_tokens: MAX_OUTPUT_TOKENS,
-        reasoning_effort: 'low',
-        stream: false,
-      }),
-    });
-    const text = await res.text();
-    let data = null;
-    try { data = JSON.parse(text); } catch { /* below */ }
-    if (data?.usage) await limits.charge(user, usageCost(data.usage));
-    if (!res.ok || !data?.choices?.[0]?.message) {
-      if (res.status === 400 && /content_blocked/.test(text)) return fail(400, 'This request was blocked by the content policy.');
-      log.error?.('[agent] chat failed:', res.status, text.slice(0, 300));
-      return fail(res.status === 429 ? 429 : 502, res.status === 429 ? 'The Agent is busy. Please try again in a moment.' : UNAVAILABLE);
+// The Files panel: list OUTPUTS_DIR, or download one file from it. Only a
+// computer that is already running is read; none means no files yet.
+const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, log }) => {
+  const gone = () => (action === 'list' ? json({ running: false, files: [] }) : fail(410, 'This chat’s computer is no longer running, so its files are gone.', { ended: true }));
+  if (!sandboxId) return gone();
+  const run = (command, timeoutMs) => callMachines(fetchImpl, key, 'run_command', { sandboxId, command, timeoutMs });
+  try {
+    if (action === 'list') {
+      const out = await run(`mkdir -p ${OUTPUTS_DIR} && cd ${OUTPUTS_DIR} && find . -type f -printf '%P\t%s\t%T@\n' | sort | head -n ${MAX_LISTED_FILES + 1}`, 15_000);
+      const files = String(out?.stdout || '').split('\n').filter(Boolean).map((line) => {
+        const [path, size, modified] = line.split('\t');
+        return { path, size: Number(size) || 0, modified: Math.round(Number(modified) * 1000) || 0 };
+      }).filter((f) => f.path);
+      return json({ running: true, files: files.slice(0, MAX_LISTED_FILES), more: files.length > MAX_LISTED_FILES });
     }
-    const { content = '', tool_calls: toolCalls } = data.choices[0].message;
-    return json({
-      message: {
-        role: 'assistant',
-        content: typeof content === 'string' ? content : '',
-        ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
-      },
-      finishReason: data.choices[0].finish_reason || null,
-    });
-  };
+    const rel = cleanOutputPath(body?.path);
+    if (!rel) return fail(400, 'That file is not in the outputs folder.');
+    // The file's real path must still be inside the folder, so a symlink
+    // there can't hand out anything else on the computer.
+    const inFolder = `f=$(realpath -e -- ${shellQuote(`${OUTPUTS_DIR}/${rel}`)}) && test -f "$f" && case "$f" in ${OUTPUTS_DIR}/*) ;; *) exit 3;; esac`;
+    const size = await run(`${inFolder} && stat -c %s "$f"`, 10_000);
+    const bytes = Number(String(size?.stdout ?? '').trim());
+    if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return fail(404, `${rel} is no longer in the outputs folder.`);
+    if (bytes > MAX_DOWNLOAD_BYTES) return fail(413, `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.`);
+    const encoded = await run(`${inFolder} && base64 -w0 "$f"`, 20_000);
+    return json({ name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() });
+  } catch (err) {
+    await rethrowRefusal(err, tokens);
+    if (/not found|404|not running|does not exist/i.test(`${err.message} ${err.body || ''}`)) return gone();
+    log.error?.('[agent] files request failed:', err.message);
+    return fail(502, 'The computer did not respond. Please try again.');
+  }
+};
 
-  // The Files panel: list OUTPUTS_DIR, or download one file from it. Only a
-  // running computer of this conversation is read; none means no files yet.
-  const handleFiles = async (env, user, conversationId, action, body) => {
-    const record = await limits.sandbox(user);
-    const running = record?.conversationId === conversationId && Number(record.leaseUntil) > now();
-    if (!running) return action === 'list' ? json({ running: false, files: [] }) : fail(410, 'This chat’s computer is no longer running, so its files are gone.', { ended: true });
-    const key = read(env, 'POLLINATIONS_AGENT_KEY');
-    const sandboxId = record.sandboxId;
-    try {
-      if (action === 'list') {
-        const out = await callMachines(fetchImpl, key, 'run_command', {
-          sandboxId,
-          command: `mkdir -p ${OUTPUTS_DIR} && cd ${OUTPUTS_DIR} && find . -type f -printf '%P\t%s\t%T@\n' | sort | head -n ${MAX_LISTED_FILES + 1}`,
-          timeoutMs: 15_000,
-        });
-        const files = String(out?.stdout || '').split('\n').filter(Boolean).map((line) => {
-          const [path, size, modified] = line.split('\t');
-          return { path, size: Number(size) || 0, modified: Math.round(Number(modified) * 1000) || 0 };
-        }).filter((f) => f.path);
-        return json({ running: true, files: files.slice(0, MAX_LISTED_FILES), more: files.length > MAX_LISTED_FILES });
-      }
-      const rel = cleanOutputPath(body?.path);
-      if (!rel) return fail(400, 'That file is not in the outputs folder.');
-      // The file's real path must still be inside the folder, so a symlink
-      // there can't hand out anything else on the computer.
-      const quoted = `'${`${OUTPUTS_DIR}/${rel}`.replace(/'/g, "'\\''")}'`;
-      const inFolder = `f=$(realpath -e -- ${quoted}) && test -f "$f" && case "$f" in ${OUTPUTS_DIR}/*) ;; *) exit 3;; esac`;
-      const size = await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `${inFolder} && stat -c %s "$f"`, timeoutMs: 10_000 });
-      const bytes = Number(String(size?.stdout ?? '').trim());
-      if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return fail(404, `${rel} is no longer in the outputs folder.`);
-      if (bytes > MAX_DOWNLOAD_BYTES) return fail(413, `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.`);
-      const encoded = await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `${inFolder} && base64 -w0 "$f"`, timeoutMs: 20_000 });
-      return json({ name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() });
-    } catch (err) {
-      log.error?.('[agent] files request failed:', err.message);
-      return fail(502, 'The computer did not respond. Please try again.');
-    }
-  };
-
-  const handleComputer = async (request, env, user) => {
-    let body;
-    try { body = await request.json(); } catch { return fail(400, 'The request is not valid JSON.'); }
-    const action = String(body?.action || '');
-    const conversationId = String(body?.conversationId || '').slice(0, 100);
-    if (!conversationId) return fail(400, 'Missing conversationId.');
-    if (action === 'end') {
-      const record = await limits.sandbox(user);
-      if (record?.conversationId === conversationId) await endSandbox(env, user);
-      return json({ ended: true });
-    }
-    if (action === 'list' || action === 'download') return handleFiles(env, user, conversationId, action, body);
-    if (!['run', 'read', 'write'].includes(action)) return fail(400, 'Unknown action.');
-    const path = String(body?.path || '');
-    if (action !== 'run' && !path) return fail(400, 'Missing path.');
-    const command = String(body?.command || '');
-    if (action === 'run' && !command.trim()) return fail(400, 'Missing command.');
-
-    const { record, refused, started } = await sandboxFor(env, user, conversationId);
-    if (refused) return refused;
-    const key = read(env, 'POLLINATIONS_AGENT_KEY');
-    const sandboxId = record.sandboxId;
-    try {
-      if (action === 'run') {
-        const seconds = Math.min(MAX_COMMAND_SECONDS, Math.max(1, Number(body?.timeoutSeconds) || 60));
-        const result = await callMachines(fetchImpl, key, 'run_command', {
-          sandboxId,
-          command,
-          cwd: String(body?.cwd || '/home/user'),
-          timeoutMs: seconds * 1000,
-        });
-        return json({
-          started: Boolean(started),
-          exitCode: typeof result === 'object' ? result.exitCode ?? null : null,
-          stdout: clip(typeof result === 'object' ? result.stdout : result),
-          stderr: clip(typeof result === 'object' ? result.stderr : ''),
-        });
-      }
-      if (action === 'read') {
-        const result = await callMachines(fetchImpl, key, 'read_file', { sandboxId, path });
-        return json({ started: Boolean(started), content: clip(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result) });
-      }
-      if (action === 'write') {
-        const content = String(body?.content ?? '');
-        if (content.length > 500_000) return fail(413, 'The file is too large to write in one step.');
-        const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-        if (dir) await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `mkdir -p '${dir.replace(/'/g, "'\\''")}'`, timeoutMs: 10_000 });
-        await callMachines(fetchImpl, key, 'write_file', { sandboxId, path, content });
-        return json({ started: Boolean(started), written: content.length });
-      }
-      return fail(400, 'Unknown action.');
-    } catch (err) {
-      if (err.tool) return json({ started: Boolean(started), error: clip(err.message, 2000) });
-      log.error?.('[agent] computer request failed:', err.message);
-      return fail(502, 'The computer did not respond. Please try again.');
-    }
-  };
-
-  // Deletes sandboxes left behind by closed tabs: unused past their lease,
-  // older than an hour, or tagged as ours but no longer known here.
-  const cleanUp = async (env) => {
-    if (!agentEnabled(env)) return;
-    const key = read(env, 'POLLINATIONS_AGENT_KEY');
-    const known = new Set();
-    for (const [user, record] of await limits.sandboxes()) {
-      known.add(record.sandboxId);
-      const leaseOver = (Number(record.leaseUntil) || record.lastUsed + SANDBOX_IDLE_MS) <= now();
-      if (leaseOver || now() - record.startedAt > SANDBOX_MAX_AGE_MS) {
-        await limits.clearSandbox(user);
-        await killSandbox(env, record);
+const handleComputer = async (body, ctx) => {
+  const { key, fetchImpl, log } = ctx;
+  const action = String(body?.action || '');
+  const given = String(body?.sandboxId || '');
+  if (given && !SANDBOX_ID_RE.test(given)) return fail(400, 'Invalid sandboxId.');
+  if (action === 'end') {
+    if (given) {
+      try {
+        await callMachines(fetchImpl, key, 'kill_sandbox', { sandboxId: given });
+      } catch (err) {
+        // Already gone (its lease ran out) is fine.
+        if (!/not found|404/i.test(`${err.message} ${err.body || ''}`)) log.warn?.('[agent] could not delete a sandbox:', err.message);
       }
     }
-    try {
-      const listed = await callMachines(fetchImpl, key, 'list_sandboxes', {});
-      const items = Array.isArray(listed) ? listed : (listed?.sandboxes || []);
-      for (const item of items) {
-        const id = item?.sandboxID || item?.sandboxId;
-        if (!id || known.has(id) || item?.metadata?.app !== SANDBOX_TAG) continue;
-        await callMachines(fetchImpl, key, 'kill_sandbox', { sandboxId: id }).catch(() => {});
-      }
-    } catch (err) {
-      log.warn?.('[agent] could not list sandboxes:', err.message);
-    }
-  };
+    return json({ ended: true });
+  }
+  if (action === 'list' || action === 'download') return handleFiles(given, action, body, ctx);
+  if (!['run', 'read', 'write'].includes(action)) return fail(400, 'Unknown action.');
+  const path = String(body?.path || '');
+  if (action !== 'run' && !path) return fail(400, 'Missing path.');
+  const command = String(body?.command || '');
+  if (action === 'run' && !command.trim()) return fail(400, 'Missing command.');
+  const content = String(body?.content ?? '');
+  if (action === 'write' && content.length > 500_000) return fail(413, 'The file is too large to write in one step.');
 
-  const handle = async (request, env) => {
-    const path = new URL(request.url).pathname;
-    if (path === '/api/agent') {
-      if (request.method !== 'GET') return fail(405, 'Method not allowed');
-      return json(agentEnabled(env)
-        ? { enabled: true, publishableKey: agentSignInConfig(env).publishableKey, model: AGENT_MODEL }
-        : { enabled: false });
+  const { sandboxId, started = false, refused } = await sandboxFor(given, ctx);
+  if (refused) return refused;
+  const answer = (result) => json({ sandboxId, started, ...result });
+  try {
+    if (action === 'run') {
+      const seconds = Math.min(MAX_COMMAND_SECONDS, Math.max(1, Number(body?.timeoutSeconds) || 60));
+      const result = await callMachines(fetchImpl, key, 'run_command', {
+        sandboxId,
+        command,
+        cwd: String(body?.cwd || '/home/user'),
+        timeoutMs: seconds * 1000,
+      });
+      return answer({
+        exitCode: typeof result === 'object' ? result.exitCode ?? null : null,
+        stdout: clip(typeof result === 'object' ? result.stdout : result),
+        stderr: clip(typeof result === 'object' ? result.stderr : ''),
+      });
     }
-    if (path !== '/api/agent/chat' && path !== '/api/agent/computer') return null;
-    if (request.method !== 'POST') return fail(405, 'Method not allowed');
-    if (!agentEnabled(env)) return fail(404, 'The Agent is not available here.');
-    if (isForeignOrigin(request, env)) return fail(403, 'Requests from other websites are not allowed.');
-    if (Number(request.headers.get('content-length')) > MAX_AGENT_BODY_BYTES) return fail(413, 'The request is too large.');
-    const auth = await signIn(request, env);
-    if (auth.refused) return fail(401, auth.refused, { signIn: true });
-    try {
-      return path === '/api/agent/chat'
-        ? await handleChat(request, env, auth.user)
-        : await handleComputer(request, env, auth.user);
-    } catch (err) {
-      // The limits store could not be reached, or Pollinations failed: refuse
-      // rather than run unmetered.
-      log.error?.('[agent] request failed:', err);
-      return fail(503, UNAVAILABLE);
+    if (action === 'read') {
+      const result = await callMachines(fetchImpl, key, 'read_file', { sandboxId, path });
+      return answer({ content: clip(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result) });
     }
-  };
+    const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    if (dir) await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `mkdir -p ${shellQuote(dir)}`, timeoutMs: 10_000 });
+    await callMachines(fetchImpl, key, 'write_file', { sandboxId, path, content });
+    return answer({ written: content.length });
+  } catch (err) {
+    await rethrowRefusal(err, ctx.tokens);
+    if (err.tool) return answer({ error: clip(err.message, 2000) });
+    log.error?.('[agent] computer request failed:', err.message);
+    return fail(502, 'The computer did not respond. Please try again.');
+  }
+};
 
-  return { handle, cleanUp };
+// Called by handlePollinationsApi (which has already refused other origins)
+// for /api/pollinations/agent and below. `key` is the user's saved
+// Pollinations key ('' when signed out) and `tokens` its store.
+export async function handleAgentApi(request, path, { key, tokens, fetchImpl = (...args) => fetch(...args), log = console }) {
+  if (path === '/api/pollinations/agent') {
+    if (request.method !== 'GET') return fail(405, 'Method not allowed.');
+    return agentStatus(key, tokens, fetchImpl);
+  }
+  const handlers = { '/api/pollinations/agent/chat': handleChat, '/api/pollinations/agent/computer': handleComputer };
+  if (!handlers[path]) return fail(404, 'Not found.');
+  if (request.method !== 'POST') return fail(405, 'Method not allowed.');
+  if (Number(request.headers.get('content-length')) > MAX_AGENT_BODY_BYTES) return fail(413, 'The request is too large.');
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return fail(400, 'Invalid request.');
+  let body;
+  try { body = await request.json(); } catch { return fail(400, 'The request is not valid JSON.'); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'Invalid request.');
+  // Ending a computer works without a key only in the sense that there is
+  // nothing to end: the sandbox belongs to the key that made it.
+  if (!key) return path.endsWith('/computer') && body.action === 'end' ? json({ ended: true }) : fail(401, SIGNED_OUT, { signIn: true });
+  try {
+    return await handlers[path](body, { key, tokens, fetchImpl, log });
+  } catch (err) {
+    if (err instanceof Refusal) return err.response;
+    log.error?.('[agent] request failed:', err);
+    return fail(503, UNAVAILABLE);
+  }
 }

@@ -1,26 +1,145 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUp, Bot, ChevronRight, Cpu, Download, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, LogIn, Paperclip, Plus,
+  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, LogIn, Paperclip, Plus,
   RefreshCw, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
-import { AgentError, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
-import { agentSignInState, ensureAgentSignIn, onAgentSignInChange } from '../lib/agentSignIn';
+import { ConfirmedLink } from './ExternalLinkConfirm';
+import { useExternalConfirm } from '../hooks/useExternalConfirm';
+import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
+import { pollinationsCheckLogin, pollinationsStartLogin } from '../lib/pollinations';
+import { POLLINATIONS_EARNINGS } from '../lib/pollinationsApp';
 import { checkContent } from '../lib/moderation';
 import { saveFile } from '../lib/saveFile';
 
 // The Agent studio's workspace (studioMode 'agent'): a chat with an assistant
-// that has its own Linux computer, run on the hosted server's Pollinations
-// key (src/lib/agent.js, electron/server/agentApi.js). It replaces the
-// build/preview workspace, since nothing here is a page to preview. The
-// conversation isn't saved as a project: the computer is deleted when the
-// chat ends (New chat, leaving the studio, closing the tab).
+// that has its own Linux computer, run on the user's own Pollinations
+// sign-in (src/lib/agent.js, electron/server/agentApi.js), so it spends the
+// user's Pollen. It replaces the build/preview workspace, since nothing here
+// is a page to preview. The computer is deleted when the chat ends (New
+// chat, leaving the studio, closing the tab).
 //
 // Files: the agent saves everything meant for the user in one folder on its
 // computer (OUTPUTS_DIR in agentApi.js), and the Files panel is the user's
 // only view into the computer: it lists that folder and downloads from it.
 
-const newConversationId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+const SIGN_IN_POLL_MS = 3000;
+
+// The Pollinations sign-in, shown when the Agent can't run on the saved one:
+// none, expired, or without the Machines permission (`machines`). The same
+// sign-in as Settings → Extensions → Pollinations, so it replaces that one.
+function PollinationsSignIn({ machines, waiting, onSignedIn }) {
+  const { ask, dialog } = useExternalConfirm();
+  // idle | starting | waiting | checking
+  const [step, setStep] = useState('idle');
+  const [code, setCode] = useState(null);
+  const [error, setError] = useState('');
+  const [needsMachines, setNeedsMachines] = useState(machines);
+  const timer = useRef(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  const poll = async () => {
+    const result = await pollinationsCheckLogin();
+    if (!mounted.current) return;
+    if (result.pending) {
+      timer.current = setTimeout(poll, SIGN_IN_POLL_MS);
+      return;
+    }
+    setCode(null);
+    if (!result.signedIn) {
+      setError(result.error || 'The sign-in didn’t finish. Try again.');
+      setStep('idle');
+      return;
+    }
+    setStep('checking');
+    const status = await agentStatus();
+    if (!mounted.current) return;
+    if (status.signedIn && status.machines !== false) {
+      onSignedIn();
+      return;
+    }
+    setNeedsMachines(Boolean(status.signedIn));
+    setError(status.signedIn
+      ? 'Machines wasn’t ticked, so the Agent can’t use a computer. Sign in again and tick “Machines”.'
+      : status.error || 'The sign-in didn’t finish. Try again.');
+    setStep('idle');
+  };
+
+  const start = async () => {
+    setError('');
+    setStep('starting');
+    const result = await pollinationsStartLogin();
+    if (!mounted.current) return;
+    if (result.error) {
+      setError(result.error);
+      setStep('idle');
+      return;
+    }
+    setCode(result);
+    setStep('waiting');
+    try { window.open(result.verificationUrl, '_blank', 'noopener,noreferrer'); } catch { /* blocked */ }
+    timer.current = setTimeout(poll, SIGN_IN_POLL_MS);
+  };
+
+  const cancel = () => {
+    clearTimeout(timer.current);
+    setCode(null);
+    setStep('idle');
+  };
+
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-white/70 px-3 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+      {dialog}
+      <div className="flex items-start gap-2">
+        <LogIn size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p>
+            {needsMachines
+              ? 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and tick “Machines” on the Pollinations page.'
+              : 'The Agent runs on your own Pollinations account. Sign in, and tick “Machines” on the Pollinations page so it can use a Linux computer.'}
+            {waiting && ' Your message is sent once you’re signed in.'}
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Its replies and computer time are paid from your Pollen, within the budget you set there.
+            {POLLINATIONS_EARNINGS && ' Using Pollinations through AI Code Zero costs 25% more than using it directly; the extra supports AI Code Zero.'}
+          </p>
+        </div>
+      </div>
+      {step === 'waiting' && code ? (
+        <div className="space-y-1.5 pl-6 text-xs">
+          <p>
+            Approve AI Code Zero on the Pollinations page that opened. If no page opened,{' '}
+            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AI Code Zero on your Pollinations account." className="inline-flex items-center gap-1 font-semibold underline">
+              open it here<ExternalLink size={11} aria-hidden="true" />
+            </ConfirmedLink>.
+          </p>
+          <p>If Pollinations asks for a code, enter: <span className="select-all font-mono text-sm font-bold tracking-wider">{code.userCode}</span></p>
+          <p role="status" className="text-slate-500 dark:text-slate-400">Waiting for you to approve…</p>
+          <button type="button" onClick={cancel} className="cursor-pointer font-semibold underline">Cancel</button>
+        </div>
+      ) : (
+        <div className="pl-6">
+          <button
+            type="button"
+            onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AI Code Zero. Pollinations hosts the sign-in, so AI Code Zero never sees your password.' }, start)}
+            disabled={step !== 'idle'}
+            className="cursor-pointer rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:cursor-default disabled:opacity-60 dark:bg-white dark:text-slate-900"
+          >
+            {step === 'starting' ? 'Starting…' : step === 'checking' ? 'Checking…' : 'Sign in with Pollinations'}
+          </button>
+        </div>
+      )}
+      {error && <p role="alert" className="pl-6 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
 
 const TOOL_LABEL = {
   run_command: { Icon: Terminal, verb: 'Ran', running: 'Running' },
@@ -161,28 +280,31 @@ const forSaving = (items) => items
 const REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
 
 export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, onSave = null, onNewChat = null }) {
-  const [conversationId, setConversationId] = useState(newConversationId);
+  // This chat's computer ({ sandboxId }); a new object for each new chat.
+  const computerRef = useRef(null);
+  computerRef.current ??= createComputer();
   const [items, setItems] = useState(() => (saved?.items?.length
     ? [...saved.items, { kind: 'note', text: 'Reopened. The earlier computer and its files were deleted when this chat ended; a new computer starts when needed.' }]
     : []));
   const [input, setInput] = useState('');
   const [running, setRunning] = useState(false);
   const [computer, setComputer] = useState('off');
-  const [waitingForSignIn, setWaitingForSignIn] = useState('');
+  // The Pollinations sign-in panel: null, or { machines, waiting (a message
+  // is held for it) } while it's shown.
+  const [signIn, setSignIn] = useState(null);
   const messagesRef = useRef(Array.isArray(saved?.messages) ? saved.messages : []);
   const reopenedRef = useRef(Boolean(saved?.messages?.length));
   // The project this chat is saved as (null until its first save).
   const projectIdRef = useRef(projectId);
   const itemsRef = useRef(items);
   itemsRef.current = items;
-  // Set synchronously, so a second send (sign-in reports its change several
-  // times) can't slip in before `running` re-renders.
+  // Set synchronously, so a second send can't slip in before `running`
+  // re-renders.
   const busyRef = useRef(false);
+  // The message held until the user has signed in.
   const waitingRef = useRef('');
   const abortRef = useRef(null);
   const bottomRef = useRef(null);
-  const conversationRef = useRef(conversationId);
-  conversationRef.current = conversationId;
   const [files, setFiles] = useState([]);
   const [filesOpen, setFilesOpen] = useState(false);
   const [filesLoading, setFilesLoading] = useState(false);
@@ -192,17 +314,17 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
 
   // Reads the outputs folder. Free: it never starts the computer or adds time.
   const refreshFiles = useCallback(async () => {
-    const id = conversationRef.current;
+    const chat = computerRef.current;
     setFilesLoading(true);
     try {
-      const result = await listOutputFiles(id);
-      if (conversationRef.current !== id) return;
+      const result = await listOutputFiles(chat);
+      if (computerRef.current !== chat) return;
       // Unused for 10 minutes, the computer is deleted by its lease running out.
       if (result.running === false) setComputer((state) => (state === 'on' ? 'ended' : state));
       setFiles(result.files || []);
       setFilesError(result.more ? 'Only the first 300 files are shown.' : '');
     } catch (err) {
-      if (conversationRef.current === id) setFilesError(err.message);
+      if (computerRef.current === chat) setFilesError(err.message);
     } finally {
       setFilesLoading(false);
     }
@@ -218,7 +340,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setDownloading(file.path);
     setFilesError('');
     try {
-      const { name, blob } = await downloadOutputFile(conversationRef.current, file.path);
+      const { name, blob } = await downloadOutputFile(computerRef.current, file.path);
       await saveFile(blob, name);
     } catch (err) {
       if (err instanceof AgentError && err.ended) {
@@ -234,12 +356,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   // The computer goes with the chat: delete it when this workspace closes
   // or the tab does.
   useEffect(() => {
-    const onHide = () => endComputer(conversationRef.current, { closing: true });
+    const onHide = () => endComputer(computerRef.current);
     window.addEventListener('pagehide', onHide);
     return () => {
       window.removeEventListener('pagehide', onHide);
       abortRef.current?.abort();
-      endComputer(conversationRef.current, { closing: true });
+      endComputer(computerRef.current);
     };
   }, []);
 
@@ -258,22 +380,15 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      let signedIn;
-      try {
-        signedIn = await ensureAgentSignIn();
-      } catch (err) {
-        addItem({ kind: 'error', text: err.message });
-        setInput(text);
-        return;
-      }
-      if (!signedIn) {
-        // Sent again by the effect below once the sign-in completes.
+      const status = await agentStatus();
+      if (!status.signedIn || status.machines === false) {
+        // Sent again once the sign-in panel reports success.
         waitingRef.current = text;
-        setWaitingForSignIn(text);
+        setSignIn({ machines: Boolean(status.signedIn), waiting: true });
         return;
       }
       waitingRef.current = '';
-      setWaitingForSignIn('');
+      setSignIn(null);
       addItem({ kind: 'user', text });
       const check = await checkContent({ text, signal: controller.signal });
       if (!check.allowed) {
@@ -304,7 +419,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         if (event.type === 'tool' && event.status === 'done') scheduleRefresh();
       };
       try {
-        messagesRef.current = await runAgent({ messages: conversation, conversationId, onEvent, signal: controller.signal });
+        messagesRef.current = await runAgent({ messages: conversation, computer: computerRef.current, onEvent, signal: controller.signal });
       } catch (err) {
         if (err.partial) messagesRef.current = err.partial;
         throw err;
@@ -318,7 +433,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           setComputer('ended');
           setFiles([]);
         }
-        addItem({ kind: 'error', text: err?.message || 'Something went wrong.', signIn: err?.signIn });
+        addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
+        if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
       }
       // A stopped or failed run can leave a tool call without its result;
       // drop the unfinished turn so the next message starts cleanly.
@@ -339,7 +455,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         projectIdRef.current = onSave(projectIdRef.current, { items: toSave, messages: messagesRef.current });
       }, 0);
     }
-  }, [conversationId, scheduleRefresh, onSave]);
+  }, [scheduleRefresh, onSave]);
 
   // The first message comes from the home page's composer.
   const sentInitial = useRef(false);
@@ -349,23 +465,18 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     send(initialPrompt);
   }, [initialPrompt, send]);
 
-  // A message held for sign-in goes out once signed in.
-  useEffect(() => {
-    if (!waitingForSignIn) return undefined;
-    return onAgentSignInChange(() => {
-      agentSignInState().then((state) => {
-        // Only once: the first report that finds the user signed in takes it.
-        const held = waitingRef.current;
-        if (!state.signedIn || !held) return;
-        waitingRef.current = '';
-        send(held);
-      }).catch(() => {});
-    });
-  }, [waitingForSignIn, send]);
+  // Signed in from the panel: a held message goes out.
+  const onSignedIn = () => {
+    setSignIn(null);
+    const held = waitingRef.current;
+    waitingRef.current = '';
+    if (held) send(held);
+  };
 
   const startNewChat = () => {
     abortRef.current?.abort();
-    endComputer(conversationId);
+    endComputer(computerRef.current);
+    computerRef.current = createComputer();
     messagesRef.current = [];
     setItems([]);
     setComputer('off');
@@ -373,8 +484,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setFiles([]);
     setFilesError('');
     waitingRef.current = '';
-    setWaitingForSignIn('');
-    setConversationId(newConversationId());
+    setSignIn(null);
     onNewChat?.();
   };
 
@@ -413,7 +523,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-5">
-          {!items.length && !waitingForSignIn && (
+          {!items.length && !signIn && (
             <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
               Ask for anything. The Agent can run code, install packages and work with files on its own Linux computer.
             </p>
@@ -443,27 +553,10 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
               <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15 dark:text-amber-100">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{item.text}</span>
-                {item.signIn && (
-                  <button type="button" onClick={() => ensureAgentSignIn().catch(() => {})} className="shrink-0 cursor-pointer font-semibold underline">
-                    Sign in
-                  </button>
-                )}
               </div>
             );
           })}
-          {waitingForSignIn && (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
-              <LogIn size={15} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1">Sign in with Google or GitHub to use the Agent. Your message is sent once you’re signed in.</span>
-              <button
-                type="button"
-                onClick={() => ensureAgentSignIn().catch((err) => addItem({ kind: 'error', text: err.message }))}
-                className="shrink-0 cursor-pointer rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900"
-              >
-                Sign in
-              </button>
-            </div>
-          )}
+          {signIn && <PollinationsSignIn key={signIn.machines ? 'machines' : 'sign-in'} machines={signIn.machines} waiting={signIn.waiting} onSignedIn={onSignedIn} />}
           <div ref={bottomRef} />
         </div>
       </div>
@@ -532,7 +625,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         </div>
         <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
           <LockKeyhole size={12} className="shrink-0" aria-hidden="true" />
-          The computer is private to you and deleted when this chat ends. Download anything you want to keep.
+          Runs on your Pollen. The computer is private to you and deleted when this chat ends. Download anything you want to keep.
         </p>
       </form>
       </div>

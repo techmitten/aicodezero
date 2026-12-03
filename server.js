@@ -31,7 +31,6 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
-import { handleAgentOff } from './electron/server/agentApi.js';
 import { createAppStoreApi } from './electron/server/storeApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
@@ -220,15 +219,6 @@ const server = createServer((req, res) => {
   if (req.url.startsWith('/api/store/')) {
     toFetchRequest(req, res)
       .then((request) => handleStoreApi(request, process.env))
-      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
-      .catch(fail);
-    return;
-  }
-
-  // The Agent studio runs only on the hosted version (agentApi.js).
-  if (req.url === '/api/agent' || req.url.startsWith('/api/agent/') || req.url.startsWith('/api/agent?')) {
-    toFetchRequest(req, res)
-      .then((request) => handleAgentOff(request))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

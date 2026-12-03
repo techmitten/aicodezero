@@ -13,7 +13,6 @@ import { getTourState, hasBuildToTour } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
-import { agentConfig } from './lib/agentSignIn';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
@@ -223,18 +222,12 @@ export default function App({ coldStart = false }) {
   // `assets` (path -> blob hash) its images and fonts. `codebaseMeta` is what
   // the import found (entry file, Tailwind version, ...), saved with the project.
   const isCodebase = studioMode === 'codebase';
-  // The Agent studio (components/AgentWorkspace.jsx): offered only where the
-  // server runs it (the hosted browser version). A chat starts from the home
+  // The Agent studio (components/AgentWorkspace.jsx), on the user's own
+  // Pollinations sign-in, so it is offered everywhere. A chat starts from the home
   // composer, or reopens from saved projects, and lives in its own workspace
   // outside the build pipeline: { key, prompt?, projectId?, saved? } while
   // one is open. It saves itself as a project (useProjects saveAgentChat).
-  const [agentAvailable, setAgentAvailable] = useState(false);
   const [agentSession, setAgentSession] = useState(null);
-  useEffect(() => {
-    let live = true;
-    agentConfig().then((config) => { if (live) setAgentAvailable(Boolean(config.enabled)); });
-    return () => { live = false; };
-  }, []);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
@@ -3589,7 +3582,6 @@ export default function App({ coldStart = false }) {
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        agentAvailable={agentAvailable}
         workspace={agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace

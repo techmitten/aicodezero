@@ -9,7 +9,9 @@
 // Pollen within the budget and expiry they chose there. The device flow needs
 // no redirect address, so it works the same from appblips://, localhost and
 // Docker. The device code and the key stay here like the Surge token: the page
-// sees only the account name.
+// sees only the account name. The sign-in asks for the Machines permission,
+// which the Agent studio's Linux computer needs; Pollinations shows it
+// unticked, so only users who tick it give it.
 //
 //   GET    /api/pollinations             -> { signedIn, username, balance? }
 //   DELETE /api/pollinations             -> sign out (forget the key)
@@ -28,6 +30,7 @@
 // `tokens` is { describe, keyFor, save, clear }: browserKeys.js (kept in the visitor's browser) in the browser
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
+import { handleAgentApi } from './agentApi.js';
 import {
   POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_BLOCKED_RE, POLLINATIONS_MEDIA,
   POLLINATIONS_SAFE,
@@ -63,7 +66,7 @@ async function startLogin(_body, tokens, fetchImpl) {
     response = await fetchImpl(`${POLLINATIONS_AUTH}/api/device/code`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ client_id: POLLINATIONS_APP_KEY }),
+      body: JSON.stringify({ client_id: POLLINATIONS_APP_KEY, scope: 'machines' }),
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
@@ -267,6 +270,9 @@ export async function handlePollinationsApi(request, env, tokens, { fetch: fetch
       return json({ signedIn: false, username: '' });
     }
     return json({ error: 'Method not allowed.' }, 405);
+  }
+  if (path === '/api/pollinations/agent' || path.startsWith('/api/pollinations/agent/')) {
+    return handleAgentApi(request, path, { key: savedKey(tokens), tokens, fetchImpl });
   }
   const actions = {
     '/api/pollinations/login': startLogin,

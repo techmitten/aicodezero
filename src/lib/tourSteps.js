@@ -272,7 +272,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
       icon: 'finish',
       // Opens the rail so History shows its label and versions list.
       rail: true,
-      target: ['history', 'tour', 'help'],
+      target: ['history', 'help'],
       title: 'You are ready',
       body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Help any time.`,
       tips: [

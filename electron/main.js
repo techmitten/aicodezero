@@ -235,6 +235,9 @@ async function handleAppRequest(request) {
       case '/api/pollinations/login':
       case '/api/pollinations/login/check':
       case '/api/pollinations/image':
+      case '/api/pollinations/agent':
+      case '/api/pollinations/agent/chat':
+      case '/api/pollinations/agent/computer':
         return withSecurityHeaders(await handlePollinationsApi(request, process.env, pollinationsStore));
       case '/api/pixabay':
       case '/api/pixabay/key':

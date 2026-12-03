@@ -35,10 +35,7 @@
   "durable_objects": {
     "bindings": [
       { "name": "UNSPLASH_LIMITS", "class_name": "UnsplashLimits" },
-      { "name": "MODERATION_LIMITS", "class_name": "ModerationLimits" },
-      // The Agent studio's daily spend and each user's sandbox
-      // (worker/agentLimitsObject.js).
-      { "name": "AGENT_LIMITS", "class_name": "AgentLimits" }
+      { "name": "MODERATION_LIMITS", "class_name": "ModerationLimits" }
     ]
   },
   "d1_databases": [
@@ -51,15 +48,18 @@
       "migrations_dir": "worker/migrations"
     }
   ],
-  // v3 deletes the old Free AI counter and its stored counts.
+  // v3 deletes the old Free AI counter and its stored counts; v6 the Agent
+  // studio's spend counter (the Agent now runs on each user's own Pollen).
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["FreeLimits"] },
     { "tag": "v2", "new_sqlite_classes": ["UnsplashLimits"] },
     { "tag": "v3", "deleted_classes": ["FreeLimits"] },
     { "tag": "v4", "new_sqlite_classes": ["ModerationLimits"] },
-    { "tag": "v5", "new_sqlite_classes": ["AgentLimits"] }
+    { "tag": "v5", "new_sqlite_classes": ["AgentLimits"] },
+    { "tag": "v6", "deleted_classes": ["AgentLimits"] }
   ],
-  // Deletes Agent sandboxes left behind by closed tabs (agentApi.js cleanUp).
-  "triggers": { "crons": ["*/10 * * * *"] },
+  // No cron triggers. Kept explicitly empty so a deploy also removes the
+  // Agent's old 10-minute clean-up from the dashboard.
+  "triggers": { "crons": [] },
   "observability": { "enabled": true }
 }

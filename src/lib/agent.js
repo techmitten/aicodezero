@@ -1,38 +1,54 @@
 // The Agent studio's loop, run in the page: ask the model (POST
-// /api/agent/chat), run the tools it calls on the user's computer (POST
-// /api/agent/computer), send the results back, and repeat until it answers
-// without a tool call. The server (electron/server/agentApi.js) holds the
-// Pollinations key and decides the model, tools, sandbox and limits; this
-// file only drives the conversation and reports each step to the UI.
-import { agentAuthHeaders } from './agentSignIn.js';
+// /api/pollinations/agent/chat), run the tools it calls on the user's
+// computer (POST /api/pollinations/agent/computer), send the results back,
+// and repeat until it answers without a tool call. Both run on the user's
+// own Pollinations sign-in, which the host holds (electron/server/agentApi.js
+// decides the model and tools); this file only drives the conversation,
+// remembers which computer is the chat's, and reports each step to the UI.
+//
+// `computer` is one chat's { sandboxId } (createComputer): empty until the
+// first tool call starts a computer, cleared when it ends.
+
+const CHAT = '/api/pollinations/agent/chat';
+const COMPUTER = '/api/pollinations/agent/computer';
+
+export const createComputer = () => ({ sandboxId: '' });
+
+// Whether the saved Pollinations sign-in can run the Agent:
+// { signedIn, username, machines (true, false, or null if unknown) }.
+export const agentStatus = async () => {
+  try {
+    const res = await fetch('/api/pollinations/agent', { headers: { accept: 'application/json' } });
+    const data = await res.json();
+    return res.ok ? data : { signedIn: false, machines: false, error: data?.error };
+  } catch {
+    return { signedIn: false, machines: false, error: 'Couldn’t reach AI Code Zero’s Pollinations service. Try again.' };
+  }
+};
 
 export const AGENT_MAX_TURNS = 20;
 
-// A failure that stops the loop. `signIn`, `limit`, `busy` and `ended` tell
-// the UI what to offer.
+// A failure that stops the loop. `signIn` (sign in to Pollinations again,
+// `machines` when the Machines permission is missing), `pollen`, `busy` and
+// `ended` tell the UI what to offer.
 export class AgentError extends Error {
   constructor(message, info = {}) {
     super(message);
     this.name = 'AgentError';
     this.signIn = Boolean(info.signIn);
-    this.limit = info.limit || null;
+    this.machines = Boolean(info.machines);
+    this.pollen = Boolean(info.pollen);
     this.busy = Boolean(info.busy);
     this.ended = Boolean(info.ended);
   }
 }
 
-// The last Authorization header, so the computer can still be ended while
-// the page is closing (no time to ask Clerk for a fresh token then).
-let lastAuth = {};
-
 const post = async (path, body, signal) => {
-  const auth = await agentAuthHeaders();
-  if (auth.authorization) lastAuth = auth;
   let res;
   try {
     res = await fetch(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...auth },
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
       signal,
     });
@@ -56,10 +72,20 @@ const parseArgs = (call) => {
 };
 
 // Runs one tool call. -> { output (for the model), result (for the UI) }.
-// AgentErrors that end the run (signed out, limit, computer gone) are thrown.
-const runTool = async (name, args, conversationId, signal) => {
+// AgentErrors that end the run (signed out, out of Pollen, computer gone)
+// are thrown.
+const runTool = async (name, args, chatComputer, signal) => {
   if (!args) return { output: 'Error: the tool arguments were not valid JSON.', result: { error: 'Invalid arguments' } };
-  const computer = (body) => post('/api/agent/computer', { conversationId, ...body }, signal);
+  const computer = async (body) => {
+    try {
+      const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
+      if (result?.sandboxId) chatComputer.sandboxId = result.sandboxId;
+      return result;
+    } catch (err) {
+      if (err instanceof AgentError && err.ended) chatComputer.sandboxId = '';
+      throw err;
+    }
+  };
   if (name === 'run_command') {
     const r = await computer({ action: 'run', command: String(args.command || ''), cwd: args.cwd, timeoutSeconds: args.timeout_seconds });
     const output = `exit code: ${r.exitCode ?? 'unknown'}\n--- stdout ---\n${r.stdout || ''}\n--- stderr ---\n${r.stderr || ''}`;
@@ -85,13 +111,13 @@ const runTool = async (name, args, conversationId, signal) => {
 // -> the conversation with the agent's turns added. Throws AgentError or an
 // AbortError; the turns made before that are passed to onEvent already, and
 // `partial` on the error holds the conversation so far.
-export async function runAgent({ messages, conversationId, onEvent: listener = null, signal = null }) {
+export async function runAgent({ messages, computer, onEvent: listener = null, signal = null }) {
   const onEvent = (event) => listener?.(event);
   const convo = [...messages];
   try {
     for (let turn = 0; turn < AGENT_MAX_TURNS; turn += 1) {
       onEvent({ type: 'thinking' });
-      const { message } = await post('/api/agent/chat', { messages: convo }, signal);
+      const { message } = await post(CHAT, { messages: convo }, signal);
       convo.push(message);
       if (message.content?.trim()) onEvent({ type: 'text', text: message.content });
       if (!message.tool_calls?.length) return convo;
@@ -99,7 +125,7 @@ export async function runAgent({ messages, conversationId, onEvent: listener = n
         const name = call.function?.name || '';
         const args = parseArgs(call);
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'running' });
-        const { output, result } = await runTool(name, args, conversationId, signal);
+        const { output, result } = await runTool(name, args, computer, signal);
         if (result?.started) onEvent({ type: 'computer', started: true });
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'done', result });
         convo.push({ role: 'tool', tool_call_id: call.id, content: String(output ?? '') });
@@ -115,28 +141,31 @@ export async function runAgent({ messages, conversationId, onEvent: listener = n
   }
 }
 
-// Deletes this conversation's computer. `closing`: the page is going away,
-// so use the last token and a request that outlives the page.
-export function endComputer(conversationId, { closing = false } = {}) {
-  if (!conversationId) return Promise.resolve();
-  const send = (auth) => fetch('/api/agent/computer', {
+// Deletes the chat's computer, with a request that outlives the page if it
+// is closing.
+export function endComputer(computer) {
+  const sandboxId = computer?.sandboxId;
+  if (!sandboxId) return Promise.resolve();
+  computer.sandboxId = '';
+  return fetch(COMPUTER, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...auth },
-    body: JSON.stringify({ action: 'end', conversationId }),
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'end', sandboxId }),
     keepalive: true,
   }).catch(() => {});
-  if (closing) return send(lastAuth);
-  return agentAuthHeaders().then(send);
 }
 
 // The Files panel: what the agent saved in the computer's outputs folder.
 // -> { running, files: [{ path, size, modified }], more }. Never starts a
 // computer or extends its time.
-export const listOutputFiles = (conversationId, signal = null) => post('/api/agent/computer', { action: 'list', conversationId }, signal);
+export const listOutputFiles = async (computer, signal = null) => {
+  if (!computer?.sandboxId) return { running: false, files: [] };
+  return post(COMPUTER, { action: 'list', sandboxId: computer.sandboxId }, signal);
+};
 
 // One file from the outputs folder (`path` as listed) as { name, blob }.
-export const downloadOutputFile = async (conversationId, path) => {
-  const { name, base64 } = await post('/api/agent/computer', { action: 'download', conversationId, path });
+export const downloadOutputFile = async (computer, path) => {
+  const { name, base64 } = await post(COMPUTER, { action: 'download', sandboxId: computer?.sandboxId || undefined, path });
   const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
   return { name, blob: new Blob([bytes], { type: 'application/octet-stream' }) };
 };
