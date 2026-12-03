@@ -446,7 +446,7 @@
 }
 
 .hero-landing.dark .hero-composer:has(.prompt-input-dock:focus-within) {
-  border-color: rgb(235 97 80 / 0.28);
+  border-color: rgb(235 97 80 / 0.16);
 }
 
 .hero-landing:not(.dark) {
@@ -484,10 +484,10 @@
    stage's bloom, so focus reads as the composer catching that light. It is
    the hero's one accent moment; nothing else on the stage uses the coral. */
 .hero-landing.dark .hero-composer .prompt-input-dock:focus-within {
-  border-color: rgb(235 97 80 / 0.62);
+  border-color: rgb(235 97 80 / 0.36);
   box-shadow:
-    0 0 0 4px rgb(235 97 80 / 0.12),
-    0 18px 60px -28px rgb(235 97 80 / 0.42),
+    0 0 0 3px rgb(235 97 80 / 0.07),
+    0 18px 60px -28px rgb(235 97 80 / 0.24),
     0 1px 2px rgb(0 0 0 / 0.5),
     0 6px 16px -8px rgb(0 0 0 / 0.6),
     inset 0 1px 0 rgb(255 255 255 / 0.1);
@@ -1314,9 +1314,9 @@
 }
 
 .hero-landing:not(.dark) .hero-composer .prompt-input-dock:focus-within {
-  border-color: rgb(217 71 47 / 0.52);
+  border-color: rgb(217 71 47 / 0.32);
   box-shadow:
-    0 0 0 4px rgb(217 71 47 / 0.1),
+    0 0 0 3px rgb(217 71 47 / 0.06),
     0 1px 2px rgb(15 23 42 / 0.06),
     0 10px 24px -12px rgb(15 23 42 / 0.26);
 }

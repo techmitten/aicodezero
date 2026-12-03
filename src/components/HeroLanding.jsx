@@ -115,7 +115,7 @@ const SUBTITLE = 'Describe it in plain words, then publish in one click.';
 const COPY = {
   auto: {
     eyebrow: 'Smart Studio',
-    titleNoun: 'something',
+    titleNoun: 'the future',
     subtitle: SUBTITLE,
   },
   website: {
@@ -135,9 +135,9 @@ const COPY = {
   },
   agent: {
     eyebrow: 'Agent',
-    titleLead: "Let's get ",
-    titleNoun: 'it done',
-    subtitle: 'An assistant with its own Linux computer: it runs code, installs packages and works with files for you.',
+    titleLead: 'Live ',
+    titleNoun: 'Agent',
+    subtitle: 'Runs code, installs packages and works with files.',
   },
 };
 
@@ -288,9 +288,9 @@ export default function HeroLanding({
                   attachmentError={attachmentError}
                   isCapturingScreenshot={isCapturingScreenshot}
                   onAttachScreenshot={onAttachScreenshot}
-                  onAttachFile={studioMode === 'agent' ? undefined : onAttachFile}
+                  onAttachFile={onAttachFile}
                   onRemoveAttachment={onRemoveAttachment}
-                  webSearchAvailable={studioMode !== 'agent' && webSearchAvailable}
+                  webSearchAvailable={webSearchAvailable}
                   webSearchProvider={webSearchProvider}
                   webSearch={webSearch}
                   onWebSearchChange={onWebSearchChange}
