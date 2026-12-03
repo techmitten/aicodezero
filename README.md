@@ -7,6 +7,23 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
+  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
+  <a href="https://pollinations.ai/?ref=badge"><img alt="Made with pollinations.ai" src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg"></a>
+</p>
+
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Download for Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://web.aicodezero.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="35"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="40"></a>
+</p>
+
+<p align="center">
   <strong>English</strong> |
   <a href="README_CN.md">简体中文</a> |
   <a href="README_DE.md">Deutsch</a> |
@@ -14,26 +31,6 @@
   <a href="README_IN.md">हिन्दी</a> |
   <a href="README_JP.md">日本語</a> |
   <a href="README_ML.md">Malti</a>
-</p>
-
-<p align="center">
-  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Download for Windows" src=".github/readme/download-windows.svg" width="200" height="61"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.aicodezero.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
-</p>
-
-<p align="center">
-  <a href="https://snapcraft.io/appblips"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="61"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="61"></a>
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
-  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
-  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
-  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
-  <a href="https://pollinations.ai/?ref=badge"><img alt="Made with pollinations.ai" src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg"></a>
 </p>
 
 
@@ -68,6 +65,10 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 - **Bring Your Own Key** — Connect an API key from Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter with configurable model reasoning levels.
 - **Extensions** — Easily integrate Web3Forms (contact forms), Umami/Plausible (analytics), tawk.to (live chat), Square (payments), Pollinations (AI media & chat), Pixabay (stock photos), and Tailwind CSS.
 - **Built-in SEO** — Answer a few quick questions in **Settings → Tools** to automatically generate SEO metadata, a `sitemap.xml`, and a `robots.txt` on export or publish.
+
+### Agent
+- **An Assistant with Its Own Computer** — Pick **Agent** on the home page to chat with an assistant that runs code, installs packages and works with files on a private Linux computer. Download what it makes from the Files panel.
+- **Runs on Your Own Pollen** — Sign in with your [Pollinations](https://pollinations.ai) account and tick **Machines**; the Agent's replies and computer time come from your Pollen. The computer is deleted when the chat ends. [Learn more](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download any project as a self-contained HTML file, or export App Studio projects as a full React + Vite codebase.

@@ -7,23 +7,20 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Niżżel għal Windows" src=".github/readme/download-windows.svg" width="200" height="61"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.aicodezero.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
-</p>
-
-<p align="center">
-  <a href="https://snapcraft.io/appblips"><img alt="Ikseb mis-Snap Store" src=".github/readme/snap-store.svg" height="61"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="61"></a>
-</p>
-
-<p align="center">
   <a href="LICENSE"><img alt="Liċenzja: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="Stilel fuq GitHub" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
   <a href="https://pollinations.ai/?ref=badge"><img alt="Made with pollinations.ai" src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg"></a>
+</p>
+
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Niżżel għal Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://web.aicodezero.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Ikseb mis-Snap Store" src=".github/readme/snap-store.svg" height="35"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="40"></a>
 </p>
 
 
@@ -58,6 +55,10 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 - **Ġib iċ-Ċavetta Tiegħek (BYOK)** — Qabbad ċavetta tal-API minn Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter b'livelli konfigurabbli ta' raġunament tal-mudell.
 - **Estensjonijiet** — Integra faċilment Web3Forms (formoli ta' kuntatt), Umami/Plausible (analitika), tawk.to (live chat), Square (pagamenti), Pollinations (midja u chat bl-IA), Pixabay (ritratti stock), u Tailwind CSS.
 - **SEO Integrat** — Wieġeb ftit mistoqsijiet qosra f'**Settings → Tools** biex tiġġenera awtomatikament metadata għas-SEO, `sitemap.xml`, u `robots.txt` meta tesporta jew tippubblika.
+
+### Aġent
+- **Assistent bil-Kompjuter Tiegħu** — Agħżel **Agent** fil-paġna ewlenija biex titkellem ma' assistent li jħaddem kodiċi, jinstalla pakketti u jaħdem bil-fajls fuq kompjuter Linux privat. Niżżel dak li jagħmel mill-pannell tal-Fajls.
+- **Jaħdem bil-Pollen Tiegħek** — Idħol bil-kont tiegħek ta' [Pollinations](https://pollinations.ai) u immarka **Machines**; it-tweġibiet tal-Aġent u l-ħin tal-kompjuter jitħallsu mill-Pollen tiegħek. Il-kompjuter jitħassar meta tispiċċa ċ-chat. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.

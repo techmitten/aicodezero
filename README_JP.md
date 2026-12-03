@@ -7,23 +7,20 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows版をダウンロード" src=".github/readme/download-windows.svg" width="200" height="61"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="200" height="61"></a>
-  <a href="https://web.aicodezero.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="200" height="61"></a>
-</p>
-
-<p align="center">
-  <a href="https://snapcraft.io/appblips"><img alt="Snap Storeから入手" src=".github/readme/snap-store.svg" height="61"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Pinokioでダウンロード" src=".github/readme/pinokio.png" height="61"></a>
-</p>
-
-<p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
   <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
   <a href="https://pollinations.ai/?ref=badge"><img alt="Made with pollinations.ai" src="https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg"></a>
+</p>
+
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows版をダウンロード" src=".github/readme/download-windows.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://web.aicodezero.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Snap Storeから入手" src=".github/readme/snap-store.svg" height="35"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Pinokioでダウンロード" src=".github/readme/pinokio.png" height="40"></a>
 </p>
 
 
@@ -58,6 +55,10 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 - **APIキー持ち込み（BYOK）** — Anthropic、OpenAI、Gemini、xAI、DeepSeek、または OpenRouter のAPIキーを接続でき、モデルの推論レベルも設定可能です。
 - **拡張機能・連携** — Web3Forms（お問い合わせフォーム）、Umami / Plausible（アクセス解析）、tawk.to（ライブチャット）、Square（決済）、Pollinations（AIメディア＆チャット）、Pixabay（ストックフォト）、Tailwind CSS を簡単に統合できます。
 - **内蔵SEO対策** — **Settings → Tools** でいくつかの簡単な質問に答えるだけで、エクスポートや公開時に SEO メタデータ、`sitemap.xml`、`robots.txt` を自動生成します。
+
+### エージェント
+- **専用コンピューターを持つアシスタント** — ホーム画面で **Agent** を選ぶと、プライベートな Linux コンピューター上でコードを実行し、パッケージをインストールし、ファイルを扱うアシスタントとチャットできます。作成したファイルは「ファイル」パネルからダウンロードできます。
+- **あなた自身の Pollen で動作** — [Pollinations](https://pollinations.ai) アカウントでサインインし、**Machines** にチェックを入れてください。エージェントの応答とコンピューターの稼働時間はあなたの Pollen から支払われます。チャットが終わるとコンピューターは削除されます。[詳しくはこちら](https://docs.aicodezero.com/features/agent)。
 
 ### インポート・エクスポート・公開
 - **柔軟なエクスポート** — 任意のプロジェクトを単一の自己完結型 HTML ファイルとしてダウンロードできるほか、App Studio のプロジェクトを完全な React + Vite コードベースとして書き出すこともできます。
