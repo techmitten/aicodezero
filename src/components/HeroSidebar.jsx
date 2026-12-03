@@ -302,12 +302,16 @@ export default function HeroSidebar({
       onKeyDown={onKeyDown}
     >
       <div className={`hero-rail-brand flex items-center gap-2 px-1.5 ${collapsed ? 'is-collapsed' : ''}`}>
-        <span className="hero-rail-brand-mark flex items-center gap-2 min-w-0">
-          <img src="/favicon.svg" alt="" aria-hidden="true" width={24} height={24} className="h-6 w-6 shrink-0" />
-          {/* Two wordmarks, one per theme. Fades out smoothly when the desktop rail collapses to icons. */}
+        {/* The brand logo split in two at the same height and no gap, so side by
+            side they are exactly /aicodezero-logo-*.svg: the "Ai" mark stays when
+            the desktop rail collapses to icons, and "Code Zero" fades out. One
+            image of each pair shows per theme. */}
+        <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AI Code Zero">
+          <img src="/aicodezero-logo-mark-dark.svg" alt="" width={290} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
+          <img src="/aicodezero-logo-mark-light.svg" alt="" width={290} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
           <span className="hero-rail-wordmark">
-            <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="hero-rail-wordmark-img studio-logo-dark" />
-            <img src="/aicodezero-wordmark-light.svg" alt="" aria-hidden="true" width={1963} height={276} className="hero-rail-wordmark-img studio-logo-light" />
+            <img src="/aicodezero-logo-text-dark.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
+            <img src="/aicodezero-logo-text-light.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
           </span>
         </span>
         <button

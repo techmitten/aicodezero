@@ -54,10 +54,9 @@ export default function AboutSettings() {
   return (
     <>
     <div className="flex flex-col items-center py-6 text-center">
-      <img src="/favicon.svg" alt="" aria-hidden="true" width={64} height={64} className="h-16 w-16" />
-      {/* Two wordmarks, one visible per theme (as in the side rail). */}
-      <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="mt-4 hidden h-auto w-64 dark:block" />
-      <img src="/aicodezero-wordmark-light.svg" alt="AI Code Zero" width={1963} height={276} className="mt-4 block h-auto w-64 dark:hidden" />
+      {/* Two logos, one visible per theme (as in the side rail). */}
+      <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="hidden h-auto w-64 dark:block" />
+      <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="block h-auto w-64 dark:hidden" />
       <p className="mt-3 text-sm font-semibold text-slate-700">
         Version {CURRENT_VERSION}
         <span className="font-normal text-slate-500"> · {isDesktop ? 'Desktop app' : 'Browser version'}</span>

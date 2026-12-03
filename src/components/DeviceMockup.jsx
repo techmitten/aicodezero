@@ -627,30 +627,23 @@ export default function DeviceMockup({
                 <div className="preview-empty-glow absolute inset-0 pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col items-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
-                  {/* The app icon, then two wordmarks, one visible per theme:
+                  {/* The brand logo, one image visible per theme:
                       dark lettering for light, white for dark. */}
                   <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-76' : 'w-80 sm:w-104'}`}>
                     <img
-                      src="/favicon.svg"
-                      alt=""
-                      aria-hidden="true"
-                      className="preview-empty-logo-icon select-none"
-                      draggable={false}
-                    />
-                    <img
-                      src="/aicodezero-wordmark-light.svg"
+                      src="/aicodezero-logo-light.svg"
                       alt="AI Code Zero"
-                      width={1963}
-                      height={276}
+                      width={1756}
+                      height={271}
                       className="preview-empty-logo-img preview-empty-logo-light select-none"
                       draggable={false}
                     />
                     <img
-                      src="/aicodezero-wordmark-dark.svg"
+                      src="/aicodezero-logo-dark.svg"
                       alt=""
                       aria-hidden="true"
-                      width={1963}
-                      height={276}
+                      width={1756}
+                      height={271}
                       className="preview-empty-logo-img preview-empty-logo-dark select-none"
                       draggable={false}
                     />

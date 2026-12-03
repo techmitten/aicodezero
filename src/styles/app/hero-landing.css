@@ -584,9 +584,12 @@
   flex-shrink: 0;
 }
 
-.hero-rail-wordmark-img {
-  width: 7.5rem;
-  height: auto;
+/* Mark and text halves of the logo share one height (22px, as on
+   aicodezero.com); width follows each SVG's aspect ratio. */
+.hero-rail-logo-img {
+  height: 1.375rem;
+  width: auto;
+  flex-shrink: 0;
 }
 
 .hero-rail-toggle,

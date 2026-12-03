@@ -661,9 +661,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}`}>
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
-            <img src="/favicon.svg" alt="" aria-hidden="true" width={28} height={28} className="onboarding-brand-icon" />
-            <img src="/aicodezero-wordmark-dark.svg" alt="AI Code Zero" width={1963} height={276} className="onboarding-wordmark-dark" />
-            <img src="/aicodezero-wordmark-light.svg" alt="AI Code Zero" width={1963} height={276} className="onboarding-wordmark-light" />
+            <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
+            <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
           </div>
           <div className="onboarding-topbar-actions">
             {onToggleTheme && (
