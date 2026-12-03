@@ -13,6 +13,7 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
+import { handleAgentOff } from './electron/server/agentApi.js'
 import { createAppStoreApi } from './electron/server/storeApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
@@ -220,6 +221,10 @@ function llmProxyDevMiddleware(mode) {
         const reviews = await localReviews
         const response = reviews ? await reviews.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // The Agent studio runs only on the hosted version (agentApi.js).
+      server.middlewares.use('/api/agent', guarded(async (req, res) => {
+        sendWebResponse(res, handleAgentOff(await toFetchRequest(req, res)), {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.
       server.middlewares.use('/api/seo/scan', guarded(async (req, res) => {

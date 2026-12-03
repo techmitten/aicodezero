@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  handleAgentOff,
   createAgentApi, cleanMessages, cleanOutputPath, usageCost, leaseCost, OUTPUTS_DIR, AGENT_MODEL, LIMIT_REACHED, COMPUTERS_BUSY, MAX_TOOL_OUTPUT,
 } from '../electron/server/agentApi.js';
 import { createAgentLimitsStore } from '../worker/agentLimitsStore.js';
@@ -78,6 +79,14 @@ test('GET /api/agent reports whether the agent is set up', async () => {
   assert.equal(JSON.stringify(on).includes('sk_server_secret'), false);
   const off = await (await api.handle(new Request(`${ORIGIN}/api/agent`), {})).json();
   assert.deepEqual(off, { enabled: false });
+});
+
+test('servers without the Agent answer it is off', async () => {
+  const res = handleAgentOff(new Request(`${ORIGIN}/api/agent`));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { enabled: false });
+  const chat = handleAgentOff(new Request(`${ORIGIN}/api/agent/chat`, { method: 'POST', body: '{}' }));
+  assert.equal(chat.status, 404);
 });
 
 test('requests without a valid sign-in are refused', async () => {

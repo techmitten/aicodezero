@@ -1,8 +1,9 @@
 // /api/agent/*: the Agent studio, a general-purpose assistant with its own
 // Linux computer, paid for by the hosted server's Pollinations key
-// (POLLINATIONS_AGENT_KEY). Only the hosted browser version sets that key;
-// everywhere else GET /api/agent answers { enabled: false } and the studio
-// stays hidden.
+// (POLLINATIONS_AGENT_KEY). Only the hosted browser version (worker/index.js)
+// runs it; the other servers (server.js, the Vite dev server) mount
+// handleAgentOff instead, so GET /api/agent answers { enabled: false } and the
+// studio stays hidden.
 //
 // The agent loop runs in the page (src/lib/agent.js), and each step comes
 // here, so the key never reaches the browser and this server decides
@@ -230,6 +231,14 @@ const callMachines = async (fetchImpl, key, name, args) => {
 
 const looksBusy = (status, body) => status === 429
   || /concurren|max(?:imum)?\s*running|maxRunning|too many (?:running )?sandbox|sandbox limit/i.test(String(body || ''));
+
+// /api/agent/* on servers without the Agent: no spending store to meter it
+// with, so it is off whatever the environment says.
+export const handleAgentOff = (request) => {
+  const path = new URL(request.url).pathname.replace(/\/+$/, '');
+  if (path === '/api/agent' && request.method === 'GET') return json({ enabled: false });
+  return fail(404, 'The Agent is not available here.');
+};
 
 export function createAgentApi({
   limits,
