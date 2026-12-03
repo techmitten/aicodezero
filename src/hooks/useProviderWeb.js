@@ -11,14 +11,11 @@ import { providerWebAvailability, refreshProviderWeb, subscribeProviderWeb } fro
 export default function useProviderWeb() {
   useEffect(() => {
     const refresh = () => { refreshProviderWeb(); };
-    // Defer the initial status check so it does not compete with critical
-    // assets on first load; provider changes still run immediately.
-    const timer = setTimeout(refresh, 1500);
+    // Check immediately on mount (alongside cached status in providerWeb.js) so
+    // the web search globe doesn't pop in late and shift the studio switch.
+    refresh();
     const unsubscribe = onProviderChange(refresh);
-    return () => {
-      clearTimeout(timer);
-      unsubscribe();
-    };
+    return unsubscribe;
   }, []);
   const [, rerender] = useReducer((n) => n + 1, 0);
   useEffect(() => onConnectorsChange(rerender), []);

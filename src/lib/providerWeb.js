@@ -57,7 +57,34 @@ async function call(path, body, { signal = null } = {}) {
 }
 
 const NONE = { available: false, provider: '', fetch: false, searches: 0 };
-let status = NONE;
+const STORAGE_KEY = 'orion-provider-web-status';
+
+function loadCachedStatus() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw) return NONE;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || parsed.available !== true) return NONE;
+    return {
+      available: true,
+      provider: typeof parsed.provider === 'string' ? parsed.provider : '',
+      fetch: parsed.fetch === true,
+      searches: Number.isInteger(parsed.searches) && parsed.searches > 0 ? Math.min(parsed.searches, 10) : 3,
+    };
+  } catch {
+    return NONE;
+  }
+}
+
+function saveCachedStatus(next) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (next.available) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    else localStorage.removeItem(STORAGE_KEY);
+  } catch { /* storage unavailable */ }
+}
+
+let status = loadCachedStatus();
 
 const listeners = new Set();
 export const subscribeProviderWeb = (listener) => {
@@ -85,6 +112,7 @@ export async function refreshProviderWeb() {
   } catch { /* not offered */ }
   if (mine === asked && JSON.stringify(next) !== JSON.stringify(status)) {
     status = next;
+    saveCachedStatus(next);
     for (const listener of listeners) listener();
   }
   return status;
