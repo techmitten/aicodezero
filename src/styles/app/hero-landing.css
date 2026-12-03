@@ -36,6 +36,10 @@
   --hero-eyebrow-border: rgb(255 255 255 / 0.1);
   --hero-eyebrow-fg: rgb(255 255 255 / 0.75);
   --hero-rail-fg: rgb(255 255 255 / 0.72);
+  /* A fold-out list's rows and the panel behind them (Saved projects,
+     History, Import & Export), set back from the keys they hang from. */
+  --hero-rail-child-fg: rgb(255 255 255 / 0.58);
+  --hero-rail-nest: rgb(255 255 255 / 0.04);
   --hero-rail-fg-strong: #fff;
   --hero-rail-hover: rgb(255 255 255 / 0.08);
   --hero-rail-primary: rgb(255 255 255 / 0.06);
@@ -137,6 +141,44 @@
   color: var(--hero-title);
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+
+/* Community and legal links, centred along the foot of the home page's
+   stage (HeroLanding.jsx); the column's bottom padding keeps them clear of
+   the composer. */
+.hero-footer {
+  position: absolute;
+  right: 0;
+  bottom: 0.875rem;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  /* Spans the stage only to centre the links; clicks pass through it. */
+  pointer-events: none;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--hero-kbd-fg);
+}
+
+.hero-footer a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.25rem;
+  transition: color 0.15s ease;
+}
+
+.hero-footer a:hover {
+  color: var(--hero-title);
+}
+
+.hero-footer a:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
 }
 
 /* Studio switch (HeroLanding.jsx), inside the composer's footer next to
@@ -624,6 +666,27 @@
   color: var(--hero-rail-fg-strong);
 }
 
+/* A key whose list is folded out is raised like New project, so it pops
+   out above the quieter rows on the recessed panel beneath it. */
+.hero-rail-item[aria-expanded="true"] {
+  background: var(--hero-rail-primary);
+  box-shadow: inset 0 0 0 1px var(--hero-rail-primary-edge), 0 1px 2px rgb(15 23 42 / 0.06);
+  color: var(--hero-rail-fg-strong);
+}
+
+.hero-rail-item[aria-expanded="true"]:hover {
+  background: var(--hero-rail-primary-hover, rgb(255 255 255 / 0.1));
+}
+
+.hero-rail-item[aria-expanded="true"] .hero-rail-chevron {
+  color: var(--hero-rail-fg-strong);
+}
+
+/* With no count beside it, the chevron still sits at the key's far edge. */
+.hero-rail-label + .hero-rail-chevron {
+  margin-left: auto;
+}
+
 /* Saved apps list, folded in under its key. It takes the rail's free space
    and scrolls past that (it may shrink, the keys below may not), so the
    bottom keys never get pushed off screen. The fold animates its height
@@ -637,6 +700,9 @@
   margin-bottom: 0.25rem;
   overflow: hidden;
   opacity: 1;
+  /* The recessed panel the child rows sit on. */
+  border-radius: 0.7rem;
+  background: var(--hero-rail-nest);
   transition:
     height 280ms cubic-bezier(0.22, 1, 0.36, 1),
     margin-bottom 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -656,8 +722,71 @@
 
 .hero-rail-saved-inner {
   min-height: 0;
+  padding-block: 0.2rem;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+/* No scroll bar while the fold is shut or opening or closing (HeroSidebar
+   sets data-folding for the length of the height transition). */
+.hero-rail-saved.is-collapsed .hero-rail-saved-inner,
+.hero-rail-saved[data-folding] .hero-rail-saved-inner {
+  overflow-y: hidden;
+}
+
+/* Saved projects shows a handful of whole rows and never scrolls: it keeps
+   its height, and HeroSidebar drops rows when a short window has no room.
+   View All opens the rest. The fold animates its one grid row between 0fr
+   and 1fr (works in every browser, unlike a height to `auto`), and the rows
+   drift in one after another as it opens. */
+.hero-rail-saved-fit,
+.hero-rail-saved-fit.is-collapsed {
+  display: grid;
+  flex: none;
+  height: auto;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease-out;
+}
+
+.hero-rail-saved-fit.is-collapsed {
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 140ms ease-out;
+}
+
+.hero-rail-saved-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Breathing room inside the panel; margins, so the shut fold still
+   measures zero. */
+.hero-rail-saved-body > :first-child {
+  margin-top: 0.2rem;
+}
+
+.hero-rail-saved-body > :last-child {
+  margin-bottom: 0.2rem;
+}
+
+.hero-rail-saved-fit:not(.is-collapsed) .hero-rail-recent-row,
+.hero-rail-saved-fit:not(.is-collapsed) .hero-rail-manage {
+  animation: hero-rail-row-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--row, 0) * 35ms + 40ms);
+}
+
+@keyframes hero-rail-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
 
 /* The disclosure chevron after the count; turns over when the list is open. */
@@ -680,10 +809,10 @@
   /* Names line up with the key labels above (icon column + gap). */
   padding: 0.35rem 0.6rem 0.35rem calc(0.72rem + 17px + 0.7rem);
   border-radius: 0.6rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: 0.78rem;
+  font-weight: 400;
   text-align: left;
-  color: var(--hero-rail-fg);
+  color: var(--hero-rail-child-fg);
   transition: background 0.15s ease, color 0.15s ease;
   cursor: pointer;
 }
@@ -691,6 +820,17 @@
 .hero-rail-recent:hover {
   background: var(--hero-rail-hover);
   color: var(--hero-rail-fg-strong);
+}
+
+/* Export project with no build open. */
+.hero-rail-recent:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hero-rail-recent:disabled:hover {
+  background: none;
+  color: var(--hero-rail-child-fg);
 }
 
 /* The open project: a short bar in the icon column marks it. */
@@ -771,44 +911,6 @@
 
 /* GitHub, Discord, Privacy and Terms at the foot of the rail. Shown only
    while the rail has labels; collapsed to icons it fades out of the way. */
-.hero-rail-links {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 1.75rem;
-  margin-top: 0.25rem;
-  padding: 0 0.6rem;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  color: var(--hero-rail-muted);
-  transition: opacity 180ms ease-out 60ms;
-}
-
-.hero-rail-links.is-collapsed {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 110ms ease-out;
-}
-
-.hero-rail-links a {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 0.25rem;
-  transition: color 0.15s ease;
-}
-
-.hero-rail-links a:hover {
-  color: var(--hero-rail-fg-strong);
-}
-
-.hero-rail-links a:focus-visible {
-  outline: 2px solid var(--color-indigo-500);
-  outline-offset: 2px;
-}
-
 /* The History key and its list, one block for the tour. It shrinks like
    the Saved projects list so the keys below stay on screen. */
 .hero-rail-history {
@@ -854,7 +956,7 @@
 
 /* The way to the full Saved apps window: distinct accent link below the projects. */
 .hero-rail-manage {
-  margin-top: 0.125rem;
+  margin-top: 0.25rem;
   font-weight: 600;
   color: var(--hero-accent);
 }
@@ -1065,6 +1167,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-rail-saved-fit,
+  .hero-rail-saved-fit.is-collapsed {
+    transition: none;
+  }
+
+  .hero-rail-saved-fit .hero-rail-recent-row,
+  .hero-rail-saved-fit .hero-rail-manage {
+    animation: none !important;
+  }
+
   .hero-rail,
   .hero-rail-slot,
   .hero-rail-brand,
@@ -1161,6 +1273,8 @@
     radial-gradient(50% 35% at 15% -5%, rgb(255 255 255 / 0.65), transparent 70%),
     #e7ecf3;
   --hero-rail-fg: #2b3345;
+  --hero-rail-child-fg: #4b5468;
+  --hero-rail-nest: rgb(15 23 42 / 0.045);
   --hero-rail-fg-strong: #0b1220;
   --hero-rail-hover: rgb(15 23 42 / 0.08);
   --hero-rail-primary: #ffffff;

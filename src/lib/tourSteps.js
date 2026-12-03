@@ -118,7 +118,7 @@ export function buildHomeTourSteps({ wideScreen }) {
         rail: true,
         target: ['help'],
         title: 'Help is always here',
-        body: `Help (${SHORTCUT_HINTS.help}) opens the full docs. Tour replays this walkthrough, What’s New lists recent updates, and Feedback reaches the team.`,
+        body: `The Help menu has the full docs (${SHORTCUT_HINTS.help}), this tour to replay, What’s New for recent updates, and Send feedback to reach the team.`,
         tips: [
           'Pin the menu open with the button beside the logo.',
           'Once you have a build, a second tour walks through the workspace.',
@@ -274,11 +274,11 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
       rail: true,
       target: ['history', 'tour', 'help'],
       title: 'You are ready',
-      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Tour any time.`,
+      body: `History lists every checkpoint of this ${noun}, grouped by chat; click one to restore it. Exit, at the bottom of this menu, closes the project and returns to the home page. You can replay this tour from Help any time.`,
       tips: [
         'Settings: theme, chat font, Code tab, AI provider and reasoning.',
         'Settings → Extensions adds services like contact forms, payments, analytics, live chat and AI images; Settings → Tools has SEO and My images.',
-        `Help (${SHORTCUT_HINTS.help}) opens the full docs.`,
+        `Help has the full docs (${SHORTCUT_HINTS.help}), What’s New and Send feedback.`,
       ],
     });
   } else {
@@ -291,7 +291,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
       title: 'Everything else is in the menu',
       body: `History lists every checkpoint of this ${noun}, and Exit closes the project and returns to the home page.`,
       tips: [
-        'Projects: reopen, rename, or delete saved projects.',
+        'Projects: reopen a recent one, or open All projects to rename or delete.',
         'Settings (including Extensions and Tools) and Help live here too.',
         'Take the tour replays this walkthrough.',
       ],

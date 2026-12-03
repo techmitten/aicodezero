@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   FolderOpen, PanelLeftClose, PanelLeftOpen, Settings,
   CircleHelp, MessageSquare, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power, ChevronDown,
-  Sparkles, FolderUp, Store, Megaphone,
+  Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
 import { isDesktop, desktopBridge } from '../lib/desktop';
 import { safeStorage } from '../lib/config';
@@ -15,25 +16,29 @@ import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import ChatModeToggle from './ChatModeToggle';
 import ProjectRowMenu from './ProjectRowMenu';
+import RailMenu, { railMenuItemClass } from './RailMenu';
 import { RenameProjectModal, DeleteProjectModal } from './ProjectActionModals';
 
+// Saved projects shown in the rail (and the mobile menu); View All opens the
+// Saved projects window with the rest.
 const MAX_RECENTS = 5;
-const PRIVACY_URL = 'https://www.aicodezero.com/privacy';
-const TERMS_URL = 'https://www.aicodezero.com/terms';
 
 // Starting a new project returns to the smart studio picker ('auto'), which
 // automatically selects App, Website, or Game from the user's prompt.
 // legacy AppBlips id: kept so rail preferences survive the AI Code Zero rename.
 const SAVED_OPEN_KEY = 'appblips-rail-saved-open';
 const HISTORY_OPEN_KEY = 'appblips-rail-history-open';
+const TRANSFER_OPEN_KEY = 'appblips-rail-transfer-open';
 
-// Whether one of the desktop rail's fold-out lists (Saved projects, History)
-// is shown. Open unless the user has folded it away.
-const loadFoldOpen = (key) => {
+// Whether one of the desktop rail's fold-out lists (Saved projects, History,
+// Import & Export) is shown. Open unless the user has folded it away, or,
+// with `fallback` false, shut until the user opens it.
+const loadFoldOpen = (key, fallback = true) => {
   try {
-    return safeStorage('local')?.getItem(key) !== 'false';
+    const stored = safeStorage('local')?.getItem(key);
+    return stored == null ? fallback : stored !== 'false';
   } catch {
-    return true;
+    return fallback;
   }
 };
 
@@ -64,15 +69,19 @@ const historyGroups = (versions, chatSessions) => {
 };
 
 // Side rail of the studio shell (HeroLanding), shown from the home page
-// through the whole build. Expanded (icon + label, plus a Recents list) or
-// collapsed to an icon-only strip; below `lg` it folds into a compact top bar
-// with a slide-out menu. It holds the ways to begin (a new app, website or
-// game, Import, Explore), Tour (the part for the page you are on) and, once a
-// build exists (`workspaceActive`), the workspace controls: History (the
-// project's versions, a fold-out list; click one to restore it), Exit and
-// (desktop) Quit, plus the
-// Chat/Preview switch and new-chat key in the mobile top bar.
-function RailItem({ icon: Icon, label, tip = label, collapsed, onClick, href, badge = null, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaControls, ariaCurrent }) {
+// through the whole build. Expanded (icon + label) or collapsed to an
+// icon-only strip; below `lg` it folds into a compact top bar with a
+// slide-out menu. Top to bottom it groups:
+//   Create      New project, Import & Export (a fold-out list: Import a
+//               site, Export project), App Store
+//   Library     Saved projects and, once a build exists (`workspaceActive`),
+//               History (the project's versions; click one to restore it),
+//               both fold-out lists
+//   Settings    Extensions, Settings, the theme switch
+//   Help        one key with a menu: docs, tour, What's New, feedback
+//   Leave       Exit and (desktop) Quit, with a build open
+// The mobile top bar also carries the Chat/Preview switch and Build/Ask.
+function RailItem({ ref, icon: Icon, label, tip = label, collapsed, onClick, href, badge = null, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaControls, ariaCurrent, ariaHaspopup }) {
   const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}${collapsed ? ' is-collapsed' : ''}`;
   const content = (
     <>
@@ -91,7 +100,7 @@ function RailItem({ icon: Icon, label, tip = label, collapsed, onClick, href, ba
     );
   }
   return (
-    <button type="button" onClick={onClick} className={className} aria-label={label} aria-pressed={ariaPressed} aria-expanded={ariaExpanded} aria-controls={ariaControls} aria-current={ariaCurrent} {...tipProps}>
+    <button ref={ref} type="button" onClick={onClick} className={className} aria-label={label} aria-haspopup={ariaHaspopup} aria-pressed={ariaPressed} aria-expanded={ariaExpanded} aria-controls={ariaControls} aria-current={ariaCurrent} {...tipProps}>
       {content}
     </button>
   );
@@ -110,6 +119,8 @@ export default function HeroSidebar({
   studioMode = null,
   onNewProject,
   onImportSite,
+  onExport = null,
+  onExportReactProject = null,
   onOpenStore,
   whatsNewOpen = false,
   onToggleWhatsNew,
@@ -159,10 +170,63 @@ export default function HeroSidebar({
     });
   };
 
+  // The rail shows only whole rows, never a scroll bar: as many of the
+  // first MAX_RECENTS projects as fit, fewer in a short window. Re-measured
+  // whenever the nav, the list or the free space in the nav's spacer changes
+  // size; View All has the rest.
+  const navRef = useRef(null);
+  const spacerRef = useRef(null);
+  const savedRef = useRef(null);
+  const savedListRef = useRef(null);
+  const [savedFit, setSavedFit] = useState(MAX_RECENTS);
+  const savedFitRef = useRef(MAX_RECENTS);
+  const hasSaved = recents.length > 0;
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || !hasSaved || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => {
+      const row = savedListRef.current?.firstElementChild;
+      // Folded away (or the rail is icons only): nothing to fit.
+      if (!row?.offsetHeight || savedRef.current?.classList.contains('is-collapsed')) return;
+      const step = row.offsetHeight + 2;
+      const overflow = nav.scrollHeight - nav.clientHeight;
+      const next = overflow > 0
+        ? Math.max(1, savedFitRef.current - Math.ceil(overflow / step))
+        : Math.min(MAX_RECENTS, savedFitRef.current + Math.floor((spacerRef.current?.offsetHeight ?? 0) / step));
+      if (next !== savedFitRef.current) {
+        savedFitRef.current = next;
+        setSavedFit(next);
+      }
+    };
+    const observer = new ResizeObserver(measure);
+    [nav, savedRef.current, spacerRef.current].forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [hasSaved]);
+
   // History: the project's versions fold out under its key. Folded to icons
   // the list can't show, so a click there opens it for when the rail opens.
   const [historyOpen, setHistoryOpen] = useState(() => loadFoldOpen(HISTORY_OPEN_KEY));
   const historyShown = workspaceActive && !collapsed && historyOpen && versions.length > 0;
+  // While the fold animates, its list is squeezed to the growing height and
+  // would flash a scroll bar; `data-folding` turns scrolling off until the
+  // height transition ends. Set on the node, outside React's attributes.
+  const historyRef = useRef(null);
+  const hasHistory = workspaceActive && versions.length > 0;
+  useEffect(() => {
+    const el = historyRef.current;
+    if (!el) return undefined;
+    const isFold = (event) => event.target === el && event.propertyName === 'height';
+    const onRun = (event) => { if (isFold(event)) el.dataset.folding = ''; };
+    const onEnd = (event) => { if (isFold(event)) delete el.dataset.folding; };
+    el.addEventListener('transitionrun', onRun);
+    el.addEventListener('transitionend', onEnd);
+    el.addEventListener('transitioncancel', onEnd);
+    return () => {
+      el.removeEventListener('transitionrun', onRun);
+      el.removeEventListener('transitionend', onEnd);
+      el.removeEventListener('transitioncancel', onEnd);
+    };
+  }, [hasHistory]);
   const groups = workspaceActive ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const handleHistoryClick = () => {
@@ -181,6 +245,29 @@ export default function HeroSidebar({
 
   // On the home page the studio you are in is the current one.
   const currentStudio = workspaceActive || whatsNewOpen ? null : studioMode;
+
+  // Help: the docs, the tour, What's New and Feedback share one key and menu.
+  const helpRef = useRef(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const closeHelp = (refocus = true) => {
+    setHelpOpen(false);
+    if (refocus) helpRef.current?.focus({ preventScroll: true });
+  };
+  const fromHelp = (fn) => () => { closeHelp(false); fn?.(); };
+
+  // Import & Export: bringing a site in and taking the open project out fold
+  // out under one key, like History (shut until first opened). Folded to
+  // icons the list can't show, so a click there opens it for when the rail
+  // opens. Export waits for a build to be open.
+  const [transferOpen, setTransferOpen] = useState(() => loadFoldOpen(TRANSFER_OPEN_KEY, false));
+  const transferShown = !collapsed && transferOpen;
+  const handleTransferClick = () => {
+    const next = collapsed ? true : !transferOpen;
+    saveFoldOpen(TRANSFER_OPEN_KEY, next);
+    setTransferOpen(next);
+  };
+  const hasTransfer = Boolean(onImportSite || onExport || workspaceActive);
+  const exportHint = 'Open a project to export it';
 
   // Slide-out menu below lg.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -282,8 +369,9 @@ export default function HeroSidebar({
         </button>
       </div>
 
-      <nav className="hidden lg:flex flex-col items-stretch gap-1 lg:flex-1 min-h-0" aria-label="Studio actions">
-        {/* The ways to begin, one block so the home tour can point at it. */}
+      <nav ref={navRef} className="hidden lg:flex flex-col items-stretch gap-1 lg:flex-1 min-h-0" aria-label="Studio actions">
+        {/* Create: the ways to begin, one block so the home tour can point
+            at it, then the App Store to find something to start from. */}
         <div className="flex flex-col items-stretch gap-1" data-tour="start">
         <RailItem
           icon={Sparkles}
@@ -294,10 +382,61 @@ export default function HeroSidebar({
           active={currentStudio === 'auto'}
           ariaCurrent={currentStudio === 'auto' ? 'page' : undefined}
         />
-        {onImportSite && (
-          <RailItem icon={FolderUp} label="Import a site" tip="Import an HTML page, a website .zip or a React + Vite project" collapsed={collapsed} onClick={onImportSite} />
+        {hasTransfer && (
+          <>
+            <RailItem
+              icon={ArrowDownUp}
+              label="Import & Export"
+              tip="Import a site or export this project"
+              collapsed={collapsed}
+              onClick={handleTransferClick}
+              ariaExpanded={collapsed ? undefined : transferOpen}
+              ariaControls={collapsed ? undefined : 'hero-rail-transfer'}
+              badge={<ChevronDown size={14} aria-hidden="true" className={`hero-rail-chevron${transferOpen ? ' is-open' : ''}`} />}
+            />
+            <div
+              id="hero-rail-transfer"
+              className={`hero-rail-saved hero-rail-saved-fit${transferShown ? '' : ' is-collapsed'}`}
+              inert={!transferShown}
+              aria-hidden={!transferShown}
+            >
+              <div className="hero-rail-saved-body">
+                <ul className="flex flex-col gap-0.5" aria-label="Import & Export">
+                  {onImportSite && (
+                    <li className="hero-rail-recent-row" style={{ '--row': 0 }}>
+                      <button type="button" onClick={onImportSite} className="hero-rail-recent" title="Import an HTML page, a website .zip or a React + Vite project">
+                        <span className="truncate">Import a site</span>
+                      </button>
+                    </li>
+                  )}
+                  <li className="hero-rail-recent-row" style={{ '--row': 1 }}>
+                    <button
+                      type="button"
+                      onClick={onExport ?? undefined}
+                      disabled={!onExport}
+                      className="hero-rail-recent"
+                      title={onExport ? 'Download this project' : exportHint}
+                    >
+                      <span className="truncate">Export project</span>
+                    </button>
+                  </li>
+                  {onExportReactProject && (
+                    <li className="hero-rail-recent-row" style={{ '--row': 2 }}>
+                      <button type="button" onClick={onExportReactProject} className="hero-rail-recent" title="A Vite project for developers. Needs Node.js and npm install to run.">
+                        <span className="truncate">Export as React project</span>
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          </>
         )}
         </div>
+        {onOpenStore && (
+          <RailItem icon={Store} label="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenStore} />
+        )}
+        {/* Library: saved projects, and this project's versions. */}
         <span className="hero-rail-sep" role="separator" />
         <RailItem
           icon={FolderOpen}
@@ -319,15 +458,19 @@ export default function HeroSidebar({
         {recents.length > 0 && (
           <div
             id="hero-rail-saved"
-            className={`hero-rail-saved hidden lg:flex${savedListShown ? '' : ' is-collapsed'}`}
+            ref={savedRef}
+            className={`hero-rail-saved hero-rail-saved-fit${savedListShown ? '' : ' is-collapsed'}`}
             inert={!savedListShown}
             aria-hidden={!savedListShown}
           >
-            <ul className="hero-rail-saved-inner chat-scrollbar flex flex-col gap-0.5 min-h-0" aria-label="Saved projects">
-              {recents.map((project) => {
+            {/* One grid row that folds 0fr ↔ 1fr, so the reveal animates in
+                every browser; the rows then fade in one after another. */}
+            <div className="hero-rail-saved-body">
+            <ul ref={savedListRef} className="hero-rail-saved-list flex flex-col gap-0.5" aria-label="Saved projects">
+              {recents.slice(0, savedFit).map((project, i) => {
                 const current = project.id === currentProjectId;
                 return (
-                  <li key={project.id} className={`hero-rail-recent-row${rowMenuId === project.id ? ' is-menu-open' : ''}`}>
+                  <li key={project.id} className={`hero-rail-recent-row${rowMenuId === project.id ? ' is-menu-open' : ''}`} style={{ '--row': i }}>
                     <button
                       type="button"
                       onClick={() => onLoadProject?.(project)}
@@ -349,12 +492,11 @@ export default function HeroSidebar({
                   </li>
                 );
               })}
-              <li>
-                <button type="button" onClick={onOpenApps} className="hero-rail-recent hero-rail-manage">
-                  <span className="truncate">View All</span>
-                </button>
-              </li>
             </ul>
+            <button type="button" onClick={onOpenApps} className="hero-rail-recent hero-rail-manage shrink-0" style={{ '--row': Math.min(savedFit, recents.length) }}>
+              <span className="truncate">View All</span>
+            </button>
+            </div>
           </div>
         )}
 
@@ -380,6 +522,7 @@ export default function HeroSidebar({
             {versions.length > 0 && (
               <div
                 id="hero-rail-history"
+                ref={historyRef}
                 className={`hero-rail-saved hidden lg:flex${historyShown ? '' : ' is-collapsed'}`}
                 inert={!historyShown}
                 aria-hidden={!historyShown}
@@ -416,22 +559,50 @@ export default function HeroSidebar({
             )}
           </div>
         )}
-        <span className="hidden lg:block lg:flex-1" aria-hidden="true" />
+        <span ref={spacerRef} className="hidden lg:block lg:flex-1" aria-hidden="true" />
 
-        {onStartTour && (
-          <RailItem icon={Compass} label="Tour" tip={workspaceActive ? 'Take the workspace tour' : 'Take the tour of the basics'} tour="tour" collapsed={collapsed} onClick={onStartTour} />
-        )}
-        {onToggleWhatsNew && (
-          <RailItem icon={Megaphone} label="What’s New" tip="Updates and announcements" collapsed={collapsed} onClick={onToggleWhatsNew} active={whatsNewOpen} ariaPressed={whatsNewOpen} />
-        )}
+        {/* Settings */}
         <RailItem icon={Plug} label="Extensions" tour="extensions" collapsed={collapsed} onClick={onOpenExtensions} />
-        {onOpenStore && (
-          <RailItem icon={Store} label="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" collapsed={collapsed} onClick={onOpenStore} />
-        )}
         <RailItem icon={Settings} label="Settings" tour="settings" collapsed={collapsed} onClick={onOpenSettings} />
-        <RailItem icon={MessageSquare} label="Feedback" collapsed={collapsed} onClick={() => setFeedbackOpen(true)} />
-        <RailItem icon={CircleHelp} label="Help" tip="Open the AI Code Zero docs" tipKey={SHORTCUT_HINTS.help} tour="help" collapsed={collapsed} href={DOCS_URL} />
         <RailItem icon={ThemeIcon} label={resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'} tip={themeTip} collapsed={collapsed} onClick={onToggleTheme} />
+
+        {/* Help: one key, one menu. Lit while What's New is open, since
+            that panel is opened from here. */}
+        <RailItem
+          ref={helpRef}
+          icon={CircleHelp}
+          label="Help"
+          tip={helpOpen ? undefined : 'Docs, tour, updates and feedback'}
+          tour="help"
+          collapsed={collapsed}
+          onClick={() => setHelpOpen((open) => !open)}
+          active={whatsNewOpen}
+          ariaHaspopup="menu"
+          ariaExpanded={helpOpen}
+        />
+        <RailMenu open={helpOpen} onClose={closeHelp} anchorRef={helpRef} label="Help">
+          <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" role="menuitem" className={railMenuItemClass} onClick={() => closeHelp(false)}>
+            <BookOpen size={15} aria-hidden="true" />
+            <span className="flex-1">Documentation</span>
+            <kbd className="text-xs font-normal text-slate-400">{SHORTCUT_HINTS.help}</kbd>
+          </a>
+          {onStartTour && (
+            <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromHelp(onStartTour)}>
+              <Compass size={15} aria-hidden="true" />
+              Take the tour
+            </button>
+          )}
+          {onToggleWhatsNew && (
+            <button type="button" role="menuitemcheckbox" aria-checked={whatsNewOpen} className={railMenuItemClass} onClick={fromHelp(onToggleWhatsNew)}>
+              <Megaphone size={15} aria-hidden="true" />
+              What’s New
+            </button>
+          )}
+          <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromHelp(() => setFeedbackOpen(true))}>
+            <MessageSquare size={15} aria-hidden="true" />
+            Send feedback
+          </button>
+        </RailMenu>
         {workspaceActive && (
           <>
             <span className="hero-rail-sep" role="separator" />
@@ -441,17 +612,6 @@ export default function HeroSidebar({
             )}
           </>
         )}
-        {/* Community and legal links, only while the rail shows labels. */}
-        <div className={`hero-rail-links${collapsed ? ' is-collapsed' : ''}`} inert={collapsed} aria-hidden={collapsed}>
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AI Code Zero on GitHub" title="AI Code Zero on GitHub">
-            <Github size={14} aria-hidden="true" />
-          </a>
-          <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AI Code Zero Discord" title="Join the AI Code Zero Discord">
-            <DiscordIcon size={14} />
-          </a>
-          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy</a>
-          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">Terms</a>
-        </div>
       </nav>
     </aside>
     </div>
@@ -469,7 +629,7 @@ export default function HeroSidebar({
           </button>
         </div>
         <div className="studio-menu-list">
-          <p className="studio-menu-heading">New project</p>
+          <p className="studio-menu-heading">Create</p>
           <button
             type="button"
             className="studio-menu-item"
@@ -478,66 +638,85 @@ export default function HeroSidebar({
           >
             <Sparkles size={18} aria-hidden="true" /> New project
           </button>
-          {onImportSite && (
-            <button type="button" className="studio-menu-item" onClick={fromMenu(onImportSite)}>
-              <FolderUp size={18} aria-hidden="true" /> Import a site
-            </button>
-          )}
-          <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Workspace</p>
-          {workspaceActive && canNewChat && onNewChat && (
-            <button type="button" className="studio-menu-item" onClick={fromMenu(onNewChat)}>
-              <MessageSquarePlus size={18} aria-hidden="true" /> New chat
-            </button>
-          )}
-          <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenApps)}>
-            <FolderOpen size={18} aria-hidden="true" /> Projects{savedAppsCount > 0 ? ` (${savedAppsCount})` : ''}
-          </button>
           {onOpenStore && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenStore)}>
               <Store size={18} aria-hidden="true" /> App Store
             </button>
           )}
-          {workspaceActive && versions.length > 0 && (
+          {hasTransfer && (
             <>
               <div className="studio-menu-sep" role="separator" />
-              <p className="studio-menu-heading" id="hero-menu-history">History</p>
-              <ul className="flex flex-col" aria-labelledby="hero-menu-history">
-                {groups.map((group) => group.rows.map(({ ver, idx }, i) => {
-                  const current = idx === currentVersionIndex;
-                  const text = displayBuildPrompt(ver) || 'Untitled change';
-                  return (
-                    <li key={ver.id ?? idx}>
-                      {showGroupLabels && i === 0 && <span className="studio-menu-subheading">{group.label}</span>}
-                      <button
-                        type="button"
-                        className="studio-menu-item studio-menu-version"
-                        aria-current={current ? 'true' : undefined}
-                        aria-label={`${versionLabel(idx)}: ${text}`}
-                        onClick={fromMenu(() => onSwitchVersion?.(idx))}
-                      >
-                        <span className="studio-menu-version-num">v{idx + 1}</span>
-                        <span className="truncate">{text}</span>
-                      </button>
-                    </li>
-                  );
-                }))}
-              </ul>
+              <p className="studio-menu-heading">Import &amp; Export</p>
+              {onImportSite && (
+                <button type="button" className="studio-menu-item" onClick={fromMenu(onImportSite)}>
+                  <FolderUp size={18} aria-hidden="true" /> Import a site
+                </button>
+              )}
+              <button type="button" className="studio-menu-item" disabled={!onExport} title={onExport ? undefined : exportHint} onClick={fromMenu(onExport)}>
+                <Download size={18} aria-hidden="true" /> Export project
+              </button>
+              {onExportReactProject && (
+                <button type="button" className="studio-menu-item" onClick={fromMenu(onExportReactProject)}>
+                  <FolderDown size={18} aria-hidden="true" /> Export as React project
+                </button>
+              )}
             </>
           )}
-          {recentProjects.length > 0 && (
+          {workspaceActive && ((canNewChat && onNewChat) || versions.length > 0) && (
             <>
               <div className="studio-menu-sep" role="separator" />
-              <p className="studio-menu-heading">Recents</p>
-              {recentProjects.map((project) => (
-                <button key={project.id} type="button" className="studio-menu-item" onClick={fromMenu(() => onLoadProject?.(project))}>
-                  <span className="truncate">{project.name}</span>
+              <p className="studio-menu-heading">This project</p>
+              {canNewChat && onNewChat && (
+                <button type="button" className="studio-menu-item" onClick={fromMenu(onNewChat)}>
+                  <MessageSquarePlus size={18} aria-hidden="true" /> New chat
                 </button>
-              ))}
+              )}
+              {versions.length > 0 && (
+                <>
+                  <span className="studio-menu-subheading" id="hero-menu-history">History</span>
+                  <ul className="flex flex-col" aria-labelledby="hero-menu-history">
+                    {groups.map((group) => group.rows.map(({ ver, idx }, i) => {
+                      const current = idx === currentVersionIndex;
+                      const text = displayBuildPrompt(ver) || 'Untitled change';
+                      return (
+                        <li key={ver.id ?? idx}>
+                          {showGroupLabels && i === 0 && <span className="studio-menu-subheading">{group.label}</span>}
+                          <button
+                            type="button"
+                            className="studio-menu-item studio-menu-version"
+                            aria-current={current ? 'true' : undefined}
+                            aria-label={`${versionLabel(idx)}: ${text}`}
+                            onClick={fromMenu(() => onSwitchVersion?.(idx))}
+                          >
+                            <span className="studio-menu-version-num">v{idx + 1}</span>
+                            <span className="truncate">{text}</span>
+                          </button>
+                        </li>
+                      );
+                    }))}
+                  </ul>
+                </>
+              )}
             </>
           )}
           <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Preferences</p>
+          <p className="studio-menu-heading">Projects</p>
+          {recentProjects.map((project) => (
+            <button
+              key={project.id}
+              type="button"
+              className="studio-menu-item"
+              aria-current={project.id === currentProjectId ? 'true' : undefined}
+              onClick={fromMenu(() => onLoadProject?.(project))}
+            >
+              <span className="truncate">{project.name}</span>
+            </button>
+          ))}
+          <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenApps)}>
+            <FolderOpen size={18} aria-hidden="true" /> All projects{savedAppsCount > 0 ? ` (${savedAppsCount})` : ''}
+          </button>
+          <div className="studio-menu-sep" role="separator" />
+          <p className="studio-menu-heading">Settings</p>
           <button type="button" className="studio-menu-item" onClick={fromMenu(onOpenExtensions)}>
             <Plug size={18} aria-hidden="true" /> Extensions
           </button>
@@ -548,9 +727,9 @@ export default function HeroSidebar({
             <ThemeIcon size={18} aria-hidden="true" /> {resolvedTheme === 'dark' ? 'Light theme' : 'Dark theme'}
           </button>
           <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Help &amp; Feedback</p>
+          <p className="studio-menu-heading">Help</p>
           <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" className="studio-menu-item" onClick={fromMenu()}>
-            <CircleHelp size={18} aria-hidden="true" /> Help
+            <BookOpen size={18} aria-hidden="true" /> Documentation
           </a>
           {onStartTour && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onStartTour)}>
@@ -566,15 +745,13 @@ export default function HeroSidebar({
             <MessageSquare size={18} aria-hidden="true" /> Send feedback
           </button>
           <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Community</p>
+          <p className="studio-menu-heading">Community &amp; legal</p>
           <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="studio-menu-item" onClick={fromMenu()}>
             <Github size={18} aria-hidden="true" /> GitHub
           </a>
           <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className="studio-menu-item" onClick={fromMenu()}>
             <DiscordIcon size={18} /> Discord
           </a>
-          <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Legal</p>
           <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="studio-menu-item" onClick={fromMenu()}>
             <ShieldCheck size={18} aria-hidden="true" /> Privacy Policy
           </a>

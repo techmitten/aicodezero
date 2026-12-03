@@ -2,7 +2,10 @@ import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
 import { useEffect, useRef, useState } from 'react';
-import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github } from 'lucide-react';
+import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
+import DiscordIcon from './DiscordIcon';
 import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
@@ -393,6 +396,19 @@ export default function HeroLanding({
                 <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
               </p>
             </div>
+          )}
+          {/* Community and legal links along the foot of the home page. */}
+          {!isResuming && (
+            <footer className="hero-footer animate-stagger-3">
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AI Code Zero on GitHub" title="AI Code Zero on GitHub">
+                <Github size={14} aria-hidden="true" />
+              </a>
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AI Code Zero Discord" title="Join the AI Code Zero Discord">
+                <DiscordIcon size={14} />
+              </a>
+              <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy</a>
+              <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">Terms</a>
+            </footer>
           )}
         </main>
         )}

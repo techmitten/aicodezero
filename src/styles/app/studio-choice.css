@@ -203,6 +203,8 @@
   text-align: left;
 }
 .studio-menu-item:hover { background: var(--sc-fill-hover); }
+.studio-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.studio-menu-item:disabled:hover { background: none; }
 /* The studio you are in (HeroSidebar.jsx marks it aria-current). */
 .studio-menu-item[aria-current="page"] {
   background: var(--sc-fill-hover);

@@ -26,7 +26,10 @@ const newPage = async () => {
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
   });
   await page.goto(process.env.IMPORT_TEST_URL || 'http://127.0.0.1:5184');
-  await page.getByRole('button', { name: /Import a site/ }).first().click();
+  // Import a site folds out under the side rail's Import & Export key.
+  const transfer = page.getByRole('button', { name: 'Import & Export', exact: true });
+  if (await transfer.getAttribute('aria-expanded') !== 'true') await transfer.click();
+  await page.locator('#hero-rail-transfer').getByRole('button', { name: 'Import a site' }).click();
   return page;
 };
 const upload = async (page, fileMap = files) => page.locator('input[type=file][accept*=zip]').setInputFiles(zip(fileMap));

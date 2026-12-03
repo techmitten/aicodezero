@@ -118,7 +118,8 @@ try {
       await page.getByRole('button', { name: 'Open menu', exact: true }).click();
       await page.locator('#hero-mobile-menu').getByRole('button', { name: 'Take the tour', exact: true }).click();
     } else {
-      await page.locator('.hero-rail [data-tour="tour"]').click();
+      await page.locator('.hero-rail [data-tour="help"]').click();
+      await page.getByRole('menu', { name: 'Help' }).getByRole('menuitem', { name: /tour/ }).click();
     }
     await page.locator('.tour-card').waitFor();
     if (viewport.width >= 1024) {

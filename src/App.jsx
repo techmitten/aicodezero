@@ -3561,6 +3561,10 @@ export default function App({ coldStart = false }) {
         onDismissInterruptedJob={handleDismissInterruptedJob}
         onNewProject={requestLeave}
         onImportSite={() => requestLeave('import')}
+        // The rail's Export key: the same downloads as the preview toolbar's
+        // key, offered once a build is open.
+        onExport={!showHero && generatedCode ? (isCodebase ? handleExportCodebase : handleExportHtml) : null}
+        onExportReactProject={!showHero && canExportReactProject ? handleExportReactProject : null}
         onOpenStore={() => setIsStoreOpen(true)}
         onOpenApps={() => setIsProjectsListOpen(true)}
         savedAppsCount={myProjects.length}

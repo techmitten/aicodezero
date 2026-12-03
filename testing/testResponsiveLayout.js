@@ -101,7 +101,7 @@ async function assertHelpLink(page, width, viewport) {
     // The drawer slides in via a transform on the panel itself, so waiting on
     // the link's own animations would measure it mid-slide.
     await dialog.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
-    const link = dialog.getByRole('link', { name: 'Help', exact: true });
+    const link = dialog.getByRole('link', { name: 'Documentation', exact: true });
     // The menu list scrolls on short screens; Help sits near its end.
     await link.scrollIntoViewIfNeeded();
     await assertFits(link, viewport, 'Help link');
@@ -109,9 +109,12 @@ async function assertHelpLink(page, width, viewport) {
     await dialog.getByRole('button', { name: 'Close menu', exact: true }).click();
     await page.waitForTimeout(350);
   } else {
-    const link = page.locator('.hero-rail').getByRole('link', { name: 'Help', exact: true });
+    // Help is a menu key on the rail; the docs link is its first item.
+    await page.locator('.hero-rail').getByRole('button', { name: 'Help', exact: true }).click();
+    const link = page.getByRole('menu', { name: 'Help' }).getByRole('menuitem', { name: /^Documentation/ });
     await assertFits(link, viewport, 'Help link');
     assert.ok(await link.getAttribute('href'), 'Help link has an href');
+    await page.keyboard.press('Escape');
   }
 }
 
@@ -122,8 +125,8 @@ async function openNavigation(page, width, name) {
     // Let the drawer finish sliding in: clicking a key while it is still
     // partly off screen scrolls the clipped workspace sideways.
     await menu.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
-    // Projects carries a count after the label.
-    const labels = { Settings: /^Settings$/, Apps: /^Projects/ };
+    // All projects carries a count after the label.
+    const labels = { Settings: /^Settings$/, Apps: /^All projects/ };
     await menu.getByRole('button', { name: labels[name] }).click();
   } else {
     const anchors = { Settings: 'settings', Apps: 'apps' };
