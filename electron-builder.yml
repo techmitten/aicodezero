@@ -44,7 +44,7 @@ appx:
   applicationId: AppBlips
   displayName: AI Code Zero
   # The icon's own background color, so Windows doesn't frame it in the accent color.
-  backgroundColor: "#0A0A0A"
+  backgroundColor: "#151515"
   languages: [en-US]
   # Electron needs Windows 10 1809 (build 17763) or later; electron-builder's
   # default (14316) would offer it to Windows versions it can't run on.
