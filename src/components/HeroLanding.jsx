@@ -9,6 +9,7 @@ import DiscordIcon from './DiscordIcon';
 import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
+import ContactPage from './ContactPage';
 import Aurora from './reactbits/Aurora';
 import useHeroRail from '../hooks/useHeroRail';
 
@@ -198,25 +199,33 @@ export default function HeroLanding({
   }
   const workspaceActive = Boolean(workspace);
 
-  // What's New: Escape or Back closes it and puts focus back where it was.
-  const [showWhatsNew, setShowWhatsNew] = useState(false);
-  const whatsNewRef = useRef(null);
+  // What's New & Contact: Escape or Back closes the active overlay and puts focus back where it was.
+  const [activeOverlay, setActiveOverlay] = useState(null); // null | 'whatsNew' | 'contact'
+  const showWhatsNew = activeOverlay === 'whatsNew';
+  const showContact = activeOverlay === 'contact';
+  const overlayRef = useRef(null);
   useEffect(() => {
-    if (!showWhatsNew) return undefined;
+    if (!activeOverlay) return undefined;
     const returnFocus = document.activeElement;
-    whatsNewRef.current?.querySelector('.whats-new-back')?.focus({ preventScroll: true });
+    const backSelector = activeOverlay === 'whatsNew' ? '.whats-new-back' : '.contact-page-back';
+    overlayRef.current?.querySelector(backSelector)?.focus({ preventScroll: true });
     const onKeyDown = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (event.target.closest?.('[role="dialog"]')) return;
-      setShowWhatsNew(false);
+      setActiveOverlay(null);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       returnFocus?.focus?.({ preventScroll: true });
     };
-  }, [showWhatsNew]);
-  const closeWhatsNewThen = (fn) => (fn ? (...args) => { setShowWhatsNew(false); return fn(...args); } : fn);
+  }, [activeOverlay]);
+
+  const toggleOverlay = (name) => setActiveOverlay((cur) => (cur === name ? null : name));
+  const closeOverlayThen = (fn) => (fn ? (...args) => {
+    setActiveOverlay(null);
+    return fn(...args);
+  } : fn);
 
   return (
     <div className={`hero-landing${theme === 'light' ? '' : ' dark force-dark'}${workspaceActive ? ' hero-landing-workspace' : ''}${rail.pinned ? ' hero-rail-pinned' : ''} flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row`}>
@@ -226,22 +235,28 @@ export default function HeroLanding({
         resolvedTheme={theme}
         studioMode={studioMode}
         {...sidebarProps}
-        onNewProject={closeWhatsNewThen(sidebarProps.onNewProject)}
-        onLoadProject={closeWhatsNewThen(sidebarProps.onLoadProject)}
+        onNewProject={closeOverlayThen(sidebarProps.onNewProject)}
+        onLoadProject={closeOverlayThen(sidebarProps.onLoadProject)}
         chatMode={chatMode}
         onChatModeChange={onChatModeChange}
         isGenerating={isGenerating}
         whatsNewOpen={showWhatsNew}
-        onToggleWhatsNew={() => setShowWhatsNew((open) => !open)}
+        onToggleWhatsNew={() => toggleOverlay('whatsNew')}
+        contactOpen={showContact}
+        onToggleContact={() => toggleOverlay('contact')}
       />
 
       <div className="relative flex-1 min-h-0 min-w-0 flex px-1.5 pb-1.5 lg:pl-0 lg:pt-1.5">
-        {showWhatsNew && (
+        {activeOverlay && (
           <div
-            ref={whatsNewRef}
+            ref={overlayRef}
             className="hero-stage studio-choice hero-whats-new top-0 right-1.5 bottom-1.5 left-1.5 lg:left-0 lg:top-1.5 chat-scrollbar animate-fade-in"
           >
-            <WhatsNew onBack={() => setShowWhatsNew(false)} />
+            {showWhatsNew ? (
+              <WhatsNew onBack={() => setActiveOverlay(null)} />
+            ) : (
+              <ContactPage onBack={() => setActiveOverlay(null)} />
+            )}
           </div>
         )}
         {workspaceActive ? (

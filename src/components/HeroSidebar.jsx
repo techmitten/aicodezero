@@ -4,7 +4,7 @@ import {
   FolderOpen, PanelLeftClose, PanelLeftOpen, Settings,
   CircleHelp, MessageSquare, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power, ChevronDown,
-  Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown,
+  Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -80,7 +80,7 @@ const historyGroups = (versions, chatSessions) => {
 //   Help        one key with a menu: docs, tour, What's New, feedback
 //   Leave       Exit and (desktop) Quit, with a build open
 // The mobile top bar also carries the Chat/Preview switch and Build/Ask.
-function RailItem({ ref, icon: Icon, label, tip = label, collapsed, onClick, href, badge = null, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaControls, ariaCurrent, ariaHaspopup }) {
+function RailItem({ ref, icon: Icon, label, tip = label, collapsed, onClick, onMouseEnter, onMouseLeave, href, badge = null, primary = false, active = false, tour, tipKey, ariaPressed, ariaExpanded, ariaControls, ariaCurrent, ariaHaspopup }) {
   const className = `hero-rail-item${primary ? ' hero-rail-item-primary' : ''}${active ? ' hero-rail-item-active' : ''}${collapsed ? ' is-collapsed' : ''}`;
   const content = (
     <>
@@ -99,7 +99,7 @@ function RailItem({ ref, icon: Icon, label, tip = label, collapsed, onClick, hre
     );
   }
   return (
-    <button ref={ref} type="button" onClick={onClick} className={className} aria-label={label} aria-haspopup={ariaHaspopup} aria-pressed={ariaPressed} aria-expanded={ariaExpanded} aria-controls={ariaControls} aria-current={ariaCurrent} {...tipProps}>
+    <button ref={ref} type="button" onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} className={className} aria-label={label} aria-haspopup={ariaHaspopup} aria-pressed={ariaPressed} aria-expanded={ariaExpanded} aria-controls={ariaControls} aria-current={ariaCurrent} {...tipProps}>
       {content}
     </button>
   );
@@ -123,6 +123,8 @@ export default function HeroSidebar({
   onOpenStore,
   whatsNewOpen = false,
   onToggleWhatsNew,
+  contactOpen = false,
+  onToggleContact,
   onOpenApps,
   savedAppsCount = 0,
   recents = [],
@@ -240,12 +242,36 @@ export default function HeroSidebar({
   const rowActions = Boolean(onRenameProject && onDeleteProject);
 
   // On the home page the studio you are in is the current one.
-  const currentStudio = workspaceActive || whatsNewOpen ? null : studioMode;
+  const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
 
-  // Help: the docs, the tour, What's New and Feedback share one key and menu.
+  // Help: the docs, the tour, What's New, Contact and Feedback share one key and menu.
+  // Hovering Help opens the menu automatically; a short close delay lets the pointer
+  // cross the gap from the rail button into the portaled RailMenu.
   const helpRef = useRef(null);
+  const helpCloseTimerRef = useRef(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [helpHoverOpen, setHelpHoverOpen] = useState(false);
+  const clearHelpCloseTimer = () => {
+    if (helpCloseTimerRef.current) {
+      clearTimeout(helpCloseTimerRef.current);
+      helpCloseTimerRef.current = null;
+    }
+  };
+  useEffect(() => () => clearHelpCloseTimer(), []);
+  const openHelpByHover = () => {
+    clearHelpCloseTimer();
+    setHelpHoverOpen(true);
+    setHelpOpen(true);
+  };
+  const scheduleCloseHelp = () => {
+    clearHelpCloseTimer();
+    helpCloseTimerRef.current = setTimeout(() => {
+      helpCloseTimerRef.current = null;
+      setHelpOpen(false);
+    }, 140);
+  };
   const closeHelp = (refocus = true) => {
+    clearHelpCloseTimer();
     setHelpOpen(false);
     if (refocus) helpRef.current?.focus({ preventScroll: true });
   };
@@ -570,12 +596,26 @@ export default function HeroSidebar({
           tip={helpOpen ? undefined : 'Docs, tour, updates and feedback'}
           tour="help"
           collapsed={collapsed}
-          onClick={() => setHelpOpen((open) => !open)}
-          active={whatsNewOpen}
+          onClick={() => {
+            clearHelpCloseTimer();
+            setHelpHoverOpen(false);
+            setHelpOpen((open) => !open);
+          }}
+          onMouseEnter={openHelpByHover}
+          onMouseLeave={scheduleCloseHelp}
+          active={whatsNewOpen || contactOpen}
           ariaHaspopup="menu"
           ariaExpanded={helpOpen}
         />
-        <RailMenu open={helpOpen} onClose={closeHelp} anchorRef={helpRef} label="Help">
+        <RailMenu
+          open={helpOpen}
+          onClose={closeHelp}
+          anchorRef={helpRef}
+          label="Help"
+          focusOnOpen={!helpHoverOpen}
+          onMouseEnter={clearHelpCloseTimer}
+          onMouseLeave={scheduleCloseHelp}
+        >
           <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" role="menuitem" className={railMenuItemClass} onClick={() => closeHelp(false)}>
             <BookOpen size={15} aria-hidden="true" />
             Documentation
@@ -590,6 +630,12 @@ export default function HeroSidebar({
             <button type="button" role="menuitemcheckbox" aria-checked={whatsNewOpen} className={railMenuItemClass} onClick={fromHelp(onToggleWhatsNew)}>
               <Megaphone size={15} aria-hidden="true" />
               What’s New
+            </button>
+          )}
+          {onToggleContact && (
+            <button type="button" role="menuitemcheckbox" aria-checked={contactOpen} className={railMenuItemClass} onClick={fromHelp(onToggleContact)}>
+              <Mail size={15} aria-hidden="true" />
+              Contact
             </button>
           )}
           <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromHelp(() => setFeedbackOpen(true))}>
@@ -733,6 +779,11 @@ export default function HeroSidebar({
           {onToggleWhatsNew && (
             <button type="button" className="studio-menu-item" onClick={fromMenu(onToggleWhatsNew)}>
               <Megaphone size={18} aria-hidden="true" /> What’s New
+            </button>
+          )}
+          {onToggleContact && (
+            <button type="button" className="studio-menu-item" onClick={fromMenu(onToggleContact)}>
+              <Mail size={18} aria-hidden="true" /> Contact
             </button>
           )}
           <button type="button" className="studio-menu-item" onClick={fromMenu(() => setFeedbackOpen(true))}>

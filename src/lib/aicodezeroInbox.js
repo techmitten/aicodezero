@@ -11,6 +11,8 @@ export const AICODEZERO_FORMS_KEY = '5a07b322-1b3a-45aa-8b86-f15abfe946eb';
 export const AICODEZERO_FEEDBACK_KEY = '266c8e83-a873-48b7-9069-04ecd62e291b';
 // So do App Store submissions (the key keeps its old name: same inbox).
 export const AICODEZERO_SHOWCASE_KEY = '5c60bd75-0740-4d36-b7c4-6df294a1cda9';
+// General Contact page has its own Web3Forms key.
+export const AICODEZERO_CONTACT_KEY = 'ee637fbd-da48-4136-9119-806d3757712b';
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Basic bot protection. It only stops scripts that drive the forms; the key is
