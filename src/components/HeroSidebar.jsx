@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   FolderOpen, PanelLeftClose, PanelLeftOpen, Settings,
-  CircleHelp, MessageSquare, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
+  CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power, ChevronDown,
   Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
 } from 'lucide-react';
@@ -135,6 +135,8 @@ export default function HeroSidebar({
   onOpenSettings,
   onOpenExtensions,
   workspaceActive = false,
+  buildPaneCollapsed = false,
+  onToggleBuildPane = null,
   versionsCount = 0,
   versions = [],
   chatSessions = [],
@@ -643,6 +645,17 @@ export default function HeroSidebar({
             Send feedback
           </button>
         </RailMenu>
+        {workspaceActive && onToggleBuildPane && (
+          <RailItem
+            icon={buildPaneCollapsed ? MessageSquare : MessageSquareOff}
+            label={buildPaneCollapsed ? 'Show chat' : 'Hide chat'}
+            tip={buildPaneCollapsed ? 'Extend build/chat pane' : 'Collapse build/chat pane'}
+            collapsed={collapsed}
+            onClick={onToggleBuildPane}
+            ariaPressed={buildPaneCollapsed}
+            active={buildPaneCollapsed}
+          />
+        )}
         {workspaceActive && (
           <>
             <span className="hero-rail-sep" role="separator" />

@@ -79,7 +79,7 @@ export default function RailMenu({ open, onClose, anchorRef, label, focusOnOpen 
       onKeyDown={onKeyDown}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className="fixed z-[80] rounded-xl border border-slate-200 bg-surface p-1 shadow-xl animate-fade-in"
+      className="fixed z-80 rounded-xl border border-slate-200 bg-surface p-1 shadow-xl animate-fade-in"
       style={{ width: MENU_WIDTH, top: -9999, left: -9999 }}
     >
       {children}

@@ -63,7 +63,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, markStartFresh, isWideLayout } from './lib/config';
+import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -128,6 +128,14 @@ export default function App({ coldStart = false }) {
   const [codeAutocomplete, setCodeAutocomplete] = useState(loadCodeAutocomplete);
   const [liveCodePreview, setLiveCodePreview] = useState(loadLiveCodePreview);
   const [buildPaneSide, setBuildPaneSide] = useState(loadBuildPaneSide);
+  const [buildPaneCollapsed, setBuildPaneCollapsed] = useState(loadBuildPaneCollapsed);
+  const handleToggleBuildPane = () => {
+    setBuildPaneCollapsed((prev) => {
+      const next = !prev;
+      saveBuildPaneCollapsed(next);
+      return next;
+    });
+  };
   const [showSplashScreen, setShowSplashScreen] = useState(loadSplashScreen);
   const [splashVisible, setSplashVisible] = useState(loadSplashScreen);
   const handleShowSplashScreenChange = (enabled) => {
@@ -3617,6 +3625,8 @@ export default function App({ coldStart = false }) {
         railHeld={tourRailHeld}
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
+        buildPaneCollapsed={buildPaneCollapsed}
+        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
@@ -3639,7 +3649,7 @@ export default function App({ coldStart = false }) {
 
             {/* Prompt/Chat Sidebar (left by default, right via Settings) - Build Panel. */}
             <div
-              className={`${mobileView === 'chat' ? 'flex' : 'hidden'} lg:flex h-full w-full ${BUILD_PANE_WIDTH} flex-1 lg:flex-none min-w-0 min-h-0 relative lg:overflow-hidden ${buildPaneSide === 'right' ? 'build-pane-right lg:order-2 lg:justify-end' : ''}`}
+              className={`${mobileView === 'chat' ? 'flex' : 'hidden'} lg:flex h-full w-full ${buildPaneCollapsed ? 'lg:w-0 lg:invisible lg:pointer-events-none' : BUILD_PANE_WIDTH} lg:transition-[width,visibility] lg:duration-200 lg:ease-out motion-reduce:transition-none flex-1 lg:flex-none min-w-0 min-h-0 relative lg:overflow-hidden ${buildPaneSide === 'right' ? 'build-pane-right lg:order-2 lg:justify-end' : ''}`}
             >
               <BuildPanel
                 isChatActive={isChatActive}
@@ -3704,7 +3714,7 @@ export default function App({ coldStart = false }) {
                 keeps it between them when the build pane is moved to the right
                 (order-2, preview stays 0). Decorative: the panes are not resizable,
                 so it has no drag handle. */}
-            <div className={`pane-divider hidden lg:flex ${buildPaneSide === 'right' ? 'lg:order-1' : ''}`} aria-hidden="true" />
+            <div className={`pane-divider hidden ${buildPaneCollapsed ? '' : 'lg:flex'} ${buildPaneSide === 'right' ? 'lg:order-1' : ''}`} aria-hidden="true" />
 
             {/* Preview/Device Area (opposite side) */}
             <div data-tour="preview" className={`${mobileView === 'preview' ? 'flex' : 'hidden'} lg:flex h-full w-full flex-1 min-w-0 min-h-0`}>

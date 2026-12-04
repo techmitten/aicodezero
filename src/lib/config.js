@@ -416,3 +416,23 @@ export const saveHeroRailCollapsed = (collapsed) => {
     // Storage unavailable: the preference just doesn't persist.
   }
 };
+
+export const BUILD_PANE_COLLAPSED_KEY = 'orion-build-pane-collapsed';
+
+// Boolean: whether the desktop build/chat pane is collapsed so the preview fills
+// the workspace. Expanded by default.
+export const loadBuildPaneCollapsed = () => {
+  try {
+    return safeStorage('local')?.getItem(BUILD_PANE_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+export const saveBuildPaneCollapsed = (collapsed) => {
+  try {
+    safeStorage('local')?.setItem(BUILD_PANE_COLLAPSED_KEY, String(collapsed));
+  } catch {
+    // Storage unavailable: the preference just doesn't persist.
+  }
+};
