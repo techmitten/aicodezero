@@ -19,10 +19,10 @@ const releaseUrl = 'https://github.com/TechMitten/aicodezero/releases/tag/v99.0.
 
 async function launch({ store = false, snap = false } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'aicodezero-update-'));
-  await mkdir(join(home, '.config', 'aicodezero'), { recursive: true });
-  await writeFile(join(home, '.config', 'aicodezero', 'settings.json'), JSON.stringify({ projectsRoot: join(home, 'Projects') }));
+  await mkdir(join(home, '.config', 'appblips'), { recursive: true });
+  await writeFile(join(home, '.config', 'appblips', 'settings.json'), JSON.stringify({ projectsRoot: join(home, 'Projects') }));
   // An existing provider file marks first-run onboarding as done.
-  await writeFile(join(home, '.config', 'aicodezero', 'provider.json'), '{}');
+  await writeFile(join(home, '.config', 'appblips', 'provider.json'), '{}');
   const app = await electron.launch({
     args: store ? ['-r', fakeStore, '.'] : snap ? ['-r', fakeSnap, '.'] : ['.'],
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '', HOME: home, XDG_CONFIG_HOME: join(home, '.config'), ...(snap ? { SNAP: '/snap/aicodezero/1' } : {}) },
@@ -53,7 +53,7 @@ async function launch({ store = false, snap = false } = {}) {
   githubCalls.length = 0;
   await page.reload();
   const close = async () => {
-    await app.close();
+    await app.close().catch(() => {});
     await rm(home, { recursive: true, force: true });
   };
   return { app, page, githubCalls, close };
@@ -69,19 +69,35 @@ async function otherInstall(options) {
     const result = { check, text: await notice.innerText(), label: await link.innerText(), href: await link.getAttribute('href'), githubCalls: [...githubCalls] };
     await page.screenshot({ path: join(tmpdir(), 'aicodezero-update-other.png') });
     await link.click();
-    if (!options?.store && !options?.snap) await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await expect.poll(() => app.evaluate(() => globalThis.opened.length)).toBe(1);
-    result.opened = await app.evaluate(() => globalThis.opened);
     if (options?.store || options?.snap) {
-      await notice.getByRole('button', { name: 'Dismiss', exact: true }).click();
+      const dialog = page.getByText('AI Code Zero will automatically close so that the update runs properly.');
+      await dialog.waitFor();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+      assert.equal(await app.evaluate(() => globalThis.opened.length), 0, 'Cancel keeps the app open and does not open the store');
+
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       await page.getByRole('tab', { name: 'Workspace', exact: true }).click();
       await page.getByRole('button', { name: 'Check now', exact: true }).click();
       const answer = page.getByRole('status').filter({ hasText: 'AI Code Zero 99.0.0 is available' });
       await answer.waitFor();
       await answer.getByRole('button', { name: options.snap ? 'Open App Center' : 'Open Microsoft Store', exact: true }).click();
-      await expect.poll(() => app.evaluate(() => globalThis.opened)).toEqual([result.href, result.href]);
+      await expect.poll(() => app.evaluate(() => globalThis.opened)).toEqual([result.href]);
+      result.opened = await app.evaluate(() => globalThis.opened);
       assert.equal(await answer.getByRole('link', { name: 'Download', exact: true }).count(), 0);
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
+
+      const closed = new Promise((resolve) => app.once('close', resolve));
+      await link.click();
+      await dialog.waitFor();
+      await page.getByRole('button', { name: 'OK', exact: true }).click().catch((err) => {
+        if (!/closed/i.test(err?.message)) throw err;
+      });
+      await closed;
+    } else {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      await expect.poll(() => app.evaluate(() => globalThis.opened.length)).toBe(1);
+      result.opened = await app.evaluate(() => globalThis.opened);
     }
     return result;
   } finally {

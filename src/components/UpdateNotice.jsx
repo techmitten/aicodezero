@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUpCircle, X } from 'lucide-react';
+import ConfirmModal from './ConfirmModal';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import DebUpdateHelp from './DebUpdateHelp';
 import { isDesktop, desktopBridge } from '../lib/desktop';
+import { openExternalNow } from '../lib/externalLinks';
 import { checkForUpdate, CHECK_INTERVAL_MS, FLATHUB_URL, UPDATE_GUIDE_URL, STORE_URL } from '../lib/updates';
 import { loadCheckUpdates, loadDismissedUpdate, saveDismissedUpdate, safeStorage } from '../lib/config';
 import { logError, logWarn } from '../lib/errorLog';
@@ -31,6 +34,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
   const [update, setUpdate] = useState(null); // { kind: 'notify' | 'ready', version, url?, deb? }
   const [installing, setInstalling] = useState(false);
   const [installFailed, setInstallFailed] = useState(false);
+  const [confirmUrl, setConfirmUrl] = useState(null);
 
   useEffect(() => {
     if (!loadCheckUpdates()) return undefined;
@@ -99,6 +103,15 @@ export default function UpdateNotice({ aboveOverlay = false }) {
 
   const ready = update.kind === 'ready';
   const deb = !ready && isDesktop && update.deb;
+  const isStore = Boolean(update.store === 'microsoft' || update.store === 'flatpak' || update.snap);
+  const actionHref = isDesktop && update.downloadUrl ? update.downloadUrl : update.url;
+
+  const confirmAndClose = () => {
+    const target = confirmUrl;
+    setConfirmUrl(null);
+    if (target) openExternalNow(target);
+    desktopBridge?.app?.quit?.();
+  };
 
   return (
     <div
@@ -147,7 +160,16 @@ export default function UpdateNotice({ aboveOverlay = false }) {
               </>
             ) : (
               <>
-                <a href={isDesktop && update.downloadUrl ? update.downloadUrl : update.url} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
+                <a
+                  href={actionHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={SECONDARY_BUTTON}
+                  onClick={isDesktop && isStore ? (event) => {
+                    event.preventDefault();
+                    setConfirmUrl(actionHref);
+                  } : undefined}
+                >
                   {update.store === 'microsoft' ? 'Open Microsoft Store' : update.store === 'flatpak' ? 'Open Flathub' : update.snap ? 'Open App Center' : isDesktop ? 'Download' : "What's new"}
                 </a>
                 {!isDesktop && (
@@ -171,6 +193,21 @@ export default function UpdateNotice({ aboveOverlay = false }) {
           </button>
         )}
       </div>
+      {confirmUrl && createPortal(
+        <ConfirmModal
+          title="Close AI Code Zero to update?"
+          onClose={() => setConfirmUrl(null)}
+          onConfirm={confirmAndClose}
+          confirmLabel="OK"
+          confirmClass={PRIMARY_BUTTON}
+          zIndex={aboveOverlay ? 1250 : 1100}
+        >
+          <p className="text-sm text-slate-600 leading-relaxed">
+            AI Code Zero will automatically close so that the update runs properly.
+          </p>
+        </ConfirmModal>,
+        document.body,
+      )}
     </div>
   );
 }
