@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { zipSync } from 'fflate';
 import {
   ArrowUp, Bot, ChevronRight, Cpu, Download, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Plus,
   RefreshCw, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
+import ConfirmModal from './ConfirmModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
 import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
+import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
+import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
 import { saveFile } from '../lib/saveFile';
 
@@ -27,24 +31,41 @@ const TOOL_LABEL = {
   write_file: { Icon: FilePen, verb: 'Wrote', running: 'Writing' },
 };
 
+const MAX_ATTACH_BYTES = 100_000;
 const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 // The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
 const MAX_DOWNLOAD_BYTES = 70_000;
 
 // The computer's outputs folder: every file the agent saved for the user.
-function FilesPanel({ files, computer, loading, error, downloading, onRefresh, onDownload, onClose, className = '' }) {
+function FilesPanel({ files, computer, loading, error, downloading, downloadingAll, onRefresh, onDownload, onDownloadAll, onClose, className = '' }) {
+  const downloadableCount = files.filter((f) => f.hash || (computer === 'on' && f.size <= MAX_DOWNLOAD_BYTES)).length;
   return (
     <aside className={`flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:bg-transparent ${className}`} aria-label="Files">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
         <FolderOpen size={15} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
         <h2 className="text-sm font-bold text-slate-800">Files</h2>
+        {files.length > 0 && (
+          <button
+            type="button"
+            onClick={onDownloadAll}
+            disabled={!downloadableCount || downloadingAll || Boolean(downloading)}
+            aria-label="Download all as zip"
+            title={!downloadableCount ? `All files exceed the ${formatSize(MAX_DOWNLOAD_BYTES)} per-file limit.` : 'Download all as .zip'}
+            className="ml-auto inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10"
+          >
+            {downloadingAll
+              ? <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+              : <Download size={12} aria-hidden="true" />}
+            <span>Download all</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onRefresh}
           disabled={computer !== 'on' || loading}
           aria-label="Refresh files"
           title="Refresh"
-          className="ml-auto inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10"
+          className={`${files.length > 0 ? '' : 'ml-auto '}inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 disabled:cursor-default disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/10`}
         >
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
         </button>
@@ -57,7 +78,7 @@ function FilesPanel({ files, computer, loading, error, downloading, onRefresh, o
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
         {error && <p role="alert" className="m-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900 dark:bg-amber-500/15">{error}</p>}
         {!files.length ? (
-          <p className="px-2 py-6 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="px-2 py-6 text-center text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             {computer === 'ended'
               ? 'The computer was deleted, and its files with it.'
               : 'Files the Agent makes for you appear here. Download them before the chat ends: the computer and its files are deleted then.'}
@@ -65,13 +86,14 @@ function FilesPanel({ files, computer, loading, error, downloading, onRefresh, o
         ) : (
           <ul className="flex flex-col gap-0.5">
             {files.map((file) => {
-              const tooBig = file.size > MAX_DOWNLOAD_BYTES;
+              const tooBig = !file.hash && file.size > MAX_DOWNLOAD_BYTES;
+              const canDownload = Boolean(file.hash) || (computer === 'on' && !tooBig);
               return (
                 <li key={file.path}>
                   <button
                     type="button"
                     onClick={() => onDownload(file)}
-                    disabled={tooBig || downloading === file.path || computer !== 'on'}
+                    disabled={!canDownload || downloading === file.path}
                     title={tooBig ? `Too large to download (limit ${formatSize(MAX_DOWNLOAD_BYTES)}). Ask the Agent to compress or split it.` : `Download ${file.path}`}
                     className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-200/60 disabled:cursor-default dark:hover:bg-white/10"
                   >
@@ -95,9 +117,9 @@ function FilesPanel({ files, computer, loading, error, downloading, onRefresh, o
 const toolSubject = (name, args) => (name === 'run_command' ? String(args.command || '') : String(args.path || ''));
 
 const COMPUTER_STATUS = {
-  off: { label: 'Computer starts when needed', tone: 'text-slate-500 dark:text-slate-400' },
+  off: { label: 'Computer starts when needed', tone: 'text-slate-600 dark:text-slate-400' },
   on: { label: 'Computer running', tone: 'text-emerald-600 dark:text-emerald-400' },
-  ended: { label: 'Computer deleted', tone: 'text-slate-500 dark:text-slate-400' },
+  ended: { label: 'Computer deleted', tone: 'text-slate-600 dark:text-slate-400' },
 };
 
 function ToolStep({ step }) {
@@ -111,7 +133,7 @@ function ToolStep({ step }) {
       : step.name === 'write_file' ? String(step.args.content || '')
         : '';
   return (
-    <div className="rounded-xl border border-slate-200 bg-white/70 text-[13px] dark:border-white/10 dark:bg-white/5">
+    <div className="rounded-xl border border-slate-300/80 bg-surface text-[13px] shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -120,19 +142,19 @@ function ToolStep({ step }) {
         aria-expanded={open}
       >
         {step.status === 'running'
-          ? <Loader2 size={14} className="shrink-0 animate-spin text-slate-400" aria-hidden="true" />
-          : <Icon size={14} className={`shrink-0 ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`} aria-hidden="true" />}
-        <span className="shrink-0 font-semibold text-slate-700">{step.status === 'running' ? running : verb}</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-600">{toolSubject(step.name, step.args)}</code>
+          ? <Loader2 size={14} className="shrink-0 animate-spin text-slate-600" aria-hidden="true" />
+          : <Icon size={14} className={`shrink-0 ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700'}`} aria-hidden="true" />}
+        <span className="shrink-0 font-semibold text-slate-900">{step.status === 'running' ? running : verb}</span>
+        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-slate-900 dark:bg-white/10">{toolSubject(step.name, step.args)}</code>
         {step.name === 'run_command' && r.exitCode != null && (
-          <span className={`shrink-0 font-mono text-[11px] ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>exit {r.exitCode}</span>
+          <span className={`shrink-0 font-mono text-xs ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600'}`}>exit {r.exitCode}</span>
         )}
         {(detail || r.error) && step.status !== 'running' && (
-          <ChevronRight size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+          <ChevronRight size={14} className={`shrink-0 text-slate-600 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
         )}
       </button>
       {open && (
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word border-t border-slate-200 px-3 py-2 font-mono text-[12px] text-slate-700 dark:border-white/10">
+        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word border-t border-slate-200 px-3 py-2 font-mono text-[13px] text-slate-900 dark:border-white/10">
           {r.error ? `Error: ${r.error}` : detail}
         </pre>
       )}
@@ -160,20 +182,23 @@ const forSaving = (items) => items
 const REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
 
 export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, onSave = null, onNewChat = null }) {
-  // This chat's computer ({ sandboxId }); a new object for each new chat.
+  // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
-  computerRef.current ??= createComputer();
-  const [items, setItems] = useState(() => (saved?.items?.length
+  computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
+  const [items, setItems] = useState(() => (saved?.items?.length && !saved?.sandboxId
     ? [...saved.items, { kind: 'note', text: 'Reopened. The earlier computer and its files were deleted when this chat ended; a new computer starts when needed.' }]
-    : []));
+    : Array.isArray(saved?.items) ? saved.items : []));
   const [input, setInput] = useState('');
+  const [attachment, setAttachment] = useState(null);
+  const [attachError, setAttachError] = useState('');
+  const fileInputRef = useRef(null);
   const [running, setRunning] = useState(false);
-  const [computer, setComputer] = useState('off');
+  const [computer, setComputer] = useState(() => (saved?.sandboxId ? 'on' : 'off'));
   // The Pollinations sign-in panel: null, or { machines, waiting (a message
   // is held for it) } while it's shown.
   const [signIn, setSignIn] = useState(null);
   const messagesRef = useRef(Array.isArray(saved?.messages) ? saved.messages : []);
-  const reopenedRef = useRef(Boolean(saved?.messages?.length));
+  const reopenedRef = useRef(Boolean(saved?.messages?.length && !saved?.sandboxId));
   // The project this chat is saved as (null until its first save).
   const projectIdRef = useRef(projectId);
   const itemsRef = useRef(items);
@@ -185,12 +210,37 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const waitingRef = useRef('');
   const abortRef = useRef(null);
   const bottomRef = useRef(null);
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState(() => (Array.isArray(saved?.files) ? saved.files : []));
+  const filesRef = useRef(files);
+  filesRef.current = files;
   const [filesOpen, setFilesOpen] = useState(false);
   const [filesLoading, setFilesLoading] = useState(false);
   const [filesError, setFilesError] = useState('');
   const [downloading, setDownloading] = useState('');
+  const [downloadingAll, setDownloadingAll] = useState(false);
+  const [confirmNewChat, setConfirmNewChat] = useState(false);
   const refreshTimerRef = useRef(null);
+
+  const saveChat = useCallback((nextFiles = filesRef.current) => {
+    const toSave = forSaving(itemsRef.current);
+    if (!onSave || !toSave.some((item) => item.kind === 'user')) return;
+    const savedId = onSave(projectIdRef.current, {
+      items: toSave,
+      messages: messagesRef.current,
+      sandboxId: computerRef.current?.sandboxId || '',
+      files: nextFiles,
+    });
+    projectIdRef.current = savedId;
+    if (savedId && Array.isArray(nextFiles)) {
+      const entries = new Map();
+      for (const f of nextFiles) {
+        if (!f?.hash) continue;
+        const bytes = blobBytes(f.hash);
+        if (bytes) entries.set(f.hash, bytes);
+      }
+      if (entries.size) putBlobs(savedId, entries).catch(() => {});
+    }
+  }, [onSave]);
 
   // Reads the outputs folder. Free: it never starts the computer or adds time.
   const refreshFiles = useCallback(async () => {
@@ -200,15 +250,54 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       const result = await listOutputFiles(chat);
       if (computerRef.current !== chat) return;
       // Unused for 10 minutes, the computer is deleted by its lease running out.
-      if (result.running === false) setComputer((state) => (state === 'on' ? 'ended' : state));
-      setFiles(result.files || []);
+      if (result.running === false) {
+        setComputer((state) => (state === 'on' ? 'ended' : state));
+        if (chat?.sandboxId) {
+          chat.sandboxId = '';
+          reopenedRef.current = true;
+        }
+        // Keep locally persisted files so they remain accessible after reopen/expiry.
+        setFilesError('');
+        return;
+      }
+      const prevByPath = new Map(filesRef.current.map((f) => [f.path, f]));
+      const nextFiles = [];
+      const newBlobs = new Map();
+      for (const file of (result.files || [])) {
+        const prev = prevByPath.get(file.path);
+        if (prev?.hash && prev.size === file.size && prev.modified === file.modified) {
+          nextFiles.push({ ...file, hash: prev.hash });
+          continue;
+        }
+        if (file.size <= MAX_DOWNLOAD_BYTES) {
+          try {
+            const { blob } = await downloadOutputFile(chat, file.path);
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            const hash = await sha256Hex(bytes);
+            newBlobs.set(hash, bytes);
+            nextFiles.push({ ...file, hash });
+            continue;
+          } catch {
+            // Keep metadata even if caching fails; user can retry download.
+          }
+        }
+        nextFiles.push(file);
+      }
+      if (newBlobs.size) {
+        cacheBlobs(newBlobs);
+        if (projectIdRef.current) await putBlobs(projectIdRef.current, newBlobs);
+      }
+      if (computerRef.current !== chat) return;
+      setFiles(nextFiles);
+      filesRef.current = nextFiles;
       setFilesError(result.more ? 'Only the first 300 files are shown.' : '');
+      saveChat(nextFiles);
     } catch (err) {
       if (computerRef.current === chat) setFilesError(err.message);
     } finally {
       setFilesLoading(false);
     }
-  }, []);
+  }, [saveChat]);
   // After agent steps, once things settle.
   const scheduleRefresh = useCallback(() => {
     clearTimeout(refreshTimerRef.current);
@@ -216,16 +305,24 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   }, [refreshFiles]);
   useEffect(() => () => clearTimeout(refreshTimerRef.current), []);
 
+  const readFileBytes = async (file) => {
+    if (file.hash) {
+      if (projectIdRef.current) await ensureBlobs(projectIdRef.current, [file.hash]);
+      const cached = blobBytes(file.hash);
+      if (cached) return { name: file.path.split('/').pop() || file.path, blob: new Blob([cached.buffer]) };
+    }
+    return downloadOutputFile(computerRef.current, file.path);
+  };
+
   const downloadFile = async (file) => {
     setDownloading(file.path);
     setFilesError('');
     try {
-      const { name, blob } = await downloadOutputFile(computerRef.current, file.path);
+      const { name, blob } = await readFileBytes(file);
       await saveFile(blob, name);
     } catch (err) {
       if (err instanceof AgentError && err.ended) {
         setComputer('ended');
-        setFiles([]);
       }
       setFilesError(err.message);
     } finally {
@@ -233,17 +330,55 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   };
 
-  // The computer goes with the chat: delete it when this workspace closes
-  // or the tab does.
+  const downloadAllFiles = async () => {
+    const downloadable = files.filter((f) => f.hash || (computer === 'on' && f.size <= MAX_DOWNLOAD_BYTES));
+    if (!downloadable.length || downloadingAll) return;
+    setDownloadingAll(true);
+    setFilesError('');
+    try {
+      const entries = {};
+      for (const file of downloadable) {
+        const { blob } = await readFileBytes(file);
+        entries[file.path] = new Uint8Array(await blob.arrayBuffer());
+      }
+      const zipped = zipSync(entries);
+      await saveFile(new Blob([zipped.buffer], { type: 'application/zip' }), 'agent-files.zip');
+      const skipped = files.length - downloadable.length;
+      if (skipped > 0) {
+        setFilesError(`Downloaded ${downloadable.length} files; skipped ${skipped} over ${formatSize(MAX_DOWNLOAD_BYTES)}.`);
+      }
+    } catch (err) {
+      if (err instanceof AgentError && err.ended) {
+        setComputer('ended');
+      }
+      setFilesError(err.message);
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
+
+  // Clean up the computer when leaving this workspace in the app (not on
+  // browser refresh, so reloading keeps the running sandbox and its files).
+  const mountedRef = useRef(false);
   useEffect(() => {
-    const onHide = () => endComputer(computerRef.current);
-    window.addEventListener('pagehide', onHide);
+    mountedRef.current = true;
+    const chat = computerRef.current;
     return () => {
-      window.removeEventListener('pagehide', onHide);
+      mountedRef.current = false;
       abortRef.current?.abort();
-      endComputer(computerRef.current);
+      setTimeout(() => {
+        if (!mountedRef.current) endComputer(chat);
+      }, 0);
     };
   }, []);
+
+  // Verify any saved sandbox and refresh its files list after a page reload,
+  // and warm locally saved file blobs from disk/IndexedDB.
+  useEffect(() => {
+    const hashes = (saved?.files || []).map((f) => f.hash).filter(Boolean);
+    if (projectId && hashes.length) ensureBlobs(projectId, hashes).catch(() => {});
+    if (saved?.sandboxId) refreshFiles();
+  }, [projectId, saved?.files, saved?.sandboxId, refreshFiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -251,11 +386,34 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
 
   const addItem = (item) => setItems((list) => [...list, item]);
 
-  const send = useCallback(async (raw) => {
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAttachError('');
+    if (file.size > MAX_ATTACH_BYTES) {
+      setAttachError(`${file.name} is too large (limit ${formatSize(MAX_ATTACH_BYTES)}).`);
+      return;
+    }
+    try {
+      const content = await file.text();
+      if (content.includes('\0')) {
+        setAttachError(`${file.name} appears to be a binary file. Only text and code files can be attached.`);
+        return;
+      }
+      setAttachment({ name: file.name, size: file.size, content });
+    } catch {
+      setAttachError(`Could not read ${file.name}.`);
+    }
+  };
+
+  const send = useCallback(async (raw, attached = null) => {
     const text = String(raw || '').trim();
-    if (!text || busyRef.current) return;
+    if ((!text && !attached) || busyRef.current) return;
     busyRef.current = true;
     setInput('');
+    setAttachment(null);
+    setAttachError('');
     setRunning(true);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -263,19 +421,24 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       const status = await agentStatus();
       if (!status.signedIn || status.machines === false) {
         // Sent again once the sign-in panel reports success.
-        waitingRef.current = text;
+        waitingRef.current = { text, attached };
         setSignIn({ machines: Boolean(status.signedIn), waiting: true });
         return;
       }
-      waitingRef.current = '';
+      waitingRef.current = null;
       setSignIn(null);
-      addItem({ kind: 'user', text });
-      const check = await checkContent({ text, signal: controller.signal });
+      const displayText = attached
+        ? (text ? `${text}\n\n[Attached: ${attached.name}]` : `[Attached: ${attached.name}]`)
+        : text;
+      addItem({ kind: 'user', text: displayText });
+      const check = await checkContent({ text: text || attached.name, signal: controller.signal });
       if (!check.allowed) {
         addItem({ kind: 'error', text: check.message });
         return;
       }
-      const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${text}` : text;
+      const attachedBlock = attached ? `Attached file (${attached.name}):\n\`\`\`\n${attached.content}\n\`\`\`` : '';
+      const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
+      const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
       reopenedRef.current = false;
       const conversation = [...messagesRef.current, { role: 'user', content }];
       messagesRef.current = conversation;
@@ -329,13 +492,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       busyRef.current = false;
       setRunning(false);
       // Save the chat once its items have settled (next tick).
-      setTimeout(() => {
-        const toSave = forSaving(itemsRef.current);
-        if (!onSave || !toSave.some((item) => item.kind === 'user')) return;
-        projectIdRef.current = onSave(projectIdRef.current, { items: toSave, messages: messagesRef.current });
-      }, 0);
+      setTimeout(() => saveChat(), 0);
     }
-  }, [scheduleRefresh, onSave]);
+  }, [scheduleRefresh, saveChat]);
 
   // The first message comes from the home page's composer.
   // Scheduled on a 0ms timer so React StrictMode's mount→cleanup→remount
@@ -368,8 +527,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const onSignedIn = () => {
     setSignIn(null);
     const held = waitingRef.current;
-    waitingRef.current = '';
-    if (held) send(held);
+    waitingRef.current = null;
+    if (held && (held.text || held.attached)) send(held.text, held.attached);
   };
 
   const startNewChat = () => {
@@ -378,11 +537,13 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     computerRef.current = createComputer();
     messagesRef.current = [];
     setItems([]);
+    setAttachment(null);
+    setAttachError('');
     setComputer('off');
     clearTimeout(refreshTimerRef.current);
     setFiles([]);
     setFilesError('');
-    waitingRef.current = '';
+    waitingRef.current = null;
     setSignIn(null);
     onNewChat?.();
   };
@@ -409,7 +570,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         </button>
         <button
           type="button"
-          onClick={startNewChat}
+          onClick={() => setConfirmNewChat(true)}
           disabled={!items.length && !running}
           className="inline-flex lg:ml-auto cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
         >
@@ -423,7 +584,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-5">
           {!items.length && !signIn && (
-            <p className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
               Ask for anything. The Agent can run code, install packages and work with files on its own Linux computer.
             </p>
           )}
@@ -436,18 +597,22 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
               );
             }
             if (item.kind === 'assistant') {
-              return <div key={i} className="max-w-none text-sm text-slate-800"><Markdown text={item.text} /></div>;
+              return (
+                <div key={i} className="max-w-none rounded-2xl border border-slate-300/80 bg-surface px-4 py-3 text-[15px] leading-relaxed text-slate-950 shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
+                  <Markdown text={item.text} />
+                </div>
+              );
             }
             if (item.kind === 'tool') return <ToolStep key={item.id || i} step={item} />;
             if (item.kind === 'thinking') {
               return (
-                <div key={i} className="inline-flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                <div key={i} className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                   Thinking…
                 </div>
               );
             }
-            if (item.kind === 'note') return <p key={i} className="text-xs text-slate-500 dark:text-slate-400">{item.text}</p>;
+            if (item.kind === 'note') return <p key={i} className="text-xs text-slate-600 dark:text-slate-400">{item.text}</p>;
             return (
               <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -464,12 +629,42 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           (+) on the left, attach and send on the right. */}
       <form
         className="px-4 pb-3 pt-2"
-        onSubmit={(e) => { e.preventDefault(); send(input); }}
+        onSubmit={(e) => { e.preventDefault(); send(input, attachment); }}
       >
+        {(attachment || attachError) && (
+          <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-2 px-2">
+            {attachment && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10">
+                <FileText size={13} className="shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <span className="max-w-56 truncate">{attachment.name}</span>
+                <span className="text-slate-500 dark:text-slate-400">({formatSize(attachment.size)})</span>
+                <button
+                  type="button"
+                  onClick={() => setAttachment(null)}
+                  aria-label={`Remove ${attachment.name}`}
+                  className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/15"
+                >
+                  <X size={12} aria-hidden="true" />
+                </button>
+              </span>
+            )}
+            {attachError && (
+              <span role="alert" className="text-xs text-red-600 dark:text-red-400">{attachError}</span>
+            )}
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          onChange={handleFileChange}
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
         <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-4xl bg-surface p-2 shadow-[0_10px_40px_-8px_rgba(30,41,90,0.18),0_2px_8px_rgba(30,41,90,0.06)] ring-1 ring-slate-900/4 dark:ring-white/10">
           <button
             type="button"
-            onClick={startNewChat}
+            onClick={() => setConfirmNewChat(true)}
             disabled={!items.length && !running}
             aria-label="New chat"
             title="New chat"
@@ -484,7 +679,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                send(input);
+                send(input, attachment);
               }
             }}
             rows={1}
@@ -494,9 +689,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           />
           <button
             type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={running}
             aria-label="Attach a file"
             title="Attach a file"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 dark:hover:bg-white/10"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-default disabled:opacity-40 dark:hover:bg-white/10"
           >
             <Paperclip size={20} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -513,7 +710,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() && !attachment}
               aria-label="Send"
               title="Send"
               className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
@@ -522,7 +719,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             </button>
           )}
         </div>
-        <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
+        <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
           <LockKeyhole size={12} className="shrink-0" aria-hidden="true" />
           <span>
             Runs on your{' '}
@@ -546,12 +743,34 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         loading={filesLoading}
         error={filesError}
         downloading={downloading}
+        downloadingAll={downloadingAll}
         onRefresh={refreshFiles}
         onDownload={downloadFile}
+        onDownloadAll={downloadAllFiles}
         onClose={() => setFilesOpen(false)}
         className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 lg:static lg:z-auto lg:flex lg:w-72 lg:shrink-0 lg:border-l`}
       />
       </div>
+      {confirmNewChat && (
+        <ConfirmModal
+          title="Start a new chat?"
+          subtitle="Your chat history stays in Saved projects."
+          onClose={() => setConfirmNewChat(false)}
+          onConfirm={() => {
+            setConfirmNewChat(false);
+            startNewChat();
+          }}
+          confirmLabel="New chat"
+          confirmClass="brand-fill-text inline-flex items-center gap-1.5 rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+        >
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 leading-relaxed flex items-start gap-3 dark:border-amber-300/30 dark:bg-amber-500/15">
+            <TriangleAlert size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Starting a new chat deletes the Agent&apos;s Linux computer and any files in the Files panel. Download anything you want to keep first.
+            </span>
+          </div>
+        </ConfirmModal>
+      )}
     </div>
   );
 }
