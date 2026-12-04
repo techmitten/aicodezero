@@ -63,7 +63,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.
 - **Importazzjoni ta' Proġetti** — Importa paġna HTML eżistenti ta' fajl wieħed, arkivju `.zip` ta' sit HTML/CSS/JS, jew proġett React + Vite.
-- **Pubblikazzjoni fuq il-Web bi Klikk Waħda** — Ippubblika direttament fuq dominju HTTPS bla ħlas `*.surge.sh` bi protezzjoni fakultattiva b'password, favicons personalizzati, u notifiki għall-installazzjoni bħala PWA.
+- **Pubblikazzjoni fuq il-Web bi Klikk Waħda** — Ippubblika direttament fuq indirizz bla ħlas `*.surge.sh` jew fuq id-dominju personalizzat tiegħek b'HTTPS bla ħlas, bi protezzjoni fakultattiva b'password, favicons personalizzati, u notifiki għall-installazzjoni bħala PWA.
 - **Esplora l-Komunità (Explore)** — Fittex siti web u logħob maħluqa mill-komunità direttament fl-app u ibgħat il-kreazzjonijiet tiegħek stess.
 
 ---

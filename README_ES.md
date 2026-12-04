@@ -63,7 +63,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ### Importación, exportación y publicación
 - **Exportación flexible** — Descarga cualquier proyecto como un archivo HTML autónomo o exporta proyectos de App Studio como una base de código completa en React + Vite.
 - **Importación de proyectos** — Importa una página HTML de un solo archivo existente, un archivo `.zip` de un sitio HTML/CSS/JS o un proyecto de React + Vite.
-- **Publicación web con un clic** — Despliega directamente en un dominio HTTPS gratuito `*.surge.sh` con protección opcional por contraseña, favicons personalizados y avisos de instalación PWA.
+- **Publicación web con un clic** — Despliega directamente en una dirección gratuita `*.surge.sh` o en tu propio dominio personalizado con HTTPS gratuito, con protección opcional por contraseña, favicons personalizados y avisos de instalación PWA.
 - **Explorar comunidad** — Navega por sitios web y juegos creados por la comunidad dentro de la aplicación y envía tus propias creaciones.
 
 ---

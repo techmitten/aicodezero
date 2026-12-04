@@ -63,7 +63,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ### Import, Export & Veröffentlichung
 - **Flexibler Export** — Lade jedes Projekt als eigenständige Einzeldatei-HTML herunter oder exportiere App-Studio-Projekte als vollständige React-+-Vite-Codebasis.
 - **Projekt-Import** — Importiere eine vorhandene Einzeldatei-HTML-Seite, ein `.zip`-Archiv einer HTML/CSS/JS-Website oder ein React-+-Vite-Projekt.
-- **Web-Veröffentlichung mit einem Klick** — Stelle dein Projekt direkt auf einer kostenlosen `*.surge.sh`-HTTPS-Domain bereit – optional mit Passwortschutz, benutzerdefinierten Favicons und PWA-Installationshinweisen.
+- **Web-Veröffentlichung mit einem Klick** — Stelle dein Projekt direkt auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen benutzerdefinierten Domain mit kostenlosem HTTPS bereit – optional mit Passwortschutz, benutzerdefinierten Favicons und PWA-Installationshinweisen.
 - **Community Explore** — Durchstöbere von der Community erstellte Websites und Spiele direkt in der App und reiche deine eigenen Kreationen ein.
 
 ---

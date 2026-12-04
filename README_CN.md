@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 导入、导出与发布
 - **灵活导出** — 可将任意项目下载为独立的单文件 HTML，也可将 App Studio 项目导出为完整的 React + Vite 代码工程。
 - **项目导入** — 支持导入现有的单文件 HTML 页面、HTML/CSS/JS 网站的 `.zip` 压缩包，或 React + Vite 项目。
-- **一键发布上线** — 直接部署到免费的 `*.surge.sh` HTTPS 域名，支持可选密码保护、自定义网站图标（Favicon）以及 PWA 安装提示。
+- **一键发布上线** — 直接部署到免费的 `*.surge.sh` 地址或你自己的自定义域名（提供免费 HTTPS），支持可选密码保护、自定义网站图标（Favicon）以及 PWA 安装提示。
 - **社区探索（Explore）** — 在应用内浏览社区用户创作的网站和游戏，也可以提交分享你自己的作品。
 
 ---
