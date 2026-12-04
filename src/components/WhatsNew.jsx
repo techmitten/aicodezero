@@ -1,10 +1,46 @@
-import { ArrowLeft, ArrowUpRight, FolderUp, Gauge, KeyRound, LayoutTemplate, Megaphone, MousePointerClick, PanelLeft, Sparkles, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, FolderUp, Gauge, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, PanelLeft, Sparkles, Store, Users, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
 // Keep announcements here so new entries can be added without changing the layout.
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
+  {
+    id: 'agent-studio',
+    category: 'Agent studio',
+    Icon: Bot,
+    title: 'Agent mode: an assistant with its own Linux computer.',
+    description: 'Switch to the Agent studio to run code, install packages, analyse data and create files in a private Linux sandbox on your own Pollinations account. Attach files up to 1 MB, preview web outputs live with automatic linting, and download results individually or as a .zip.',
+    highlights: ['Private Linux sandbox', '1 MB file uploads & .zip downloads', 'Live preview & automatic linting'],
+    href: `${DOCS_URL}features/agent`,
+    label: 'Explore Agent mode',
+  },
+  {
+    id: 'app-store',
+    category: 'App Store',
+    Icon: Store,
+    title: 'Browse, install and review apps in the App Store.',
+    description: 'Open App Store from the side rail to discover apps and games built with AI Code Zero. Filter by category, read and leave star ratings and reviews, install apps directly to your device, or submit your own published project to be featured.',
+    highlights: ['Filter & search community apps', 'Ratings & reviews', 'One-click install & project submissions'],
+  },
+  {
+    id: 'smart-studio',
+    category: 'Smart studio',
+    Icon: Wand2,
+    title: 'Smart studio auto-pick & automatic project naming.',
+    description: 'New projects start in Smart studio, which automatically chooses App, Website or Game from your prompt and gives your project a fitting name. You can still switch studios manually anytime, or enable clarifying questions and smart engine options in Settings.',
+    highlights: ['Auto-picks App, Website or Game', 'AI-generated project titles', 'Clarifying questions & smart add-ons'],
+    href: `${DOCS_URL}features/building-apps`,
+    label: 'Read building docs',
+  },
+  {
+    id: 'platform-and-rail',
+    category: 'Platforms & UI',
+    Icon: Layers,
+    title: 'Flatpak support, launch splash screen & cleaner menus.',
+    description: 'The side rail now groups Import & Export and Help into tidy menus for faster navigation. A new launch splash screen greets you on startup (with a toggle in Settings → Appearance), alongside Flatpak packaging with Flathub update checks and mobile UI polish.',
+    highlights: ['Regrouped Import & Export and Help menus', 'Toggleable launch splash screen', 'Flatpak & mobile polish'],
+  },
   {
     id: 'click-to-edit',
     category: 'Visual editor',
