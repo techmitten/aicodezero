@@ -35,7 +35,13 @@ modules:
       - npm run build
       - node scripts/build-electron.js
       - install -d /app/main/app/electron /app/main/app/build
-      - cp -r node_modules/electron/dist/* /app/main/
+      - |
+        if [ -d node_modules/electron/dist ]; then
+          cp -r node_modules/electron/dist/* /app/main/
+        else
+          unzip -q flatpak-node/cache/electron/electron-v*-linux-*.zip -d /app/main/
+        fi
+      - chmod +x /app/main/electron
       - cp -r dist dist-electron package.json /app/main/app/
       - cp electron/preload.cjs /app/main/app/electron/preload.cjs
       - install -Dm644 build/icon.png /app/main/app/build/icon.png
