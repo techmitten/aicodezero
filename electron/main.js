@@ -267,6 +267,7 @@ async function handleAppRequest(request) {
         return withSecurityHeaders(await handleModerationApi(request, process.env));
       case '/api/store/ratings':
       case '/api/store/reviews':
+      case '/api/store/admin/reviews':
         return withSecurityHeaders(await handleStoreApi(request, process.env));
       case '/api/seo/scan':
         return withSecurityHeaders(await handleSeoScanApi(request, process.env, { lookup: resolveAddresses }));

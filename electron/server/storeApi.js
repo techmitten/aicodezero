@@ -9,18 +9,22 @@
 //   GET  /api/store/ratings              -> { ratings: { [slug]: { average, count } } }
 //   GET  /api/store/reviews?app=<slug>   -> { average, count, histogram: [1★..5★],
 //                                            reviews: [{ id, name, rating, body, createdAt }], mine }
-//   POST /api/store/reviews { app, name, rating, body } -> { ok: true, review }
+//   POST /api/store/reviews { app, name, rating, body } -> { ok: true, review } (requires Clerk auth)
+//   GET  /api/store/admin/reviews?status=pending|approved|rejected|all  (requires Clerk admin)
+//   POST /api/store/admin/reviews { id, action: 'approve'|'reject'|'delete' } (requires Clerk admin)
 //
-// Anyone can review without an account: one review per app per visitor
-// (writing again replaces it), a few writes an hour per visitor, and every
-// name and text is checked with AI Code Zero's moderation model first. When
-// the check can't run, the review isn't saved (fail closed). Visitors are
-// stored only as a salted hash of their address.
+// Reviewers and admins authenticate with Clerk (verified via CLERK_JWT_KEY /
+// CLERK_SECRET_KEY). One review per app per user (writing again replaces it),
+// a few writes an hour per user, and every name and text is checked with
+// AI Code Zero's moderation model first. When the check can't run, the review
+// isn't saved (fail closed). User IDs are stored only as a salted hash.
 //
-// Reviews appear right away. To take one down:
-//   npx wrangler d1 execute appblips --remote --command "UPDATE store_reviews SET hidden = 1 WHERE id = <id>"
+// New or edited reviews start as 'pending' until an admin approves them.
+// To approve or reject via Wrangler CLI instead of the admin UI:
+//   npx wrangler d1 execute appblips --remote --command "UPDATE store_reviews SET status = 'approved', hidden = 0 WHERE id = <id>"
 //
 // Fetch primitives only, like the other handlers.
+import { verifyToken } from '@clerk/backend';
 import { isForeignOrigin } from './chatProxy.js';
 import { checkTextWithKey, moderationKey } from './moderationApi.js';
 
@@ -28,6 +32,9 @@ export const MAX_REVIEW_NAME = 40;
 export const MAX_REVIEW_BODY = 1000;
 export const REVIEW_WRITES_PER_HOUR = 10;
 export const REVIEW_LIST_LIMIT = 50;
+export const ADMIN_REVIEW_LIST_LIMIT = 100;
+const ADMIN_STATUSES = new Set(['pending', 'approved', 'rejected', 'all']);
+const ADMIN_ACTIONS = new Set(['approve', 'reject', 'delete']);
 const MAX_BODY_BYTES = 8 * 1024;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/;
 
@@ -84,12 +91,84 @@ const publicReview = (row) => ({
   createdAt: String(row.updated_at || row.created_at || ''),
 });
 
+const adminReview = (row) => ({
+  ...publicReview(row),
+  app: String(row.app_slug),
+  status: String(row.status || 'pending'),
+  hidden: Boolean(row.hidden),
+  updatedAt: String(row.updated_at || row.created_at || ''),
+});
+
+const readBearerToken = (request) => {
+  const auth = request.headers.get('authorization') || '';
+  return /^Bearer\s+/i.test(auth) ? auth.replace(/^Bearer\s+/i, '').trim() : '';
+};
+
+const parseList = (value) => new Set(String(value || '').split(',').map((s) => s.trim()).filter(Boolean));
+
+async function verifyClerkBearer(request, env) {
+  const rawJwtKey = String(env?.CLERK_JWT_KEY ?? '').trim().replace(/\\n/g, '\n');
+  const jwtKey = rawJwtKey.includes('-----END') ? rawJwtKey : '';
+  const secretKey = String(env?.CLERK_SECRET_KEY ?? '').trim();
+  if (!jwtKey && !secretKey) return { unconfigured: true };
+  const token = readBearerToken(request);
+  if (!token) return null;
+  try {
+    const payload = await verifyToken(token, {
+      ...(jwtKey ? { jwtKey } : {}),
+      ...(secretKey ? { secretKey } : {}),
+    });
+    if (!payload?.sub) return null;
+    return {
+      userId: String(payload.sub),
+      email: typeof payload.email === 'string' ? payload.email : '',
+      orgRole: typeof payload.org_role === 'string' ? payload.org_role : '',
+      claims: payload,
+    };
+  } catch (err) {
+    console.warn('[store] Clerk token verification failed:', err?.message || err);
+    return null;
+  }
+}
+
+async function fetchClerkPrimaryEmail(userId, secretKey, fetchImpl) {
+  if (!secretKey || !userId) return '';
+  try {
+    const res = await fetchImpl(`https://api.clerk.com/v1/users/${encodeURIComponent(userId)}`, {
+      headers: { authorization: `Bearer ${secretKey}` },
+    });
+    if (!res.ok) return '';
+    const user = await res.json();
+    const primary = user?.email_addresses?.find((e) => e.id === user.primary_email_address_id);
+    return String(primary?.email_address || user?.email_addresses?.[0]?.email_address || '');
+  } catch {
+    return '';
+  }
+}
+
+async function isStoreAdmin(auth, env, fetchImpl) {
+  if (!auth?.userId) return false;
+  if (auth.orgRole === 'org:admin') return true;
+  if (auth.claims?.metadata?.role === 'admin' || auth.claims?.public_metadata?.role === 'admin') return true;
+  const allowedIds = parseList(env?.STORE_ADMIN_USER_IDS);
+  if (allowedIds.has(auth.userId)) return true;
+  const allowedEmails = new Set([...parseList(env?.STORE_ADMIN_EMAILS)].map((e) => e.toLowerCase()));
+  if (allowedEmails.size > 0) {
+    let email = auth.email;
+    if (!email) email = await fetchClerkPrimaryEmail(auth.userId, String(env?.CLERK_SECRET_KEY ?? '').trim(), fetchImpl);
+    if (email && allowedEmails.has(email.toLowerCase())) return true;
+  }
+  return false;
+}
+
 // The handler for the Worker that holds the database. `slugs` is the set of
 // published app slugs; `moderate(text)` -> { allowed } and throws when the
-// check can't run (defaults to the OpenAI check with the Worker's key).
-export function createStoreApi({ slugs, moderate = null, fetch: fetchImpl = globalThis.fetch } = {}) {
+// check can't run (defaults to the OpenAI check with the Worker's key);
+// `verifyAuth(request, env)` -> `{ userId, email?, orgRole?, claims? } | null`.
+export function createStoreApi({ slugs, moderate = null, verifyAuth = null, fetch: fetchImpl = globalThis.fetch } = {}) {
   const knownSlugs = new Set(slugs);
-  return async function handleStoreApi(request, env, { db, visitor = '' } = {}) {
+  const authenticate = verifyAuth || verifyClerkBearer;
+  return async function handleStoreApi(request, env, { db } = {}) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
     if (!db) return json(503, { error: UNAVAILABLE });
@@ -97,7 +176,7 @@ export function createStoreApi({ slugs, moderate = null, fetch: fetchImpl = glob
     if (path === '/api/store/ratings') {
       if (request.method !== 'GET') return json(405, { error: 'Method not allowed.' });
       const { results = [] } = await db.prepare(
-        'SELECT app_slug, rating, COUNT(*) AS n FROM store_reviews WHERE hidden = 0 GROUP BY app_slug, rating',
+        "SELECT app_slug, rating, COUNT(*) AS n FROM store_reviews WHERE status = 'approved' AND hidden = 0 GROUP BY app_slug, rating",
       ).all();
       const byApp = {};
       for (const row of results) {
@@ -112,28 +191,85 @@ export function createStoreApi({ slugs, moderate = null, fetch: fetchImpl = glob
       return json(200, { ratings });
     }
 
+    if (path === '/api/store/admin/reviews') {
+      const auth = await authenticate(request, env);
+      if (auth?.unconfigured) return json(503, { error: 'Clerk authentication is not configured on this server.' });
+      if (!auth?.userId) return json(401, { error: 'Sign in to moderate reviews.' });
+      if (!(await isStoreAdmin(auth, env, fetchImpl))) {
+        return json(403, { error: 'You do not have permission to moderate reviews.' });
+      }
+
+      if (request.method === 'GET') {
+        const statusParam = url.searchParams.get('status') || 'pending';
+        if (!ADMIN_STATUSES.has(statusParam)) return json(400, { error: 'Invalid status filter.' });
+        const countRows = await db.prepare('SELECT status, COUNT(*) AS n FROM store_reviews GROUP BY status').all();
+        const counts = { pending: 0, approved: 0, rejected: 0 };
+        for (const row of countRows.results || []) {
+          if (row.status in counts) counts[row.status] = Number(row.n) || 0;
+        }
+        const listQuery = statusParam === 'all'
+          ? db.prepare('SELECT id, app_slug, name, rating, body, status, hidden, created_at, updated_at FROM store_reviews ORDER BY updated_at DESC, id DESC LIMIT ?').bind(ADMIN_REVIEW_LIST_LIMIT)
+          : db.prepare('SELECT id, app_slug, name, rating, body, status, hidden, created_at, updated_at FROM store_reviews WHERE status = ? ORDER BY updated_at DESC, id DESC LIMIT ?').bind(statusParam, ADMIN_REVIEW_LIST_LIMIT);
+        const list = await listQuery.all();
+        return json(200, { reviews: (list.results || []).map(adminReview), counts });
+      }
+
+      if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
+      if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
+      if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return json(413, { error: 'The request is too long.' });
+      let input;
+      try {
+        input = await request.json();
+      } catch {
+        return json(400, { error: 'Invalid request.' });
+      }
+      const id = Number(input?.id);
+      const action = typeof input?.action === 'string' ? input.action : '';
+      if (!Number.isInteger(id) || id <= 0 || !ADMIN_ACTIONS.has(action)) {
+        return json(400, { error: 'Invalid review moderation request.' });
+      }
+      if (action === 'delete') {
+        const deleted = await db.prepare('DELETE FROM store_reviews WHERE id = ? RETURNING id').bind(id).first();
+        if (!deleted) return json(404, { error: 'Review not found.' });
+        return json(200, { ok: true, deleted: true, id: Number(deleted.id) });
+      }
+      const nextStatus = action === 'approve' ? 'approved' : 'rejected';
+      const nextHidden = action === 'approve' ? 0 : 1;
+      const updated = await db.prepare(
+        "UPDATE store_reviews SET status = ?, hidden = ?, updated_at = datetime('now') WHERE id = ? RETURNING id, app_slug, name, rating, body, status, hidden, created_at, updated_at",
+      ).bind(nextStatus, nextHidden, id).first();
+      if (!updated) return json(404, { error: 'Review not found.' });
+      return json(200, { ok: true, review: adminReview(updated) });
+    }
+
     if (path !== '/api/store/reviews') return json(404, { error: 'Not found.' });
 
     if (request.method === 'GET') {
       const app = url.searchParams.get('app') || '';
       if (!knownSlugs.has(app)) return json(404, { error: 'That app isn’t in the App Store.' });
-      const who = await visitorHash(visitor, env?.STORE_VISITOR_SALT);
+      const auth = readBearerToken(request) ? await authenticate(request, env) : null;
+      const who = auth?.userId ? await visitorHash(`clerk:${auth.userId}`, env?.STORE_VISITOR_SALT) : null;
       const [counts, list, mine] = await Promise.all([
-        db.prepare('SELECT rating, COUNT(*) AS n FROM store_reviews WHERE app_slug = ? AND hidden = 0 GROUP BY rating').bind(app).all(),
+        db.prepare("SELECT rating, COUNT(*) AS n FROM store_reviews WHERE app_slug = ? AND status = 'approved' AND hidden = 0 GROUP BY rating").bind(app).all(),
         db.prepare(
-          'SELECT id, name, rating, body, created_at, updated_at FROM store_reviews WHERE app_slug = ? AND hidden = 0 ORDER BY updated_at DESC, id DESC LIMIT ?',
+          "SELECT id, name, rating, body, created_at, updated_at FROM store_reviews WHERE app_slug = ? AND status = 'approved' AND hidden = 0 ORDER BY updated_at DESC, id DESC LIMIT ?",
         ).bind(app, REVIEW_LIST_LIMIT).all(),
-        db.prepare('SELECT id, name, rating, body, created_at, updated_at, hidden FROM store_reviews WHERE app_slug = ? AND visitor_hash = ?').bind(app, who).first(),
+        who
+          ? db.prepare('SELECT id, name, rating, body, created_at, updated_at, hidden, status FROM store_reviews WHERE app_slug = ? AND visitor_hash = ?').bind(app, who).first()
+          : Promise.resolve(null),
       ]);
       return json(200, {
         ...summary(counts.results || []),
         reviews: (list.results || []).map(publicReview),
-        mine: mine ? { ...publicReview(mine), hidden: Boolean(mine.hidden) } : null,
+        mine: mine ? { ...publicReview(mine), hidden: Boolean(mine.hidden), status: String(mine.status || 'pending') } : null,
       });
     }
 
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
     if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
+    const auth = await authenticate(request, env);
+    if (auth?.unconfigured) return json(503, { error: 'Review sign-in is not configured on this server.' });
+    if (!auth?.userId) return json(401, { error: 'Sign in to leave a review.' });
     if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) return json(413, { error: 'The review is too long.' });
     let input;
     try {
@@ -144,7 +280,7 @@ export function createStoreApi({ slugs, moderate = null, fetch: fetchImpl = glob
     const review = readReview(input, knownSlugs);
     if (review.error) return json(400, { error: review.error });
 
-    const who = await visitorHash(visitor, env?.STORE_VISITOR_SALT);
+    const who = await visitorHash(`clerk:${auth.userId}`, env?.STORE_VISITOR_SALT);
     const recent = await db.prepare(
       "SELECT COUNT(*) AS n FROM store_reviews WHERE visitor_hash = ? AND updated_at > datetime('now', '-1 hour')",
     ).bind(who).first();
@@ -169,14 +305,18 @@ export function createStoreApi({ slugs, moderate = null, fetch: fetchImpl = glob
       return json(502, { error: UNAVAILABLE });
     }
 
-    // Writing again replaces the visitor's review; a hidden one stays hidden.
+    // Writing again replaces the visitor's review and sends it back for approval; a rejected/hidden one stays rejected.
     const saved = await db.prepare(
-      `INSERT INTO store_reviews (app_slug, visitor_hash, name, rating, body) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO store_reviews (app_slug, visitor_hash, name, rating, body, status) VALUES (?, ?, ?, ?, ?, 'pending')
        ON CONFLICT (app_slug, visitor_hash) DO UPDATE SET
-         name = excluded.name, rating = excluded.rating, body = excluded.body, updated_at = datetime('now')
-       RETURNING id, name, rating, body, created_at, updated_at`,
+         name = excluded.name,
+         rating = excluded.rating,
+         body = excluded.body,
+         status = CASE WHEN store_reviews.status = 'rejected' OR store_reviews.hidden = 1 THEN 'rejected' ELSE 'pending' END,
+         updated_at = datetime('now')
+       RETURNING id, name, rating, body, status, created_at, updated_at`,
     ).bind(review.app, who, review.name, review.rating, review.body).first();
-    return json(200, { ok: true, review: saved ? publicReview(saved) : null });
+    return json(200, { ok: true, review: saved ? { ...publicReview(saved), status: String(saved.status || 'pending') } : null });
   };
 }
 
@@ -189,7 +329,9 @@ export function createAppStoreApi({ fetch: fetchImpl = globalThis.fetch, base = 
   return async function handleAppStoreApi(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
-    if (path !== '/api/store/ratings' && path !== '/api/store/reviews') return json(404, { error: 'Not found.' });
+    if (path !== '/api/store/ratings' && path !== '/api/store/reviews' && path !== '/api/store/admin/reviews') {
+      return json(404, { error: 'Not found.' });
+    }
     if (request.method !== 'GET' && request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
     if (request.method === 'POST' && isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
     let body;
@@ -201,15 +343,29 @@ export function createAppStoreApi({ fetch: fetchImpl = globalThis.fetch, base = 
       }
       if (body.length > MAX_BODY_BYTES) return json(413, { error: 'The review is too long.' });
     }
-    // Only the app slug travels in the query.
-    const app = url.searchParams.get('app');
-    const target = `${base}${path}${app ? `?app=${encodeURIComponent(app)}` : ''}`;
+    // Only the app slug or admin status filter travels in the query.
+    const params = new URLSearchParams();
+    if (path === '/api/store/reviews') {
+      const app = url.searchParams.get('app');
+      if (app) params.set('app', app);
+    } else if (path === '/api/store/admin/reviews') {
+      const status = url.searchParams.get('status');
+      if (status) params.set('status', status);
+    }
+    const qs = params.toString();
+    const target = `${base}${path}${qs ? `?${qs}` : ''}`;
     const timeout = AbortSignal.timeout(FORWARD_TIMEOUT_MS);
     const signal = request.signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([request.signal, timeout]) : timeout;
+    const headers = {
+      accept: 'application/json',
+      ...(body != null ? { 'content-type': 'application/json' } : {}),
+    };
+    const auth = request.headers.get('authorization');
+    if (auth) headers.authorization = auth;
     try {
       const response = await fetchImpl(target, {
         method: request.method,
-        headers: { accept: 'application/json', ...(body != null ? { 'content-type': 'application/json' } : {}) },
+        headers,
         body,
         signal,
       });

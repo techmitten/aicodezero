@@ -352,7 +352,7 @@
      own, so sized to its content it collapsed to a strip. Keep it filling
      the window, with the frame or the gallery taking the rest (the gallery
      scrolls inside it, under a fixed header). */
-  .modal-card.store-modal-card { height: 100%; overflow: hidden; }
+  .modal-card.store-modal-card { height: 100%; overflow: clip; }
   .modal-card.store-modal-card > .flex-1 { flex: 1 1 0%; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

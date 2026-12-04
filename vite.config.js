@@ -248,10 +248,14 @@ const packageOf = (id) => {
 const appLicenseModules = new Set()
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const appEnv = loadAppEnv(mode)
+  const clerkPublishableKey = appEnv.VITE_CLERK_PUBLISHABLE_KEY || appEnv.CLERK_PUBLISHABLE_KEY || appEnv.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || ''
+  return {
   // The app's version, for the update check (src/lib/updates.js).
   define: {
     __AICODEZERO_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
+    __CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey),
   },
   plugins: [
     react(), llmProxyDevMiddleware(mode),
@@ -336,4 +340,4 @@ export default defineConfig(({ mode }) => ({
       }
     }
   }
-}))
+}})

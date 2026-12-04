@@ -46,7 +46,7 @@ export function StarPicker({ value, onChange, disabled = false, name = 'rating' 
     <div className="flex items-center gap-2">
       <div role="radiogroup" aria-label="Your rating" className="inline-flex" onMouseLeave={() => setHover(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <label key={n} className={`cursor-pointer p-0.5 ${disabled ? 'cursor-not-allowed opacity-60' : ''}`} onMouseEnter={() => !disabled && setHover(n)}>
+          <label key={n} className={`relative cursor-pointer p-0.5 ${disabled ? 'cursor-not-allowed opacity-60' : ''}`} onMouseEnter={() => !disabled && setHover(n)}>
             <input
               type="radio"
               name={name}

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { CircleAlert, CircleCheck, Loader2 } from 'lucide-react';
+import { CircleAlert, CircleCheck, Loader2, LogIn } from 'lucide-react';
 import { FIELD_CLASS, PRIMARY_BUTTON } from '../SettingControls';
 import { StarPicker, StarRow } from './Stars';
 import { fetchReviews, postReview } from '../../lib/store/reviews';
+import { useStoreAuth } from '../../lib/store/authContext.js';
 import { MAX_REVIEW_BODY, MAX_REVIEW_NAME } from '../../../electron/server/storeApi.js';
 
 const NAME_KEY = 'aicodezero:store-review-name';
@@ -45,7 +46,8 @@ function Histogram({ histogram, count }) {
 }
 
 function ReviewForm({ app, mine, onSaved }) {
-  const [name, setName] = useState(() => mine?.name || readSavedName());
+  const { enabled, isLoaded, isSignedIn, userName, getToken, openSignIn } = useStoreAuth();
+  const [name, setName] = useState(() => mine?.name || readSavedName() || userName);
   const [rating, setRating] = useState(mine?.rating || 0);
   const [body, setBody] = useState(mine?.body || '');
   // idle | sending | sent | error
@@ -53,6 +55,35 @@ function ReviewForm({ app, mine, onSaved }) {
   const [message, setMessage] = useState('');
   const abortRef = useRef(null);
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  if (!isLoaded) {
+    return (
+      <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-500 dark:border-white/10">
+        Checking sign-in…
+      </div>
+    );
+  }
+
+  if (!isSignedIn) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-white/10">
+        <div>
+          <h4 className="text-sm font-semibold text-slate-900">Write a review</h4>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {enabled
+              ? 'Sign in to leave a rating or review. Reviews are checked before appearing publicly.'
+              : 'Sign-in is not configured on this server, so reviews cannot be submitted here.'}
+          </p>
+        </div>
+        {enabled && (
+          <button type="button" onClick={openSignIn} className={PRIMARY_BUTTON}>
+            <LogIn size={15} aria-hidden="true" />
+            Sign in to review
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const submit = async (event) => {
     event.preventDefault();
@@ -71,7 +102,8 @@ function ReviewForm({ app, mine, onSaved }) {
     abortRef.current = new AbortController();
     let result;
     try {
-      result = await postReview({ app, name: name.trim(), rating, body: body.trim() }, { signal: abortRef.current.signal });
+      const token = await getToken();
+      result = await postReview({ app, name: name.trim(), rating, body: body.trim() }, { token, signal: abortRef.current.signal });
     } catch {
       return;
     }
@@ -82,7 +114,7 @@ function ReviewForm({ app, mine, onSaved }) {
     }
     saveName(name.trim());
     setState('sent');
-    setMessage(mine ? 'Your review was updated.' : 'Thanks! Your review was posted.');
+    setMessage(mine ? 'Your updated review was submitted for approval.' : 'Thanks! Your review was submitted and is awaiting approval.');
     onSaved();
   };
 
@@ -90,8 +122,13 @@ function ReviewForm({ app, mine, onSaved }) {
   return (
     <form onSubmit={submit} noValidate className="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-white/10">
       <h4 className="text-sm font-semibold text-slate-900">{mine ? 'Edit your review' : 'Write a review'}</h4>
-      {mine?.hidden && (
-        <p className="text-xs text-slate-500">Your review was taken down by the AI Code Zero team and isn&rsquo;t shown to others.</p>
+      {(mine?.hidden || mine?.status === 'rejected') && (
+        <p className="text-xs text-slate-500">Your review wasn&rsquo;t approved and isn&rsquo;t shown to others.</p>
+      )}
+      {!mine?.hidden && mine?.status === 'pending' && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+          Your review is awaiting approval before it appears publicly.
+        </p>
       )}
       <StarPicker value={rating} onChange={setRating} disabled={sending} name={`rating-${app}`} />
       <div className="space-y-1.5">
@@ -133,7 +170,7 @@ function ReviewForm({ app, mine, onSaved }) {
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] leading-snug text-slate-500">Reviews are public and checked for harmful content. One review per app.</p>
+        <p className="text-[11px] leading-snug text-slate-500">Reviews are checked before they appear publicly. One review per app.</p>
         <button type="submit" disabled={sending} className={PRIMARY_BUTTON}>
           {sending ? 'Posting…' : mine ? 'Update review' : 'Post review'}
         </button>
@@ -144,24 +181,28 @@ function ReviewForm({ app, mine, onSaved }) {
 
 // Ratings and reviews on an app's page.
 export default function StoreReviews({ app, onRatingChange }) {
+  const { isLoaded, isSignedIn, userId, getToken } = useStoreAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
+    if (!isLoaded) return undefined;
     const controller = new AbortController();
-    fetchReviews(app, { signal: controller.signal }).then(
-      (result) => {
-        setData(result);
-        setError('');
-        onRatingChange?.({ average: result.average, count: result.count });
-      },
-      (err) => {
-        if (!controller.signal.aborted) setError(err.message || 'Reviews can’t be loaded right now.');
-      },
-    );
+    Promise.resolve(isSignedIn ? getToken() : null)
+      .then((token) => fetchReviews(app, { token, signal: controller.signal }))
+      .then(
+        (result) => {
+          setData(result);
+          setError('');
+          onRatingChange?.({ average: result.average, count: result.count });
+        },
+        (err) => {
+          if (!controller.signal.aborted) setError(err.message || 'Reviews can’t be loaded right now.');
+        },
+      );
     return () => controller.abort();
-  }, [app, reload, onRatingChange]);
+  }, [app, reload, onRatingChange, isLoaded, isSignedIn, userId, getToken]);
 
   return (
     <section aria-labelledby={`reviews-${app}`} className="space-y-4">
@@ -190,14 +231,14 @@ export default function StoreReviews({ app, onRatingChange }) {
           {data.reviews.length > 0 && (
             <ul className="space-y-4">
               {data.reviews.map((review) => (
-                <li key={review.id} className="border-b border-slate-100 pb-4 last:border-0 dark:border-white/[0.06]">
+                <li key={review.id} className="border-b border-slate-100 pb-4 last:border-0 dark:border-white/6">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold text-slate-900">{review.name}</span>
                     <StarRow value={review.rating} size={12} />
                     <span className="sr-only">{`${review.rating} out of 5 stars`}</span>
                     <span className="text-xs text-slate-500">{formatDate(review.createdAt)}</span>
                   </div>
-                  {review.body && <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-slate-600">{review.body}</p>}
+                  {review.body && <p className="mt-1.5 whitespace-pre-line wrap-break-word text-sm leading-relaxed text-slate-600">{review.body}</p>}
                 </li>
               ))}
             </ul>

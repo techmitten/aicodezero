@@ -1,0 +1,48 @@
+/* global __CLERK_PUBLISHABLE_KEY__ */
+import { useMemo } from 'react';
+import { ClerkProvider, useAuth, useClerk, useUser } from '@clerk/react';
+import { FALLBACK_AUTH, StoreAuthContext } from './authContext.js';
+
+const PUBLISHABLE_KEY = (
+  (typeof __CLERK_PUBLISHABLE_KEY__ !== 'undefined' && __CLERK_PUBLISHABLE_KEY__)
+  || import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+  || ''
+).trim();
+
+function ClerkAuthBridge({ children }) {
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { user } = useUser();
+  const { openSignIn, signOut } = useClerk();
+
+  const value = useMemo(() => ({
+    enabled: true,
+    isLoaded: Boolean(isLoaded),
+    isSignedIn: Boolean(isSignedIn),
+    userId: userId || null,
+    userName: user?.fullName || user?.firstName || user?.username || '',
+    getToken,
+    openSignIn: () => openSignIn({}),
+    signOut,
+  }), [isLoaded, isSignedIn, userId, user, getToken, openSignIn, signOut]);
+
+  return (
+    <StoreAuthContext.Provider value={value}>
+      {children}
+    </StoreAuthContext.Provider>
+  );
+}
+
+export function StoreAuthProvider({ children }) {
+  if (!PUBLISHABLE_KEY) {
+    return (
+      <StoreAuthContext.Provider value={FALLBACK_AUTH}>
+        {children}
+      </StoreAuthContext.Provider>
+    );
+  }
+  return (
+    <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+      <ClerkAuthBridge>{children}</ClerkAuthBridge>
+    </ClerkProvider>
+  );
+}

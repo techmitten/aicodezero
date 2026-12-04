@@ -23,9 +23,14 @@ export async function fetchRatings({ signal } = {}) {
   }
 }
 
+const authHeaders = (token) => (token ? { authorization: `Bearer ${token}` } : {});
+
 // -> { average, count, histogram, reviews, mine } or throws with a message.
-export async function fetchReviews(slug, { signal } = {}) {
-  const response = await fetch(`/api/store/reviews?app=${encodeURIComponent(slug)}`, { signal });
+export async function fetchReviews(slug, { token, signal } = {}) {
+  const response = await fetch(`/api/store/reviews?app=${encodeURIComponent(slug)}`, {
+    headers: authHeaders(token),
+    signal,
+  });
   const body = await readJson(response);
   if (!response.ok) throw new Error(body.error || 'Reviews can’t be loaded right now.');
   return {
@@ -38,11 +43,11 @@ export async function fetchReviews(slug, { signal } = {}) {
 }
 
 // -> { ok: true, review } | { ok: false, message }. Never throws.
-export async function postReview({ app, name, rating, body }, { signal } = {}) {
+export async function postReview({ app, name, rating, body }, { token, signal } = {}) {
   try {
     const response = await fetch('/api/store/reviews', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...authHeaders(token) },
       body: JSON.stringify({ app, name, rating, body }),
       signal,
     });
@@ -53,4 +58,41 @@ export async function postReview({ app, name, rating, body }, { signal } = {}) {
     if (signal?.aborted) throw err;
     return { ok: false, message: 'Your review couldn’t be posted. Check your connection and try again.' };
   }
+}
+
+// Admin moderation API (requires Clerk admin session).
+export async function fetchAdminReviews({ token, status = 'pending', signal } = {}) {
+  const response = await fetch(`/api/store/admin/reviews?status=${encodeURIComponent(status)}`, {
+    headers: authHeaders(token),
+    signal,
+  });
+  const body = await readJson(response);
+  if (!response.ok) {
+    const err = new Error(body.error || 'Could not load reviews for moderation.');
+    err.status = response.status;
+    throw err;
+  }
+  return {
+    reviews: Array.isArray(body.reviews) ? body.reviews : [],
+    counts: body.counts || { pending: 0, approved: 0, rejected: 0 },
+  };
+}
+
+export async function moderateAdminReview({ token, id, action, signal } = {}) {
+  const response = await fetch('/api/store/admin/reviews', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...authHeaders(token),
+    },
+    body: JSON.stringify({ id, action }),
+    signal,
+  });
+  const body = await readJson(response);
+  if (!response.ok) {
+    const err = new Error(body.error || 'Could not update review.');
+    err.status = response.status;
+    throw err;
+  }
+  return body;
 }

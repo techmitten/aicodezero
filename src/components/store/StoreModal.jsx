@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Sparkles, X } from 'lucide-react';
+import { Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import Modal from '../Modal';
 import StoreSubmitModal from './StoreSubmitModal';
+import StoreReviewModerationModal from './StoreReviewModerationModal';
 import StoreAppDetail, { AppIcon, ICON_BTN } from './StoreAppDetail';
 import { filterEntries } from '../../lib/store/catalog';
 import { BUNDLED_CATALOG, loadCatalog } from '../../lib/store/loadCatalog';
@@ -21,7 +22,7 @@ function StoreCard({ entry, onOpen }) {
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/[0.05]"
+        className="group flex w-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/5"
       >
         <AppIcon entry={entry} size={72} className="shadow-sm transition-transform duration-200 group-hover:-translate-y-0.5" />
         <span className="line-clamp-2 w-full text-[13px] font-medium leading-tight text-slate-800">{entry.name}</span>
@@ -39,6 +40,9 @@ export default function StoreModal({ onClose }) {
   const [query, setQuery] = useState('');
   const [activeSlug, setActiveSlug] = useState(null);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
+  const [isModerationOpen, setIsModerationOpen] = useState(false);
+
+  const refreshRatings = useCallback((signal) => fetchRatings({ signal }).then((result) => setRatings(result)), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +113,16 @@ export default function StoreModal({ onClose }) {
               className="brand-fill-text hidden h-9 items-center gap-1.5 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 sm:inline-flex"
             >
               <Plus size={16} aria-hidden="true" />
-              Submit yours
+              Submit
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsModerationOpen(true)}
+              aria-label="Moderate reviews"
+              title="Moderate reviews"
+              className={`${ICON_BTN} -mt-1`}
+            >
+              <ShieldCheck size={18} aria-hidden="true" />
             </button>
             <button type="button" onClick={onClose} aria-label="Close" className={`${ICON_BTN} -mr-1.5 -mt-1`}>
               <X size={18} aria-hidden="true" />
@@ -128,11 +141,10 @@ export default function StoreModal({ onClose }) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFilter(key)}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
-                    selected
-                      ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/[0.12] dark:text-white dark:shadow-none'
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${selected
+                      ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/12 dark:text-white dark:shadow-none'
                       : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   {label}
                   <span className={`text-[11px] tabular-nums ${selected ? 'text-slate-500 dark:text-white/60' : 'text-slate-400 dark:text-slate-500'}`}>{counts[key]}</span>
@@ -165,9 +177,9 @@ export default function StoreModal({ onClose }) {
               <button
                 type="button"
                 onClick={() => setIsSubmitOpen(true)}
-                className="group flex w-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/[0.05]"
+                className="group flex w-full flex-col items-center gap-2 rounded-2xl p-2 text-center transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/5"
               >
-                <span className="flex h-[72px] w-[72px] items-center justify-center rounded-[22%] border-2 border-dashed border-slate-300 text-slate-500 transition-colors group-hover:border-indigo-400 group-hover:text-indigo-600 dark:border-white/20" aria-hidden="true">
+                <span className="flex h-18 w-18 items-center justify-center rounded-[22%] border-2 border-dashed border-slate-300 text-slate-500 transition-colors group-hover:border-indigo-400 group-hover:text-indigo-600 dark:border-white/20" aria-hidden="true">
                   <Plus size={26} />
                 </span>
                 <span className="line-clamp-2 w-full text-[13px] font-medium leading-tight text-slate-800">Submit your app</span>
@@ -184,12 +196,19 @@ export default function StoreModal({ onClose }) {
       <Modal
         zIndex={60}
         scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 animate-fade-in"
-        cardClass="store-modal-card w-full max-w-6xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-hidden flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(900px,92vh)] animate-scale-in"
+        cardClass="store-modal-card w-full max-w-6xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(900px,92vh)] animate-scale-in"
         cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'store-modal-title' }}
       >
         {body}
       </Modal>
       {isSubmitOpen && <StoreSubmitModal onClose={() => setIsSubmitOpen(false)} />}
+      {isModerationOpen && (
+        <StoreReviewModerationModal
+          entries={entries}
+          onClose={() => setIsModerationOpen(false)}
+          onChanged={() => { refreshRatings(); }}
+        />
+      )}
     </>
   );
 }
