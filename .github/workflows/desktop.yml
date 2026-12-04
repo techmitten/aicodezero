@@ -247,8 +247,11 @@ jobs:
 
   # Pushes updated Flatpak manifest + generated-sources.json to
   # flathub/io.github.techmitten.aicodezero so Flathub builds and publishes it.
+  # Disabled until flathub/flathub#11480 merges and FLATHUB_TOKEN is added;
+  # restore the `startsWith(...)` condition below to enable.
   publish-flathub:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') && !inputs.store_only }}
+    if: false
+    # if: ${{ startsWith(github.ref, 'refs/tags/v') && !inputs.store_only }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check FLATHUB_TOKEN
