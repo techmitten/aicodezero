@@ -189,6 +189,26 @@ export const saveConfirmDragMoves = (enabled) => {
   }
 };
 
+export const SPLASH_SCREEN_KEY = 'orion-splash-screen';
+
+// Boolean: whether the short launch splash screen appears on cold start.
+// On by default; an explicitly saved user choice is preserved.
+export const loadSplashScreen = () => {
+  try {
+    return safeStorage('local')?.getItem(SPLASH_SCREEN_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
+export const saveSplashScreen = (enabled) => {
+  try {
+    safeStorage('local')?.setItem(SPLASH_SCREEN_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // ignore unavailable storage
+  }
+};
+
 // The release version whose update notice the user closed, so it doesn't
 // come back until an even newer one is out.
 export const loadDismissedUpdate = () => {
