@@ -71,6 +71,17 @@ const parseArgs = (call) => {
   }
 };
 
+const callComputer = async (chatComputer, body, signal) => {
+  try {
+    const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
+    if (result?.sandboxId) chatComputer.sandboxId = result.sandboxId;
+    return result;
+  } catch (err) {
+    if (err instanceof AgentError && err.ended) chatComputer.sandboxId = '';
+    throw err;
+  }
+};
+
 // Runs one tool call. -> { output (for the model), result (for the UI) }.
 // AgentErrors that end the run (signed out, out of Pollen, computer gone)
 // are thrown.
@@ -81,28 +92,28 @@ const runTool = async (name, args, chatComputer, signal, { truncated = false } =
       : 'Error: the tool arguments were not valid JSON.';
     return { output, result: { error: 'Invalid arguments' } };
   }
-  const computer = async (body) => {
-    try {
-      const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
-      if (result?.sandboxId) chatComputer.sandboxId = result.sandboxId;
-      return result;
-    } catch (err) {
-      if (err instanceof AgentError && err.ended) chatComputer.sandboxId = '';
-      throw err;
-    }
-  };
+  const computer = (body) => callComputer(chatComputer, body, signal);
   if (name === 'run_command') {
     const r = await computer({ action: 'run', command: String(args.command || ''), cwd: args.cwd, timeoutSeconds: args.timeout_seconds });
     const output = `exit code: ${r.exitCode ?? 'unknown'}\n--- stdout ---\n${r.stdout || ''}\n--- stderr ---\n${r.stderr || ''}`;
     return { output: r.error ? `Error: ${r.error}` : output, result: r };
   }
   if (name === 'read_file') {
-    const r = await computer({ action: 'read', path: String(args.path || '') });
+    const r = await computer({ action: 'read', path: String(args.path || ''), start_line: args.start_line, end_line: args.end_line });
     return { output: r.error ? `Error: ${r.error}` : r.content, result: r };
   }
   if (name === 'write_file') {
     const r = await computer({ action: 'write', path: String(args.path || ''), content: String(args.content ?? '') });
     return { output: r.error ? `Error: ${r.error}` : `Wrote ${r.written} characters to ${args.path}.`, result: r };
+  }
+  if (name === 'edit_file') {
+    const r = await computer({
+      action: 'edit',
+      path: String(args.path || ''),
+      old_text: String(args.old_text ?? ''),
+      new_text: String(args.new_text ?? ''),
+    });
+    return { output: r.error ? `Error: ${r.error}` : `Edited ${args.path}.`, result: r };
   }
   return { output: `Error: there is no tool named ${name}.`, result: { error: 'Unknown tool' } };
 };
@@ -130,15 +141,24 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
         onEvent({ type: 'text', text: `${message.content}${suffix}` });
       }
       if (!message.tool_calls?.length) return convo;
-      for (const call of message.tool_calls) {
+      const calls = message.tool_calls.map((call) => {
         const name = call.function?.name || '';
         const args = parseArgs(call);
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'running' });
+        return { call, name, args };
+      });
+      const execCall = async ({ call, name, args }) => {
         const { output, result } = await runTool(name, args, computer, signal, { truncated });
         if (result?.started) onEvent({ type: 'computer', started: true });
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'done', result });
-        convo.push({ role: 'tool', tool_call_id: call.id, content: String(output ?? '') });
-      }
+        return { role: 'tool', tool_call_id: call.id, content: String(output ?? '') };
+      };
+      // If the sandbox isn't started yet, run the first call alone so all
+      // concurrent calls share the same sandboxId.
+      const results = !computer.sandboxId && calls.length > 1
+        ? [await execCall(calls[0]), ...(await Promise.all(calls.slice(1).map(execCall)))]
+        : await Promise.all(calls.map(execCall));
+      convo.push(...results);
     }
     const note = `I stopped after ${AGENT_MAX_TURNS} steps. Say “continue” if you want me to keep going.`;
     convo.push({ role: 'assistant', content: note });
@@ -178,3 +198,43 @@ export const downloadOutputFile = async (computer, path) => {
   const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
   return { name, blob: new Blob([bytes], { type: 'application/octet-stream' }) };
 };
+
+const UPLOAD_WRITE_LIMIT = 400_000;
+const UPLOAD_APPEND_CHARS = 150_000;
+
+const bytesToBase64 = (bytes) => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+};
+
+// Uploads a user-attached text file to /home/user/uploads on the chat's
+// computer, chunking larger files so each request stays within server limits.
+export async function uploadInputFile(computer, name, content, signal = null) {
+  const base = String(name || '').split(/[\\/]/).pop() || '';
+  const safeName = base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'attachment.txt';
+  const path = `/home/user/uploads/${safeName}`;
+  const text = String(content ?? '');
+  const first = text.slice(0, UPLOAD_WRITE_LIMIT);
+  const res = await callComputer(computer, { action: 'write', path, content: first }, signal);
+  if (res?.error) throw new AgentError(res.error);
+  const started = Boolean(res?.started);
+
+  if (text.length > UPLOAD_WRITE_LIMIT) {
+    const encoder = new TextEncoder();
+    const quotedPath = `'${path.replace(/'/g, `'\\''`)}'`;
+    for (let offset = UPLOAD_WRITE_LIMIT; offset < text.length; offset += UPLOAD_APPEND_CHARS) {
+      const b64 = bytesToBase64(encoder.encode(text.slice(offset, offset + UPLOAD_APPEND_CHARS)));
+      const appendRes = await callComputer(computer, {
+        action: 'run',
+        command: `printf '%s' '${b64}' | base64 -d >> ${quotedPath}`,
+      }, signal);
+      if (appendRes?.error || (appendRes?.exitCode != null && appendRes.exitCode !== 0)) {
+        throw new AgentError(appendRes?.error || `Could not upload ${safeName}.`);
+      }
+    }
+  }
+  return { path, started };
+}

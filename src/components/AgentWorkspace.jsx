@@ -8,7 +8,7 @@ import Markdown from './Markdown';
 import ConfirmModal from './ConfirmModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
-import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
+import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent, uploadInputFile } from '../lib/agent';
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
@@ -29,12 +29,13 @@ const TOOL_LABEL = {
   run_command: { Icon: Terminal, verb: 'Ran', running: 'Running' },
   read_file: { Icon: FileText, verb: 'Read', running: 'Reading' },
   write_file: { Icon: FilePen, verb: 'Wrote', running: 'Writing' },
+  edit_file: { Icon: FilePen, verb: 'Edited', running: 'Editing' },
 };
 
-const MAX_ATTACH_BYTES = 100_000;
+const MAX_ATTACH_BYTES = 1_000_000;
 const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 // The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
-const MAX_DOWNLOAD_BYTES = 70_000;
+const MAX_DOWNLOAD_BYTES = 1_000_000;
 
 // The computer's outputs folder: every file the agent saved for the user.
 function FilesPanel({ files, computer, loading, error, downloading, downloadingAll, onRefresh, onDownload, onDownloadAll, onClose, className = '' }) {
@@ -131,7 +132,8 @@ function ToolStep({ step }) {
     ? [r.stdout, r.stderr && `stderr:\n${r.stderr}`].filter(Boolean).join('\n') || (r.error ? '' : '(no output)')
     : step.name === 'read_file' ? r.content
       : step.name === 'write_file' ? String(step.args.content || '')
-        : '';
+        : step.name === 'edit_file' ? `- ${String(step.args.old_text || '')}\n+ ${String(step.args.new_text || '')}`
+          : '';
   return (
     <div className="rounded-xl border border-slate-300/80 bg-surface text-[13px] shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
       <button
@@ -436,13 +438,21 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         addItem({ kind: 'error', text: check.message });
         return;
       }
-      const attachedBlock = attached ? `Attached file (${attached.name}):\n\`\`\`\n${attached.content}\n\`\`\`` : '';
+      addItem({ kind: 'thinking' });
+      let uploadedPath = '';
+      if (attached) {
+        const uploaded = await uploadInputFile(computerRef.current, attached.name, attached.content, controller.signal);
+        if (uploaded.started) setComputer('on');
+        uploadedPath = uploaded.path;
+      }
+      const attachedBlock = uploadedPath
+        ? `Attached file saved on your computer at \`${uploadedPath}\` (${attached.name}, ${formatSize(attached.size)}). Use \`read_file\` or \`run_command\` to inspect it.`
+        : '';
       const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
       const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
-      reopenedRef.current = false;
       const conversation = [...messagesRef.current, { role: 'user', content }];
       messagesRef.current = conversation;
-      addItem({ kind: 'thinking' });
+      reopenedRef.current = false;
       const onEvent = (event) => {
         setItems((list) => {
           const rest = list.filter((item) => item.kind !== 'thinking');

@@ -43,9 +43,10 @@ const MAX_MESSAGES = 80;
 const MAX_HISTORY_CHARS = 240_000;
 export const MAX_TOOL_OUTPUT = 20_000;
 const MAX_COMMAND_SECONDS = 120;
-// Downloads go through the command output, which Pollinations cuts at
-// 100,000 characters, so files are sent as base64 up to this size.
-export const MAX_DOWNLOAD_BYTES = 70_000;
+// Downloads go through run_command stdout (which Pollinations cuts at
+// 100,000 chars), so larger files are read in 60 KB (multiple-of-3) chunks.
+const DOWNLOAD_CHUNK_BYTES = 60_000;
+export const MAX_DOWNLOAD_BYTES = 1_000_000;
 export const OUTPUTS_DIR = '/home/user/outputs';
 const MAX_LISTED_FILES = 300;
 export const MAX_AGENT_BODY_BYTES = 1024 * 1024;
@@ -87,10 +88,14 @@ const TOOLS = [
     type: 'function',
     function: {
       name: 'read_file',
-      description: `Read a UTF-8 text file from your computer (cut to ${MAX_TOOL_OUTPUT} characters).`,
+      description: `Read a UTF-8 text file from your computer (cut to ${MAX_TOOL_OUTPUT} characters). Pass start_line/end_line to read a specific slice.`,
       parameters: {
         type: 'object',
-        properties: { path: { type: 'string', description: 'File path, e.g. /home/user/app/main.py' } },
+        properties: {
+          path: { type: 'string', description: 'File path, e.g. /home/user/app/main.py' },
+          start_line: { type: 'integer', description: 'Optional 1-based start line.' },
+          end_line: { type: 'integer', description: 'Optional 1-based inclusive end line.' },
+        },
         required: ['path'],
       },
     },
@@ -107,6 +112,22 @@ const TOOLS = [
           content: { type: 'string', description: 'The whole file content.' },
         },
         required: ['path', 'content'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'edit_file',
+      description: 'Replace an exact text snippet in a UTF-8 text file without rewriting the whole file.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: `File path, e.g. ${OUTPUTS_DIR}/report.md or /home/user/app/main.py` },
+          old_text: { type: 'string', description: 'Exact existing text to replace (must match uniquely).' },
+          new_text: { type: 'string', description: 'Replacement text.' },
+        },
+        required: ['path', 'old_text', 'new_text'],
       },
     },
   },
@@ -382,8 +403,17 @@ const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, lo
     const bytes = Number(String(size?.stdout ?? '').trim());
     if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return fail(404, `${rel} is no longer in the outputs folder.`);
     if (bytes > MAX_DOWNLOAD_BYTES) return fail(413, `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.`);
-    const encoded = await run(`${inFolder} && base64 -w0 "$f"`, 20_000);
-    return json({ name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() });
+    if (bytes <= DOWNLOAD_CHUNK_BYTES) {
+      const encoded = await run(`${inFolder} && base64 -w0 "$f"`, 20_000);
+      return json({ name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() });
+    }
+    let base64 = '';
+    const chunks = Math.ceil(bytes / DOWNLOAD_CHUNK_BYTES);
+    for (let i = 0; i < chunks; i += 1) {
+      const part = await run(`${inFolder} && dd if="$f" bs=${DOWNLOAD_CHUNK_BYTES} skip=${i} count=1 status=none | base64 -w0`, 20_000);
+      base64 += String(part?.stdout ?? '').trim();
+    }
+    return json({ name: rel.split('/').pop(), size: bytes, base64 });
   } catch (err) {
     await rethrowRefusal(err, tokens);
     if (/not found|404|not running|does not exist/i.test(`${err.message} ${err.body || ''}`)) return gone();
@@ -409,13 +439,16 @@ const handleComputer = async (body, ctx) => {
     return json({ ended: true });
   }
   if (action === 'list' || action === 'download') return handleFiles(given, action, body, ctx);
-  if (!['run', 'read', 'write'].includes(action)) return fail(400, 'Unknown action.');
+  if (!['run', 'read', 'write', 'edit'].includes(action)) return fail(400, 'Unknown action.');
   const path = String(body?.path || '');
   if (action !== 'run' && !path) return fail(400, 'Missing path.');
   const command = String(body?.command || '');
   if (action === 'run' && !command.trim()) return fail(400, 'Missing command.');
   const content = String(body?.content ?? '');
   if (action === 'write' && content.length > 500_000) return fail(413, 'The file is too large to write in one step.');
+  const oldText = String(body?.old_text ?? '');
+  const newText = String(body?.new_text ?? '');
+  if (action === 'edit' && !oldText) return fail(400, 'Missing old_text.');
 
   const { sandboxId, started = false, refused } = await sandboxFor(given, ctx);
   if (refused) return refused;
@@ -437,7 +470,28 @@ const handleComputer = async (body, ctx) => {
     }
     if (action === 'read') {
       const result = await callMachines(fetchImpl, key, 'read_file', { sandboxId, path });
-      return answer({ content: clip(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result) });
+      let text = String(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result);
+      const startLine = Number(body?.start_line);
+      const endLine = Number(body?.end_line);
+      if (Number.isInteger(startLine) || Number.isInteger(endLine)) {
+        const lines = text.split('\n');
+        const from = Number.isInteger(startLine) && startLine > 0 ? startLine - 1 : 0;
+        const to = Number.isInteger(endLine) && endLine > 0 ? endLine : lines.length;
+        text = lines.slice(from, to).join('\n');
+      }
+      return answer({ content: clip(text) });
+    }
+    if (action === 'edit') {
+      const result = await callMachines(fetchImpl, key, 'read_file', { sandboxId, path });
+      const existing = String(typeof result === 'object' ? result.content ?? '' : result);
+      const firstIdx = existing.indexOf(oldText);
+      if (firstIdx === -1) return answer({ error: 'old_text was not found in the file.' });
+      if (existing.indexOf(oldText, firstIdx + 1) !== -1) {
+        return answer({ error: 'old_text matched multiple locations; include more surrounding context.' });
+      }
+      const updated = existing.replace(oldText, () => newText);
+      await callMachines(fetchImpl, key, 'write_file', { sandboxId, path, content: updated });
+      return answer({ edited: true, written: updated.length });
     }
     const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
     if (dir) await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `mkdir -p ${shellQuote(dir)}`, timeoutMs: 10_000 });

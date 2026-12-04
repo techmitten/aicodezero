@@ -127,7 +127,7 @@ test('the server picks the model, system prompt and tools, on the user’s key',
   assert.equal(sent.body.model, AGENT_MODEL);
   assert.equal(sent.body.messages[0].role, 'system');
   assert.equal(sent.body.messages.filter((m) => m.role === 'system').length, 1);
-  assert.deepEqual(sent.body.tools.map((t) => t.function.name), ['run_command', 'read_file', 'write_file']);
+  assert.deepEqual(sent.body.tools.map((t) => t.function.name), ['run_command', 'read_file', 'write_file', 'edit_file']);
   assert.match(sent.body.messages[0].content, /ALWAYS save every file you make for the user[^]*\/home\/user\/outputs/);
   assert.equal(sent.body.max_tokens, MAX_OUTPUT_TOKENS);
 });
@@ -288,7 +288,7 @@ test('downloads only come from inside the outputs folder', async () => {
 });
 
 test('downloads over the limit, missing files and ended computers are refused', async () => {
-  let size = { exitCode: 0, stdout: '999999\n', stderr: '' };
+  let size = { exitCode: 0, stdout: '1500000\n', stderr: '' };
   const { computer } = setup({
     overrides: {
       run_command: (args) => sse(toolText(args.command.includes('stat -c %s') ? size : { exitCode: 0, stdout: '', stderr: '' })),
@@ -300,6 +300,44 @@ test('downloads over the limit, missing files and ended computers are refused', 
   assert.equal((await computer({ action: 'download', sandboxId: 'sb1', path: 'big.zip' })).status, 413);
   size = { exitCode: 3, stdout: '', stderr: '' };
   assert.equal((await computer({ action: 'download', sandboxId: 'sb1', path: 'link' })).status, 404);
+});
+
+test('chunked downloads concatenate 60 KB slices for larger files', async () => {
+  const { computer } = setup({
+    overrides: {
+      run_command: (args) => {
+        if (args.command.includes('stat -c %s')) return sse(toolText({ exitCode: 0, stdout: '120000\n', stderr: '' }));
+        if (args.command.includes('skip=0')) return sse(toolText({ exitCode: 0, stdout: 'AAAA', stderr: '' }));
+        if (args.command.includes('skip=1')) return sse(toolText({ exitCode: 0, stdout: 'BBBB', stderr: '' }));
+        return sse(toolText({ exitCode: 0, stdout: '', stderr: '' }));
+      },
+    },
+  });
+  const res = await (await computer({ action: 'download', sandboxId: 'sb1', path: 'medium.csv' })).json();
+  assert.deepEqual(res, { name: 'medium.csv', size: 120000, base64: 'AAAABBBB' });
+});
+
+test('read_file supports line ranges and edit_file requires unique old_text', async () => {
+  let fileContent = 'line1\nline2\nline3\nline4';
+  const { computer } = setup({
+    overrides: {
+      read_file: () => sse(toolText(fileContent)),
+      write_file: (args) => { fileContent = args.content; return sse(toolText({ ok: true })); },
+    },
+  });
+  const slice = await (await computer({ action: 'read', sandboxId: 'sb1', path: '/home/user/a.txt', start_line: 2, end_line: 3 })).json();
+  assert.equal(slice.content, 'line2\nline3');
+
+  const ok = await (await computer({ action: 'edit', sandboxId: 'sb1', path: '/home/user/a.txt', old_text: 'line2', new_text: 'LINE_TWO' })).json();
+  assert.equal(ok.edited, true);
+  assert.equal(fileContent, 'line1\nLINE_TWO\nline3\nline4');
+
+  const missing = await (await computer({ action: 'edit', sandboxId: 'sb1', path: '/home/user/a.txt', old_text: 'nope', new_text: 'x' })).json();
+  assert.match(missing.error, /not found/);
+
+  fileContent = 'dup\ndup';
+  const dup = await (await computer({ action: 'edit', sandboxId: 'sb1', path: '/home/user/a.txt', old_text: 'dup', new_text: 'x' })).json();
+  assert.match(dup.error, /multiple locations/);
 });
 
 test('cleanOutputPath accepts only paths inside the folder', () => {
