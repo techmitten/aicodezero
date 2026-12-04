@@ -244,6 +244,9 @@ export default function BuildPanel({
           webSearch={webSearch}
           onWebSearchChange={onWebSearchChange}
         />
+        <p className="mt-1.5 text-center text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+          AI can make mistakes.
+        </p>
       </div>
     </div>
     </div>
