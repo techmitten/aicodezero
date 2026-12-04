@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { zipSync } from 'fflate';
 import {
-  ArrowUp, Bot, ChevronRight, Cpu, Download, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Plus,
-  RefreshCw, Square, Terminal, TriangleAlert, X,
+  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Plus,
+  RefreshCw, ShieldCheck, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
 import ConfirmModal from './ConfirmModal';
@@ -30,6 +30,8 @@ const TOOL_LABEL = {
   read_file: { Icon: FileText, verb: 'Read', running: 'Reading' },
   write_file: { Icon: FilePen, verb: 'Wrote', running: 'Writing' },
   edit_file: { Icon: FilePen, verb: 'Edited', running: 'Editing' },
+  open_preview: { Icon: Eye, verb: 'Previewed', running: 'Opening preview' },
+  lint: { Icon: ShieldCheck, verb: 'Linted', running: 'Linting' },
 };
 
 const MAX_ATTACH_BYTES = 1_000_000;
@@ -115,7 +117,61 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
   );
 }
 
-const toolSubject = (name, args) => (name === 'run_command' ? String(args.command || '') : String(args.path || ''));
+function PreviewPanel({ preview, reloadKey, onReload, onClose }) {
+  if (!preview?.url) return null;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-white/10">
+        <span className="min-w-0 flex-1 truncate rounded-md bg-slate-200/70 px-2 py-1 font-mono text-xs text-slate-700 dark:bg-white/10 dark:text-slate-300">
+          {`port ${preview.port}${preview.path && preview.path !== '/' ? preview.path : ''}`}
+        </span>
+        <button
+          type="button"
+          onClick={onReload}
+          aria-label="Reload preview"
+          title="Reload preview"
+          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          <RefreshCw size={13} aria-hidden="true" />
+        </button>
+        <ConfirmedLink
+          href={preview.url}
+          site="Pollinations sandbox preview"
+          why="To open this app preview in a new browser tab."
+          aria-label="Open preview in new tab"
+          title="Open in new tab"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          <ExternalLink size={13} aria-hidden="true" />
+        </ConfirmedLink>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close preview"
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-slate-200 lg:hidden dark:text-slate-300 dark:hover:bg-white/10"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <iframe
+        key={`${preview.url}:${reloadKey}`}
+        src={preview.url}
+        title="Agent Live Preview"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+        className="min-h-0 w-full flex-1 border-0 bg-white"
+      />
+    </div>
+  );
+}
+
+const toolSubject = (name, args) => {
+  if (name === 'run_command') return String(args.command || '');
+  if (name === 'open_preview') return `port ${args.port || ''}${args.path && args.path !== '/' ? args.path : ''}`;
+  if (name === 'lint') return String(args.path || '/home/user');
+  return String(args.path || '');
+};
 
 const COMPUTER_STATUS = {
   off: { label: 'Computer starts when needed', tone: 'text-slate-600 dark:text-slate-400' },
@@ -125,15 +181,20 @@ const COMPUTER_STATUS = {
 
 function ToolStep({ step }) {
   const [open, setOpen] = useState(false);
-  const { Icon, verb, running } = TOOL_LABEL[step.name] || { Icon: Cpu, verb: 'Used', running: 'Using' };
+  const base = TOOL_LABEL[step.name] || { Icon: Cpu, verb: 'Used', running: 'Using' };
+  const Icon = base.Icon;
+  const verb = step.name === 'lint' && step.args?.auto ? 'Auto-linted' : base.verb;
+  const running = step.name === 'lint' && step.args?.auto ? 'Auto-linting' : base.running;
   const r = step.result || {};
-  const failed = Boolean(r.error) || (step.name === 'run_command' && r.exitCode != null && r.exitCode !== 0);
-  const detail = step.name === 'run_command'
+  const hasExit = step.name === 'run_command' || step.name === 'lint';
+  const failed = Boolean(r.error) || (hasExit && r.exitCode != null && r.exitCode !== 0);
+  const detail = hasExit
     ? [r.stdout, r.stderr && `stderr:\n${r.stderr}`].filter(Boolean).join('\n') || (r.error ? '' : '(no output)')
     : step.name === 'read_file' ? r.content
       : step.name === 'write_file' ? String(step.args.content || '')
         : step.name === 'edit_file' ? `- ${String(step.args.old_text || '')}\n+ ${String(step.args.new_text || '')}`
-          : '';
+          : step.name === 'open_preview' ? String(r.previewUrl || '')
+            : '';
   return (
     <div className="rounded-xl border border-slate-300/80 bg-surface text-[13px] shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
       <button
@@ -148,7 +209,7 @@ function ToolStep({ step }) {
           : <Icon size={14} className={`shrink-0 ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700'}`} aria-hidden="true" />}
         <span className="shrink-0 font-semibold text-slate-900">{step.status === 'running' ? running : verb}</span>
         <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-slate-900 dark:bg-white/10">{toolSubject(step.name, step.args)}</code>
-        {step.name === 'run_command' && r.exitCode != null && (
+        {(step.name === 'run_command' || step.name === 'lint') && r.exitCode != null && (
           <span className={`shrink-0 font-mono text-xs ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600'}`}>exit {r.exitCode}</span>
         )}
         {(detail || r.error) && step.status !== 'running' && (
@@ -216,6 +277,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const filesRef = useRef(files);
   filesRef.current = files;
   const [filesOpen, setFilesOpen] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [previewReloadKey, setPreviewReloadKey] = useState(0);
+  const [rightTab, setRightTab] = useState('files');
   const [filesLoading, setFilesLoading] = useState(false);
   const [filesError, setFilesError] = useState('');
   const [downloading, setDownloading] = useState('');
@@ -469,6 +533,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           return list;
         });
         if (event.type === 'computer') setComputer('on');
+        if (event.type === 'preview') {
+          setPreview({ url: event.url, port: event.port, path: event.path || '/' });
+          setPreviewReloadKey((k) => k + 1);
+          setRightTab('preview');
+        }
         if (event.type === 'tool' && event.status === 'done') scheduleRefresh();
       };
       try {
@@ -485,6 +554,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         if (err instanceof AgentError && err.ended) {
           setComputer('ended');
           setFiles([]);
+          setPreview(null);
+          setRightTab('files');
         }
         addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
         if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
@@ -553,6 +624,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     clearTimeout(refreshTimerRef.current);
     setFiles([]);
     setFilesError('');
+    setPreview(null);
+    setRightTab('files');
+    setFilesOpen(false);
     waitingRef.current = null;
     setSignIn(null);
     onNewChat?.();
@@ -569,11 +643,22 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           <Cpu size={13} aria-hidden="true" />
           {status.label}
         </span>
+        {preview && (
+          <button
+            type="button"
+            onClick={() => { setRightTab('preview'); setFilesOpen(true); }}
+            aria-label="Preview"
+            className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+          >
+            <Eye size={13} aria-hidden="true" />
+            Preview
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => setFilesOpen(true)}
+          onClick={() => { setRightTab('files'); setFilesOpen(true); }}
           aria-label={`Files (${files.length})`}
-          className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+          className={`${preview ? '' : 'ml-auto '}inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10`}
         >
           <FolderOpen size={13} aria-hidden="true" />
           Files{files.length ? ` (${files.length})` : ''}
@@ -747,19 +832,76 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       </form>
       </div>
 
-      <FilesPanel
-        files={files}
-        computer={computer}
-        loading={filesLoading}
-        error={filesError}
-        downloading={downloading}
-        downloadingAll={downloadingAll}
-        onRefresh={refreshFiles}
-        onDownload={downloadFile}
-        onDownloadAll={downloadAllFiles}
-        onClose={() => setFilesOpen(false)}
-        className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 lg:static lg:z-auto lg:flex lg:w-72 lg:shrink-0 lg:border-l`}
-      />
+      {preview ? (
+        <div
+          className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:static lg:z-auto lg:flex lg:shrink-0 lg:border-l lg:bg-transparent ${
+            rightTab === 'preview' ? 'lg:w-[48%] lg:max-w-2xl' : 'lg:w-72'
+          }`}
+        >
+          <div className="flex items-center gap-1 border-b border-slate-200 px-3 py-1.5 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => setRightTab('preview')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                rightTab === 'preview'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
+              }`}
+            >
+              <Eye size={13} aria-hidden="true" />
+              Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => setRightTab('files')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                rightTab === 'files'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
+              }`}
+            >
+              <FolderOpen size={13} aria-hidden="true" />
+              Files{files.length ? ` (${files.length})` : ''}
+            </button>
+          </div>
+          {rightTab === 'preview' ? (
+            <PreviewPanel
+              preview={preview}
+              reloadKey={previewReloadKey}
+              onReload={() => setPreviewReloadKey((k) => k + 1)}
+              onClose={() => setFilesOpen(false)}
+            />
+          ) : (
+            <FilesPanel
+              files={files}
+              computer={computer}
+              loading={filesLoading}
+              error={filesError}
+              downloading={downloading}
+              downloadingAll={downloadingAll}
+              onRefresh={refreshFiles}
+              onDownload={downloadFile}
+              onDownloadAll={downloadAllFiles}
+              onClose={() => setFilesOpen(false)}
+              className="flex min-h-0 flex-1"
+            />
+          )}
+        </div>
+      ) : (
+        <FilesPanel
+          files={files}
+          computer={computer}
+          loading={filesLoading}
+          error={filesError}
+          downloading={downloading}
+          downloadingAll={downloadingAll}
+          onRefresh={refreshFiles}
+          onDownload={downloadFile}
+          onDownloadAll={downloadAllFiles}
+          onClose={() => setFilesOpen(false)}
+          className={`${filesOpen ? 'flex' : 'hidden'} absolute inset-0 z-20 lg:static lg:z-auto lg:flex lg:w-72 lg:shrink-0 lg:border-l`}
+        />
+      )}
       </div>
       {confirmNewChat && (
         <ConfirmModal

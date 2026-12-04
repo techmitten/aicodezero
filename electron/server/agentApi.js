@@ -55,6 +55,10 @@ const SYSTEM_PROMPT = `You are the Agent in AI Code Zero: a capable, general-pur
 
 Use the computer whenever it helps: run code to compute or check answers, write and test programs, fetch and process data, convert files. Work in /home/user. The computer is private to this user, starts when you first use a tool, and is deleted when the chat ends.
 
+Live preview for web & React apps: When building a web app, React app, or interactive site, you can show it live in the user's Preview panel using \`open_preview\`. Start the server in the background bound to 0.0.0.0 (e.g. \`nohup npm run dev -- --host 0.0.0.0 --port 5173 > /tmp/dev.log 2>&1 &\`), and for Vite projects set \`server: { host: true, allowedHosts: true }\` in \`vite.config.*\` so \`*.pollinations.app\` hosts are allowed. Wait briefly, verify it responds locally, then call \`open_preview\`.
+
+Linting: Code files you write or edit are automatically linted when needed, and you can also call \`lint\` on a file or project directory at any time to check for syntax, ESLint, or TypeScript issues.
+
 Files for the user: Treat ${OUTPUTS_DIR} as your primary output medium and ALWAYS save every file you make for the user there. Whenever generating structured data (JSON, YAML, CSV, SQL), code/scripts, or multi-item tables/reports (>15 lines or structured records), write them to a cleanly named file in ${OUTPUTS_DIR} (e.g., comparison.json, results.csv, report.md), even when not asked for a file. This folder is the only place shown in their Files panel for download; anything elsewhere is invisible and lost when the chat ends. Keep scratch work (cloned repos, installs, temp files) outside it and copy finished results in. Downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB per file, so zip or split larger output inside ${OUTPUTS_DIR}.
 
 Rules:
@@ -128,6 +132,34 @@ const TOOLS = [
           new_text: { type: 'string', description: 'Replacement text.' },
         },
         required: ['path', 'old_text', 'new_text'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'open_preview',
+      description: 'Open a live preview of a web app or dev server running on your Linux computer. Start the server in the background bound to 0.0.0.0 first, verify it is listening, then call open_preview.',
+      parameters: {
+        type: 'object',
+        properties: {
+          port: { type: 'integer', description: 'TCP port the server is listening on (1-65535), e.g. 5173 or 3000.' },
+          path: { type: 'string', description: 'Optional URL path to open, starting with / (default /).' },
+        },
+        required: ['port'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'lint',
+      description: 'Lint and syntax-check a file or project directory. Runs the project linter (npm run lint / eslint / tsc --noEmit) if configured, or falls back to syntax checks.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'File or directory path to lint (default /home/user).' },
+        },
       },
     },
   },
@@ -422,6 +454,54 @@ const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, lo
   }
 };
 
+const cleanPreviewPath = (value) => {
+  const raw = String(value || '/').trim() || '/';
+  if (raw.length > 500 || /[\0\n\r]/.test(raw)) return null;
+  const normalized = raw.startsWith('/') ? raw : `/${raw}`;
+  if (normalized.startsWith('//') || normalized.split('/').includes('..')) return null;
+  return normalized;
+};
+
+const buildLintCommand = (targetPath) => {
+  const q = shellQuote(targetPath || '/home/user');
+  return [
+    `target=${q}`,
+    'if [ ! -e "$target" ]; then echo "Path not found: $target" >&2; exit 2; fi',
+    'if [ -f "$target" ]; then dir=$(dirname "$target"); else dir="$target"; fi',
+    'proj="$dir"',
+    'while [ "$proj" != "/" ] && [ ! -f "$proj/package.json" ]; do proj=$(dirname "$proj"); done',
+    'if [ -d "$target" ] && [ -f "$proj/package.json" ] && node -e "const p=require(process.argv[1]); process.exit(p.scripts && p.scripts.lint ? 0 : 1)" "$proj/package.json" 2>/dev/null; then',
+    '  cd "$proj" && npm run lint --silent',
+    '  rc=$?',
+    '  if [ $rc -eq 0 ] && [ -f "$proj/tsconfig.json" ] && [ -x "$proj/node_modules/.bin/tsc" ]; then "$proj/node_modules/.bin/tsc" --noEmit; rc=$?; fi',
+    '  exit $rc',
+    'fi',
+    'if [ -f "$proj/package.json" ] && [ -x "$proj/node_modules/.bin/eslint" ]; then',
+    '  cd "$proj" && "$proj/node_modules/.bin/eslint" "$target"',
+    '  exit $?',
+    'fi',
+    'check_file() {',
+    '  f="$1"',
+    '  case "$f" in',
+    '    *.js|*.mjs|*.cjs) node --check "$f" ;;',
+    '    *.json) node -e "JSON.parse(require(\'fs\').readFileSync(process.argv[1], \'utf8\'))" "$f" ;;',
+    '    *.py) python3 -m py_compile "$f" ;;',
+    '    *) return 0 ;;',
+    '  esac',
+    '}',
+    'rc=0',
+    'if [ -f "$target" ]; then',
+    '  check_file "$target" || rc=$?',
+    'else',
+    '  while IFS= read -r -d "" f; do',
+    '    check_file "$f" || rc=$?',
+    '  done < <(find "$target" -maxdepth 4 \\( -name node_modules -o -name .git -o -name dist -o -name build \\) -prune -o -type f \\( -name "*.js" -o -name "*.mjs" -o -name "*.cjs" -o -name "*.json" -o -name "*.py" \\) -print0)',
+    'fi',
+    'if [ $rc -eq 0 ]; then echo "Syntax check passed."; fi',
+    'exit $rc',
+  ].join('\n');
+};
+
 const handleComputer = async (body, ctx) => {
   const { key, fetchImpl, log } = ctx;
   const action = String(body?.action || '');
@@ -439,9 +519,9 @@ const handleComputer = async (body, ctx) => {
     return json({ ended: true });
   }
   if (action === 'list' || action === 'download') return handleFiles(given, action, body, ctx);
-  if (!['run', 'read', 'write', 'edit'].includes(action)) return fail(400, 'Unknown action.');
+  if (!['run', 'read', 'write', 'edit', 'preview', 'lint'].includes(action)) return fail(400, 'Unknown action.');
   const path = String(body?.path || '');
-  if (action !== 'run' && !path) return fail(400, 'Missing path.');
+  if (['read', 'write', 'edit'].includes(action) && !path) return fail(400, 'Missing path.');
   const command = String(body?.command || '');
   if (action === 'run' && !command.trim()) return fail(400, 'Missing command.');
   const content = String(body?.content ?? '');
@@ -449,11 +529,48 @@ const handleComputer = async (body, ctx) => {
   const oldText = String(body?.old_text ?? '');
   const newText = String(body?.new_text ?? '');
   if (action === 'edit' && !oldText) return fail(400, 'Missing old_text.');
+  let previewPort = 0;
+  let previewPath = '/';
+  if (action === 'preview') {
+    previewPort = Number(body?.port);
+    if (!Number.isInteger(previewPort) || previewPort < 1 || previewPort > 65535) return fail(400, 'Invalid preview port.');
+    previewPath = cleanPreviewPath(body?.path);
+    if (!previewPath) return fail(400, 'Invalid preview path.');
+  }
 
   const { sandboxId, started = false, refused } = await sandboxFor(given, ctx);
   if (refused) return refused;
   const answer = (result) => json({ sandboxId, started, ...result });
   try {
+    if (action === 'preview') {
+      const probe = await callMachines(fetchImpl, key, 'run_command', {
+        sandboxId,
+        command: `curl -sS -o /dev/null --max-time 3 ${shellQuote(`http://127.0.0.1:${previewPort}${previewPath}`)} || ss -tln | grep -q ':${previewPort} '`,
+        timeoutMs: 8000,
+      });
+      if (probe?.exitCode !== 0) {
+        return answer({ error: `Nothing is listening on port ${previewPort}. Start the server in the background bound to 0.0.0.0 first and check its log.` });
+      }
+      const previewUrl = `https://${previewPort}-${sandboxId}.pollinations.app${previewPath}`;
+      return answer({ previewUrl, port: previewPort, path: previewPath });
+    }
+    if (action === 'lint') {
+      const targetPath = path || '/home/user';
+      const result = await callMachines(fetchImpl, key, 'run_command', {
+        sandboxId,
+        command: buildLintCommand(targetPath),
+        cwd: '/home/user',
+        timeoutMs: 60_000,
+      });
+      const exitCode = typeof result === 'object' ? result.exitCode ?? null : null;
+      return answer({
+        ok: exitCode === 0,
+        exitCode,
+        path: targetPath,
+        stdout: clip(typeof result === 'object' ? result.stdout : result),
+        stderr: clip(typeof result === 'object' ? result.stderr : ''),
+      });
+    }
     if (action === 'run') {
       const seconds = Math.min(MAX_COMMAND_SECONDS, Math.max(1, Number(body?.timeoutSeconds) || 60));
       const result = await callMachines(fetchImpl, key, 'run_command', {

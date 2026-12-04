@@ -115,7 +115,33 @@ const runTool = async (name, args, chatComputer, signal, { truncated = false } =
     });
     return { output: r.error ? `Error: ${r.error}` : `Edited ${args.path}.`, result: r };
   }
+  if (name === 'open_preview') {
+    const r = await computer({ action: 'preview', port: args.port, path: args.path });
+    return { output: r.error ? `Error: ${r.error}` : `Live preview opened at ${r.previewUrl}`, result: r };
+  }
+  if (name === 'lint') {
+    const r = await computer({ action: 'lint', path: args.path });
+    if (r.error) return { output: `Error: ${r.error}`, result: r };
+    const text = [r.stdout, r.stderr && `stderr:\n${r.stderr}`].filter(Boolean).join('\n') || '(no output)';
+    return { output: `Lint ${r.ok ? 'passed' : 'failed'} (exit ${r.exitCode ?? 'unknown'}):\n${text}`, result: r };
+  }
   return { output: `Error: there is no tool named ${name}.`, result: { error: 'Unknown tool' } };
+};
+
+const LINTABLE_EXT_RE = /\.(?:js|jsx|ts|tsx|mjs|cjs|json|py)$/i;
+
+const commonParentDir = (paths) => {
+  const dirs = [...paths].map((p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) || '/' : '/'));
+  if (!dirs.length) return '/home/user';
+  let prefix = dirs[0].split('/');
+  for (const d of dirs.slice(1)) {
+    const parts = d.split('/');
+    let i = 0;
+    while (i < prefix.length && i < parts.length && prefix[i] === parts[i]) i += 1;
+    prefix = prefix.slice(0, i);
+  }
+  const joined = prefix.join('/') || '/';
+  return joined === '/' || joined === '/home' ? dirs[0] : joined;
 };
 
 // Runs the agent on `messages` (the API conversation, ending with the new
@@ -130,6 +156,8 @@ const runTool = async (name, args, chatComputer, signal, { truncated = false } =
 export async function runAgent({ messages, computer, onEvent: listener = null, signal = null }) {
   const onEvent = (event) => listener?.(event);
   const convo = [...messages];
+  const dirtyPaths = new Set();
+  let autoLintRuns = 0;
   try {
     for (let turn = 0; turn < AGENT_MAX_TURNS; turn += 1) {
       onEvent({ type: 'thinking' });
@@ -140,7 +168,23 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
         const suffix = truncated && !message.tool_calls?.length ? '\n\n*(Response hit the output limit — say “continue” for the rest.)*' : '';
         onEvent({ type: 'text', text: `${message.content}${suffix}` });
       }
-      if (!message.tool_calls?.length) return convo;
+      if (!message.tool_calls?.length) {
+        if (!dirtyPaths.size || autoLintRuns >= 3 || turn + 1 >= AGENT_MAX_TURNS) return convo;
+        const targetPath = dirtyPaths.size === 1 ? [...dirtyPaths][0] : commonParentDir(dirtyPaths);
+        dirtyPaths.clear();
+        autoLintRuns += 1;
+        const lintId = `auto-lint-${turn}`;
+        const lintArgs = { path: targetPath, auto: true };
+        onEvent({ type: 'tool', id: lintId, name: 'lint', args: lintArgs, status: 'running' });
+        const { output, result } = await runTool('lint', lintArgs, computer, signal);
+        onEvent({ type: 'tool', id: lintId, name: 'lint', args: lintArgs, status: 'done', result });
+        if (result?.ok || result?.exitCode === 0) return convo;
+        convo.push({
+          role: 'user',
+          content: `[Auto-lint] Linting \`${targetPath}\` found issues:\n${output}\n\nFix these lint or syntax errors and verify before finishing.`,
+        });
+        continue;
+      }
       const calls = message.tool_calls.map((call) => {
         const name = call.function?.name || '';
         const args = parseArgs(call);
@@ -150,6 +194,16 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
       const execCall = async ({ call, name, args }) => {
         const { output, result } = await runTool(name, args, computer, signal, { truncated });
         if (result?.started) onEvent({ type: 'computer', started: true });
+        if (name === 'open_preview' && result?.previewUrl) {
+          onEvent({ type: 'preview', url: result.previewUrl, port: result.port, path: result.path || '/' });
+        }
+        if ((name === 'write_file' || name === 'edit_file') && !result?.error && LINTABLE_EXT_RE.test(String(args?.path || ''))) {
+          dirtyPaths.add(String(args.path));
+        } else if (name === 'lint' && !result?.error) {
+          dirtyPaths.clear();
+        } else if (name === 'run_command' && !result?.error && /\b(eslint|lint)\b/i.test(String(args?.command || ''))) {
+          dirtyPaths.clear();
+        }
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'done', result });
         return { role: 'tool', tool_call_id: call.id, content: String(output ?? '') };
       };

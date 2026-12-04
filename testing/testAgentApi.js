@@ -127,7 +127,7 @@ test('the server picks the model, system prompt and tools, on the user’s key',
   assert.equal(sent.body.model, AGENT_MODEL);
   assert.equal(sent.body.messages[0].role, 'system');
   assert.equal(sent.body.messages.filter((m) => m.role === 'system').length, 1);
-  assert.deepEqual(sent.body.tools.map((t) => t.function.name), ['run_command', 'read_file', 'write_file', 'edit_file']);
+  assert.deepEqual(sent.body.tools.map((t) => t.function.name), ['run_command', 'read_file', 'write_file', 'edit_file', 'open_preview', 'lint']);
   assert.match(sent.body.messages[0].content, /ALWAYS save every file you make for the user[^]*\/home\/user\/outputs/);
   assert.equal(sent.body.max_tokens, MAX_OUTPUT_TOKENS);
 });
@@ -370,4 +370,49 @@ test('the Pollinations sign-in asks for the Machines permission', async () => {
     method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}',
   }), ENV, memoryTokens('', ''), { fetch: fetchImpl });
   assert.equal(bodies[0].scope, 'machines');
+});
+
+test('preview validates port/path, probes the sandbox port, and returns the sandbox URL', async () => {
+  const { computer } = setup({
+    overrides: {
+      run_command: (args) => (args.command.includes(':5173')
+        ? sse(toolText({ exitCode: 0, stdout: '', stderr: '' }))
+        : sse(toolText({ exitCode: 1, stdout: '', stderr: '' }))),
+    },
+  });
+
+  const badPort = await computer({ action: 'preview', sandboxId: 'sb1', port: 70000 });
+  assert.equal(badPort.status, 400);
+
+  const badPath = await computer({ action: 'preview', sandboxId: 'sb1', port: 5173, path: '/../etc/passwd' });
+  assert.equal(badPath.status, 400);
+
+  const down = await (await computer({ action: 'preview', sandboxId: 'sb1', port: 3000 })).json();
+  assert.match(down.error, /Nothing is listening on port 3000/);
+
+  const ok = await (await computer({ action: 'preview', sandboxId: 'sb1', port: 5173, path: 'app' })).json();
+  assert.equal(ok.previewUrl, 'https://5173-sb1.pollinations.app/app');
+  assert.equal(ok.port, 5173);
+  assert.equal(ok.path, '/app');
+});
+
+test('lint runs in the sandbox and reports pass or failure', async () => {
+  let pass = true;
+  const { computer } = setup({
+    overrides: {
+      run_command: () => sse(toolText(pass
+        ? { exitCode: 0, stdout: 'Syntax check passed.', stderr: '' }
+        : { exitCode: 1, stdout: '', stderr: 'Unexpected token' })),
+    },
+  });
+
+  const ok = await (await computer({ action: 'lint', sandboxId: 'sb1', path: '/home/user/app' })).json();
+  assert.equal(ok.ok, true);
+  assert.equal(ok.exitCode, 0);
+
+  pass = false;
+  const failRes = await (await computer({ action: 'lint', sandboxId: 'sb1', path: '/home/user/app' })).json();
+  assert.equal(failRes.ok, false);
+  assert.equal(failRes.exitCode, 1);
+  assert.match(failRes.stderr, /Unexpected token/);
 });
