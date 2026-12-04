@@ -6,6 +6,7 @@ import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import ConfirmModal from './ConfirmModal';
 import { MODEL_SIZE_LABEL } from '../lib/whisperModel';
 import { matchSkillCommands } from '../lib/skills';
+import ChatModeToggle from './ChatModeToggle';
 
 // Shown once the voice model has downloaded. The two halves take turns in one
 // short line (the full sentence was too long for the composer's footer): the
@@ -32,8 +33,8 @@ function VoiceReadyLabel() {
 // Names for the web search tooltip, by provider id (lib/providerWeb.js).
 const WEB_SEARCH_PROVIDERS = { deepseek: 'DeepSeek', anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', xai: 'xAI', openrouter: 'OpenRouter' };
 
-// Prompt textarea with its attach/voice/submit footer. Build/Ask lives in the
-// build pane's header (ChatModeToggle).
+// Prompt textarea with its attach/screenshot/web-search/mode/voice/submit footer.
+// Desktop Enter sends; touch keyboards keep Enter for newlines. Cmd/Ctrl+Enter sends.
 // Desktop Enter sends; touch keyboards keep Enter for newlines. Cmd/Ctrl+Enter sends.
 // The textarea auto-grows to a cap before scrolling.
 export default function PromptInput({
@@ -61,6 +62,7 @@ export default function PromptInput({
   webSearchProvider = '',
   webSearch = false,
   onWebSearchChange,
+  onChatModeChange = null,
   voiceInput = false,
   // Extra keys at the end of the footer's left group (the home page puts its
   // studio switch here). Omitted everywhere else.
@@ -319,9 +321,9 @@ export default function PromptInput({
         {/* On a narrow screen the left keys wrap among themselves, so mic and
             send stay at the end of the last row instead of on a row alone. */}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
-          {!isGenerating ? (
-            <>
-              {onAttachFile && (
+          {(onChatModeChange || (!isGenerating && (showAttach || showScreenshot || showWebSearch))) && (
+            <div className="prompt-input-mode">
+              {!isGenerating && onAttachFile && (
               <input
                 ref={fileInputRef}
                 type="file"
@@ -330,47 +332,46 @@ export default function PromptInput({
                 className="hidden"
               />
               )}
-              {(showAttach || showScreenshot || showWebSearch) && (
-              <div className="prompt-input-mode">
-                {showAttach && (
+              {!isGenerating && showAttach && (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Attach an image from your device"
+                title="Attach an image from your device"
+                className="chat-mode-option min-w-(--composer-key-size)! p-0!"
+              >
+                <Paperclip size={18} aria-hidden="true" />
+              </button>
+              )}
+              {!isGenerating && showScreenshot && (
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Attach an image from your device"
-                  title="Attach an image from your device"
+                  onClick={onAttachScreenshot}
+                  disabled={isCapturingScreenshot}
+                  aria-label={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
+                  title={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
                   className="chat-mode-option min-w-(--composer-key-size)! p-0!"
                 >
-                  <Paperclip size={18} aria-hidden="true" />
+                  {isCapturingScreenshot ? <Loader2 className="animate-spin" size={18} /> : <Camera size={18} aria-hidden="true" />}
                 </button>
-                )}
-                {showScreenshot && (
-                  <button
-                    type="button"
-                    onClick={onAttachScreenshot}
-                    disabled={isCapturingScreenshot}
-                    aria-label={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
-                    title={isCapturingScreenshot ? 'Capturing preview screenshot...' : 'Attach a screenshot of the preview'}
-                    className="chat-mode-option min-w-(--composer-key-size)! p-0!"
-                  >
-                    {isCapturingScreenshot ? <Loader2 className="animate-spin" size={18} /> : <Camera size={18} aria-hidden="true" />}
-                  </button>
-                )}
-                {showWebSearch && (
-                  <button
-                    type="button"
-                    onClick={() => onWebSearchChange(!webSearch)}
-                    aria-pressed={webSearch}
-                    aria-label={webSearchTitle}
-                    title={webSearchTitle}
-                    className="chat-mode-option prompt-web-search min-w-(--composer-key-size)! p-0!"
-                  >
-                    <Globe size={18} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
               )}
-            </>
-          ) : null}
+              {!isGenerating && showWebSearch && (
+                <button
+                  type="button"
+                  onClick={() => onWebSearchChange(!webSearch)}
+                  aria-pressed={webSearch}
+                  aria-label={webSearchTitle}
+                  title={webSearchTitle}
+                  className="chat-mode-option prompt-web-search min-w-(--composer-key-size)! p-0!"
+                >
+                  <Globe size={18} aria-hidden="true" />
+                </button>
+              )}
+              {onChatModeChange && (
+                <ChatModeToggle chatMode={chatMode} onChatModeChange={onChatModeChange} disabled={isGenerating} />
+              )}
+            </div>
+          )}
           {footerExtra}
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">

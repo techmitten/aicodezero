@@ -14,7 +14,6 @@ import { safeStorage } from '../lib/config';
 import { displayBuildPrompt } from '../lib/buildMessages';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
-import ChatModeToggle from './ChatModeToggle';
 import ProjectRowMenu from './ProjectRowMenu';
 import RailMenu, { railMenuItemClass } from './RailMenu';
 import { RenameProjectModal, DeleteProjectModal } from './ProjectActionModals';
@@ -147,9 +146,6 @@ export default function HeroSidebar({
   onMobileViewChange,
   onNewChat,
   canNewChat = false,
-  chatMode = 'build',
-  onChatModeChange,
-  isGenerating = false,
 }) {
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
@@ -355,11 +351,6 @@ export default function HeroSidebar({
       )}
 
       <div className="ml-auto flex items-center gap-1 lg:hidden">
-        {/* Build/Ask, which sits in the build pane's header at lg and up;
-            that header is folded away here. Only with the chat showing. */}
-        {workspaceActive && onChatModeChange && mobileView === 'chat' && (
-          <ChatModeToggle chatMode={chatMode} onChatModeChange={onChatModeChange} disabled={isGenerating} className="hero-rail-mode" />
-        )}
         <button
           type="button"
           onClick={() => setMenuOpen(true)}

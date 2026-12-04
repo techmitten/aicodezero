@@ -526,13 +526,6 @@
   white-space: nowrap;
 }
 
-/* In the build pane's header and the phone top bar (ChatModeToggle): a
-   header-sized key rather than a composer one. */
-.chat-mode-reel:is(.build-panel-mode, .hero-rail-mode) {
-  --composer-key-size: 32px;
-  --composer-key-radius: 9px;
-}
-
 .chat-mode-reel:disabled {
   cursor: not-allowed;
   opacity: 0.5;
