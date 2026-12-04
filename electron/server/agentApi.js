@@ -114,7 +114,7 @@ const fail = (status, error, extra = {}) => json({ error, ...extra }, status);
 
 export const SIGNED_OUT = 'Sign in to Pollinations to use the Agent. It runs on your own Pollen.';
 export const NO_POLLEN = 'Your Pollinations sign-in has used up its Pollen budget, or your account is out of Pollen. Add Pollen on Pollinations, or sign in again with a bigger budget.';
-export const NO_MACHINES = 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and tick “Machines” on the Pollinations approval page.';
+export const NO_MACHINES = 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and check “Run hosted sandboxes” on the Pollinations approval page.';
 export const NO_MODEL = `Your Pollinations sign-in doesn’t allow the Agent’s model (${AGENT_MODEL}). Sign in again and allow text models.`;
 export const COMPUTERS_BUSY = 'Your Pollinations account is running as many computers as it can. Close other Agent chats, or wait up to 10 minutes for unused computers to stop, then try again.';
 const UNAVAILABLE = 'The Agent is unavailable right now. Please try again later.';

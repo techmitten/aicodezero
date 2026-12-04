@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, LogIn, Paperclip, Plus,
+  ArrowUp, Bot, ChevronRight, Cpu, Download, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Plus,
   RefreshCw, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
-import { ConfirmedLink } from './ExternalLinkConfirm';
-import { useExternalConfirm } from '../hooks/useExternalConfirm';
+import PollinationsSignIn from './PollinationsSignIn';
 import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
-import { pollinationsCheckLogin, pollinationsStartLogin } from '../lib/pollinations';
-import { POLLINATIONS_EARNINGS } from '../lib/pollinationsApp';
 import { checkContent } from '../lib/moderation';
 import { saveFile } from '../lib/saveFile';
 
@@ -23,124 +20,6 @@ import { saveFile } from '../lib/saveFile';
 // computer (OUTPUTS_DIR in agentApi.js), and the Files panel is the user's
 // only view into the computer: it lists that folder and downloads from it.
 
-const SIGN_IN_POLL_MS = 3000;
-
-// The Pollinations sign-in, shown when the Agent can't run on the saved one:
-// none, expired, or without the Machines permission (`machines`). The same
-// sign-in as Settings → Extensions → Pollinations, so it replaces that one.
-function PollinationsSignIn({ machines, waiting, onSignedIn }) {
-  const { ask, dialog } = useExternalConfirm();
-  // idle | starting | waiting | checking
-  const [step, setStep] = useState('idle');
-  const [code, setCode] = useState(null);
-  const [error, setError] = useState('');
-  const [needsMachines, setNeedsMachines] = useState(machines);
-  const timer = useRef(null);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
-
-  const poll = async () => {
-    const result = await pollinationsCheckLogin();
-    if (!mounted.current) return;
-    if (result.pending) {
-      timer.current = setTimeout(poll, SIGN_IN_POLL_MS);
-      return;
-    }
-    setCode(null);
-    if (!result.signedIn) {
-      setError(result.error || 'The sign-in didn’t finish. Try again.');
-      setStep('idle');
-      return;
-    }
-    setStep('checking');
-    const status = await agentStatus();
-    if (!mounted.current) return;
-    if (status.signedIn && status.machines !== false) {
-      onSignedIn();
-      return;
-    }
-    setNeedsMachines(Boolean(status.signedIn));
-    setError(status.signedIn
-      ? 'Machines wasn’t ticked, so the Agent can’t use a computer. Sign in again and tick “Machines”.'
-      : status.error || 'The sign-in didn’t finish. Try again.');
-    setStep('idle');
-  };
-
-  const start = async () => {
-    setError('');
-    setStep('starting');
-    const result = await pollinationsStartLogin();
-    if (!mounted.current) return;
-    if (result.error) {
-      setError(result.error);
-      setStep('idle');
-      return;
-    }
-    setCode(result);
-    setStep('waiting');
-    try { window.open(result.verificationUrl, '_blank', 'noopener,noreferrer'); } catch { /* blocked */ }
-    timer.current = setTimeout(poll, SIGN_IN_POLL_MS);
-  };
-
-  const cancel = () => {
-    clearTimeout(timer.current);
-    setCode(null);
-    setStep('idle');
-  };
-
-  return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-white/70 px-3 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
-      {dialog}
-      <div className="flex items-start gap-2">
-        <LogIn size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-1">
-          <p>
-            {needsMachines
-              ? 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and tick “Machines” on the Pollinations page.'
-              : 'The Agent runs on your own Pollinations account. Sign in, and tick “Machines” on the Pollinations page so it can use a Linux computer.'}
-            {waiting && ' Your message is sent once you’re signed in.'}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Its replies and computer time are paid from your Pollen, within the budget you set there.
-            {POLLINATIONS_EARNINGS && ' Using Pollinations through AI Code Zero costs 25% more than using it directly; the extra supports AI Code Zero.'}
-          </p>
-        </div>
-      </div>
-      {step === 'waiting' && code ? (
-        <div className="space-y-1.5 pl-6 text-xs">
-          <p>
-            Approve AI Code Zero on the Pollinations page that opened. If no page opened,{' '}
-            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AI Code Zero on your Pollinations account." className="inline-flex items-center gap-1 font-semibold underline">
-              open it here<ExternalLink size={11} aria-hidden="true" />
-            </ConfirmedLink>.
-          </p>
-          <p>If Pollinations asks for a code, enter: <span className="select-all font-mono text-sm font-bold tracking-wider">{code.userCode}</span></p>
-          <p role="status" className="text-slate-500 dark:text-slate-400">Waiting for you to approve…</p>
-          <button type="button" onClick={cancel} className="cursor-pointer font-semibold underline">Cancel</button>
-        </div>
-      ) : (
-        <div className="pl-6">
-          <button
-            type="button"
-            onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AI Code Zero. Pollinations hosts the sign-in, so AI Code Zero never sees your password.' }, start)}
-            disabled={step !== 'idle'}
-            className="cursor-pointer rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:cursor-default disabled:opacity-60 dark:bg-white dark:text-slate-900"
-          >
-            {step === 'starting' ? 'Starting…' : step === 'checking' ? 'Checking…' : 'Sign in with Pollinations'}
-          </button>
-        </div>
-      )}
-      {error && <p role="alert" className="pl-6 text-xs text-red-600 dark:text-red-400">{error}</p>}
-    </div>
-  );
-}
-
 const TOOL_LABEL = {
   run_command: { Icon: Terminal, verb: 'Ran', running: 'Running' },
   read_file: { Icon: FileText, verb: 'Read', running: 'Reading' },
@@ -154,10 +33,10 @@ const MAX_DOWNLOAD_BYTES = 70_000;
 // The computer's outputs folder: every file the agent saved for the user.
 function FilesPanel({ files, computer, loading, error, downloading, onRefresh, onDownload, onClose, className = '' }) {
   return (
-    <aside className={`flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 dark:bg-slate-950/95 lg:bg-transparent lg:dark:bg-transparent ${className}`} aria-label="Files">
+    <aside className={`flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:bg-transparent ${className}`} aria-label="Files">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
         <FolderOpen size={15} className="text-slate-500 dark:text-slate-400" aria-hidden="true" />
-        <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">Files</h2>
+        <h2 className="text-sm font-bold text-slate-800">Files</h2>
         <button
           type="button"
           onClick={onRefresh}
@@ -175,7 +54,7 @@ function FilesPanel({ files, computer, loading, error, downloading, onRefresh, o
         )}
       </div>
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
-        {error && <p role="alert" className="m-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900 dark:bg-amber-500/15 dark:text-amber-100">{error}</p>}
+        {error && <p role="alert" className="m-2 rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900 dark:bg-amber-500/15">{error}</p>}
         {!files.length ? (
           <p className="px-2 py-6 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             {computer === 'ended'
@@ -196,11 +75,11 @@ function FilesPanel({ files, computer, loading, error, downloading, onRefresh, o
                     className="group flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-200/60 disabled:cursor-default dark:hover:bg-white/10"
                   >
                     <File size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700 dark:text-slate-200">{file.path}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700">{file.path}</span>
                     <span className={`shrink-0 text-[11px] ${tooBig ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>{formatSize(file.size)}</span>
                     {downloading === file.path
                       ? <Loader2 size={13} className="shrink-0 animate-spin text-slate-400" aria-hidden="true" />
-                      : <Download size={13} className={`shrink-0 ${tooBig ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-100'}`} aria-hidden="true" />}
+                      : <Download size={13} className={`shrink-0 ${tooBig ? 'text-slate-300' : 'text-slate-400 group-hover:text-slate-700'}`} aria-hidden="true" />}
                   </button>
                 </li>
               );
@@ -242,8 +121,8 @@ function ToolStep({ step }) {
         {step.status === 'running'
           ? <Loader2 size={14} className="shrink-0 animate-spin text-slate-400" aria-hidden="true" />
           : <Icon size={14} className={`shrink-0 ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`} aria-hidden="true" />}
-        <span className="shrink-0 font-semibold text-slate-700 dark:text-slate-200">{step.status === 'running' ? running : verb}</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-600 dark:text-slate-300">{toolSubject(step.name, step.args)}</code>
+        <span className="shrink-0 font-semibold text-slate-700">{step.status === 'running' ? running : verb}</span>
+        <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-slate-600">{toolSubject(step.name, step.args)}</code>
         {step.name === 'run_command' && r.exitCode != null && (
           <span className={`shrink-0 font-mono text-[11px] ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>exit {r.exitCode}</span>
         )}
@@ -252,7 +131,7 @@ function ToolStep({ step }) {
         )}
       </button>
       {open && (
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words border-t border-slate-200 px-3 py-2 font-mono text-[12px] text-slate-700 dark:border-white/10 dark:text-slate-300">
+        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word border-t border-slate-200 px-3 py-2 font-mono text-[12px] text-slate-700 dark:border-white/10">
           {r.error ? `Error: ${r.error}` : detail}
         </pre>
       )}
@@ -458,12 +337,31 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   }, [scheduleRefresh, onSave]);
 
   // The first message comes from the home page's composer.
+  // Scheduled on a 0ms timer so React StrictMode's mount→cleanup→remount
+  // cycle doesn't abort the first request before it can run.
   const sentInitial = useRef(false);
   useEffect(() => {
-    if (sentInitial.current || !initialPrompt) return;
-    sentInitial.current = true;
-    send(initialPrompt);
+    if (sentInitial.current || !initialPrompt) return undefined;
+    const id = setTimeout(() => {
+      if (sentInitial.current) return;
+      sentInitial.current = true;
+      send(initialPrompt);
+    }, 0);
+    return () => clearTimeout(id);
   }, [initialPrompt, send]);
+
+  // Prompt to sign in immediately if the workspace opens without a pending prompt.
+  useEffect(() => {
+    if (initialPrompt) return undefined;
+    let active = true;
+    agentStatus().then((status) => {
+      if (!active) return;
+      if (!status.signedIn || status.machines === false) {
+        setSignIn({ machines: Boolean(status.signedIn), waiting: false });
+      }
+    });
+    return () => { active = false; };
+  }, [initialPrompt]);
 
   // Signed in from the panel: a held message goes out.
   const onSignedIn = () => {
@@ -493,8 +391,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
-        <Bot size={18} className="text-slate-600 dark:text-slate-300" aria-hidden="true" />
-        <h1 className="text-sm font-bold text-slate-800 dark:text-slate-100">Agent</h1>
+        <Bot size={18} className="text-slate-600" aria-hidden="true" />
+        <h1 className="text-sm font-bold text-slate-800">Agent</h1>
         <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${status.tone}`}>
           <Cpu size={13} aria-hidden="true" />
           {status.label}
@@ -503,7 +401,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           type="button"
           onClick={() => setFilesOpen(true)}
           aria-label={`Files (${files.length})`}
-          className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+          className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
         >
           <FolderOpen size={13} aria-hidden="true" />
           Files{files.length ? ` (${files.length})` : ''}
@@ -512,7 +410,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           type="button"
           onClick={startNewChat}
           disabled={!items.length && !running}
-          className="inline-flex lg:ml-auto cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+          className="inline-flex lg:ml-auto cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
         >
           <Plus size={13} aria-hidden="true" />
           New chat
@@ -531,13 +429,13 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           {items.map((item, i) => {
             if (item.kind === 'user') {
               return (
-                <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-white dark:text-slate-900">
+                <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-white dark:text-slate-50">
                   {item.text}
                 </div>
               );
             }
             if (item.kind === 'assistant') {
-              return <div key={i} className="max-w-none text-sm text-slate-800 dark:text-slate-100"><Markdown text={item.text} /></div>;
+              return <div key={i} className="max-w-none text-sm text-slate-800"><Markdown text={item.text} /></div>;
             }
             if (item.kind === 'tool') return <ToolStep key={item.id || i} step={item} />;
             if (item.kind === 'thinking') {
@@ -550,7 +448,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             }
             if (item.kind === 'note') return <p key={i} className="text-xs text-slate-500 dark:text-slate-400">{item.text}</p>;
             return (
-              <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15 dark:text-amber-100">
+              <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{item.text}</span>
               </div>
@@ -567,14 +465,14 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         className="px-4 pb-3 pt-2"
         onSubmit={(e) => { e.preventDefault(); send(input); }}
       >
-        <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-[2rem] bg-white p-2 shadow-[0_10px_40px_-8px_rgba(30,41,90,0.18),0_2px_8px_rgba(30,41,90,0.06)] ring-1 ring-slate-900/[0.04] dark:bg-slate-900 dark:ring-white/10">
+        <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-4xl bg-surface p-2 shadow-[0_10px_40px_-8px_rgba(30,41,90,0.18),0_2px_8px_rgba(30,41,90,0.06)] ring-1 ring-slate-900/4 dark:ring-white/10">
           <button
             type="button"
             onClick={startNewChat}
             disabled={!items.length && !running}
             aria-label="New chat"
             title="New chat"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-800 transition-colors hover:bg-slate-200 disabled:cursor-default dark:bg-white/10 dark:text-slate-100 dark:hover:bg-white/15"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-800 transition-colors hover:bg-slate-200 disabled:cursor-default dark:bg-white/10 dark:hover:bg-white/15"
           >
             <Plus size={20} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -591,13 +489,13 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             rows={1}
             placeholder={running ? 'The Agent is working…' : 'Message the Agent...'}
             aria-label="Message the Agent"
-            className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-slate-400"
+            className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
           />
           <button
             type="button"
             aria-label="Attach a file"
             title="Attach a file"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 dark:hover:bg-white/10"
           >
             <Paperclip size={20} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -607,7 +505,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
               onClick={() => abortRef.current?.abort()}
               aria-label="Stop"
               title="Stop"
-              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
             >
               <Square size={14} fill="currentColor" aria-hidden="true" />
             </button>
@@ -617,7 +515,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
               disabled={!input.trim()}
               aria-label="Send"
               title="Send"
-              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] disabled:cursor-default dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
             >
               <ArrowUp size={20} strokeWidth={2.5} aria-hidden="true" />
             </button>

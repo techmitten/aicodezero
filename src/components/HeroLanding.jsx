@@ -179,6 +179,7 @@ export default function HeroLanding({
   workspace = null,
   isResuming = false,
   railHeld = false,
+  onAgentCheck,
   ...sidebarProps
 }) {
   const rail = useHeroRail({ held: railHeld });
@@ -315,7 +316,10 @@ export default function HeroLanding({
                           aria-pressed={studioMode === key}
                           aria-label={label}
                           title={label}
-                          onClick={() => { if (studioMode !== key) sidebarProps.onNewProject(key); }}
+                          onClick={() => {
+                            if (studioMode !== key) sidebarProps.onNewProject(key);
+                            else if (key === 'agent') onAgentCheck?.();
+                          }}
                           className="hero-studio-switch-btn hero-studio-key"
                           style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
                         >

@@ -29,6 +29,8 @@ const StoreModal = lazy(() => import('./components/store/StoreModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
+import { agentStatus } from './lib/agent';
+import { PollinationsSignInModal } from './components/PollinationsSignIn';
 import { forgetPixabayKey } from './lib/pixabay';
 import { forgetTavilyKey } from './lib/tavily';
 import { TriangleAlert, Loader2 } from 'lucide-react';
@@ -228,6 +230,14 @@ export default function App({ coldStart = false }) {
   // outside the build pipeline: { key, prompt?, projectId?, saved? } while
   // one is open. It saves itself as a project (useProjects saveAgentChat).
   const [agentSession, setAgentSession] = useState(null);
+  const [agentSignIn, setAgentSignIn] = useState(null);
+  const promptAgentSignInIfNeeded = useCallback(async () => {
+    const status = await agentStatus();
+    if (studioModeRef.current !== 'agent') return;
+    if (!status.signedIn || status.machines === false) {
+      setAgentSignIn({ machines: Boolean(status.signedIn) });
+    }
+  }, []);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
@@ -2885,7 +2895,9 @@ export default function App({ coldStart = false }) {
     // Switching studios on the home page keeps what was typed so far.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(target);
+    studioModeRef.current = target;
     if (keptPrompt) setPrompt(keptPrompt);
+    if (target === 'agent') promptAgentSignInIfNeeded();
     requestAnimationFrame(() => document.getElementById('prompt')?.focus());
   };
 
@@ -3070,6 +3082,7 @@ export default function App({ coldStart = false }) {
 
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     setAgentSession(null);
+    setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
     pendingRuntimeErrorRef.current = null;
@@ -3523,6 +3536,15 @@ export default function App({ coldStart = false }) {
         </Suspense>
       )}
 
+      {agentSignIn && (
+        <PollinationsSignInModal
+          key={agentSignIn.machines ? 'machines' : 'sign-in'}
+          machines={agentSignIn.machines}
+          onClose={() => setAgentSignIn(null)}
+          onSignedIn={() => setAgentSignIn(null)}
+        />
+      )}
+
       <UpdateNotice />
       <DesktopStorageNotice />
       {legalGate}
@@ -3553,6 +3575,7 @@ export default function App({ coldStart = false }) {
         onRetryInterruptedJob={handleRetryInterruptedJob}
         onDismissInterruptedJob={handleDismissInterruptedJob}
         onNewProject={requestLeave}
+        onAgentCheck={promptAgentSignInIfNeeded}
         onImportSite={() => requestLeave('import')}
         // The rail's Export key: the same downloads as the preview toolbar's
         // key, offered once a build is open.

@@ -587,8 +587,7 @@ export default function HeroSidebar({
         <RailMenu open={helpOpen} onClose={closeHelp} anchorRef={helpRef} label="Help">
           <a href={DOCS_URL} target="_blank" rel="noopener noreferrer" role="menuitem" className={railMenuItemClass} onClick={() => closeHelp(false)}>
             <BookOpen size={15} aria-hidden="true" />
-            <span className="flex-1">Documentation</span>
-            <kbd className="text-xs font-normal text-slate-400">{SHORTCUT_HINTS.help}</kbd>
+            Documentation
           </a>
           {onStartTour && (
             <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromHelp(onStartTour)}>
