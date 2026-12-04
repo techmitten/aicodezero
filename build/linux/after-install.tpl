@@ -26,6 +26,15 @@ if hash update-desktop-database 2>/dev/null; then
     update-desktop-database /usr/share/applications || true
 fi
 
+if [ -d /usr/share/icons/hicolor ]; then
+    touch -c /usr/share/icons/hicolor || true
+    if hash gtk-update-icon-cache 2>/dev/null; then
+        gtk-update-icon-cache -f -t /usr/share/icons/hicolor || true
+    elif hash update-icon-caches 2>/dev/null; then
+        update-icon-caches /usr/share/icons/hicolor || true
+    fi
+fi
+
 # Install apparmor profile. (Ubuntu 24+)
 # First check if the version of AppArmor running on the device supports our profile.
 # This is in order to keep backwards compatibility with Ubuntu 22.04 which does not support abi/4.0.
