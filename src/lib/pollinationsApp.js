@@ -10,11 +10,11 @@
 export const POLLINATIONS_APP_KEY = 'pk_bdWHQEDiqu4FZpa2';
 
 // Whether developer earnings are on for that App Key (Pollinations' dashboard,
-// Apps). With them on, everything spent through the key costs 25% more and
+// Apps). With them on, everything spent through the key costs 20% more and
 // the extra goes to AI Code Zero's account, so Settings and the visitor Connect
 // button say so. Keep this in step with the dashboard.
 export const POLLINATIONS_EARNINGS = true;
-export const POLLINATIONS_FEE_NOTE = 'Using Pollinations through AI Code Zero costs 25% more than using it directly. The extra supports AI Code Zero. This applies to your own images and, if you choose “Visitors use their own Pollen”, to your visitors’ AI use too.';
+export const POLLINATIONS_FEE_NOTE = 'Using Pollinations through AI Code Zero costs 20% more than using it directly. The extra supports AI Code Zero. This applies to your own images and, if you choose “Visitors use their own Pollen”, to your visitors’ AI use too.';
 export const POLLINATIONS_VISITOR_FEE_NOTE = 'Includes a small fee that supports AI Code Zero.';
 
 export const POLLINATIONS_AUTH = 'https://enter.pollinations.ai';

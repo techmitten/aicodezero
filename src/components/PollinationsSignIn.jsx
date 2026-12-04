@@ -95,7 +95,7 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Its replies and computer time are paid from your Pollen, within the budget you set there.
-            {POLLINATIONS_EARNINGS && ' Using Pollinations through AI Code Zero costs 25% more than using it directly; the extra supports AI Code Zero.'}
+            {POLLINATIONS_EARNINGS && ' Using Pollinations through AI Code Zero costs 20% more than using it directly; the extra supports AI Code Zero.'}
           </p>
         </div>
       </div>
