@@ -91,6 +91,6 @@ test('debInstall: only packaged non-AppImage Linux', () => {
   assert.equal(debInstall({ isPackaged: true, platform: 'win32', env: {} }), null);
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { APPIMAGE: '/x.AppImage' } }), null);
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { SNAP: '/snap/aicodezero/1' } }), null);
-  assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { FLATPAK_ID: 'com.appblips.desktop' } }), null);
+  assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { FLATPAK_ID: 'io.github.techmitten.aicodezero' } }), null);
   assert.deepEqual(debInstall({ isPackaged: true, platform: 'linux', env: {} }), { deb: true });
 });

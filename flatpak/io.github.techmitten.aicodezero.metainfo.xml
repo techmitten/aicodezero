@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.appblips.desktop</id>
+  <id>io.github.techmitten.aicodezero</id>
   <name>AI Code Zero</name>
   <summary>Turn a text prompt into a working app, website or game</summary>
   <metadata_license>CC0-1.0</metadata_license>
@@ -8,7 +8,7 @@
   <developer id="com.aicodezero">
     <name>TechMitten</name>
   </developer>
-  <launchable type="desktop-id">com.appblips.desktop.desktop</launchable>
+  <launchable type="desktop-id">io.github.techmitten.aicodezero.desktop</launchable>
   <url type="homepage">https://aicodezero.com</url>
   <url type="bugtracker">https://github.com/TechMitten/aicodezero/issues</url>
   <url type="vcs-browser">https://github.com/TechMitten/aicodezero</url>
@@ -33,15 +33,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>AI Code Zero workspace with prompt chat and live preview</caption>
-      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/main/docs/images/screens/workspace.webp</image>
+      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/master/docs/images/screens/workspace.webp</image>
     </screenshot>
     <screenshot>
       <caption>Visual click-to-edit mode in Website Studio</caption>
-      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/main/docs/images/screens/edit-mode.webp</image>
+      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/master/docs/images/screens/edit-mode.webp</image>
     </screenshot>
     <screenshot>
       <caption>Built-in code editor with syntax highlighting</caption>
-      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/main/docs/images/screens/code-tab.webp</image>
+      <image>https://raw.githubusercontent.com/TechMitten/aicodezero/master/docs/images/screens/code-tab.webp</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1" />

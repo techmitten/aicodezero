@@ -29,7 +29,7 @@ export const STORE_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
 // legacy AppBlips id: kept so store IDs survive the AI Code Zero rename.
 export const SNAP_STORE_URL = 'snap://appblips';
 // Flathub listing for Flatpak installs.
-export const FLATHUB_URL = 'https://flathub.org/apps/com.appblips.desktop';
+export const FLATHUB_URL = 'https://flathub.org/apps/io.github.techmitten.aicodezero';
 // Hourly, so a new release reaches people soon after it is published. One
 // request an hour per install stays far below the API limit above.
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
