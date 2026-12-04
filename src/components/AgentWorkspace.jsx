@@ -4,6 +4,7 @@ import {
   RefreshCw, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
+import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
 import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent } from '../lib/agent';
 import { checkContent } from '../lib/moderation';
@@ -523,7 +524,18 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         </div>
         <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-500 dark:text-slate-400">
           <LockKeyhole size={12} className="shrink-0" aria-hidden="true" />
-          Runs on your Pollen. The computer is private to you and deleted when this chat ends. Download anything you want to keep.
+          <span>
+            Runs on your{' '}
+            <ConfirmedLink
+              href="https://pollinations.ai/terms"
+              site="Pollinations"
+              why="To view Pollinations’ terms of service."
+              className="underline hover:text-slate-700"
+            >
+              Pollen
+            </ConfirmedLink>
+            . The computer is private to you and deleted when this chat ends. Download anything you want to keep.
+          </span>
         </p>
       </form>
       </div>
