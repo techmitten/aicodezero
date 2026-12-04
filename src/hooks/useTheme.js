@@ -31,6 +31,11 @@ export default function useTheme() {
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', THEME_META_COLOR[resolvedTheme]);
+    if (window.Capacitor?.getPlatform?.() === 'android') {
+      window.Capacitor?.Plugins?.SystemBars?.setStyle?.({
+        style: resolvedTheme === 'dark' ? 'DARK' : 'LIGHT',
+      })?.catch?.(() => {});
+    }
   }, [resolvedTheme]);
 
   useEffect(() => {

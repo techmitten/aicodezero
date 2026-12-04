@@ -197,6 +197,13 @@
     padding-right: max(12px, env(safe-area-inset-right));
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
+  .hero-composer { --composer-key-size: 44px; }
+  .hero-footer a { position: relative; }
+  .hero-footer a::after {
+    content: '';
+    position: absolute;
+    inset: -15px -10px;
+  }
   .prompt-input-field { font-size: 16px; max-height: min(176px, 28dvh); }
   /* When the keys don't fit one line (the home page's studio switch on a
      phone), the left group wraps within itself (PromptInput.jsx) and mic and
@@ -256,18 +263,17 @@
      band edge to edge. Child combinators keep it off the sliders dropdown,
      whose keys grow for real below. */
   .preview-tabs button,
-  .preview-actions .nav-btn,
+  .preview-pane-header .nav-btn,
   .preview-actions > .nav-segmented-group > .nav-segmented-btn,
-  .preview-actions summary,
-  .preview-tabs summary { position: relative; }
+  .preview-pane-header summary { position: relative; }
   .preview-tabs button::after,
-  .preview-actions .nav-btn::after,
+  .preview-pane-header .nav-btn::after,
   .preview-actions > .nav-segmented-group > .nav-segmented-btn::after,
-  .preview-actions summary::after,
-  .preview-tabs summary::after {
+  .preview-pane-header summary::after {
     content: '';
+    display: block;
     position: absolute;
-    inset: -4px;
+    inset: -7px -5px;
   }
   .preview-tools-menu .nav-segmented-btn { min-width: 44px; min-height: 44px; }
   .chat-rewind-btn,
@@ -303,7 +309,16 @@
   .modal-card input:not([type='checkbox']):not([type='radio']),
   .modal-card textarea,
   .modal-card select { font-size: 16px; min-width: 0; max-width: 100%; }
-  .modal-card button:not([role='switch']) { min-height: 44px; }
+  .modal-card input:not([type='checkbox']):not([type='radio']),
+  .modal-card select { min-height: 44px; }
+  .modal-card button:not([role='switch']),
+  .modal-card summary { min-height: 44px; }
+  .modal-card button[role='switch'] { position: relative; }
+  .modal-card button[role='switch']::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
   .modal-card button[aria-label='Close'],
   .modal-card button[aria-label='Dismiss'] { min-width: 44px; min-height: 44px; flex-shrink: 0; }
 }

@@ -163,7 +163,7 @@ export default function ProjectsListModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className={`${ICON_BTN} -mr-1.5 -mt-1 max-sm:h-10 max-sm:w-10 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-white`}
+            className={`${ICON_BTN} -mr-1.5 -mt-1 max-sm:h-11 max-sm:w-11 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-white`}
           >
             <X size={18} />
           </button>
@@ -381,7 +381,7 @@ export default function ProjectsListModal({
                             onClick={() => startProjectRename(project)}
                             aria-label={`Rename ${name}`}
                             title="Rename"
-                            className={`${ICON_BTN} hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
+                            className={`${ICON_BTN} max-sm:h-11 max-sm:w-11 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white`}
                           >
                             <Pencil size={15} />
                           </button>
@@ -390,7 +390,7 @@ export default function ProjectsListModal({
                             onClick={() => setProjectToDelete(project)}
                             aria-label={`Delete ${name}`}
                             title="Delete"
-                            className={`${ICON_BTN} hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400`}
+                            className={`${ICON_BTN} max-sm:h-11 max-sm:w-11 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400`}
                           >
                             <Trash2 size={15} />
                           </button>

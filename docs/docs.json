@@ -64,6 +64,17 @@
             ]
           }
         ]
+      },
+      {
+        "tab": "Pollinations",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "pollinations"
+            ]
+          }
+        ]
       }
     ]
   },

@@ -6,6 +6,7 @@ import { ConfirmedLink } from './ExternalLinkConfirm';
 import { SECONDARY_BUTTON, SettingRow } from './SettingControls';
 import LicensesSettings from './LicensesSettings';
 import { isDesktop } from '../lib/desktop';
+import { isAndroidApp } from '../lib/saveFile';
 import { CURRENT_VERSION } from '../lib/updates';
 
 // Settings → About: logo, version and copyright, then the legal links and the
@@ -59,7 +60,7 @@ export default function AboutSettings() {
       <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="block h-auto w-64 dark:hidden" />
       <p className="mt-3 text-sm font-semibold text-slate-700">
         Version {CURRENT_VERSION}
-        <span className="font-normal text-slate-500"> · {isDesktop ? 'Desktop app' : 'Browser version'}</span>
+        <span className="font-normal text-slate-500"> · {isDesktop ? 'Desktop app' : isAndroidApp() ? 'Android app' : 'Browser version'}</span>
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <ConfirmedLink href={WEBSITE_URL} why="To visit the AI Code Zero website for news, pricing and help." className={ABOUT_BUTTON}>

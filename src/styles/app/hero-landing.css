@@ -1445,6 +1445,7 @@
    unlayered display here also beats Tailwind's `lg:hidden`, so the
    desktop hide is repeated in a media query. */
 .hero-menu-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1454,6 +1455,11 @@
   color: var(--hero-rail-fg-strong);
   cursor: pointer;
   transition: background 0.15s ease;
+}
+.hero-menu-btn::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
 }
 .hero-menu-btn:hover { background: var(--hero-rail-hover); }
 .hero-menu-btn:focus-visible { outline: 2px solid var(--color-indigo-500); outline-offset: 1px; }

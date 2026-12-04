@@ -5,6 +5,6 @@
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false,
-    "loggingBehavior": "debug"
+    "loggingBehavior": "production"
   }
 }
