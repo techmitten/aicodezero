@@ -110,6 +110,8 @@ if job_ok publish-store; then echo "  Microsoft Store: in certification, goes li
 else echo "  Microsoft Store: FAILED, not submitted."; fi
 if job_ok publish-github; then echo "  GitHub: draft release ready."
 else echo "  GitHub: FAILED, no draft release."; fi
+if job_ok publish-flathub; then echo "  Flathub: pushed to flathub/io.github.techmitten.aicodezero (builds automatically)."
+else echo "  Flathub: FAILED, not published."; fi
 
 if [ "$all_ok" = false ]; then
   echo
