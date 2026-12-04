@@ -2,26 +2,29 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-AI Code Zero turns a text prompt into a working app, multi-page website, or browser game with a live sandboxed preview, and also imports and edits multi-file React + Vite codebases. It is a React 19 + Vite 8 + Tailwind 4 client written in plain JavaScript (JSX, no TypeScript sources). The same client ships as an Electron desktop app, a browser version (`server.js`, Docker, Cloudflare Worker) and an Android app (Capacitor).
+AI Code Zero turns a text prompt into a working app, multi-page website, or browser game with a live sandboxed preview, and also imports and edits multi-file React + Vite codebases. It is a React 19 + Vite 8 + Tailwind 4 client written in plain JavaScript (JSX, no TypeScript sources). The same client ships as an Electron desktop app, a browser version (`server.js`, Docker, Cloudflare Worker), and an Android app (Capacitor).
 
 ## Commands
 
 Node 22.12+.
 
 - `npm run dev`: Vite dev server on `127.0.0.1:5175` (`strictPort`; a different port is a different origin with no saved provider). Vite middleware answers `/api/*` with the same handlers as the server.
-- `npm run check`: type check (`scripts/typecheck.js`) then ESLint. The type check runs `tsc` over the JS but only fails on error codes that are always real bugs (missing names/modules/exports, wrong argument counts, syntax).
+- `npm run check`: type check (`scripts/typecheck.js`) then ESLint. The type check runs `tsc` over the JS (`tsconfig.check.json`) but only fails on error codes that are always real bugs (missing names/modules/exports, wrong argument counts, syntax).
 - `npm run lint`, `npm run typecheck`
 - `npm run build`: client build into `dist/` (always `--mode desktop`; every target uses this build).
 - `npm start`: build, then serve `dist/` and `/api/*` with `server.js` on `127.0.0.1:3000`.
-- `npm run build:server`: bundle `server.js` into one file for the Docker image (no node_modules).
-- `npm run desktop`: build and launch Electron. `npm run desktop:dist` builds the AppImage, .deb and snap into `dist-desktop/`.
-- `npm run release [minor]`: see `notes/RELEASING.md`.
+- `npm run build:server`: bundle `server.js` into one file for the Docker image (no `node_modules`).
+- `npm run desktop`: build and launch Electron. `npm run desktop:dist` builds the AppImage, `.deb`, and snap into `dist-desktop/`. `npm run desktop:store` builds the Windows appx.
+- `npm run android:sync`, `npm run android:release`, `npm run android:apk`: sync `dist/` into `android/` and build Android release bundle/APK via Gradle.
+- `npm run store:add`, `npm run store:build`, `npm run store:preview`: manage the App Store catalog (`store/`), build `store/dist/`, and preview apps locally on `<slug>.localhost`.
+- `npm run licenses`: regenerate `src/lib/thirdPartyLicenses.json`.
+- `npm run release [minor]`: see `notes/RELEASING.md`. (Flatpak packaging notes are in `notes/FLATHUB.md`.)
 
 ### Tests
 
 Tests are standalone Node scripts in `testing/`, run with the built-in `node:test` runner. There is no Jest or Vitest.
 
-- `npm test` runs every `testing/test*.js` except five Playwright UI tests. CI runs lint, build, `build:server`, then `npm test`.
+- `npm test` runs every `testing/test*.js` except five Playwright UI tests. CI (`.github/workflows/ci.yml`) runs lint, build, `build:server`, `npm test`, a Docker build, and an Android release bundle + lint build.
 - One test: `node --test testing/testSurgicalEdits.js`
 - `testing/testServer.js` spawns `server.js`, so run `npm run build` first.
 - `testing/*.mjs` and the five excluded UI tests (`testGuidedTour`, `testImportEnvironmentUI`, `testOutputTokenSettingsUI`, `testProviderModelsUI`, `testResponsiveLayout`) use Playwright Chromium and are run directly, e.g. `node testing/testReactPreview.mjs`. The UI tests need a running dev server; the header comment of each file gives its exact command and URL variable.
@@ -32,35 +35,39 @@ Tests are standalone Node scripts in `testing/`, run with the built-in `node:tes
 
 The renderer in `src/` is identical everywhere. What differs is who answers `/api/*` and where projects and keys are stored.
 
-- **Shared request handlers** live in `electron/server/`. They take a Fetch `Request` and return a `Response`, and use only Node built-ins. Four hosts mount them:
-  - `electron/main.js`: serves `dist/` from the privileged `appblips://app` scheme through `protocol.handle`, so the handlers run in-process with no network port. Projects are stored on disk (`projectStore.js`) and provider keys in the OS keychain (`providerStore.js`). The renderer reaches them only through `preload.cjs` IPC.
+- **Shared request handlers** live in `electron/server/`. They take a Fetch `Request` and return a `Response`, and use only Node built-ins / Fetch primitives. Five hosts mount them:
+  - `electron/main.js`: serves `dist/` from the privileged `appblips://app` scheme through `protocol.handle`, so the handlers run in-process with no network port. Projects are stored on disk (`projectStore.js`) and keys in the OS keychain (`providerStore.js`, `imageKeyStore.js`, `surgeStore.js`). The renderer reaches them only through `preload.cjs` IPC. Desktop updates and packaging helpers live in `updater.js`, `snapUpdates.js`, and `debInstall.js` (including Flatpak detection).
   - `server.js`: the `npm start` and Docker server. Single-user, loopback by default, with a Host allow-list (`hosts.js`).
   - `vite.config.js`: dev middleware.
-  - `worker/index.js`: the hosted browser version at web.aicodezero.com on Cloudflare Workers (`wrangler.jsonc`). It deploys automatically on push to `master`. Per-visitor Unsplash search counts live in a Durable Object (`worker/unsplashLimitsObject.js`).
+  - `worker/index.js`: the hosted browser version at `web.aicodezero.com` on Cloudflare Workers (`wrangler.jsonc`). It deploys automatically on push to `master`. Per-visitor Unsplash search counts and moderation check counts live in Durable Objects (`worker/unsplashLimitsObject.js`, `worker/moderationLimitsObject.js`), and App Store ratings/reviews live in D1 (`worker/migrations/`, `storeApi.js`). Desktop, Android, and self-hosted servers forward `/api/moderation` and `/api/store/*` here.
+  - `src/lib/android.js`: the Capacitor Android WebView host (`https://localhost`), dynamically imported by `src/main.jsx`. Intercepts same-origin `/api/*` via `window.fetch`, stores keys in the Android Keystore (`capacitor-secure-storage-plugin`), and routes non-CORS APIs (Surge, Pollinations, Pixabay, Tavily) through `CapacitorHttp`.
 
   A new `/api/*` route has to be wired into each host that needs it.
-- **Browser hosts** keep projects in IndexedDB/localStorage. Visitors' keys stay in their browser (`src/lib/browserKeys.js`). Own-key AI, Tavily and Pixabay requests are answered inside the page by the same handlers (`src/lib/browserDirect.js`, like `android.js`) and go straight to the provider, so those keys never reach the server. Only Surge and Pollinations (no browser CORS) go through the server, with Surge/Pollinations sign-ins carried per request. `src/lib/desktop.js` hides the difference: `isDesktop`, the project store and `providerApi`.
-- **Every AI request runs on the user's own key** (bring your own key). There is no server-side AI provider. Server settings are the `UNSPLASH_*` and `AICODEZERO_*` variables in `.env.example`.
-- `chatProxy.js` forwards chat to the provider and `relay.js` streams the response back. `providers.js` holds the provider list (Anthropic, OpenAI, Gemini, xAI, DeepSeek, OpenRouter).
+- **Browser hosts** keep projects in IndexedDB (`src/lib/idbProjectStore.js`, falling back to `localStorage` via `projectsStorage.js`). Visitors' keys stay in their browser (`src/lib/browserKeys.js`; AI Images keys are AES-GCM encrypted in `src/lib/encryptedKeyStore.js`). Own-key AI (`/api/chat`, `/api/provider`, `/api/web/*`), Tavily (`/api/tavily/*`), Pixabay (`/api/pixabay/*`), and AI Images (`/api/images/ai/*`) are answered inside the page by the same handlers (`src/lib/browserDirect.js`) and go straight to the provider, so those keys never reach the server. Surge and Pollinations (no browser CORS), plus server-backed endpoints (`/api/unsplash/*`, `/api/moderation`, `/api/seo/scan`, `/api/store/*`), go through the server. `src/lib/desktop.js` hides the storage difference (`isDesktop`, the project store, `ipcErrorMessage`).
+- **Every AI request runs on the user's own key** (bring your own key). There is no server-side AI provider. Server settings are `UNSPLASH_ACCESS_KEY`, `OPENAI_MODERATION_API_KEY`, and the `PORT` / `AICODEZERO_*` variables in `.env.example` (`legacyEnv.js` also accepts `APPBLIPS_*`).
+- `chatProxy.js` forwards chat to the provider and `relay.js` streams the response back. `providers.js` holds the provider list (Anthropic via `anthropic.js`, OpenAI, Gemini, xAI, DeepSeek, OpenRouter).
 
-### Generation pipeline (HTML studios: Website, Game, App)
+### Generation pipelines and studios
 
-- `src/App.jsx` is the composition root: workspace state, undo/redo version history, studios.
-- `src/lib/llm.js` drives generation. Routers classify the request first (`isQuestionOnly`, `routeGameEngine`, `routeWebsiteAddons`). A first build streams a full HTML document. Later requests run a bounded tool-call **refinement loop** (`MAX_REFINEMENT_TURNS`) against an in-memory copy, using surgical edits (`src/lib/edits.js`), multi-page file tools (`pages.js`, `pageTools.js`), and syntax and broken-link repair passes. Prompts are in `src/lib/prompts.js`.
-- Integrations ("connectors": Pollinations, Pixabay, Unsplash, Sheets, SEO, analytics…) are in `src/lib/connectors.js`. Their settings UIs are the `*Connector.jsx` components.
+- `src/App.jsx` is the composition root: workspace state, undo/redo version history, and studios (`STUDIO_MODES` in `src/lib/constants.js`: `app`, `website`, `game`, `agent`, `codebase`).
+- **HTML studios (App, Website, Game)**: `src/lib/llm.js` drives generation. Routers classify the request first (`isQuestionOnly`, `routeGameEngine`, `routeWebsiteAddons`). A first build streams a full HTML document. Later requests run a bounded tool-call **refinement loop** (`MAX_REFINEMENT_TURNS`) against an in-memory copy, using surgical edits (`src/lib/edits.js`), multi-page file tools (`pages.js`, `pageTools.js`), and syntax and broken-link repair passes. Prompts are in `src/lib/prompts.js`.
+- **Imported codebases (React + Vite)**: `src/lib/codebase/` is a separate pipeline. `import.js` reads the zip. `bundler.js`, `esbuildBrowser.js`, and `importMap.js` bundle the project in the browser with `esbuild-wasm` (npm imports come from a CDN import map). `previewHtml.js` builds the preview page. `codebase/llm.js` runs its own edit loop with codebase tools (`tools.js`) and runs a real build check after every turn that changes files, then feeds the errors back for repair. `export.js` writes the project back out.
+- **Agent studio**: `src/lib/agent.js`, `src/components/AgentWorkspace.jsx`, and `electron/server/agentApi.js` run a general-purpose assistant with a Pollinations E2B Linux sandbox (`/api/pollinations/agent/*`) on the user's own Pollinations sign-in (with Machines permission), available on the hosted browser version.
+- **Connectors and skills**: Integrations ("connectors": Pollinations, Pixabay, Unsplash, AI Images, Tavily, Puter, Sheets, SEO, Web3Forms, analytics, provider web search…) are in `src/lib/connectors.js` with settings UIs in `*Connector.jsx` and `ConnectorsSettings.jsx`. Built-in slash-command skills (e.g. `/clarify`) live in `src/lib/skills.js` and `SkillsSettings.jsx`.
 
 ### Preview
 
 - Generated code runs in an origin-isolated iframe (`sandbox` without `allow-same-origin`). `src/previewBridge.js` injects one inline script into the document: JSX compile, loop protection, Pollinations/Sheets helpers, source-position stamps for click-to-edit, gallery image rewriting. That script's source is split by topic into `src/previewBridge/*.js` (plain-text parts of one IIFE sharing one scope, joined in order by `src/previewBridge/index.js`). The parent talks to the frame only over `postMessage` (`hooks/usePreviewBridge.js`).
 - Visual click-to-edit maps preview elements back to source through `sourcePositions.js`/`sourceMap.js`. The edits themselves are made by `directEdits.js`.
 
-### Imported codebases (React + Vite)
+### App Store
 
-`src/lib/codebase/` is a separate pipeline. `import.js` reads the zip. `bundler.js`, `esbuildBrowser.js` and `importMap.js` bundle the project in the browser with esbuild-wasm (npm imports come from a CDN import map). `previewHtml.js` builds the preview page. `codebase/llm.js` runs its own edit loop with codebase tools (`tools.js`) and runs a real build check after every turn that changes files, then feeds the errors back for repair. `export.js` writes the project back out.
+- `store/catalog.json` and `store/apps/` hold published apps, built into `store/dist/` by `scripts/buildStore.js`.
+- `apps-worker/index.js` (`wrangler.apps.jsonc`) serves each approved app on its own `<slug>.apps.aicodezero.com` origin (isolated from `web.aicodezero.com`) and injects PWA manifest/service worker (`apps-worker/pwa.js`).
 
 ### Other
 
-- `src/lib/whisperWorker.js`: local voice input (transformers.js). `onnxruntime-node` and `minimatch` are replaced with local stubs in `vendor/` through package.json `overrides`. Keep them that way.
+- `src/lib/whisperWorker.js`: local voice input (`@huggingface/transformers`). `onnxruntime-node` and `minimatch` are replaced with local stubs in `vendor/` through `package.json` `overrides`. Keep them that way.
 - `scripts/licenses.js`: a Vite plugin that collects third-party licenses for Settings → About.
 
 ## Docs
