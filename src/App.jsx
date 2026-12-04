@@ -129,7 +129,7 @@ export default function App({ coldStart = false }) {
   const [liveCodePreview, setLiveCodePreview] = useState(loadLiveCodePreview);
   const [buildPaneSide, setBuildPaneSide] = useState(loadBuildPaneSide);
   const [showSplashScreen, setShowSplashScreen] = useState(loadSplashScreen);
-  const [splashVisible, setSplashVisible] = useState(() => coldStart && loadSplashScreen());
+  const [splashVisible, setSplashVisible] = useState(loadSplashScreen);
   const handleShowSplashScreenChange = (enabled) => {
     setShowSplashScreen(enabled);
     saveSplashScreen(enabled);
