@@ -74,8 +74,13 @@ const parseArgs = (call) => {
 // Runs one tool call. -> { output (for the model), result (for the UI) }.
 // AgentErrors that end the run (signed out, out of Pollen, computer gone)
 // are thrown.
-const runTool = async (name, args, chatComputer, signal) => {
-  if (!args) return { output: 'Error: the tool arguments were not valid JSON.', result: { error: 'Invalid arguments' } };
+const runTool = async (name, args, chatComputer, signal, { truncated = false } = {}) => {
+  if (!args) {
+    const output = truncated
+      ? 'Error: tool arguments were truncated at the output token limit (invalid JSON). Split large writes into smaller pieces or write the file using a script via run_command.'
+      : 'Error: the tool arguments were not valid JSON.';
+    return { output, result: { error: 'Invalid arguments' } };
+  }
   const computer = async (body) => {
     try {
       const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
@@ -117,15 +122,19 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
   try {
     for (let turn = 0; turn < AGENT_MAX_TURNS; turn += 1) {
       onEvent({ type: 'thinking' });
-      const { message } = await post(CHAT, { messages: convo }, signal);
+      const { message, finishReason } = await post(CHAT, { messages: convo }, signal);
+      const truncated = finishReason === 'length';
       convo.push(message);
-      if (message.content?.trim()) onEvent({ type: 'text', text: message.content });
+      if (message.content?.trim()) {
+        const suffix = truncated && !message.tool_calls?.length ? '\n\n*(Response hit the output limit — say “continue” for the rest.)*' : '';
+        onEvent({ type: 'text', text: `${message.content}${suffix}` });
+      }
       if (!message.tool_calls?.length) return convo;
       for (const call of message.tool_calls) {
         const name = call.function?.name || '';
         const args = parseArgs(call);
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'running' });
-        const { output, result } = await runTool(name, args, computer, signal);
+        const { output, result } = await runTool(name, args, computer, signal, { truncated });
         if (result?.started) onEvent({ type: 'computer', started: true });
         onEvent({ type: 'tool', id: call.id, name, args: args || {}, status: 'done', result });
         convo.push({ role: 'tool', tool_call_id: call.id, content: String(output ?? '') });

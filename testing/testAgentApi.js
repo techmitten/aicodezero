@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import {
-  cleanMessages, cleanOutputPath, OUTPUTS_DIR, AGENT_MODEL, COMPUTERS_BUSY, MAX_TOOL_OUTPUT,
+  cleanMessages, cleanOutputPath, OUTPUTS_DIR, AGENT_MODEL, COMPUTERS_BUSY, MAX_OUTPUT_TOKENS, MAX_TOOL_OUTPUT,
   NO_MACHINES, NO_POLLEN, SIGNED_OUT,
 } from '../electron/server/agentApi.js';
 
@@ -129,7 +129,7 @@ test('the server picks the model, system prompt and tools, on the user’s key',
   assert.equal(sent.body.messages.filter((m) => m.role === 'system').length, 1);
   assert.deepEqual(sent.body.tools.map((t) => t.function.name), ['run_command', 'read_file', 'write_file']);
   assert.match(sent.body.messages[0].content, /ALWAYS save every file you make for the user[^]*\/home\/user\/outputs/);
-  assert.equal(sent.body.max_tokens, 4000);
+  assert.equal(sent.body.max_tokens, MAX_OUTPUT_TOKENS);
 });
 
 test('Pollinations refusals tell the page what to offer', async () => {
@@ -191,11 +191,14 @@ test('full: the account runs as many computers as it can', async () => {
   assert.equal((await res.json()).error, COMPUTERS_BUSY);
 });
 
-test('long command output is cut', async () => {
-  const { computer } = setup({ overrides: { run_command: () => sse(toolText({ exitCode: 0, stdout: 'x'.repeat(MAX_TOOL_OUTPUT + 500), stderr: '' })) } });
+test('long command output is cut preserving head and tail', async () => {
+  const long = `START\n${'x'.repeat(MAX_TOOL_OUTPUT + 500)}\nEND_ERROR`;
+  const { computer } = setup({ overrides: { run_command: () => sse(toolText({ exitCode: 0, stdout: long, stderr: '' })) } });
   const out = await (await computer({ action: 'run', sandboxId: 'sb1', command: 'yes' })).json();
   assert.ok(out.stdout.length < MAX_TOOL_OUTPUT + 100);
-  assert.match(out.stdout, /cut: 500 more characters/);
+  assert.match(out.stdout, /^START\n/);
+  assert.match(out.stdout, /cut: \d+ more characters/);
+  assert.match(out.stdout, /\nEND_ERROR$/);
 });
 
 test('cleanMessages keeps plain turns and starts at a user message', () => {
@@ -211,6 +214,19 @@ test('cleanMessages keeps plain turns and starts at a user message', () => {
     { role: 'assistant', content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'run_command', arguments: '{}' } }] },
     { role: 'tool', tool_call_id: 't1', content: 'ok' },
   ]);
+
+  // Long single-user-turn tool history compacts old tool outputs instead of returning null.
+  const huge = [
+    { role: 'user', content: 'run many steps' },
+    { role: 'assistant', content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'run_command', arguments: '{}' } }] },
+    { role: 'tool', tool_call_id: 't1', content: 'y'.repeat(250_000) },
+    { role: 'assistant', content: '', tool_calls: [{ id: 't2', type: 'function', function: { name: 'run_command', arguments: '{}' } }] },
+    { role: 'tool', tool_call_id: 't2', content: 'recent' },
+  ];
+  const compacted = cleanMessages(huge);
+  assert.ok(compacted && compacted[0].role === 'user');
+  assert.equal(compacted[2].content, '[trimmed]');
+  assert.equal(compacted[4].content, 'recent');
 });
 
 test('a new computer starts with the outputs folder', async () => {
