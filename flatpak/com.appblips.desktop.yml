@@ -1,0 +1,64 @@
+id: com.appblips.desktop
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: aicodezero
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+  # Microphone access for local Whisper voice input
+  - --socket=pulseaudio
+  # System keyring (libsecret / KWallet) for encrypted API key storage
+  - --talk-name=org.freedesktop.secrets
+  - --env=XCURSOR_PATH=/run/host/user-share/icons:/run/host/share/icons
+
+modules:
+  - name: aicodezero
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node22/bin
+      env:
+        XDG_CACHE_HOME: /run/build/aicodezero/flatpak-node/cache
+        npm_config_offline: 'true'
+        npm_config_cache: /run/build/aicodezero/flatpak-node/npm-cache
+    build-commands:
+      - npm ci --offline
+      - npm run build
+      - node scripts/build-electron.js
+      - install -d /app/main/app/electron /app/main/app/build
+      - cp -r dist dist-electron package.json /app/main/app/
+      - cp electron/preload.cjs /app/main/app/electron/preload.cjs
+      - install -Dm644 build/icon.png /app/main/app/build/icon.png
+      - install -Dm755 aicodezero.sh /app/bin/aicodezero
+      - install -Dm644 com.appblips.desktop.desktop /app/share/applications/com.appblips.desktop.desktop
+      - install -Dm644 com.appblips.desktop.metainfo.xml /app/share/metainfo/com.appblips.desktop.metainfo.xml
+      - |
+        for size in 16 24 32 48 64 128 256 512; do
+          install -Dm644 "build/icons/${size}x${size}.png" "/app/share/icons/hicolor/${size}x${size}/apps/com.appblips.desktop.png"
+        done
+      - install -Dm644 build/icon.svg /app/share/icons/hicolor/scalable/apps/com.appblips.desktop.svg
+    sources:
+      # For Flathub PRs, pin `tag` and `commit` to the release tag.
+      # For local builds from this checkout, you can temporarily use `type: dir` with `path: ..`.
+      - type: git
+        url: https://github.com/TechMitten/aicodezero.git
+        tag: v0.1.47
+        # commit: <full-40-char-commit-sha>
+      # Generate before building/submitting with:
+      #   flatpak-node-generator npm package-lock.json -o flatpak/generated-sources.json
+      - generated-sources.json
+      - type: file
+        path: aicodezero.sh
+      - type: file
+        path: com.appblips.desktop.desktop
+      - type: file
+        path: com.appblips.desktop.metainfo.xml

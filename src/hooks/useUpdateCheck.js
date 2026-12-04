@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isDesktop, desktopBridge } from '../lib/desktop';
-import { checkForUpdate, SNAP_STORE_URL, STORE_URL } from '../lib/updates';
+import { checkForUpdate, FLATHUB_URL, SNAP_STORE_URL, STORE_URL } from '../lib/updates';
 import { safeStorage } from '../lib/config';
 import { logWarn } from '../lib/errorLog';
 
@@ -52,13 +52,26 @@ async function askForUpdate() {
       });
       if (desktop?.store) {
         const snap = desktop.store === 'snap';
+        const flatpak = desktop.store === 'flatpak';
         if (desktop.failed) return { status: 'failed', snap };
         if (desktop.update) return { status: 'available', ...desktop.update };
         if (!snap) {
           const release = await checkForUpdate({ current: desktop.version, storage: safeStorage('local'), force: true });
-          if (release) return { status: 'available', version: release.version, store: 'microsoft', url: STORE_URL };
+          if (release) {
+            return {
+              status: 'available',
+              version: release.version,
+              store: desktop.store,
+              url: flatpak ? FLATHUB_URL : STORE_URL,
+            };
+          }
         }
-        return { status: 'store', snap, url: snap ? SNAP_STORE_URL : STORE_URL };
+        return {
+          status: 'store',
+          snap,
+          ...(flatpak ? { store: 'flatpak' } : {}),
+          url: snap ? SNAP_STORE_URL : flatpak ? FLATHUB_URL : STORE_URL,
+        };
       }
       if (desktop?.auto) {
         const state = desktop.state || {};

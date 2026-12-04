@@ -3,7 +3,7 @@ import { ArrowUpCircle, X } from 'lucide-react';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import DebUpdateHelp from './DebUpdateHelp';
 import { isDesktop, desktopBridge } from '../lib/desktop';
-import { checkForUpdate, CHECK_INTERVAL_MS, UPDATE_GUIDE_URL, STORE_URL } from '../lib/updates';
+import { checkForUpdate, CHECK_INTERVAL_MS, FLATHUB_URL, UPDATE_GUIDE_URL, STORE_URL } from '../lib/updates';
 import { loadCheckUpdates, loadDismissedUpdate, saveDismissedUpdate, safeStorage } from '../lib/config';
 import { logError, logWarn } from '../lib/errorLog';
 
@@ -42,7 +42,8 @@ export default function UpdateNotice({ aboveOverlay = false }) {
     const checkReleases = (desktop = null) => checkForUpdate({ storage: safeStorage('local'), ...(desktop?.version ? { current: desktop.version } : {}) }).then((release) => {
       if (cancelled || !release || release.version === loadDismissedUpdate()) return;
       setUpdate({ kind: 'notify', ...release, ...(desktop?.deb ? { deb: true } : {}),
-        ...(desktop?.store === 'microsoft' ? { store: 'microsoft', url: STORE_URL, downloadUrl: undefined } : {}) });
+        ...(desktop?.store === 'microsoft' ? { store: 'microsoft', url: STORE_URL, downloadUrl: undefined } : {}),
+        ...(desktop?.store === 'flatpak' ? { store: 'flatpak', url: FLATHUB_URL, downloadUrl: undefined } : {}) });
     });
     const run = async () => {
       if (isDesktop) {
@@ -51,7 +52,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
           return null;
         });
         if (result?.store) {
-          if (result.store === 'microsoft') {
+          if (result.store === 'microsoft' || result.store === 'flatpak') {
             checkReleases(result);
             return;
           }
@@ -121,6 +122,8 @@ export default function UpdateNotice({ aboveOverlay = false }) {
               ? `AI Code Zero ${update.version} has downloaded. Restart to use it now, or it installs the next time you close AI Code Zero.`
               : update.store === 'microsoft'
                   ? 'Open the Microsoft Store to check for the update. It may take a little longer to appear while Microsoft approves it.'
+                  : update.store === 'flatpak'
+                  ? 'Update AI Code Zero from Flathub or your system Software app. It may take a little longer to appear after a release.'
                   : update.snap
                   ? 'Close AI Code Zero, then update it in App Center. Ubuntu also checks for updates automatically.'
                   : isDesktop
@@ -145,7 +148,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
             ) : (
               <>
                 <a href={isDesktop && update.downloadUrl ? update.downloadUrl : update.url} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
-                  {update.store === 'microsoft' ? 'Open Microsoft Store' : update.snap ? 'Open App Center' : isDesktop ? 'Download' : "What's new"}
+                  {update.store === 'microsoft' ? 'Open Microsoft Store' : update.store === 'flatpak' ? 'Open Flathub' : update.snap ? 'Open App Center' : isDesktop ? 'Download' : "What's new"}
                 </a>
                 {!isDesktop && (
                   <a href={UPDATE_GUIDE_URL} target="_blank" rel="noopener noreferrer" className={SECONDARY_BUTTON}>
