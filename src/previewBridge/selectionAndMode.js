@@ -80,8 +80,10 @@ export default `  function editSelectParent(steps) {
     editChildStack = [];
     clearGroup();
     hideResizeOverlay();
+    hideMoveHandle();
     hideStateBadge();
     if (notify) post('element-deselected', {});
+    setMultiSelect(false);
   }
 
   // Entering or leaving drag mode keeps the selection (a container picked
@@ -112,6 +114,7 @@ export default `  function editSelectParent(steps) {
     endDrag(false);
     endMarquee(false);
     clearInsertSpot();
+    if (!enabled) setMultiSelect(false);
     editingActive = !!enabled;
     dragModeActive = editingActive && !!dragOn;
     abortInlineEdit();

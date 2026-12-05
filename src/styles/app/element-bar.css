@@ -1293,3 +1293,15 @@
 }
 .export-menu-item:hover .export-menu-detail,
 .export-menu-item:focus-visible .export-menu-detail { color: inherit; opacity: 0.8; }
+
+/* Select mode key (SelectMoreKey.jsx): pressed while every tap adds or
+   removes an element. Lit like the toolbar's Edit Mode toggle, through the
+   key variables, since the shared key rule sets the paint itself. */
+.element-bar-select-more { white-space: nowrap; flex: none; }
+.element-bar .element-bar-select-more[aria-pressed="true"] {
+  --key-bg: rgb(from var(--color-accent) r g b / 0.12);
+  --key-border: rgb(from var(--color-accent) r g b / 0.45);
+  --key-ink: var(--color-brand);
+  --key-shadow: 0 0 0 1px rgb(from var(--color-accent) r g b / 0.28);
+  --ghost-ink: var(--color-brand);
+}

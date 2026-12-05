@@ -46,7 +46,11 @@ export default `  // -----------------------------------------------------------
   var EDIT_HOVER_OUTLINE = '2px dashed rgba(57, 135, 208, 0.85)';
   var EDIT_SELECT_OUTLINE = '3px solid rgba(57, 135, 208, 1)';
   var EDIT_INLINE_OUTLINE = '2px solid rgba(14, 165, 233, 0.95)';
-  var EDIT_CURSOR_CSS = '*:not([data-orion-resize-handle]):not([contenteditable]):not([contenteditable] *) { cursor: crosshair !important; } [contenteditable], [contenteditable] * { cursor: text !important; }';
+  // On a touchscreen a long press opens the edit menu (see "Long press"), so
+  // the browser's own long-press callout and word selection are turned off
+  // outside the text being typed.
+  var EDIT_CURSOR_CSS = '*:not([data-orion-resize-handle]):not([contenteditable]):not([contenteditable] *) { cursor: crosshair !important; } [contenteditable], [contenteditable] * { cursor: text !important; }' +
+    ' @media (hover: none) and (pointer: coarse) { *:not([contenteditable]):not([contenteditable] *) { -webkit-touch-callout: none !important; -webkit-user-select: none !important; user-select: none !important; } }';
   var DRAG_MODE_CURSOR_CSS = '* { cursor: grab !important; }';
   // Dragging is unified with visual editing: pressing and dragging moves an
   // element, while a click without dragging selects or edits in place.

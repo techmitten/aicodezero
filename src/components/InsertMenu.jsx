@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle, Check, ChevronLeft, ChevronRight, ClipboardPaste, Copy, CopyPlus, FileText, Flag, FolderOpen, Globe, ImagePlus, Images, Link2, Loader2, Lock, Maximize2, Navigation, Scissors, Search, Sparkles, Trash2, Type, Upload, Video, Wand2,
+  BoxSelect,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 import { AI_IMAGE_ASPECTS, aiImageProviderName, aiImageProvidersWithKey, aspectForRect } from '../lib/aiImages';
@@ -31,7 +32,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddVideo, onVideoSize, onVideoUrl, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onSelect, onEditLink, onAddLink, linkPages = [], onAddText, onAddVideo, onVideoSize, onVideoUrl, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -237,6 +238,19 @@ export default function InsertMenu({
           {subject && (
             <>
               {item('duplicate', CopyPlus, 'Duplicate')}
+              {menu.touch && onSelect && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="insert-menu-item"
+                  disabled={busy}
+                  title="Pick several elements: after this, each tap adds or removes one"
+                  onClick={() => onSelect()}
+                >
+                  <BoxSelect size={15} />
+                  <span>Select</span>
+                </button>
+              )}
               {menu.video && onVideoUrl && (
                 <button
                   type="button"

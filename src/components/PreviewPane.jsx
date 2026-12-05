@@ -109,6 +109,8 @@ export default function PreviewPane({
   onElementEditWithAI,
   onCancelElementSelection,
   onSelectParentElement,
+  multiSelect = false,
+  onSetMultiSelect = null,
   onSelectChildElement = null,
   onStartSelectedInlineEdit = null,
   galleryImages = [],
@@ -467,6 +469,8 @@ export default function PreviewPane({
               onAction={onElementAction}
               onEditWithAI={onElementEditWithAI}
               onCancel={onCancelElementSelection}
+              multiSelect={multiSelect}
+              onSetMultiSelect={onSetMultiSelect}
             />
           ) : (
             <ElementToolbar
@@ -482,6 +486,8 @@ export default function PreviewPane({
               onSelectParent={onSelectParentElement}
               onSelectChild={onSelectChildElement}
               onStartInlineEdit={onStartSelectedInlineEdit}
+              multiSelect={multiSelect}
+              onSetMultiSelect={onSetMultiSelect}
               galleryImages={galleryImages}
               galleryBytesVersion={galleryBytesVersion}
               onUploadGalleryImage={onUploadGalleryImage}

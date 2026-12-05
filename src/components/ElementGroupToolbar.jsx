@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { X, Sparkles, Trash2, AlertTriangle, MessageSquarePlus, BoxSelect } from 'lucide-react';
 import { ELEMENT_SHORTCUT_HINTS } from '../lib/shortcuts';
+import SelectMoreKey from './SelectMoreKey';
 
 // Click-to-edit's bar for a group selection: several elements picked at once
-// by dragging a box over the page or Shift+clicking. The direct-edit fields
+// by dragging a box over the page or Shift+clicking (or, on a touchscreen,
+// tapping in select mode). The direct-edit fields
 // (image URL, link, fill) only make sense for one element, so a group gets
 // what applies to all of them: describe a change for AI, or delete them
 // together. Same dock, classes and key order as ElementToolbar; PreviewPane
@@ -16,6 +18,8 @@ export default function ElementGroupToolbar({
   onAction,
   onEditWithAI,
   onCancel,
+  multiSelect = false,
+  onSetMultiSelect = null,
 }) {
   const count = group.elements.length;
   const [aiInstruction, setAiInstruction] = useState('');
@@ -43,6 +47,7 @@ export default function ElementGroupToolbar({
           <BoxSelect size={15} aria-hidden="true" />
           <span>{count} selected</span>
         </span>
+        <SelectMoreKey on={multiSelect} onToggle={onSetMultiSelect} />
       </div>
       <span className="chrome-divider element-bar-divider" aria-hidden="true" />
 

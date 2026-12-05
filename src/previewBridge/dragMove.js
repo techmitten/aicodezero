@@ -732,6 +732,12 @@ export default `  // --- Drag to move ------------------------------------------
     // The press point inside the element, in its own (unscaled) pixels.
     drag.grabX = (drag.startX - rect.left) * (lift.w / (rect.width || lift.w));
     drag.grabY = (drag.startY - rect.top) * (lift.h / (rect.height || lift.h));
+    // From the move handle (outside the element): the copy hangs just
+    // under the finger, centred, so the finger doesn't hide it.
+    if (drag.fromHandle) {
+      drag.grabX = lift.w / 2;
+      drag.grabY = -MOVE_HANDLE_GAP;
+    }
     drag.scale = 1;
     drag.scaleTarget = Math.min(1, DRAG_LIFT_MAX_W / (lift.w || 1), DRAG_LIFT_MAX_H / (lift.h || 1));
     // Collapse the element out of layout for the rest of the drag, with the
@@ -872,7 +878,7 @@ export default `  // --- Drag to move ------------------------------------------
     // It is dispatched in the same task as pointerup, so clear the flag in
     // the next one in case no click comes.
     dragSuppressClick = true;
-    setTimeout(function () { dragSuppressClick = false; }, 0);
+    setTimeout(function () { dragSuppressClick = false; syncMoveHandle(); }, 0);
     settleLift(d, settle);
     if (!dropping) return;
     var dropPayload = {
@@ -888,14 +894,31 @@ export default `  // --- Drag to move ------------------------------------------
   function dragOnPointerDown(e) {
     if (!editingActive || !dragModeActive || drag || resize) return;
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    // A finger drag scrolls the page (and the browser cancels the pointer).
-    if (e.pointerType === 'touch') return;
-    if (inlineEdit && inlineEdit.el.contains(e.target)) return;
-    var el = dragSubjectFor(e.target);
+    var fromHandle = isMoveHandle(e.target);
+    // A finger drag scrolls the page (and the browser cancels the pointer),
+    // so a finger moves an element by its move handle only.
+    if (e.pointerType === 'touch' && !fromHandle) return;
+    var el = null;
+    if (fromHandle) {
+      el = moveHandleSubject();
+      if (!el) return;
+      // The handle is chrome: the page and the picker never see this press.
+      e.preventDefault();
+      e.stopPropagation();
+      // Moving text ends its typing session first: nothing typed, nothing
+      // saved; typed text is saved, and the move waits for that (see
+      // dragOnPointerMove).
+      if (inlineEdit && inlineEdit.el === el) finishInlineEdit(!inlineEditUntouched(inlineEdit), false);
+      else if (inlineEdit) return;
+    } else {
+      if (inlineEdit && inlineEdit.el.contains(e.target)) return;
+      el = dragSubjectFor(e.target);
+    }
     if (!el) return;
     drag = {
       el: el, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
-      active: false, target: null, raf: 0, shadow: null, lift: null, elStyle: null, moved: false
+      active: false, target: null, raf: 0, shadow: null, lift: null, elStyle: null, moved: false,
+      fromHandle: fromHandle
     };
   }
 
@@ -939,5 +962,125 @@ export default `  // --- Drag to move ------------------------------------------
     if (inlineEdit && inlineEdit.el.contains(e.target)) return;
     e.preventDefault();
   }
+
+
+  // --- Move handle (touchscreens) -----------------------------------------
+  // A finger drag on the page scrolls it, so on a touchscreen the selected
+  // element gets a round handle just above it (below, near the top of the
+  // view): pressing the handle and dragging moves the element exactly as a
+  // mouse drag does (dragOnPointerDown). touch-action:none on the handle
+  // keeps the browser from scrolling instead. It shows only after a touch,
+  // so mouse users never see it, and follows the element every frame while
+  // it is shown (layout, scrolling, a text session growing the element).
+  var MOVE_HANDLE_SIZE = 40;
+  var MOVE_HANDLE_GAP = 28;
+  var moveHandle = null;
+  var moveHandleRaf = 0;
+  var lastPointerTouch = false;
+
+  function isMoveHandle(node) {
+    for (var n = node; n && n !== document.documentElement; n = n.parentNode) {
+      if (n === moveHandle) return true;
+    }
+    return false;
+  }
+
+  function moveHandleSubject() {
+    if (!editingActive || !dragModeActive || !lastPointerTouch) return null;
+    if ((drag && drag.active) || marquee || resize || editGroupEls.length || pendingCommits.length || insertMenuOpen) return null;
+    var el = inlineEdit ? inlineEdit.el : editSelectedEl;
+    return el && isMovable(el) ? el : null;
+  }
+
+  function ensureMoveHandle() {
+    if (moveHandle && moveHandle.parentNode) return moveHandle;
+    var h = document.createElement('div');
+    h.setAttribute('data-orion-bridge', 'true');
+    h.setAttribute('data-orion-move-handle', 'true');
+    h.setAttribute('aria-hidden', 'true');
+    h.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;box-sizing:border-box;margin:0;padding:0;' +
+      'width:' + MOVE_HANDLE_SIZE + 'px;height:' + MOVE_HANDLE_SIZE + 'px;border-radius:50%;' +
+      'background:rgb(37,99,235);border:2px solid #fff;box-shadow:0 2px 8px rgba(15,23,42,0.35);' +
+      'display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;' +
+      '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;';
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', '#fff');
+    svg.setAttribute('stroke-width', '2.2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.style.cssText = 'pointer-events:none;display:block;';
+    // Four arrows: up, down, left, right.
+    var paths = ['M12 2v20', 'M2 12h20', 'M9 5l3-3 3 3', 'M9 19l3 3 3-3', 'M5 9l-3 3 3 3', 'M19 9l3 3-3 3'];
+    for (var i = 0; i < paths.length; i++) {
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', paths[i]);
+      svg.appendChild(path);
+    }
+    h.appendChild(svg);
+    document.documentElement.appendChild(h);
+    moveHandle = h;
+    return h;
+  }
+
+  function hideMoveHandle() {
+    if (moveHandleRaf) { cancelAnimationFrame(moveHandleRaf); moveHandleRaf = 0; }
+    if (moveHandle && moveHandle.parentNode) moveHandle.parentNode.removeChild(moveHandle);
+    moveHandle = null;
+  }
+
+  // Places the handle for this frame; false when there is nothing to move.
+  function placeMoveHandle() {
+    var el = moveHandleSubject();
+    if (!el || !document.body || !document.body.contains(el)) return false;
+    var r;
+    try { r = el.getBoundingClientRect(); } catch (rErr) { return false; }
+    if (!r || (r.width < 1 && r.height < 1)) return false;
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.bottom < 0 || r.top > vh) return false;
+    var size = MOVE_HANDLE_SIZE;
+    var left = Math.max(4, Math.min(r.left + r.width / 2 - size / 2, vw - size - 4));
+    var top = r.top - MOVE_HANDLE_GAP - size;
+    if (top < 4) top = r.bottom + MOVE_HANDLE_GAP;
+    if (top > vh - size - 4) top = Math.max(4, Math.min(r.top + 4, vh - size - 4));
+    var h = ensureMoveHandle();
+    h.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+    return true;
+  }
+
+  function moveHandleTick() {
+    moveHandleRaf = 0;
+    if (!placeMoveHandle()) {
+      if (moveHandle && moveHandle.parentNode) moveHandle.parentNode.removeChild(moveHandle);
+      moveHandle = null;
+      // Something else can bring the handle back (a selection, a scroll);
+      // they all call syncMoveHandle. Until then nothing runs per frame.
+      return;
+    }
+    moveHandleRaf = requestAnimationFrame(moveHandleTick);
+  }
+
+  function syncMoveHandle() {
+    if (moveHandleRaf) return;
+    if (!moveHandleSubject()) { hideMoveHandle(); return; }
+    moveHandleTick();
+  }
+
+  // Which kind of pointer was used last decides whether the handle shows.
+  document.addEventListener('pointerdown', function (e) {
+    var touch = e.pointerType === 'touch';
+    if (touch === lastPointerTouch) return;
+    lastPointerTouch = touch;
+    if (!touch) hideMoveHandle();
+  }, true);
+  // The selection a tap makes lands on click, after pointerdown.
+  document.addEventListener('click', function () {
+    if (lastPointerTouch) setTimeout(syncMoveHandle, 0);
+  }, true);
 
 `;

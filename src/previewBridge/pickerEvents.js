@@ -69,7 +69,7 @@ export default `  function editOnMouseOver(e) {
     clearHover();
     // Shift+click adds the element to the selection (or takes it out) instead
     // of editing it, so several elements can be picked one by one.
-    if (e.shiftKey && !inlineEdit) {
+    if ((e.shiftKey || multiSelectActive) && !inlineEdit) {
       toggleInSelection(el);
       return;
     }

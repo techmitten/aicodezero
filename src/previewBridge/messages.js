@@ -76,6 +76,10 @@ export default `  // -----------------------------------------------------------
       clearSelection(false);
     } else if (d.type === 'insert-clear') {
       clearInsertSpot();
+    } else if (d.type === 'set-multi-select') {
+      setMultiSelect(!!(d.payload && d.payload.on));
+    } else if (d.type === 'insert-select') {
+      selectFromMenu();
     } else if (d.type === 'insert-navigate') {
       followMenuLink();
     } else if (d.type === 'inline-format') {

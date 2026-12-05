@@ -17,6 +17,8 @@ export default `  // -----------------------------------------------------------
   // ------------------------------------------------------------------
   var insertLine = null;
   var insertSubject = null;
+  // What the open menu is about (for its Select), outlined or not.
+  var insertMenuSubjectEl = null;
   var insertMenuOpen = false;
   // The link (or link button) right-clicked, which the menu's Navigate
   // follows. followingLink lets that one click past click-to-edit's own
@@ -115,6 +117,8 @@ export default `  // -----------------------------------------------------------
     insertLine = null;
     if (insertSubject && !isPicked(insertSubject)) restoreOutline(insertSubject);
     insertSubject = null;
+    insertMenuSubjectEl = null;
+    syncMoveHandle();
   }
 
   function containerAt(x, y) {
@@ -223,7 +227,10 @@ export default `  // -----------------------------------------------------------
       insertSubject = subject;
     }
     insertMenuOpen = true;
+    insertMenuSubjectEl = subject || null;
     post('insert-menu', {
+      // Opened by a finger: the menu offers Select (see select mode).
+      touch: !!lastPointerTouch,
       x: x,
       y: y,
       viewportWidth: window.innerWidth || document.documentElement.clientWidth,
@@ -257,5 +264,118 @@ export default `  // -----------------------------------------------------------
     if (e.button === 2) return;
     dismissInsertMenu();
   }
+
+  // --- Long press (touchscreens) -------------------------------------------
+  // A touchscreen has no right-click. Chrome on Android turns a long press
+  // into a contextmenu event, but Safari on iPhone and iPad never does, so
+  // the bridge times the press itself and, once the finger has been still
+  // long enough, sends the page a contextmenu at that point. Every menu
+  // listener (the edit menu above, AI image reports, YouTube posters) then
+  // works the same for a finger as for a right-click. Whichever comes first
+  // wins: a native long-press contextmenu cancels the timer, and the native
+  // one that may follow ours is swallowed. The tap that a long press can
+  // still end in is swallowed too, so it doesn't select what is under it.
+  // Inside a live text session the browser keeps its own long press
+  // (caret, word selection, paste).
+  var LONG_PRESS_MS = 500;
+  var LONG_PRESS_SLOP = 10;
+  var longPress = null;
+  var longPressFired = 0;
+  var longPressSwallowClick = false;
+  var dispatchingLongPress = false;
+
+  function cancelLongPress() {
+    if (longPress && longPress.timer) clearTimeout(longPress.timer);
+    longPress = null;
+  }
+
+  function longPressWanted(target) {
+    if (!target || target.nodeType !== 1 || isBridgeNode(target)) return false;
+    if (editingActive) {
+      if (inlineEdit && inlineEdit.el.contains(target)) return false;
+      return true;
+    }
+    // Editing off: only an AI image has a menu of ours (Report image);
+    // everywhere else the page keeps its own long press.
+    return !!aiImageIn(target, false);
+  }
+
+  function fireLongPress() {
+    var lp = longPress;
+    longPress = null;
+    if (!lp) return;
+    if (drag || marquee || resize) return;
+    var target = null;
+    try { target = document.elementFromPoint(lp.x, lp.y); } catch (hitErr) { target = null; }
+    if (!target || !longPressWanted(target)) return;
+    longPressFired = Date.now();
+    longPressSwallowClick = true;
+    // A word the browser started selecting under the finger is not the
+    // highlight Add link means.
+    try {
+      var sel = window.getSelection();
+      if (sel && !(inlineEdit && inlineEdit.el.contains(sel.anchorNode))) sel.removeAllRanges();
+    } catch (selErr) { /* nothing selected */ }
+    var ev;
+    try {
+      ev = new MouseEvent('contextmenu', {
+        bubbles: true, cancelable: true, composed: true, view: window,
+        clientX: lp.x, clientY: lp.y, screenX: lp.sx, screenY: lp.sy, button: 2, buttons: 0
+      });
+    } catch (evErr) { return; }
+    dispatchingLongPress = true;
+    try { target.dispatchEvent(ev); } finally { dispatchingLongPress = false; }
+    // A light tick where the device supports it, as native long presses do.
+    if (ev.defaultPrevented) {
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (vibErr) { /* not allowed */ }
+    }
+  }
+
+  window.addEventListener('pointerdown', function (e) {
+    longPressSwallowClick = false;
+    cancelLongPress();
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    if (!longPressWanted(e.target)) return;
+    longPress = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY,
+      timer: setTimeout(fireLongPress, LONG_PRESS_MS)
+    };
+  }, true);
+  window.addEventListener('pointermove', function (e) {
+    if (!longPress || e.pointerId !== longPress.id) return;
+    var dx = e.clientX - longPress.x;
+    var dy = e.clientY - longPress.y;
+    if (dx * dx + dy * dy > LONG_PRESS_SLOP * LONG_PRESS_SLOP) cancelLongPress();
+  }, true);
+  window.addEventListener('pointerup', function (e) {
+    if (longPress && e.pointerId === longPress.id) cancelLongPress();
+    // The tap a long press ends in follows its pointerup at once; if none
+    // comes, a later click (from a key, say) must not be swallowed.
+    if (longPressSwallowClick) setTimeout(function () { longPressSwallowClick = false; }, 400);
+  }, true);
+  window.addEventListener('pointercancel', function (e) {
+    if (longPress && e.pointerId === longPress.id) cancelLongPress();
+  }, true);
+  window.addEventListener('scroll', cancelLongPress, true);
+  window.addEventListener('contextmenu', function (e) {
+    if (dispatchingLongPress || !e.isTrusted) return;
+    if (longPress) {
+      // The browser's own long press came first: it is the one that counts.
+      cancelLongPress();
+      longPressFired = Date.now();
+      longPressSwallowClick = true;
+      return;
+    }
+    if (longPressFired && Date.now() - longPressFired < 1500 && longPressSwallowClick) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  window.addEventListener('click', function (e) {
+    if (!longPressSwallowClick) return;
+    longPressSwallowClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
 
 `;

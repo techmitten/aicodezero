@@ -1057,6 +1057,7 @@ export default function App({ coldStart = false }) {
 
   const {
     requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
+    multiSelect, setMultiSelect, selectFromMenu,
     replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, applyImageEditInFrame, autoSizeContainerInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState: frameNavState, goBack: frameGoBack, goForward: frameGoForward, scrollToHash,
@@ -1427,6 +1428,13 @@ export default function App({ coldStart = false }) {
     setPrompt((current) => (current.trim() ? `${current}\n${request}` : request));
     setMobileView('chat');
   }, [insertMenu, activeCode, activePage, files, chatMode, prompt, attachment, closeInsertMenu, addChatPrefill]);
+  // Select (a long press's menu): select mode, starting with what was
+  // pressed, so further taps add or remove elements (Shift+click on a
+  // touchscreen).
+  const handleMenuSelect = useCallback(() => {
+    selectFromMenu();
+    closeInsertMenu();
+  }, [selectFromMenu, closeInsertMenu]);
   // Navigate: follows the right-clicked link as if editing were off (another
   // page of the site, a #section, or a new tab); editing stays on.
   const handleMenuNavigate = useCallback(() => {
@@ -3890,6 +3898,8 @@ export default function App({ coldStart = false }) {
                 onSelectParentElement={handleSelectParentElement}
                 onSelectChildElement={handleSelectChildElement}
                 onStartSelectedInlineEdit={handleStartSelectedInlineEdit}
+                multiSelect={multiSelect}
+                onSetMultiSelect={setMultiSelect}
                 galleryImages={galleryImages}
                 galleryBytesVersion={gallery.bytesVersion}
                 onUploadGalleryImage={gallery.addFiles}
@@ -3905,6 +3915,7 @@ export default function App({ coldStart = false }) {
                     onElementAction={handleMenuElementAction}
                     onAskAI={handleMenuAskAI}
                     onNavigate={handleMenuNavigate}
+                    onSelect={handleMenuSelect}
                     onEditLink={handleMenuEditLink}
                     onAddLink={handleMenuAddLink}
                     linkPages={linkPages}

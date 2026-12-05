@@ -17,6 +17,7 @@ const EDITING_MESSAGES = new Set([
   'element-selected', 'elements-selected', 'element-deselected', 'element-text-committed',
   'element-resized', 'inline-edit-started', 'inline-typography', 'inline-history',
   'inline-edit-ended', 'element-shortcut', 'element-drop', 'insert-menu', 'insert-menu-dismissed',
+  'multi-select-changed',
 ]);
 const ELEMENT_SHORTCUT_ACTIONS = new Set(['delete', 'duplicate', 'move-up', 'move-down', 'undo', 'redo']);
 
@@ -95,6 +96,10 @@ export default function usePreviewBridge({
   // imperatively, outside that effect) always addresses the live frame.
   const sendRef = useRef(() => {});
   const [navState, setNavState] = useState({ canGoBack: false, canGoForward: false });
+  // Click-to-edit's select mode (touchscreens: every tap adds or removes an
+  // element, as Shift+click does). The frame owns it and reports changes; a
+  // new document starts with it off.
+  const [multiSelect, setMultiSelectState] = useState(false);
   // Editing state is read via ref (not closure) inside push/teardown so the
   // main effect below does not need editingEnabled as a dependency -- a
   // toggle must not re-run the whole handshake effect.
@@ -239,6 +244,7 @@ export default function usePreviewBridge({
       if (data.token !== currentTokenRef.current && data.type !== 'ready') return;
 
       if (data.type === 'ready') {
+        if (data.token === currentTokenRef.current) setMultiSelectState(false);
         push();
         forceRepaint();
         if (onReadyRef.current) onReadyRef.current({ token: data.token });
@@ -321,6 +327,7 @@ export default function usePreviewBridge({
         else if (elements.length === 1) onElementSelectedRef.current(elements[0]);
       }
       else if (data.type === 'element-deselected' && onElementDeselectedRef.current) onElementDeselectedRef.current();
+      else if (data.type === 'multi-select-changed') setMultiSelectState(data.payload?.on === true);
       // Committed in-place text edit: payload is the element snapshot taken
       // BEFORE the typing (the match anchor) plus newText/editId/scroll.
       else if (data.type === 'element-text-committed' && onElementTextCommittedRef.current) onElementTextCommittedRef.current(data.payload);
@@ -361,7 +368,7 @@ export default function usePreviewBridge({
       // pixels; the device zoom scales them, so they are mapped onto the
       // iframe's on-screen box here.
       else if (data.type === 'insert-menu' && onInsertMenuRef.current) {
-        const { x, y, viewportWidth, spot, element, container, scroll, link, textSelection, video } = data.payload || {};
+        const { x, y, viewportWidth, spot, element, container, scroll, link, textSelection, video, touch } = data.payload || {};
         if (![x, y, viewportWidth].every(Number.isFinite) || viewportWidth <= 0) return;
         const validSpot = spot && typeof spot === 'object' && spot.target && typeof spot.target === 'object'
           && (spot.position === 'before' || spot.position === 'after');
@@ -372,6 +379,8 @@ export default function usePreviewBridge({
           y: box.top + y * scale,
           spot: validSpot ? { target: spot.target, position: spot.position } : null,
           element: element && typeof element === 'object' && typeof element.tag === 'string' ? element : null,
+          // Opened by a long press: the menu offers Select (select mode).
+          touch: touch === true,
           // An AI image right-clicked, for Report image.
           aiImage: previewReportRequest(data.payload?.aiImage),
           // A YouTube embed (or its box) right-clicked, for Size: its inline
@@ -528,6 +537,15 @@ export default function usePreviewBridge({
     sendRef.current('deselect', {});
   }, []);
 
+  // Select mode on or off (the editor bar's Select more), and the edit
+  // menu's Select: select mode, starting with what was pressed.
+  const setMultiSelect = useCallback((on) => {
+    sendRef.current('set-multi-select', { on: !!on });
+  }, []);
+  const selectFromMenu = useCallback(() => {
+    sendRef.current('insert-select', {});
+  }, []);
+
   // The insert menu closed: take its insertion line out of the page.
   const clearInsertSpot = useCallback(() => {
     sendRef.current('insert-clear', {});
@@ -603,6 +621,7 @@ export default function usePreviewBridge({
 
   return {
     requestScreenshot, selectParentElement, selectChildElement, startSelectedInlineEdit, deselectElement, clearInsertSpot, followMenuLink,
+    multiSelect: editingEnabled && multiSelect, setMultiSelect, selectFromMenu,
     replyInlineEditResult, replyImageResizeResult, applyImageSizeInFrame, applyImageEditInFrame, autoSizeContainerInFrame, restoreScroll,
     formatInlineText, holdInlineText, finishInlineText, undoInlineText, redoInlineText,
     navState, goBack, goForward, scrollToHash,

@@ -10,6 +10,7 @@ import { galleryPath } from '../lib/galleryImages';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 import Modal, { ModalCloseButton } from './Modal';
 import PhoneTools from './PhoneTools';
+import SelectMoreKey from './SelectMoreKey';
 import { useCompactLayout, usePreviewPaneRef } from '../hooks/usePhoneTools';
 import { logError } from '../lib/errorLog';
 import { ELEMENT_SHORTCUT_HINTS, elementShortcutAction } from '../lib/shortcuts';
@@ -93,6 +94,9 @@ export default function ElementToolbar({
   onSelectParent,
   onSelectChild = null,
   onStartInlineEdit = null,
+  // Select mode (touchscreens): see SelectMoreKey.
+  multiSelect = false,
+  onSetMultiSelect = null,
   galleryImages = [],
   galleryBytesVersion = 0,
   onUploadGalleryImage = null,
@@ -765,6 +769,7 @@ export default function ElementToolbar({
               <ArrowDownToLine size={16} />
             </button>
           )}
+          <SelectMoreKey on={multiSelect} onToggle={onSetMultiSelect} />
         </div>
         <div className="element-bar-actions">
           {hasEditableFields && (
@@ -845,6 +850,7 @@ export default function ElementToolbar({
             <ArrowDownToLine size={16} />
           </button>
         )}
+        <SelectMoreKey on={multiSelect} onToggle={onSetMultiSelect} />
         {showBreadcrumbs && (
           <nav className="element-bar-breadcrumbs" aria-label="Element hierarchy">
             {visibleAncestors.map((anc) => (

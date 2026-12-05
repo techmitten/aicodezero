@@ -48,7 +48,7 @@ export default `  // YouTube embeds. A nested frame inherits this frame's sandbo
     // target.id is checked against [A-Za-z0-9_-] above, so it is safe in a URL.
     var thumb = target.kind === 'video' ? "url('https://i.ytimg.com/vi/" + target.id + "/hqdefault.jpg')" : 'none';
     return '<!doctype html><html><head><meta charset="utf-8"><style>'
-      + 'html,body{margin:0;height:100%;overflow:hidden;background:#0f0f0f;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}'
+      + 'html,body{margin:0;height:100%;overflow:hidden;background:#0f0f0f;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}'
       + 'button{all:unset;box-sizing:border-box;position:absolute;inset:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;color:#fff;background:#0f0f0f ' + thumb + ' center/cover no-repeat}'
       + 'button::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}'
       + 'button>*{position:relative}'
@@ -65,7 +65,18 @@ export default `  // YouTube embeds. A nested frame inherits this frame's sandbo
       // A right-click is reported (where, in this frame) so editing can open
       // its menu on the embed; the parent ignores it while editing is off.
       // The poster's own browser menu has nothing useful, so it never shows.
-      + 'document.addEventListener("contextmenu",function(e){e.preventDefault();parent.postMessage({__abYouTube:1,menu:1,x:e.clientX,y:e.clientY},"*")});'
+      // A long press does the same on a touchscreen, timed here because
+      // Safari on iPhone and iPad sends no contextmenu for one (see "Long
+      // press" in the insert menu); the tap it ends in doesn't open YouTube.
+      + 'var lp=null,sw=false;'
+      + 'function menu(x,y){parent.postMessage({__abYouTube:1,menu:1,x:x,y:y},"*")}'
+      + 'function end(){if(lp){clearTimeout(lp.t);lp=null}}'
+      + 'document.addEventListener("pointerdown",function(e){sw=false;end();if(e.pointerType!=="touch"||!e.isPrimary)return;var x=e.clientX,y=e.clientY;'
+      + 'lp={x:x,y:y,t:setTimeout(function(){lp=null;sw=true;menu(x,y)},500)}},true);'
+      + 'document.addEventListener("pointermove",function(e){if(lp&&Math.abs(e.clientX-lp.x)+Math.abs(e.clientY-lp.y)>14)end()},true);'
+      + 'document.addEventListener("pointerup",end,true);document.addEventListener("pointercancel",end,true);'
+      + 'document.addEventListener("contextmenu",function(e){e.preventDefault();if(lp){end();sw=true}else if(sw)return;menu(e.clientX,e.clientY)});'
+      + 'document.addEventListener("click",function(e){if(!sw)return;sw=false;e.preventDefault();e.stopImmediatePropagation()},true);'
       + close + 'script>'
       + close + 'body>' + close + 'html>';
   }

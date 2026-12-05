@@ -55,6 +55,7 @@ export default `  // --- Box select --------------------------------------------
     clearGroup();
     if (!list.length) {
       post('element-deselected', {});
+      setMultiSelect(false);
       return;
     }
     list = list.slice().sort(function (a, b) {
@@ -71,6 +72,40 @@ export default `  // --- Box select --------------------------------------------
     var descriptions = [];
     for (var i = 0; i < list.length; i++) descriptions.push(buildElementDescription(list[i]));
     post('elements-selected', { elements: descriptions, truncated: truncated });
+  }
+
+  // --- Select mode (touchscreens) ------------------------------------------
+  // There is no Shift key on a touchscreen and a finger drag scrolls, so
+  // neither Shift+click nor the box can pick several elements. Select mode
+  // (the edit menu's Select, or the editor bar's Select more) makes every
+  // tap do what Shift+click does: add the element, or take it out again.
+  // It ends with the selection (emptied, cleared, or editing turned off).
+  // The parent shows its state from multi-select-changed.
+  var multiSelectActive = false;
+
+  function setMultiSelect(on) {
+    on = !!on && editingActive;
+    if (on === multiSelectActive) return;
+    multiSelectActive = on;
+    if (on && inlineEdit) {
+      // The text being typed becomes the first pick.
+      var el = inlineEdit.el;
+      if (inlineEditUntouched(inlineEdit)) finishInlineEdit(false, true);
+      else {
+        finishInlineEdit(true, false);
+        if (document.body && document.body.contains(el)) selectElements([el]);
+      }
+    }
+    post('multi-select-changed', { on: multiSelectActive });
+  }
+
+  // The edit menu's Select: start select mode with what was pressed.
+  function selectFromMenu() {
+    var el = insertMenuSubjectEl;
+    clearInsertSpot();
+    if (!editingActive || !el || !document.body || !document.body.contains(el)) return;
+    setMultiSelect(true);
+    if (!isPicked(el)) toggleInSelection(el);
   }
 
   function toggleInSelection(el) {

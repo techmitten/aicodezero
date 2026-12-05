@@ -79,6 +79,10 @@ export default function BuildPanel({
 
       {/* Studio Panel Header Bar — aligns horizontally with PreviewPane's header */}
       <div className="build-panel-header relative h-14 sm:h-16 shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#14161f] shadow-xs z-10">
+        <h2 className="build-panel-title col-start-1 justify-self-start text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white select-none">
+          Build
+        </h2>
+
         {/* Quick actions */}
         <div className="col-start-3 justify-self-end flex items-center">
           <button

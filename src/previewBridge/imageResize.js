@@ -53,6 +53,7 @@ export default `  // --- Image resize handles ----------------------------------
   }
 
   function syncResizeOverlay() {
+    syncMoveHandle();
     var activeEl = resize ? resize.el : editSelectedEl;
     if (!editingActive || inlineEdit || editGroupEls.length || !activeEl ||
         detectRole(activeEl) !== 'image' || !document.body || !document.body.contains(activeEl)) {
