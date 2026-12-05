@@ -20,7 +20,7 @@
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.aicodezero.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Ikseb mis-Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="48"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 
 
@@ -74,7 +74,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ### 1. App tad-Desktop (Windows, Linux, macOS)
 - **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
 - **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** Installa permezz ta' **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek, jew uża Docker / is-sors hawn taħt.
+- **macOS:** Installa permezz ta' **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek, jew uża Docker / is-sors hawn taħt.
 
 > **L-ewwel darba li tħaddmu:** Agħżel folder għall-proġetti tiegħek, imbagħad daħħal ċavetta tal-API (kriptata permezz tal-keychain tas-sistema operattiva tiegħek).
 

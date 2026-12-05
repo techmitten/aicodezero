@@ -20,7 +20,7 @@
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Descargar para Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.aicodezero.com/"><img alt="Pruébalo en tu navegador" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Consíguelo en Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Descargar en Pinokio" src=".github/readme/pinokio.png" height="48"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Descargar en Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 
 
@@ -74,7 +74,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ### 1. Aplicación de escritorio (Windows, Linux, macOS)
 - **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/aicodezero/releases/latest) también incluye `AICodeZero-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
 - **Linux:** Descarga el paquete `.AppImage` o `.deb` desde **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** Instálalo a través de **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** para ejecutar la edición local en navegador con tu propia clave de API, o utiliza Docker / el código fuente a continuación.
+- **macOS:** Instálalo a través de **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** para ejecutar la edición local en navegador con tu propia clave de API, o utiliza Docker / el código fuente a continuación.
 
 > **Primera ejecución:** Elige una carpeta para tus proyectos y luego introduce una clave de API (cifrada mediante el llavero de tu sistema operativo).
 

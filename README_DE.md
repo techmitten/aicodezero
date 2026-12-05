@@ -20,7 +20,7 @@
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Für Ubuntu herunterladen" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.aicodezero.com/"><img alt="Im Browser ausprobieren" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Im Snap Store holen" src=".github/readme/snap-store.svg" height="48"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Auf Pinokio herunterladen" src=".github/readme/pinokio.png" height="48"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Auf Pinokio herunterladen" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 
 
@@ -74,7 +74,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ### 1. Desktop-App (Windows, Linux, macOS)
 - **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/aicodezero/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
 - **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** herunter.
-- **macOS:** Installiere die App über **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen, oder nutze alternativ Docker bzw. den Quellcode unten.
+- **macOS:** Installiere die App über **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen, oder nutze alternativ Docker bzw. den Quellcode unten.
 
 > **Erster Start:** Wähle einen Ordner für deine Projekte aus und gib anschließend einen API-Schlüssel ein (verschlüsselt über den Schlüsselbund deines Betriebssystems).
 

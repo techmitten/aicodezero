@@ -20,7 +20,7 @@
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="下载 Ubuntu 版" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.aicodezero.com/"><img alt="在浏览器中体验" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="从 Snap Store 获取" src=".github/readme/snap-store.svg" height="48"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="在 Pinokio 下载" src=".github/readme/pinokio.png" height="48"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="在 Pinokio 下载" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 
 
@@ -74,7 +74,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. 桌面端应用（Windows、Linux、macOS）
 - **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/aicodezero/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
 - **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
-- **macOS：** 通过 **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** 安装，使用你自己的 API 密钥运行本地浏览器版本；或者通过下方的 Docker / 源码方式运行。
+- **macOS：** 通过 **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** 安装，使用你自己的 API 密钥运行本地浏览器版本；或者通过下方的 Docker / 源码方式运行。
 
 > **首次运行：** 选择一个用于存放项目的本地文件夹，然后输入你的 API 密钥（将通过操作系统钥匙串进行加密保存）。
 

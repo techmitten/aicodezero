@@ -20,7 +20,7 @@
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.aicodezero.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="48"></a>
+  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 
 <p align="center">
@@ -84,7 +84,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ### 1. Desktop App (Windows, Linux, macOS)
 - **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AICodeZero-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
 - **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** Install via **[Pinokio](https://pinokio.co/apps/github-com-techmitten-app-blips-pinokio)** to run the local browser edition with your own API key, or use Docker / source below.
+- **macOS:** Install via **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** to run the local browser edition with your own API key, or use Docker / source below.
 
 > **First run:** Pick a folder for your projects, then enter an API key (encrypted via your OS keychain).
 
