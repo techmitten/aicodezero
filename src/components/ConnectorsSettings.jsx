@@ -25,7 +25,7 @@ import { surgeStatus } from '../lib/surge';
 import { galleryNameForms } from '../lib/galleryImages';
 import { forgetTavilyKey, saveTavilyKey, tavilyStatus } from '../lib/tavily';
 import { brandMonoIcon, colourIcon, tinted, PROVIDER_LOGOS } from './providerLogos';
-import { SheetsLogo, SquareLogo } from './serviceLogos';
+import { GoogleAnalyticsLogo, SheetsLogo, SquareLogo } from './serviceLogos';
 
 // Settings → Extensions: a grid of services the AI can wire into new projects.
 // Settings → Tools is the same component with `kind="tools"`: the native
@@ -71,6 +71,7 @@ const ICONS = {
   // dark); Plausible keeps its own indigo gradient.
   umami: brandMonoIcon('/umami-logo.png'),
   plausible: colourIcon('/plausible-logo.svg'),
+  googleAnalytics: GoogleAnalyticsLogo,
   pollinations: brandMonoIcon('/pollinations-logo.svg'),
   // No logo files for these, so each gets its brand colour: tawk.to green,
   // Pixabay green, Tavily blue.

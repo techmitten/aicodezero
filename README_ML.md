@@ -54,7 +54,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 
 ### IA u Integrazzjonijiet
 - **Ġib iċ-Ċavetta Tiegħek (BYOK)** — Qabbad ċavetta tal-API minn Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter b'livelli konfigurabbli ta' raġunament tal-mudell.
-- **Estensjonijiet** — Integra faċilment Web3Forms (formoli ta' kuntatt), Umami/Plausible (analitika), tawk.to (live chat), Square (pagamenti), Pollinations (midja u chat bl-IA), Pixabay (ritratti stock), u Tailwind CSS.
+- **Estensjonijiet** — Integra faċilment Web3Forms (formoli ta' kuntatt), Umami/Plausible/Google Analytics (analitika), tawk.to (live chat), Square (pagamenti), Pollinations (midja u chat bl-IA), Pixabay (ritratti stock), u Tailwind CSS.
 - **SEO Integrat** — Wieġeb ftit mistoqsijiet qosra f'**Settings → Tools** biex tiġġenera awtomatikament metadata għas-SEO, `sitemap.xml`, u `robots.txt` meta tesporta jew tippubblika.
 
 ### Aġent

@@ -54,7 +54,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 
 ### IA e integraciones
 - **Trae tu propia clave (BYOK)** — Conecta una clave de API de Anthropic, OpenAI, Gemini, xAI, DeepSeek u OpenRouter con niveles configurables de razonamiento del modelo.
-- **Extensiones** — Integra fácilmente Web3Forms (formularios de contacto), Umami/Plausible (analítica), tawk.to (chat en vivo), Square (pagos), Pollinations (multimedia y chat con IA), Pixabay (fotos de archivo) y Tailwind CSS.
+- **Extensiones** — Integra fácilmente Web3Forms (formularios de contacto), Umami/Plausible/Google Analytics (analítica), tawk.to (chat en vivo), Square (pagos), Pollinations (multimedia y chat con IA), Pixabay (fotos de archivo) y Tailwind CSS.
 - **SEO integrado** — Responde a unas breves preguntas en **Settings → Tools** para generar automáticamente metadatos SEO, un archivo `sitemap.xml` y un `robots.txt` al exportar o publicar.
 
 ### Agente

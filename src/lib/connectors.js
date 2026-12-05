@@ -140,6 +140,33 @@ const plausibleSnippet = (input) => {
   return null;
 };
 
+// Google Analytics: the Google tag ID, a GA4 measurement ID (G-XXXXXXXXXX) or
+// a Google tag ID (GT-XXXXXXX). The user pastes the ID or the whole gtag.js
+// snippet from Google; only the ID is kept, and the snippet is Google's
+// standard one. An ID is letters and digits only, so it is safe inside both
+// the URL and the quoted string.
+const GOOGLE_TAG_ID_RE = /^(?:G|GT)-[A-Z0-9]{4,20}$/;
+export const googleTagId = (input) => {
+  const value = input.trim().toUpperCase();
+  if (GOOGLE_TAG_ID_RE.test(value)) return value;
+  const match = input.match(/googletagmanager\.com\/gtag\/js\?id=((?:G|GT)-[A-Za-z0-9]{4,20})(?![\w-])/)
+    || input.match(/gtag\(\s*['"]config['"]\s*,\s*['"]((?:G|GT)-[A-Za-z0-9]{4,20})['"]/);
+  return match ? match[1].toUpperCase() : null;
+};
+const googleAnalyticsSnippet = (input) => {
+  const id = googleTagId(input);
+  if (!id) return null;
+  return `<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', '${id}');
+</script>`;
+};
+
 // tawk.to's widget code loads https://embed.tawk.to/<property ID>/<widget ID>
 // (the widget ID is often "default"). The IDs are all the paste is used for;
 // the rest is tawk.to's standard loader. The IDs can't contain a quote, so
@@ -193,6 +220,7 @@ const looksLikeSquareSecret = (input) => /\bEAAA[\w-]{20,}|\bsq0(?:atp|csp)-/.te
 export const embedSnippet = (id, key) => {
   if (id === 'umami') return umamiSnippet(key);
   if (id === 'plausible') return plausibleSnippet(key);
+  if (id === 'googleAnalytics') return googleAnalyticsSnippet(key);
   if (id === 'tawkto') return tawkSnippet(key);
   return null;
 };
@@ -325,6 +353,47 @@ export const CONNECTOR_DEFINITIONS = {
         'Put your project online at that address. Each visit then shows up on your Plausible dashboard.',
       ],
       notes: ANALYTICS_NOTES('Plausible'),
+    },
+  },
+  googleAnalytics: {
+    id: 'googleAnalytics',
+    name: 'Google Analytics',
+    tagline: 'Count visitors to your sites',
+    description: 'Free visitor stats from Google. See how many people visit your websites and apps, which pages they view and where they come from.',
+    keyLabel: 'Google tag ID',
+    keyPlaceholder: 'G-XXXXXXXXXX',
+    keyUrl: 'https://analytics.google.com',
+    homeUrl: 'https://support.google.com/analytics/answer/9304153',
+    homeLinkLabel: 'Google’s guide to setting up Analytics',
+    isValidKey: (key) => googleTagId(key) !== null,
+    page: {
+      enableDescription: 'Websites, apps and games the AI builds will report their visits to your Google Analytics account.',
+      keyHelp: 'Enter your Google tag ID. In Google Analytics, open Admin, then Data streams, choose your web stream and copy its Measurement ID (it starts with G-). You can also paste the whole Google tag code.',
+      keyLinkLabel: 'Open Google Analytics',
+      invalid: 'That doesn’t look like a Google tag ID. It starts with G- (or GT-), followed by letters and numbers, like G-AB12CD34EF.',
+      connected: 'Connected. Websites, apps and games you build or edit from now on will include your Google tag.',
+      needsKey: 'Add your Google tag ID to finish setting up.',
+    },
+    prompts: [
+      ...ANALYTICS_PROMPTS('Google Analytics'),
+      'Add a cookie consent banner that only turns on Google Analytics after a visitor accepts.',
+    ],
+    about: {
+      what: 'Google Analytics counts the visitors to your websites, apps and games and shows them in your Google Analytics account: how many people came, which pages they viewed, and which sites and countries they came from. All you need is your Google tag ID.',
+      steps: [
+        'Sign in at analytics.google.com with your Google account (it’s free) and create a property for your site. Add a Web data stream, using the web address your site will have once it is online.',
+        'Copy the stream’s Measurement ID. It starts with G-, and it is your Google tag ID.',
+        'Turn on Google Analytics here and paste the ID into the Google tag ID box.',
+        'From then on, when the AI builds or edits a project in any studio, it adds your Google tag to every page.',
+        'Put your project online. Visits then show up in Google Analytics, first in its Realtime report.',
+      ],
+      notes: [
+        'Visits from the AI Code Zero preview, including the AI’s own testing, are not counted: the preview doesn’t load the Google tag. Your exported pages count every visitor once they are online.',
+        'The Google tag is written into every page and any HTML you export. That is how Google designed it: anyone who sees your tag ID can only add visits to your stats, not read them.',
+        'Projects built before you connected don’t change on their own. Copy a prompt from this page into the builder chat to add Google Analytics to one.',
+        'Google Analytics uses cookies. In some places, such as the EU and UK, you must ask visitors before using them. The AI doesn’t add a cookie banner unless you ask: copy the cookie banner prompt from this page if you need one.',
+        'Google Analytics is a Google service with its own terms and limits.',
+      ],
     },
   },
   tawkto: {

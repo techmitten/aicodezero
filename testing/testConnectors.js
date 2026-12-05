@@ -19,7 +19,7 @@ const {
 const { buildHtmlSystemPrompt, buildConnectorDirective, buildAskConnectorNote, WEBSITE_HTML_SYSTEM_PROMPT } = await import('../src/lib/prompts.js');
 
 const KEY = '3f2b8c1e-9a4d-4e6b-8c7a-1d2e3f4a5b6c';
-const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, 'ai-images': { enabled: false, key: '', keys: { gemini: '', openai: '', openrouter: '' }, defaultProvider: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
+const NOTHING = { web3forms: { enabled: false, key: '' }, umami: { enabled: false, key: '' }, plausible: { enabled: false, key: '' }, googleAnalytics: { enabled: false, key: '' }, tawkto: { enabled: false, key: '' }, square: { enabled: false, key: '' }, pollinations: { enabled: false, key: '', account: '', aiPayer: 'visitors', siteKey: '', siteKeyAccepted: false }, sheets: { enabled: false, key: '' }, puter: { enabled: false, key: '' }, pixabay: { enabled: false, key: '', keyHint: '' }, tavily: { enabled: false, key: '', keyHint: '' }, 'ai-images': { enabled: false, key: '', keys: { gemini: '', openai: '', openrouter: '' }, defaultProvider: '' }, deepseekSearch: { enabled: true, key: '' }, claudeSearch: { enabled: true, key: '' }, openaiSearch: { enabled: true, key: '' }, geminiSearch: { enabled: true, key: '' }, grokSearch: { enabled: true, key: '' }, openrouterSearch: { enabled: true, key: '' }, seo: { enabled: false, key: '' }, images: { enabled: false, key: '' } };
 
 // Nothing saved: everything off, nothing active.
 assert.deepEqual(loadConnectors(), NOTHING);
@@ -107,6 +107,45 @@ for (const mode of ['website', 'app', 'game']) {
 }
 assert.ok(buildHtmlSystemPrompt('game', [...analytics, ...active]).includes('Umami'));
 assert.ok(!buildHtmlSystemPrompt('game', [...analytics, ...active]).includes('access_key'));
+
+// Google Analytics: the Google tag ID, bare or found in Google's snippet.
+const GA_ID = 'G-AB12CD34EF';
+const gaSnippet = embedSnippet('googleAnalytics', GA_ID);
+assert.ok(gaSnippet.includes(`<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>`), gaSnippet);
+assert.ok(gaSnippet.includes(`gtag('config', '${GA_ID}');`), gaSnippet);
+assert.equal(embedSnippet('googleAnalytics', ' g-ab12cd34ef\n'), gaSnippet);
+assert.equal(embedSnippet('googleAnalytics', 'GT-P8QXYZ1'), gaSnippet.replaceAll(GA_ID, 'GT-P8QXYZ1'));
+const GOOGLE_PASTE = `<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', '${GA_ID}');
+</script>`;
+assert.equal(embedSnippet('googleAnalytics', GOOGLE_PASTE), gaSnippet);
+assert.equal(embedSnippet('googleAnalytics', GOOGLE_PASTE.replace(/\n/g, ' ')), gaSnippet);  // pasted into a one-line box
+assert.equal(embedSnippet('googleAnalytics', GOOGLE_PASTE.replace('</script>', 'alert(1)</script>')), gaSnippet);  // extra code is dropped
+for (const bad of ['', SITE, 'UA-12345678-1', 'G-', 'G-AB12"><b>', 'AW-123456789', 'GTM-ABC1234']) {
+  assert.equal(embedSnippet('googleAnalytics', bad), null, bad);
+}
+// Only the ID is kept, so nothing after it reaches the page.
+assert.equal(embedSnippet('googleAnalytics', `https://www.googletagmanager.com/gtag/js?id=${GA_ID}'-alert(1)-'`), gaSnippet);
+assert.equal(CONNECTOR_DEFINITIONS.googleAnalytics.isValidKey('G-AB12CD34EF'), true);
+saveConnectors({ ...NOTHING, googleAnalytics: { enabled: true, key: ` ${GA_ID} ` } });
+assert.equal(connectorStatus('googleAnalytics'), 'connected');
+assert.deepEqual(getActiveConnectors(), [{ id: 'googleAnalytics', key: GA_ID }]);
+saveConnectors({ ...NOTHING, googleAnalytics: { enabled: true, key: 'UA-1234-1' } });
+assert.equal(connectorStatus('googleAnalytics'), 'needs-key');
+const ga = [{ id: 'googleAnalytics', key: GA_ID }];
+for (const mode of ['website', 'app', 'game']) {
+  const prompt = buildHtmlSystemPrompt(mode, ga);
+  assert.ok(prompt.includes(`EVERY HTML page, once, character for character:\n${gaSnippet}\n`), mode);
+  assert.match(prompt, /Consent Mode/);
+}
+assert.match(buildAskConnectorNote(ga, 'website'), /Google Analytics/);
+saveConnectors(NOTHING);
 
 // tawk.to: the widget code as its dashboard shows it; only the two IDs are kept.
 const TAWK = `<!--Start of Tawk.to Script-->

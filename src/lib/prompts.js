@@ -868,6 +868,14 @@ const analyticsDirective = (name, snippet) => `- ${name} (visitor analytics). Pu
 ${snippet}
   If a page already has ${name} tracking code that differs, replace it with this. Don't add a cookie banner or consent popup for it (${name} uses no cookies), and don't write any tracking code of your own.`;
 
+// Google Analytics, unlike Umami and Plausible, sets cookies, so it gets its
+// own text: no banner unless asked, and when asked, Consent Mode in a script
+// of its own ahead of the tag, so the tag itself stays exactly as given.
+const googleAnalyticsDirective = (key) => `- Google Analytics (visitor analytics). Put this exact Google tag in the <head> of EVERY HTML page, once, character for character:
+${embedSnippet('googleAnalytics', key)}
+  If a page already has a Google tag (gtag.js) with a different ID, replace it with this; never load Google Analytics twice or through Google Tag Manager. Don't write any other tracking code. Google Analytics counts page views by itself; only when the user asks to track something (a button click, a signup, a game score) call gtag('event', 'name', { ... }) for it, and never send personal details such as names or emails.
+  Don't add a cookie banner or consent popup unless the user asks for one. When they do (or the page already has one), use Google's Consent Mode: in a separate <script> placed just BEFORE the Google tag, define window.dataLayer and gtag the same way and call gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: (the visitor's saved choice in localStorage === 'granted') ? 'granted' : 'denied' }). The banner shows only while no choice is saved; Accept saves 'granted' and calls gtag('consent', 'update', { analytics_storage: 'granted' }), Decline saves 'denied'. Add a small "Cookie settings" link in the footer that shows the banner again.`;
+
 // Pollinations (pollinationsHelper.js, pollinations.js). Images: the AI writes
 // a keyless gen.pollinations.ai/image URL and AI Code Zero generates it with the
 // user's sign-in after the build, swapping in the stored copy's address.
@@ -965,6 +973,7 @@ const CONNECTOR_DIRECTIVES = {
   sheets: sheetsDirective,
   umami: (key) => analyticsDirective('Umami', embedSnippet('umami', key)),
   plausible: (key) => analyticsDirective('Plausible', embedSnippet('plausible', key)),
+  googleAnalytics: googleAnalyticsDirective,
   tawkto: (key) => `- tawk.to (live chat with the site owner). Put this exact widget code just before </body> of EVERY HTML page, once, character for character:
 ${embedSnippet('tawkto', key)}
   If a page already has tawk.to code that differs, replace it with this. tawk.to draws its own chat bubble in the bottom-right corner: don't build a chat widget, chat button or chatbot of your own, remove any placeholder one, and keep the bottom-right corner free of other floating buttons (put a back-to-top button bottom-left). Don't customize it through Tawk_API. Messages sent through it are real, so never type into it or send a message when testing.`,
@@ -990,7 +999,7 @@ export const buildConnectorDirective = (connectors, studioMode = 'app') => {
 // Questions (Ask mode, or a question routed out of Build mode) are answered
 // without the build prompt, so without this the model doesn't know about the
 // user's connectors and tells them, wrongly, that it can't use Pollinations.
-const CONNECTOR_NAMES = { puter: 'Puter', pollinations: 'Pollinations', umami: 'Umami', plausible: 'Plausible', tawkto: 'tawk.to', square: 'Square', web3forms: 'Web3Forms', sheets: 'Google Sheets Backend' };
+const CONNECTOR_NAMES = { puter: 'Puter', pollinations: 'Pollinations', umami: 'Umami', plausible: 'Plausible', googleAnalytics: 'Google Analytics', tawkto: 'tawk.to', square: 'Square', web3forms: 'Web3Forms', sheets: 'Google Sheets Backend' };
 
 export const buildAskConnectorNote = (connectors, studioMode = 'app', canOfferBuild = false) => {
   const ids = (connectors || []).map(({ id }) => id)

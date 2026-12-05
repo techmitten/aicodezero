@@ -80,6 +80,11 @@ if (BRIDGE_SOURCE.indexOf('</') !== -1) {
 
 export const PREVIEW_BRIDGE_SCRIPT = BRIDGE_SOURCE;
 
+// Google's gtag.js loader, and the empty script that stands in for it in the
+// preview (the tag ID after it becomes a JavaScript comment).
+const GTAG_JS_URL = 'https://www.googletagmanager.com/gtag/js?id=';
+const GTAG_JS_PREVIEW = 'data:text/javascript,//gtag.js%20is%20not%20loaded%20in%20the%20preview%20';
+
 // The data-orion-bridge marker lets captureDomSnapshot strip this tag out of
 // the cloned document before sending its HTML back to the parent.
 const SCRIPT_OPEN = '<script data-orion-bridge="true">';
@@ -167,6 +172,12 @@ export const injectPreviewBridge = (code, options = {}) => {
       return url && isAiGalleryImage(image) ? `${url}#aicodezero-ai` : url;
     });
   }
+  // The Google Analytics extension puts a Google tag in generated pages. The
+  // preview copy points it at an empty script instead, so previews and the
+  // AI's test runs send nothing to Google and aren't counted (a G- ID could
+  // be opted out with window['ga-disable-…'], a GT- tag can't). gtag() calls
+  // still work: they only queue in dataLayer. Exports load the real tag.
+  code = code.split(GTAG_JS_URL).join(GTAG_JS_PREVIEW);
   // The Pollinations helper is AI Code Zero's own code, so it goes in after loop
   // protection, which only guards the app's loops. The bridge tag below lands
   // ahead of it, so the storage shim is ready when it reads sessionStorage.

@@ -54,7 +54,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### AI・外部連携
 - **APIキー持ち込み（BYOK）** — Anthropic、OpenAI、Gemini、xAI、DeepSeek、または OpenRouter のAPIキーを接続でき、モデルの推論レベルも設定可能です。
-- **拡張機能・連携** — Web3Forms（お問い合わせフォーム）、Umami / Plausible（アクセス解析）、tawk.to（ライブチャット）、Square（決済）、Pollinations（AIメディア＆チャット）、Pixabay（ストックフォト）、Tailwind CSS を簡単に統合できます。
+- **拡張機能・連携** — Web3Forms（お問い合わせフォーム）、Umami / Plausible / Google Analytics（アクセス解析）、tawk.to（ライブチャット）、Square（決済）、Pollinations（AIメディア＆チャット）、Pixabay（ストックフォト）、Tailwind CSS を簡単に統合できます。
 - **内蔵SEO対策** — **Settings → Tools** でいくつかの簡単な質問に答えるだけで、エクスポートや公開時に SEO メタデータ、`sitemap.xml`、`robots.txt` を自動生成します。
 
 ### エージェント

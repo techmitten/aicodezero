@@ -11,7 +11,7 @@ AI Code Zero has no partnership or affiliate deal with these services. Each is a
 ## What you can connect
 
 - **[Web3Forms](#web3forms):** emails you the entries from your forms.
-- **[Umami](#umami)** and **[Plausible](#plausible):** count your visitors.
+- **[Umami](#umami)**, **[Plausible](#plausible)** and **[Google Analytics](#google-analytics):** count your visitors.
 - **[tawk.to](#tawkto):** adds a live chat bubble.
 - **[Square](#square):** adds buy, pay and donate buttons.
 - **[Pollinations](#pollinations):** makes AI images and powers AI features like chatbots.
@@ -26,7 +26,7 @@ SEO and My images are built into the app instead. See [Tools](/features/tools).
 
 <Accordion title="Which studios use which extensions?">
   - The **Website studio** and **App studio** use all of them.
-  - The **Game studio** uses Umami, Plausible, Pollinations, Google Sheets Backend, Puter, Pixabay, AI Images and Tavily. It doesn't use Web3Forms, tawk.to or Square.
+  - The **Game studio** uses Umami, Plausible, Google Analytics, Pollinations, Google Sheets Backend, Puter, Pixabay, AI Images and Tavily. It doesn't use Web3Forms, tawk.to or Square.
   - **Imported sites** (React + Vite projects) only use Tavily.
 </Accordion>
 
@@ -65,7 +65,7 @@ Do the same if you change your key or link later.
 
 ### Where your keys go
 
-Web3Forms, Umami, Plausible, tawk.to, Square and Google Sheets Backend only need a value that is meant to be public, like a form key or a payment link. It is written into your pages and into anything you publish or export.
+Web3Forms, Umami, Plausible, Google Analytics, tawk.to, Square and Google Sheets Backend only need a value that is meant to be public, like a form key or a payment link. It is written into your pages and into anything you publish or export.
 
 Puter needs no key at all: each visitor signs in to their own Puter account.
 
@@ -100,6 +100,18 @@ The AI adds the code to every page. Preview visits aren't counted, so stats star
 3. In AI Code Zero, turn on Plausible and paste it into the **Tracking code** box.
 
 Preview visits aren't counted. Stats start once the project is online at the address you gave Plausible.
+
+## Google Analytics
+
+**Use it for:** free visitor stats from Google. All it needs is your Google tag ID.
+
+1. Sign in at [analytics.google.com](https://analytics.google.com), create a property and add a **Web** data stream, using the address your site will have online.
+2. Open the stream and copy its **Measurement ID**. It starts with `G-` and is your Google tag ID.
+3. In AI Code Zero, turn on Google Analytics and paste it into the **Google tag ID** box. You can also paste the whole Google tag code, or a tag ID that starts with `GT-`.
+
+The AI adds Google's tag to every page. The preview doesn't load it, so preview visits aren't counted. Stats start once the project is online, first in the **Realtime** report.
+
+Google Analytics uses cookies, and in some places, such as the EU and UK, you must ask visitors first. The AI doesn't add a cookie banner unless you ask. To get one, ask for *a cookie consent banner that only turns on Google Analytics after a visitor accepts*.
 
 ## tawk.to
 

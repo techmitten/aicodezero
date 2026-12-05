@@ -54,7 +54,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 
 ### KI & Integrationen
 - **Bring Your Own Key (BYOK)** — Verbinde einen API-Schlüssel von Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter mit konfigurierbaren Reasoning-Stufen der Modelle.
-- **Erweiterungen** — Integriere mühelos Web3Forms (Kontaktformulare), Umami/Plausible (Analytics), tawk.to (Live-Chat), Square (Zahlungen), Pollinations (KI-Medien & Chat), Pixabay (Stockfotos) und Tailwind CSS.
+- **Erweiterungen** — Integriere mühelos Web3Forms (Kontaktformulare), Umami/Plausible/Google Analytics (Analytics), tawk.to (Live-Chat), Square (Zahlungen), Pollinations (KI-Medien & Chat), Pixabay (Stockfotos) und Tailwind CSS.
 - **Integriertes SEO** — Beantworte unter **Settings → Tools** ein paar kurze Fragen, um beim Exportieren oder Veröffentlichen automatisch SEO-Metadaten, eine `sitemap.xml` und eine `robots.txt` zu generieren.
 
 ### Agent

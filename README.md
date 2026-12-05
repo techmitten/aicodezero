@@ -64,7 +64,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### AI & Integrations
 - **Bring Your Own Key** — Connect an API key from Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter with configurable model reasoning levels.
-- **Extensions** — Easily integrate Web3Forms (contact forms), Umami/Plausible (analytics), tawk.to (live chat), Square (payments), Pollinations (AI media & chat), Pixabay (stock photos), and Tailwind CSS.
+- **Extensions** — Easily integrate Web3Forms (contact forms), Umami/Plausible/Google Analytics (analytics), tawk.to (live chat), Square (payments), Pollinations (AI media & chat), Pixabay (stock photos), and Tailwind CSS.
 - **Built-in SEO** — Answer a few quick questions in **Settings → Tools** to automatically generate SEO metadata, a `sitemap.xml`, and a `robots.txt` on export or publish.
 
 ### Agent

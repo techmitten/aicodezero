@@ -54,7 +54,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### AI 与扩展集成
 - **自带 API 密钥（BYOK）** — 支持接入 Anthropic、OpenAI、Gemini、xAI、DeepSeek 或 OpenRouter 的 API 密钥，并可自定义模型推理深度。
-- **丰富扩展集成** — 轻松集成 Web3Forms（联系表单）、Umami / Plausible（网站统计）、tawk.to（在线客服）、Square（支付收款）、Pollinations（AI 媒体与对话）、Pixabay（免费图库）以及 Tailwind CSS。
+- **丰富扩展集成** — 轻松集成 Web3Forms（联系表单）、Umami / Plausible / Google Analytics（网站统计）、tawk.to（在线客服）、Square（支付收款）、Pollinations（AI 媒体与对话）、Pixabay（免费图库）以及 Tailwind CSS。
 - **内置 SEO 优化** — 只需在 **Settings → Tools** 中回答几个简单问题，即可在导出或发布时自动生成 SEO 元数据、`sitemap.xml` 和 `robots.txt`。
 
 ### Agent（智能体）

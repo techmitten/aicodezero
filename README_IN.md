@@ -54,7 +54,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### AI और एकीकरण (AI & Integrations)
 - **अपनी खुद की कुंजी लाएँ (Bring Your Own Key)** — कॉन्फ़िगर करने योग्य मॉडल रीज़निंग स्तरों के साथ Anthropic, OpenAI, Gemini, xAI, DeepSeek, या OpenRouter से एक API कुंजी कनेक्ट करें।
-- **एक्सटेंशन (Extensions)** — Web3Forms (संपर्क फ़ॉर्म), Umami/Plausible (एनालिटिक्स), tawk.to (लाइव चैट), Square (भुगतान), Pollinations (AI मीडिया और चैट), Pixabay (स्टॉक फ़ोटो), और Tailwind CSS को आसानी से एकीकृत करें।
+- **एक्सटेंशन (Extensions)** — Web3Forms (संपर्क फ़ॉर्म), Umami/Plausible/Google Analytics (एनालिटिक्स), tawk.to (लाइव चैट), Square (भुगतान), Pollinations (AI मीडिया और चैट), Pixabay (स्टॉक फ़ोटो), और Tailwind CSS को आसानी से एकीकृत करें।
 - **बिल्ट-इन SEO** — एक्सपोर्ट या पब्लिश करने पर स्वचालित रूप से SEO मेटाडेटा, एक `sitemap.xml`, और एक `robots.txt` जेनरेट करने के लिए **Settings → Tools** में कुछ त्वरित प्रश्नों के उत्तर दें।
 
 ### एजेंट (Agent)
