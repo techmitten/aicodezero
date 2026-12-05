@@ -34,7 +34,7 @@ import { agentStatus } from './lib/agent';
 import { PollinationsSignInModal } from './components/PollinationsSignIn';
 import { forgetPixabayKey } from './lib/pixabay';
 import { forgetTavilyKey } from './lib/tavily';
-import { TriangleAlert, Loader2 } from 'lucide-react';
+import { TriangleAlert, Loader2, ExternalLink } from 'lucide-react';
 
 import { addUsage, addUsageDelta, onUsageCorrection, sessionUsageFromVersions, setChatUsageBase, startUsageMeter } from './lib/tokenUsage';
 import { compressImageDataUrl } from './lib/attachments';
@@ -436,6 +436,7 @@ export default function App({ coldStart = false }) {
   // asked for -- 'app' | 'website' | 'game' | 'import' -- or null.
   const [pendingLeave, setPendingLeave] = useState(null);
   const [isChatResetConfirmOpen, setIsChatResetConfirmOpen] = useState(false);
+  const [isOpenNewTabConfirmOpen, setIsOpenNewTabConfirmOpen] = useState(false);
   // A drag-to-move drop from the preview, waiting for the user to confirm it.
   const [pendingDrop, setPendingDrop] = useState(null);
   // The dialog's "Don't ask again" box; saved only when the move is confirmed.
@@ -3497,6 +3498,27 @@ export default function App({ coldStart = false }) {
           </div>
         </ConfirmModal>
       )}
+      {isOpenNewTabConfirmOpen && (
+        <ConfirmModal
+          title="Open in a new tab?"
+          subtitle="Try the current version in a full browser window."
+          onClose={() => setIsOpenNewTabConfirmOpen(false)}
+          onConfirm={() => {
+            setIsOpenNewTabConfirmOpen(false);
+            handleOpenInNewTab();
+          }}
+          confirmLabel="Open"
+          icon={ExternalLink}
+          confirmClass="brand-fill-text inline-flex items-center gap-1.5 rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+        >
+          <div className="rounded-xl border border-amber-100 bg-amber-50 dark:border-slate-200 dark:bg-slate-50 px-4 py-3 text-sm text-slate-600 leading-relaxed flex items-start gap-3">
+            <TriangleAlert size={18} className="text-amber-500 dark:text-slate-900 shrink-0 mt-0.5" />
+            <span>
+              The new tab shows a copy of your project as it is now. It won't update when you make changes, anything you do in it isn't saved to your project, and it isn't a public link others can open. To put your project online, publish it.
+            </span>
+          </div>
+        </ConfirmModal>
+      )}
       {isChatResetConfirmOpen && (
         <ConfirmModal
           title="Start a new chat?"
@@ -3802,7 +3824,7 @@ export default function App({ coldStart = false }) {
                 hasCode={Boolean(generatedCode)}
                 hasSavedCode={Boolean(generatedCode)}
                 // Android has one window: window.open would replace AI Code Zero with the app.
-                onOpenNewTab={isCodebase || isAndroidApp() ? null : handleOpenInNewTab}
+                onOpenNewTab={isCodebase || isAndroidApp() ? null : () => setIsOpenNewTabConfirmOpen(true)}
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project as a .zip (all files, ready for npm install)' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}

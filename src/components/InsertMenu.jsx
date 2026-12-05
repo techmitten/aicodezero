@@ -414,7 +414,7 @@ export default function InsertMenu({
             >
               {currentVideoSize === size.id
                 ? <Check size={15} aria-hidden="true" />
-                : <span className="flex-none w-[15px]" aria-hidden="true" />}
+                : <span className="flex-none w-3.75" aria-hidden="true" />}
               <span>{size.label}</span>
               <span className="insert-menu-item-meta">{size.detail}</span>
             </button>
