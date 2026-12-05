@@ -5,7 +5,7 @@ import {
 } from '../lib/projectsStorage';
 import { migratePreviewStorage, clearPreviewStorage } from '../lib/previewStorage';
 import { migrateChatSessions } from '../lib/chatSessions';
-import { clearStartFresh, isStartFresh } from '../lib/config';
+import { clearStartFresh, isStartFresh, safeStorage } from '../lib/config';
 import { LANDING_PAGE, versionFiles } from '../lib/pages';
 import { normalizeStudioMode } from '../lib/constants';
 import { packVersions, referencedTextHashes, unpackVersions } from '../lib/codebase/versions';
@@ -59,7 +59,7 @@ export default function useProjects({ workspace }) {
   // once a project is anchored, the next reload should come back to it.
   const rememberProjectId = (id) => {
     clearStartFresh();
-    localStorage.setItem('orion-current-project-id', id);
+    safeStorage('local')?.setItem('orion-current-project-id', id);
   };
 
   // Read at save time: a build saves through the saveProject it started
@@ -84,7 +84,7 @@ export default function useProjects({ workspace }) {
     try {
       const row = readProjectRows().find(r => r.id === projectId);
       if (!row) {
-        localStorage.removeItem('orion-current-project-id');
+        safeStorage('local')?.removeItem('orion-current-project-id');
         return;
       }
 
@@ -291,14 +291,14 @@ export default function useProjects({ workspace }) {
         const startFresh = isStartFresh();
 
         if (!currentProjectId && !startFresh) {
-          const lastProjectId = localStorage.getItem('orion-current-project-id');
+          const lastProjectId = safeStorage('local')?.getItem('orion-current-project-id') ?? null;
           const idToLoad = (lastProjectId && projects.some((p) => p.id === lastProjectId))
             ? lastProjectId
             : null;
           if (idToLoad) {
             await loadProjectById(idToLoad);
           } else if (lastProjectId) {
-            localStorage.removeItem('orion-current-project-id');
+            safeStorage('local')?.removeItem('orion-current-project-id');
           }
         }
       } finally {

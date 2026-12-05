@@ -5,7 +5,7 @@ import App from './App.jsx'
 import ExternalLinkGuard from './components/ExternalLinkGuard.jsx'
 import AiImageReportHost from './components/AiImageReportModal.jsx'
 import { StoreAuthProvider } from './lib/store/auth.jsx'
-import { initProjectStore, isDesktop } from './lib/desktop'
+import { initProjectStore, isDesktop, reportStorageError } from './lib/desktop'
 import { installBrowserKeyStorage } from './lib/browserKeys'
 import { beginAppSession } from './lib/config'
 import { installGlobalErrorLogging, logError, reactRootErrorOptions } from './lib/errorLog'
@@ -25,9 +25,23 @@ const startAndroidApi = () => (isAndroid
 // (lib/browserKeys.js). The desktop and Android apps keep their own.
 if (!isDesktop && !isAndroid) installBrowserKeyStorage()
 
-// Saved projects are loaded (from disk in the desktop app, IndexedDB in the
-// browser) before the first render, so the synchronous storage helpers see them.
-Promise.all([initProjectStore(), startAndroidApi()]).then(() => {
+// Saved projects (and, on Android, device storage prefs/blobs/projects in
+// Directory.Data) are loaded before the first render, so the synchronous
+// storage helpers see them.
+const startStorage = async () => {
+  if (isAndroid) {
+    const { installAndroidStorage } = await import('./lib/androidStore.js');
+    await installAndroidStorage({
+      onError: (what, err) => {
+        logError(`${what} failed`, err);
+        reportStorageError(`${what} failed: device storage could not be written.`);
+      },
+    });
+  }
+  await initProjectStore();
+};
+
+Promise.all([startStorage(), startAndroidApi()]).then(() => {
   createRoot(document.getElementById('root'), reactRootErrorOptions).render(
     <StrictMode>
       <StoreAuthProvider>

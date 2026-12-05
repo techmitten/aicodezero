@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { PREVIEW_MODES } from '../lib/constants';
+import { safeStorage } from '../lib/config';
 import { getEffectivePreviewBox } from '../lib/helpers';
 
 // Device viewport state for the preview area: mode preset, orientation (with
@@ -42,11 +43,11 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
   const [containerNode, setContainerNode] = useState(null);
   const containerRef = useCallback((node) => setContainerNode(node), []);
   const [chosenPreviewMode, setPreviewMode] = useState(() => {
-    const stored = localStorage.getItem('orion-preview-mode');
+    const stored = safeStorage('local')?.getItem('orion-preview-mode');
     return stored && PREVIEW_MODES[stored] ? stored : 'mobile';
   });
   const [previewOrientation, setPreviewOrientation] = useState(() => {
-    const stored = localStorage.getItem('orion-preview-orientation');
+    const stored = safeStorage('local')?.getItem('orion-preview-orientation');
     return stored === 'landscape' ? 'landscape' : 'portrait';
   });
   // On a phone the workspace is already the size of the device being
@@ -90,11 +91,11 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
   };
 
   useEffect(() => {
-    localStorage.setItem('orion-preview-mode', chosenPreviewMode);
+    safeStorage('local')?.setItem('orion-preview-mode', chosenPreviewMode);
   }, [chosenPreviewMode]);
 
   useEffect(() => {
-    localStorage.setItem('orion-preview-orientation', previewOrientation);
+    safeStorage('local')?.setItem('orion-preview-orientation', previewOrientation);
   }, [previewOrientation]);
 
   // --- Dynamic Zoom Logic ---

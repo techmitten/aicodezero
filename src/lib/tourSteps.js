@@ -13,6 +13,7 @@
 // the mobile pane before the step is measured. `rail` opens the desktop side
 // rail for the step, so the keys it points at show their labels.
 
+import { safeStorage } from './config.js';
 import { SHORTCUT_HINTS } from './shortcuts.js';
 
 // The build tour keeps the key of the single tour it grew out of (bumped
@@ -25,12 +26,12 @@ const TOUR_KEYS = { build: TOUR_KEY, home: HOME_TOUR_KEY };
 
 // 'dismissed' | 'completed' | null (never seen), per part: 'home' | 'build'.
 export function getTourState(part = 'build') {
-  try { return localStorage.getItem(TOUR_KEYS[part]); }
+  try { return safeStorage('local')?.getItem(TOUR_KEYS[part]) ?? null; }
   catch { return null; }
 }
 
 export function setTourState(state, part = 'build') {
-  try { localStorage.setItem(TOUR_KEYS[part], state); } catch { /* Optional preference. */ }
+  try { safeStorage('local')?.setItem(TOUR_KEYS[part], state); } catch { /* Optional preference. */ }
 }
 
 // Whether the project has a build for the build tour to show, so its

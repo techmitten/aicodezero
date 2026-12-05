@@ -1,4 +1,5 @@
 import { logError, logWarn } from './errorLog.js';
+import { safeStorage } from './config.js';
 import { USER_PROVIDER_IDS } from '../../electron/server/providers.js';
 import { createIdbProjectBackend, indexedDbAvailable } from './idbProjectStore.js';
 
@@ -19,6 +20,7 @@ import { createIdbProjectBackend, indexedDbAvailable } from './idbProjectStore.j
 const bridge = typeof window !== 'undefined' ? window.aicodezeroDesktop || null : null;
 
 export const isDesktop = Boolean(bridge);
+export const isAndroid = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
 export const desktopBridge = bridge;
 
 // { list, save(row), delete(id), saveAppData(id, map | null) }.
@@ -32,6 +34,11 @@ let backend = desktopBackend || (typeof window !== 'undefined' && indexedDbAvail
 // Whether projects are served from the in-memory copy below. Turned off if
 // IndexedDB can't be opened, so the browser version falls back to localStorage.
 export const usesProjectStore = () => Boolean(backend);
+
+/** Installs a custom project storage backend (used on Android for Directory.Data). */
+export const setProjectStoreBackend = (customBackend) => {
+  backend = customBackend || null;
+};
 
 // Saves still on their way, so a reset can wait for them (flushProjectStore).
 const pending = new Set();
@@ -85,9 +92,11 @@ const report = (what) => (err) => {
   logError(`${what} failed`, err);
   reportStorageError(isDesktop
     ? `${what} failed: ${ipcErrorMessage(err)}. Your latest changes may not be saved to disk; check that the projects folder (Settings → Data) is writable.`
-    : err?.name === 'QuotaExceededError'
-      ? `${what} failed: the browser's storage is full. Export your projects from Settings → Data before leaving the page.`
-      : `${what} failed: ${ipcErrorMessage(err) || 'the browser refused to save it'}. Your latest changes may not be saved: export your projects from Settings → Data before leaving the page.`);
+    : isAndroid
+      ? `${what} failed: ${ipcErrorMessage(err) || 'device storage could not be written'}. Your latest changes may not be saved: export your projects from Settings → Data.`
+      : err?.name === 'QuotaExceededError'
+        ? `${what} failed: the browser's storage is full. Export your projects from Settings → Data before leaving the page.`
+        : `${what} failed: ${ipcErrorMessage(err) || 'the browser refused to save it'}. Your latest changes may not be saved: export your projects from Settings → Data before leaving the page.`);
 };
 
 // Shows `message` in the storage notice (DesktopStorageNotice.jsx) until it
@@ -107,7 +116,7 @@ export async function initProjectStore() {
     }
     for (const [id, map] of Object.entries(orphanAppData || {})) appDataJson.set(id, JSON.stringify(map));
   } catch (err) {
-    if (isDesktop) {
+    if (isDesktop || isAndroid) {
       report('Loading your projects')(err);
       return;
     }
@@ -188,7 +197,7 @@ const WEB_PROVIDER_KEY = 'appblips-web-provider';
 
 const readWebProvider = () => {
   try {
-    const saved = JSON.parse(localStorage.getItem(WEB_PROVIDER_KEY) || '{}');
+    const saved = JSON.parse(safeStorage('local')?.getItem(WEB_PROVIDER_KEY) || '{}');
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
     // A provider AI Code Zero no longer offers (LM Studio, Ollama) counts as not
     // set, so Settings → AI asks for a new one.
@@ -209,7 +218,7 @@ const writeWebProvider = (info) => {
   const rest = { ...info };
   delete rest.apiKey;
   delete rest.hasKey;
-  localStorage.setItem(WEB_PROVIDER_KEY, JSON.stringify(rest));
+  safeStorage('local')?.setItem(WEB_PROVIDER_KEY, JSON.stringify(rest));
 };
 
 const providerRequest = async (path, method = 'GET', body = undefined) => {
@@ -301,7 +310,7 @@ export const webProviderStore = {
     const previous = readWebProvider();
     await providerRequest('/api/provider', 'DELETE');
     if (previous.onboardingComplete && !resetOnboarding) writeWebProvider({ enabled: false, onboardingComplete: true });
-    else localStorage.removeItem(WEB_PROVIDER_KEY);
+    else safeStorage('local')?.removeItem(WEB_PROVIDER_KEY);
     return {};
   }
 };

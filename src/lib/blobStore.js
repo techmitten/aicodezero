@@ -16,6 +16,12 @@ const textCache = new Map(); // hash -> string
 // once may be gone by the time the same content comes back.
 const stored = new Map();
 const decoder = new TextDecoder();
+let androidBlobs = null;
+
+/** Registers the Android Directory.Data blob backend. */
+export const setAndroidBlobBackend = (backend) => {
+  androidBlobs = backend || null;
+};
 
 // Electron's IPC moves structured clones; keep each call well under main's
 // per-call cap.
@@ -141,7 +147,8 @@ export async function putBlobs(projectId, entries) {
     return;
   }
   const pending = [...candidates].map(([hash, content]) => ({ hash, bytes: toBytes(content) }));
-  await idbPut(pending);
+  if (androidBlobs) await androidBlobs.put(projectId, pending);
+  else await idbPut(pending);
   for (const { hash } of pending) known.add(hash);
 }
 
@@ -152,7 +159,11 @@ export async function ensureBlobs(projectId, hashes) {
   const known = storedFor(projectId);
   const missing = [...hashes].filter((h) => HASH_RE.test(h) && !bytesCache.has(h) && !textCache.has(h));
   if (!missing.length) return;
-  const found = isDesktop ? await desktopBridge.blobs.get(projectId, missing) : await idbGet(missing);
+  const found = isDesktop
+    ? await desktopBridge.blobs.get(projectId, missing)
+    : androidBlobs
+      ? await androidBlobs.get(missing)
+      : await idbGet(missing);
   for (const { hash, bytes } of found || []) {
     remember(hash, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     known.add(hash);

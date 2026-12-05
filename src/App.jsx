@@ -63,7 +63,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadAgentBackgroundRun, saveAgentBackgroundRun, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadAgentBackgroundRun, saveAgentBackgroundRun, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -399,7 +399,7 @@ export default function App({ coldStart = false }) {
   // project's data lands. Cleared once the resume attempt (successful or not)
   // finishes.
   const [isResumingProject, setIsResumingProject] = useState(
-    () => !coldStart && Boolean(localStorage.getItem('orion-current-project-id'))
+    () => !coldStart && Boolean(safeStorage('local')?.getItem('orion-current-project-id'))
   );
   const [projectName, setProjectName] = useState('Untitled App');
   const [currentProjectId, setCurrentProjectId] = useState(null);
@@ -1033,10 +1033,10 @@ export default function App({ coldStart = false }) {
   // only), clicking selects an element to edit. It stays on (across projects
   // and reloads) until the user turns it off.
   const [isEditMode, setIsEditMode] = useState(() => {
-    try { return localStorage.getItem('orion-edit-mode') === 'true'; } catch { return false; }
+    try { return safeStorage('local')?.getItem('orion-edit-mode') === 'true'; } catch { return false; }
   });
   useEffect(() => {
-    try { localStorage.setItem('orion-edit-mode', String(isEditMode)); } catch { /* storage blocked */ }
+    try { safeStorage('local')?.setItem('orion-edit-mode', String(isEditMode)); } catch { /* storage blocked */ }
   }, [isEditMode]);
   const isPreviewEditing = studioMode === 'website' && !isGenerating && isEditMode;
   // The frame drops its selection when editing turns off without reporting
@@ -1932,11 +1932,11 @@ export default function App({ coldStart = false }) {
   }, [isGenerating, devReloadApprovedRef]);
 
   useEffect(() => {
-    localStorage.setItem(SHOW_CODE_VIEW_KEY, showCodeView);
+    safeStorage('local')?.setItem(SHOW_CODE_VIEW_KEY, String(showCodeView));
   }, [showCodeView]);
 
   useEffect(() => {
-    localStorage.setItem(ASK_CLARIFYING_QUESTIONS_KEY, askClarifyingQuestions);
+    safeStorage('local')?.setItem(ASK_CLARIFYING_QUESTIONS_KEY, String(askClarifyingQuestions));
   }, [askClarifyingQuestions]);
 
   useEffect(() => onConnectorsChange(() => setAiImages(loadAiImages())), []);
@@ -1947,19 +1947,19 @@ export default function App({ coldStart = false }) {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(PROMPT_SUGGESTIONS_KEY, promptSuggestions);
+    safeStorage('local')?.setItem(PROMPT_SUGGESTIONS_KEY, String(promptSuggestions));
   }, [promptSuggestions]);
 
   useEffect(() => {
-    localStorage.setItem(GAME_ENGINE_ROUTER_KEY, gameEngineRouter);
+    safeStorage('local')?.setItem(GAME_ENGINE_ROUTER_KEY, String(gameEngineRouter));
   }, [gameEngineRouter]);
 
   useEffect(() => {
-    localStorage.setItem(WEBSITE_ADDON_ROUTER_KEY, websiteAddonRouter);
+    safeStorage('local')?.setItem(WEBSITE_ADDON_ROUTER_KEY, String(websiteAddonRouter));
   }, [websiteAddonRouter]);
 
   useEffect(() => {
-    localStorage.setItem(WEB_SEARCH_KEY, webSearchOn);
+    safeStorage('local')?.setItem(WEB_SEARCH_KEY, String(webSearchOn));
   }, [webSearchOn]);
   const providerWeb = useProviderWeb();
   // Whether this server has the built-in photo library (lib/unsplash.js).
@@ -1968,19 +1968,19 @@ export default function App({ coldStart = false }) {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(AUTO_FOLLOW_CODE_KEY, autoFollowCode);
+    safeStorage('local')?.setItem(AUTO_FOLLOW_CODE_KEY, String(autoFollowCode));
   }, [autoFollowCode]);
 
   useEffect(() => {
-    localStorage.setItem(CODE_AUTOCOMPLETE_KEY, codeAutocomplete);
+    safeStorage('local')?.setItem(CODE_AUTOCOMPLETE_KEY, String(codeAutocomplete));
   }, [codeAutocomplete]);
 
   useEffect(() => {
-    localStorage.setItem(LIVE_CODE_PREVIEW_KEY, liveCodePreview);
+    safeStorage('local')?.setItem(LIVE_CODE_PREVIEW_KEY, String(liveCodePreview));
   }, [liveCodePreview]);
 
   useEffect(() => {
-    localStorage.setItem(BUILD_PANE_SIDE_KEY, buildPaneSide);
+    safeStorage('local')?.setItem(BUILD_PANE_SIDE_KEY, String(buildPaneSide));
   }, [buildPaneSide]);
 
   useEffect(() => {
@@ -1988,7 +1988,7 @@ export default function App({ coldStart = false }) {
   }, [chatMode]);
 
   useEffect(() => {
-    localStorage.setItem(BUILD_REASONING_EFFORT_KEY, buildReasoningEffort);
+    safeStorage('local')?.setItem(BUILD_REASONING_EFFORT_KEY, String(buildReasoningEffort));
   }, [buildReasoningEffort]);
 
   useEffect(() => {
@@ -3141,7 +3141,7 @@ export default function App({ coldStart = false }) {
     if (nextStudioMode !== studioModeRef.current) {
       setPreviewMode(STUDIO_MODES[nextStudioMode]?.defaultPreviewMode || 'mobile');
     }
-    localStorage.removeItem('orion-current-project-id');
+    safeStorage('local')?.removeItem('orion-current-project-id');
     clearPreviewStorage(null);
     previewStorageRef.current = {};
     setInterruptedJob(null);
@@ -3193,10 +3193,13 @@ export default function App({ coldStart = false }) {
     // And the Tavily connector's key.
     const tavily = await forgetTavilyKey();
     if (tavily.error) logError('Could not remove the Tavily key during reset', tavily.error);
-    // The browser version's projects database (IndexedDB), once the deletes
+    // Clear preferences before clearing/deleting the project store so any
+    // queued prefs write is flushed and wiped before the reload.
+    try { safeStorage('local')?.clear(); } catch { /* storage unavailable */ }
+    try { localStorage.clear(); } catch { /* storage unavailable */ }
+    // The browser IndexedDB / Android Directory.Data store, once the deletes
     // above have reached it.
     await clearBrowserProjectStore();
-    localStorage.clear();
     // This tab's leftovers too.
     try { sessionStorage.clear(); } catch { /* storage unavailable */ }
     window.location.reload();

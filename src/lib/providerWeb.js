@@ -16,7 +16,7 @@
 // date, the server still refuses a search the provider in use doesn't allow,
 // and the AI carries on without searching.
 import { isDesktop, webProviderStore } from './desktop.js';
-import { loadWebSearch } from './config.js';
+import { loadWebSearch, safeStorage } from './config.js';
 import { providerSearchEnabled } from './connectors.js';
 import { messageHeaders } from './messageId.js';
 import { recordUsage } from './tokenUsage.js';
@@ -61,7 +61,7 @@ const STORAGE_KEY = 'orion-provider-web-status';
 
 function loadCachedStatus() {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    const raw = safeStorage('local')?.getItem(STORAGE_KEY) ?? null;
     if (!raw) return NONE;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || parsed.available !== true) return NONE;
@@ -78,13 +78,15 @@ function loadCachedStatus() {
 
 function saveCachedStatus(next) {
   try {
-    if (typeof localStorage === 'undefined') return;
-    if (next.available) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    else localStorage.removeItem(STORAGE_KEY);
+    const store = safeStorage('local');
+    if (!store) return;
+    if (next.available) store.setItem(STORAGE_KEY, JSON.stringify(next));
+    else store.removeItem(STORAGE_KEY);
   } catch { /* storage unavailable */ }
 }
 
-let status = loadCachedStatus();
+let status = null;
+const currentStatus = () => (status ??= loadCachedStatus());
 
 const listeners = new Set();
 export const subscribeProviderWeb = (listener) => {
@@ -110,21 +112,21 @@ export async function refreshProviderWeb() {
       };
     }
   } catch { /* not offered */ }
-  if (mine === asked && JSON.stringify(next) !== JSON.stringify(status)) {
+  if (mine === asked && JSON.stringify(next) !== JSON.stringify(currentStatus())) {
     status = next;
     saveCachedStatus(next);
     for (const listener of listeners) listener();
   }
-  return status;
+  return currentStatus();
 }
 
 // The last answer, { available, provider, fetch, searches }; a stable
 // object between answers, for useSyncExternalStore.
-export const providerWebAvailability = () => status;
+export const providerWebAvailability = () => currentStatus();
 
 // What startWebSearch uses: offered by the server, its extension on in
 // Settings → Tools, and switched on with the globe.
-export const providerWebStatus = () => ({ ...status, enabled: loadWebSearch() && providerSearchEnabled(status.provider) });
+export const providerWebStatus = () => ({ ...currentStatus(), enabled: loadWebSearch() && providerSearchEnabled(currentStatus().provider) });
 
 // -> { query, answer?, results: [{ title, url, content, published_date? }] } | { error, stop? }
 export const searchProviderWeb = ({ query }, options) => call('/api/web/search', { query }, options);

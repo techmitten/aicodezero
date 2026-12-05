@@ -6,6 +6,7 @@
 // key survives, and on the next load the app can detect the interrupted build
 // and offer to retry it.
 
+import { safeStorage } from './config.js';
 import { logWarn } from './errorLog.js';
 
 const PENDING_JOB_KEY = 'orion-pending-job';
@@ -28,7 +29,7 @@ const PENDING_JOB_KEY = 'orion-pending-job';
  */
 export const savePendingJob = (job) => {
   try {
-    localStorage.setItem(PENDING_JOB_KEY, JSON.stringify(job));
+    safeStorage('local')?.setItem(PENDING_JOB_KEY, JSON.stringify(job));
   } catch {
     // Storage blocked or full — silently skip; the feature degrades gracefully.
   }
@@ -40,7 +41,7 @@ export const savePendingJob = (job) => {
  */
 export const clearPendingJob = () => {
   try {
-    localStorage.removeItem(PENDING_JOB_KEY);
+    safeStorage('local')?.removeItem(PENDING_JOB_KEY);
   } catch { /* ignore */ }
 };
 
@@ -50,7 +51,7 @@ export const clearPendingJob = () => {
  */
 export const loadPendingJob = () => {
   try {
-    const raw = localStorage.getItem(PENDING_JOB_KEY);
+    const raw = safeStorage('local')?.getItem(PENDING_JOB_KEY);
     if (!raw) return null;
     const job = JSON.parse(raw);
     // Basic shape guard

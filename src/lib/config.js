@@ -1,12 +1,21 @@
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 
+let localPrefsStorage = null;
+
+/** Registers a custom Storage backend (used on Android for Directory.Data). */
+export const setLocalPrefsStorage = (storage) => {
+  localPrefsStorage = storage || null;
+};
+
 // There is no way to hide a key from the machine that types it in a
 // backend-less SPA. What the sandboxed preview frame buys us is the part that
 // matters: generated code can no longer read it. This toggle is the remaining
 // bit of hygiene -- session-only storage for shared or untrusted machines.
 export const safeStorage = (kind) => {
+  if (kind !== 'session' && localPrefsStorage) return localPrefsStorage;
   try {
-    const store = kind === 'session' ? window.sessionStorage : window.localStorage;
+    const win = typeof window !== 'undefined' ? window : globalThis;
+    const store = kind === 'session' ? win.sessionStorage : win.localStorage;
     void store.length;
     return store;
   } catch {

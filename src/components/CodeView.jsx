@@ -5,6 +5,7 @@ import { caretPosition, getCompletions } from '../lib/codeComplete';
 import { describeFile, mediaKind } from '../lib/codebase/fileInfo';
 import { formatBytes, utf8Length } from '../lib/codebase/paths';
 import FileExplorer, { FileIcon } from './FileExplorer';
+import { safeStorage } from '../lib/config';
 import { logError } from '../lib/errorLog';
 
 const EXPLORER_WIDTH_KEY = 'orion-file-explorer-width';
@@ -19,7 +20,7 @@ const unsavedDrafts = new Map();
 
 function readStored(key, fallback) {
   try {
-    const value = localStorage.getItem(key);
+    const value = safeStorage('local')?.getItem(key);
     return value == null ? fallback : JSON.parse(value);
   } catch {
     return fallback;
@@ -27,7 +28,7 @@ function readStored(key, fallback) {
 }
 
 function writeStored(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable: keep the in-memory value */ }
+  try { safeStorage('local')?.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable: keep the in-memory value */ }
 }
 
 // Images, fonts, video and audio can't be shown as code, so they get a real

@@ -4,19 +4,20 @@ import { FIELD_CLASS, PRIMARY_BUTTON } from '../SettingControls';
 import { StarPicker, StarRow } from './Stars';
 import { fetchReviews, postReview } from '../../lib/store/reviews';
 import { useStoreAuth } from '../../lib/store/authContext.js';
+import { safeStorage } from '../../lib/config.js';
 import { MAX_REVIEW_BODY, MAX_REVIEW_NAME } from '../../../electron/server/storeApi.js';
 
 const NAME_KEY = 'aicodezero:store-review-name';
 const readSavedName = () => {
   try {
-    return localStorage.getItem(NAME_KEY) || '';
+    return safeStorage('local')?.getItem(NAME_KEY) || '';
   } catch {
     return '';
   }
 };
 const saveName = (name) => {
   try {
-    localStorage.setItem(NAME_KEY, name);
+    safeStorage('local')?.setItem(NAME_KEY, name);
   } catch { /* storage blocked: the name just isn't remembered */ }
 };
 
