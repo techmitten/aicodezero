@@ -277,6 +277,11 @@ export default function HeroSidebar({
     setHelpOpen(false);
     if (refocus) helpRef.current?.focus({ preventScroll: true });
   };
+  // Hide the menu whenever the rail collapses.
+  useEffect(() => {
+    if (collapsed) closeHelp(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collapsed]);
   const fromHelp = (fn) => () => { closeHelp(false); fn?.(); };
 
   // Import & Export: bringing a site in and taking the open project out fold
@@ -618,8 +623,10 @@ export default function HeroSidebar({
           collapsed={collapsed}
           onClick={() => {
             clearHelpCloseTimer();
+            // Clicking Help only ever opens the menu; it never closes it. It still
+            // closes when the pointer leaves, on Escape, outside click, or item pick.
             setHelpHoverOpen(false);
-            setHelpOpen((open) => !open);
+            setHelpOpen(true);
           }}
           onMouseEnter={openHelpByHover}
           onMouseLeave={scheduleCloseHelp}

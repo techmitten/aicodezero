@@ -18,14 +18,22 @@ export default function RailMenu({ open, onClose, anchorRef, label, focusOnOpen 
   // To the right of the key, bottom edges aligned so it grows upward from
   // keys near the foot of the rail. Set before paint.
   useLayoutEffect(() => {
-    const menu = menuRef.current;
-    const rect = anchorRef.current?.getBoundingClientRect();
-    if (!open || !menu || !rect) return;
-    const top = Math.min(rect.bottom - menu.offsetHeight, window.innerHeight - 8 - menu.offsetHeight);
-    const left = Math.min(rect.right + GAP, window.innerWidth - MENU_WIDTH - 8);
-    menu.style.top = `${Math.max(8, top)}px`;
-    menu.style.left = `${Math.max(8, left)}px`;
-  }, [open, anchorRef, focusOnOpen]);
+    if (!open) return undefined;
+    const place = () => {
+      const menu = menuRef.current;
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (!menu || !rect) return;
+      const top = Math.min(rect.bottom - menu.offsetHeight, window.innerHeight - 8 - menu.offsetHeight);
+      const left = Math.min(rect.right + GAP, window.innerWidth - MENU_WIDTH - 8);
+      menu.style.top = `${Math.max(8, top)}px`;
+      menu.style.left = `${Math.max(8, left)}px`;
+    };
+    place();
+    // The rail can still be animating its width (hover peek) when the menu opens;
+    // re-place once it settles so the menu never jumps later, e.g. on click.
+    document.addEventListener('transitionend', place, true);
+    return () => document.removeEventListener('transitionend', place, true);
+  }, [open, anchorRef]);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
