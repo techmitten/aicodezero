@@ -26,7 +26,8 @@ import { handlePixabayApi } from '../electron/server/pixabayApi.js';
 import { handleTavilyApi } from '../electron/server/tavilyApi.js';
 import { handleWebToolsApi } from '../electron/server/webToolsApi.js';
 import { createUnsplashApi } from '../electron/server/unsplashApi.js';
-import { createModerationApi } from '../electron/server/moderationApi.js';
+import { checkImageWithKey, createModerationApi, moderationKey } from '../electron/server/moderationApi.js';
+import { extractAgentUserPrompt, passSecretFor, verifyModerationPass } from '../electron/server/moderationPass.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createStoreApi } from '../electron/server/storeApi.js';
 import { publishedEntries } from '../src/lib/store/catalog.js';
@@ -84,12 +85,34 @@ const unsplashApiFor = (env) => {
 };
 
 const moderationApis = new WeakMap();
-// Checks signed with the moderation key are counted per visitor in their own
-// Durable Object. If the counter can't be reached the check is refused, and
-// the app then refuses the request (it never goes unchecked).
+const moderationQueueFor = (env) => {
+  const stub = () => env.MODERATION_LIMITS.get(env.MODERATION_LIMITS.idFromName('site'));
+  return {
+    acquireSlot: async (tokens) => {
+      try {
+        return await stub().acquireQueue(tokens);
+      } catch (err) {
+        console.error('[moderation-limits] the queue could not be reached:', err);
+        return { allowed: false, reason: 'queue', retryAfterSeconds: 5 };
+      }
+    },
+    releaseSlot: async (leaseId) => {
+      try {
+        await stub().releaseQueue(leaseId);
+      } catch (err) {
+        console.error('[moderation-limits] could not release slot:', err);
+      }
+    },
+  };
+};
+
+// Checks signed with the moderation key are counted per visitor and queued
+// through one Durable Object. If the counter can't be reached the check is
+// refused, and the app then refuses the request (it never goes unchecked).
 const moderationApiFor = (env) => {
   if (!moderationApis.has(env.MODERATION_LIMITS)) {
     const stub = () => env.MODERATION_LIMITS.get(env.MODERATION_LIMITS.idFromName('site'));
+    const queue = moderationQueueFor(env);
     moderationApis.set(env.MODERATION_LIMITS, createModerationApi({
       allowVisitor: async (visitor) => {
         try {
@@ -99,9 +122,29 @@ const moderationApiFor = (env) => {
           return false;
         }
       },
+      acquireSlot: queue.acquireSlot,
+      releaseSlot: queue.releaseSlot,
     }));
   }
   return moderationApis.get(env.MODERATION_LIMITS);
+};
+
+const pollinationsModerationFor = (env) => {
+  const secret = passSecretFor(env);
+  if (!secret) return null;
+  const modKey = moderationKey(env);
+  const queue = moderationQueueFor(env);
+  return {
+    verifyImagePrompt: (token, prompt) => verifyModerationPass(token, { secret, expectedText: prompt }),
+    verifyAgentMessages: (token, messages) => {
+      const prompt = extractAgentUserPrompt(messages);
+      if (prompt === null) return { ok: false, error: 'Invalid conversation message.' };
+      return verifyModerationPass(token, { secret, expectedText: prompt, allowPrefixMatch: true });
+    },
+    checkImage: modKey
+      ? (imageUrl) => checkImageWithKey(modKey, imageUrl, { env, acquireSlot: queue.acquireSlot, releaseSlot: queue.releaseSlot })
+      : null,
+  };
 };
 
 const agentAbuseLimiters = new WeakMap();
@@ -163,6 +206,7 @@ async function handleApi(request, env, path) {
       runner: durableAgentRunnerFor(env),
       allowAgent: agentAbuseLimiterFor(env),
       visitor,
+      moderation: pollinationsModerationFor(env),
     }));
   }
   if (startsWithPath(path, '/api/pixabay')) return withKeys('pixabay', request, (keys) => handlePixabayApi(request, env, keys));

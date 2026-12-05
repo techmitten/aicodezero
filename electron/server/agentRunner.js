@@ -714,7 +714,7 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
   };
 
   return {
-    async start({ key, username, messages, sandboxId, publicKey }) {
+    async start({ key, username, messages, sandboxId, publicKey, moderationPass }) {
       if (!key) return { ok: false, status: 401, error: SIGNED_OUT, info: { signIn: true } };
       return forward('/api/pollinations/agent/runs', {
         method: 'POST',
@@ -726,6 +726,7 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
           messages,
           ...(sandboxId ? { sandboxId } : {}),
           ...(publicKey ? { publicKey } : {}),
+          ...(moderationPass ? { moderationPass } : {}),
         }),
       });
     },
@@ -763,7 +764,9 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
 }
 
 // HTTP router for /api/pollinations/agent/runs*.
-export async function handleAgentRunHttp(request, path, { key, username = '', runner, allowAgent = null, visitor = '' }) {
+export async function handleAgentRunHttp(request, path, {
+  key, username = '', runner, allowAgent = null, visitor = '', verifyAgentPass = null,
+}) {
   const resultToHttp = (res) => (res.ok
     ? json(res.data, res.status || 200)
     : fail(res.status || 502, res.error, res.info));
@@ -785,6 +788,12 @@ export async function handleAgentRunHttp(request, path, { key, username = '', ru
     if (!key) return fail(401, SIGNED_OUT, { signIn: true });
     const parsed = await readJsonBody();
     if (parsed.error) return parsed.error;
+    if (verifyAgentPass) {
+      const verified = await verifyAgentPass(parsed.body.moderationPass, parsed.body.messages);
+      if (!verified?.ok) {
+        return fail(403, verified?.error || 'Your message must pass content moderation first.', { moderationRequired: true });
+      }
+    }
     const blocked = await enforceAgentAbuse(allowAgent, visitor);
     if (blocked) return blocked;
     return resultToHttp(await runner.start({
@@ -793,6 +802,7 @@ export async function handleAgentRunHttp(request, path, { key, username = '', ru
       messages: parsed.body.messages,
       sandboxId: typeof parsed.body.sandboxId === 'string' ? parsed.body.sandboxId : '',
       publicKey: typeof parsed.body.publicKey === 'string' ? parsed.body.publicKey : '',
+      moderationPass: typeof parsed.body.moderationPass === 'string' ? parsed.body.moderationPass : '',
     }));
   }
 

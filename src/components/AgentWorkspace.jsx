@@ -732,14 +732,21 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       const displayText = attachmentName
         ? (text ? `${text}\n\n[Attached: ${attachmentName}]` : `[Attached: ${attachmentName}]`)
         : text;
-      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : ''].filter(Boolean).join('\n\n');
+      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : (text ? '' : activeAttachment?.name || '')].filter(Boolean).join('\n\n');
+      let moderationPass = '';
       if (checkText) {
-        const check = await checkContent({ text: checkText, signal: controller.signal });
+        const needsSplit = Boolean(attached) || (!text && Boolean(activeAttachment));
+        const check = await checkContent({
+          text: checkText,
+          ...(needsSplit ? { splitAt: text.length } : {}),
+          signal: controller.signal,
+        });
         if (!check.allowed) {
           addItem({ kind: 'user', text: displayText, promptText: text });
           addItem({ kind: 'error', text: check.message });
           return;
         }
+        moderationPass = check.passToken || '';
       }
       let uploadedPath = '';
       let attachedBlock = activeAttachment?.block || '';
@@ -781,7 +788,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       messagesRef.current = conversation;
       reopenedRef.current = false;
 
-      const started = await startAgentRun({ messages: conversation, computer: computerRef.current, signal: controller.signal });
+      const started = await startAgentRun({
+        messages: conversation,
+        computer: computerRef.current,
+        moderationPass,
+        signal: controller.signal,
+      });
       runRef.current = {
         runId: started.runId,
         runToken: started.runToken,

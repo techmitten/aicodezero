@@ -757,7 +757,7 @@ const handleComputer = async (body, ctx) => resultToResponse(await executeComput
 // for /api/pollinations/agent and below. `key` is the user's saved
 // Pollinations key ('' when signed out) and `tokens` its store.
 export async function handleAgentApi(request, path, {
-  key, tokens, fetchImpl = (...args) => fetch(...args), log = console, allowAgent = null, visitor = '',
+  key, tokens, fetchImpl = (...args) => fetch(...args), log = console, allowAgent = null, visitor = '', verifyAgentPass = null,
 }) {
   if (path === '/api/pollinations/agent') {
     if (request.method !== 'GET') return fail(405, 'Method not allowed.');
@@ -775,6 +775,12 @@ export async function handleAgentApi(request, path, {
   // nothing to end: the sandbox belongs to the key that made it.
   if (!key) return path.endsWith('/computer') && body.action === 'end' ? json({ ended: true }) : fail(401, SIGNED_OUT, { signIn: true });
   if (path === '/api/pollinations/agent/chat') {
+    if (verifyAgentPass) {
+      const verified = await verifyAgentPass(body.moderationPass, body.messages);
+      if (!verified?.ok) {
+        return fail(403, verified?.error || 'Your message must pass content moderation first.', { moderationRequired: true });
+      }
+    }
     const blocked = await enforceAgentAbuse(allowAgent, visitor);
     if (blocked) return blocked;
   }

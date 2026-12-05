@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
+import { passSecretFor, signModerationPass } from '../electron/server/moderationPass.js';
+import { createModerationApi } from '../electron/server/moderationApi.js';
 import { POLLINATIONS_APP_KEY, POLLINATIONS_EARNINGS, POLLINATIONS_VISITOR_FEE_NOTE } from '../src/lib/pollinationsApp.js';
 import { findImageRequests, imagePrompt, resolveImages } from '../src/lib/pollinations.js';
 import { injectPollinationsHelper, scrambleKey, usesPollinationsHelper } from '../src/lib/pollinationsHelper.js';
@@ -412,4 +414,150 @@ test('connector state: sign-in status, the site key only once accepted, and what
   for (const directive of [noKey, withKey, visitors]) assert.ok(!directive.includes('sk_') && !directive.includes(POLLINATIONS_APP_KEY));
   // Games get it too, with an exception to their no-external-images rule.
   assert.match(buildConnectorDirective([{ id: 'pollinations', key: 'none' }], 'game'), /one exception to the "no external image assets" rule/);
+});
+
+test('image gate: holds Pollen call without a signed pass and holds media.pollinations.ai URL until output clears moderation', async () => {
+  const MOD_ENV = { OPENAI_MODERATION_API_KEY: 'sk-mod-test' };
+  const secret = passSecretFor(MOD_ENV);
+  let pollenCalls = 0;
+  let modCalls = 0;
+  let modFlag = false;
+
+  const fetchImpl = async (url) => {
+    if (String(url).startsWith('https://api.openai.com/v1/moderations')) {
+      modCalls += 1;
+      return jsonResponse({
+        results: [{
+          flagged: modFlag,
+          categories: { sexual: modFlag, 'violence/graphic': false, 'self-harm': false, 'self-harm/intent': false, 'self-harm/instructions': false },
+          category_scores: { sexual: modFlag ? 0.9 : 0.01 },
+        }],
+      });
+    }
+    pollenCalls += 1;
+    return new Response('jpegbytes', {
+      headers: { 'content-type': 'image/jpeg', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` },
+    });
+  };
+
+  // Missing passToken refuses before touching user's Pollen key.
+  const noPass = await handlePollinationsApi(
+    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple' } }),
+    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
+  );
+  assert.equal(noPass.status, 403);
+  assert.equal(pollenCalls, 0);
+
+  // Valid signed pass allows Pollinations call; blocked output holds back media URL.
+  const passToken = await signModerationPass({ secret, text: 'red apple' });
+  modFlag = true;
+  const blockedImg = await handlePollinationsApi(
+    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple', moderationPass: passToken } }),
+    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
+  );
+  assert.equal(blockedImg.status, 422);
+  const blockedBody = await blockedImg.json();
+  assert.equal(blockedBody.blocked, true);
+  assert.equal(blockedBody.url, undefined, 'media.pollinations.ai URL must not leak before image clears');
+
+  // Cleared output returns media.pollinations.ai URL marked moderated: true.
+  modFlag = false;
+  const cleared = await handlePollinationsApi(
+    request('/api/pollinations/image', { method: 'POST', body: { url: 'https://gen.pollinations.ai/image/red%20apple', moderationPass: passToken } }),
+    MOD_ENV, memoryTokens('octo', 'sk_user'), { fetch: fetchImpl },
+  );
+  assert.equal(cleared.status, 200);
+  const clearedBody = await cleared.json();
+  assert.equal(clearedBody.url, `https://media.pollinations.ai/${MEDIA_ID}`);
+  assert.equal(clearedBody.moderated, true);
+  assert.equal(modCalls, 2);
+
+  // resolveImages skips redundant client image moderation when server already returned moderated: true.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => jsonResponse({ url: `https://media.pollinations.ai/${MEDIA_ID}`, image: 'data:image/jpeg;base64,AA==', moderated: true });
+  const checkedKinds = [];
+  try {
+    const out = await resolveImages(
+      { 'index.html': '<img src="https://gen.pollinations.ai/image/sunny%20day">' },
+      {
+        check: async (payload) => {
+          checkedKinds.push(payload.images ? 'image' : 'text');
+          return { allowed: true, passToken: 'signed-pass' };
+        },
+      },
+    );
+    assert.equal(out.generated, 1);
+    assert.deepEqual(checkedKinds, ['text']);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('image gate: requires signed pass before calling Pollinations, and holds media.pollinations.ai URL until output passes moderation', async () => {
+  const modEnv = { OPENAI_MODERATION_API_KEY: 'sk-mod-test', MODERATION_PASS_SECRET: 'test-pass-secret' };
+  let blockGeneratedImage = false;
+  let pollinationsCalls = 0;
+
+  const gateFetch = async (url, init) => {
+    if (url === 'https://api.openai.com/v1/moderations') {
+      const body = JSON.parse(init.body);
+      const isImage = Array.isArray(body.input) && body.input[0]?.type === 'image_url';
+      const flagged = isImage && blockGeneratedImage;
+      return jsonResponse({
+        id: 'modr-1',
+        model: body.model,
+        results: [{
+          flagged,
+          categories: { sexual: false, 'sexual/minors': false, harassment: false, 'harassment/threatening': false, hate: false, 'hate/threatening': false, illicit: false, 'illicit/violent': false, 'self-harm': false, 'self-harm/intent': false, 'self-harm/instructions': false, violence: false, 'violence/graphic': flagged },
+          category_scores: {},
+        }],
+      });
+    }
+    if (url.startsWith('https://gen.pollinations.ai/image/')) {
+      pollinationsCalls += 1;
+      return new Response('jpeg', {
+        headers: { 'content-type': 'image/jpeg', link: `<https://media.pollinations.ai/${MEDIA_ID}>; rel="enclosure"` },
+      });
+    }
+    return assert.fail(`unexpected ${url}`);
+  };
+
+  // Issue a valid pass for "a red apple".
+  const modRes = await (await createModerationApi({ fetch: gateFetch })(new Request(`${ORIGIN}/api/moderation`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: ORIGIN },
+    body: JSON.stringify({ text: 'a red apple' }),
+  }), modEnv)).json();
+  assert.equal(modRes.allowed, true);
+  assert.ok(modRes.passToken);
+
+  const tokens = memoryTokens('octo', 'sk_user');
+  const postImage = (body) => handlePollinationsApi(request('/api/pollinations/image', { method: 'POST', body }), modEnv, tokens, { fetch: gateFetch });
+
+  // Missing or mismatched pass refuses BEFORE spending the user's Pollen key.
+  const missing = await postImage({ url: 'https://gen.pollinations.ai/image/a%20red%20apple' });
+  assert.equal(missing.status, 403);
+  assert.equal((await missing.json()).moderationRequired, true);
+  assert.equal(pollinationsCalls, 0);
+
+  const wrongPrompt = await postImage({ url: 'https://gen.pollinations.ai/image/something%20else', moderationPass: modRes.passToken });
+  assert.equal(wrongPrompt.status, 403);
+  assert.equal(pollinationsCalls, 0);
+
+  // When generated image fails moderation, 422 is returned and media URL is withheld.
+  blockGeneratedImage = true;
+  const blockedImg = await postImage({ url: 'https://gen.pollinations.ai/image/a%20red%20apple', moderationPass: modRes.passToken });
+  assert.equal(blockedImg.status, 422);
+  const blockedBody = await blockedImg.json();
+  assert.equal(blockedBody.blocked, true);
+  assert.equal(blockedBody.url, undefined);
+  assert.equal(pollinationsCalls, 1);
+
+  // When generated image clears moderation, media URL + moderated:true are returned.
+  blockGeneratedImage = false;
+  const cleared = await postImage({ url: 'https://gen.pollinations.ai/image/a%20red%20apple', moderationPass: modRes.passToken });
+  assert.equal(cleared.status, 200);
+  const clearedBody = await cleared.json();
+  assert.equal(clearedBody.url, `https://media.pollinations.ai/${MEDIA_ID}`);
+  assert.equal(clearedBody.moderated, true);
 });

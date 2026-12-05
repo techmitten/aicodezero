@@ -4,7 +4,9 @@
 // over HTTP. The user's Pollinations key never reaches the page; only the
 // account name does.
 import { checkContent } from './moderation.js';
-import { MAX_IMAGES_PER_BUILD, POLLINATIONS_API, POLLINATIONS_IMAGE_URL_RE } from './pollinationsApp.js';
+import {
+  MAX_IMAGES_PER_BUILD, POLLINATIONS_API, POLLINATIONS_IMAGE_URL_RE, pollinationsImagePrompt,
+} from './pollinationsApp.js';
 
 async function call(path, { method = 'GET', body } = {}) {
   let response;
@@ -28,7 +30,10 @@ export const pollinationsStatus = () => call('/api/pollinations');
 export const pollinationsStartLogin = () => call('/api/pollinations/login', { method: 'POST', body: {} });
 export const pollinationsCheckLogin = () => call('/api/pollinations/login/check', { method: 'POST', body: {} });
 export const pollinationsSignOut = () => call('/api/pollinations', { method: 'DELETE' });
-const pollinationsImage = (url) => call('/api/pollinations/image', { method: 'POST', body: { url } });
+const pollinationsImage = (url, moderationPass = '') => call('/api/pollinations/image', {
+  method: 'POST',
+  body: { url, ...(moderationPass ? { moderationPass } : {}) },
+});
 
 const CONCURRENCY = 3;
 
@@ -46,14 +51,7 @@ export const findImageRequests = (files) => {
 };
 
 // The description in an image URL: the path after /image/, decoded.
-export const imagePrompt = (url) => {
-  const encoded = String(url).replace(/&amp;/g, '&').slice(`${POLLINATIONS_API}/image/`.length).split(/[?#]/)[0];
-  try {
-    return decodeURIComponent(encoded.replace(/\+/g, ' ')).trim();
-  } catch {
-    return encoded.trim();
-  }
-};
+export const imagePrompt = pollinationsImagePrompt;
 
 const PROMPT_BLOCKED = 'An image description may violate our Terms of Use, so AI Code Zero didn’t make that image.';
 const IMAGE_BLOCKED = 'An image that was made may violate our Terms of Use, so AI Code Zero can’t show it.';
@@ -68,8 +66,9 @@ async function makeImage(original, { signal, check }) {
   const url = original.replace(/&amp;/g, '&');
   const promptCheck = await check({ text: imagePrompt(url), signal });
   if (!promptCheck.allowed) return { error: promptCheck.unavailable ? promptCheck.message : PROMPT_BLOCKED };
-  const result = await pollinationsImage(url);
+  const result = await pollinationsImage(url, promptCheck.passToken || '');
   if (!result.url) return result;
+  if (result.moderated === true) return { url: result.url };
   const imageCheck = await check({ images: [result.image], signal });
   if (!imageCheck.allowed) return { error: imageCheck.unavailable ? imageCheck.message : IMAGE_BLOCKED };
   return { url: result.url };

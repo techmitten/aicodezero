@@ -277,7 +277,7 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
 // closes the tab or powers off their computer. Generates a local RSA keypair
 // so finished messages and output snapshots are encrypted at rest on the server
 // using a privateKey that never leaves this device.
-export async function startAgentRun({ messages, computer, signal = null }) {
+export async function startAgentRun({ messages, computer, moderationPass = '', signal = null }) {
   const { publicKey, privateKey } = await generateRunKeyPair();
   const res = await post(
     RUNS,
@@ -285,6 +285,7 @@ export async function startAgentRun({ messages, computer, signal = null }) {
       messages,
       publicKey,
       ...(computer?.sandboxId ? { sandboxId: computer.sandboxId } : {}),
+      ...(moderationPass ? { moderationPass } : {}),
     },
     signal,
   );

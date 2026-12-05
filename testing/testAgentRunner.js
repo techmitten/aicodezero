@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { createMemoryAgentAbuseLimiter } from '../electron/server/agentApi.js';
+import { signModerationPass } from '../electron/server/moderationPass.js';
 import { toFetchRequest } from '../electron/server/nodeHttp.js';
 import { truncateAgentHistory } from '../src/lib/agent.js';
 import { generateRunKeyPair, unsealJsonWithPrivateKey } from '../src/lib/agentCrypto.js';
@@ -518,4 +519,45 @@ test('Agent run endpoint enforces per-visitor cooldown and hourly abuse limits w
   const cappedBody = await capped.json();
   assert.equal(cappedBody.cooldown, false);
   assert.ok(cappedBody.retryAfterSeconds > 0);
+});
+
+test('Agent run endpoint enforces signed moderation pass (including attachment splitAt) when configured', async () => {
+  const modEnv = { ...ENV, MODERATION_PASS_SECRET: 'agent-pass-secret' };
+  const fetchImpl = async () => Response.json({
+    choices: [{ message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+  });
+  const harness = createDurableHarness({ fetchImpl });
+  const tokens = memoryTokens();
+  const postRun = (body) => handlePollinationsApi(new Request(`${ORIGIN}/api/pollinations/agent/runs`, {
+    method: 'POST',
+    headers: { origin: ORIGIN, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  }), modEnv, tokens, { fetch: fetchImpl, runner: harness.runner });
+
+  // Missing or wrong-prompt pass is rejected with 403 before starting a run.
+  const noPass = await postRun({ messages: [{ role: 'user', content: 'build a chart' }] });
+  assert.equal(noPass.status, 403);
+  assert.equal((await noPass.json()).moderationRequired, true);
+
+  const prompt = 'analyze this file';
+  const passForPrompt = await signModerationPass({
+    secret: modEnv.MODERATION_PASS_SECRET,
+    text: `${prompt}\n\ndata.csv\na,b,c`,
+    splitAt: prompt.length,
+  });
+
+  const tamperedPrompt = await postRun({
+    messages: [{ role: 'user', content: 'something completely unchecked' }],
+    moderationPass: passForPrompt,
+  });
+  assert.equal(tamperedPrompt.status, 403);
+
+  const validWithWrapper = await postRun({
+    messages: [{
+      role: 'user',
+      content: `${prompt}\n\nAttached file saved on your computer at \`/home/user/uploads/data.csv\` (data.csv, 1 KB). Use \`read_file\` or \`run_command\` to inspect it.`,
+    }],
+    moderationPass: passForPrompt,
+  });
+  assert.equal(validWithWrapper.status, 202);
 });

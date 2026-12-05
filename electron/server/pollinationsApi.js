@@ -32,9 +32,11 @@
 import { isForeignOrigin } from './chatProxy.js';
 import { handleAgentApi } from './agentApi.js';
 import { createMemoryAgentRunner, handleAgentRunHttp } from './agentRunner.js';
+import { checkImageWithKey, moderationKey } from './moderationApi.js';
+import { extractAgentUserPrompt, passSecretFor, verifyModerationPass } from './moderationPass.js';
 import {
   POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_BLOCKED_RE, POLLINATIONS_MEDIA,
-  POLLINATIONS_SAFE,
+  POLLINATIONS_SAFE, pollinationsImagePrompt,
 } from '../../src/lib/pollinationsApp.js';
 
 const MAX_IMAGE_URL = 2000;
@@ -193,11 +195,18 @@ async function imageDataUrl(response) {
   return `data:${type};base64,${btoa(binary)}`;
 }
 
-async function generateImage({ url }, tokens, fetchImpl) {
+async function generateImage({ url, moderationPass }, tokens, fetchImpl, moderationGate = null) {
   const key = savedKey(tokens);
   if (!key) return json({ error: 'Sign in to Pollinations first.', signedOut: true }, 401);
   const target = imageRequestUrl(url);
   if (!target) return json({ error: 'That isn’t a Pollinations image address.' }, 400);
+  if (moderationGate?.verifyImagePrompt) {
+    const prompt = pollinationsImagePrompt(target);
+    const verified = await moderationGate.verifyImagePrompt(moderationPass, prompt);
+    if (!verified?.ok) {
+      return json({ error: verified?.error || 'This image must pass content moderation first.', moderationRequired: true }, 403);
+    }
+  }
   let response;
   try {
     response = await fetchImpl(target, {
@@ -207,7 +216,7 @@ async function generateImage({ url }, tokens, fetchImpl) {
   } catch {
     return json({ error: UNREACHABLE }, 502);
   }
-  // The page shows the stored copy, but checks this image first.
+  // The page shows the stored copy, checking the generated image first.
   const stored = response.ok && /^image\//i.test(response.headers.get('content-type') || '') ? mediaUrl(response) : null;
   const image = stored ? await imageDataUrl(response) : null;
   if (response.status === 400) {
@@ -229,6 +238,21 @@ async function generateImage({ url }, tokens, fetchImpl) {
   if (response.status === 429) return json({ error: 'Pollinations is busy. Try again in a minute.' }, 429);
   if (!stored) return json({ error: `Pollinations couldn’t make the image (error ${response.status}).` }, 502);
   if (!image) return json({ error: 'Pollinations sent an image AI Code Zero can’t use. Try again.' }, 502);
+  if (moderationGate?.checkImage) {
+    // Hold returning media.pollinations.ai until the generated image clears
+    // moderation (prefer inline data URL when compact, otherwise the public URL).
+    const imageCheck = await moderationGate.checkImage(image.length <= 2_000_000 ? image : stored);
+    if (!imageCheck?.allowed) {
+      if (imageCheck?.unavailable) {
+        return json(
+          { error: 'AI Code Zero couldn’t check this image right now, so it wasn’t shown. Try again in a moment.', unavailable: true },
+          imageCheck.retryAfterSeconds ? 429 : 502,
+        );
+      }
+      return json({ error: 'An image that was made may violate our Terms of Use, so AI Code Zero can’t show it.', blocked: true }, 422);
+    }
+    return json({ url: stored, image, moderated: true });
+  }
   return json({ url: stored, image });
 }
 
@@ -260,13 +284,29 @@ const getMemoryRunner = (fetchImpl) => {
   return runner;
 };
 
+const defaultModerationGate = (env, fetchImpl) => {
+  const secret = passSecretFor(env);
+  if (!secret) return null;
+  const modKey = moderationKey(env);
+  return {
+    verifyImagePrompt: (token, prompt) => verifyModerationPass(token, { secret, expectedText: prompt }),
+    verifyAgentMessages: (token, messages) => {
+      const prompt = extractAgentUserPrompt(messages);
+      if (prompt === null) return { ok: false, error: 'Invalid conversation message.' };
+      return verifyModerationPass(token, { secret, expectedText: prompt, allowPrefixMatch: true });
+    },
+    checkImage: modKey ? (imageUrl) => checkImageWithKey(modKey, imageUrl, { env, fetch: fetchImpl }) : null,
+  };
+};
+
 export async function handlePollinationsApi(request, env, tokens, {
-  fetch: fetchImpl = globalThis.fetch, runner = null, allowAgent = null, visitor = '',
+  fetch: fetchImpl = globalThis.fetch, runner = null, allowAgent = null, visitor = '', moderation = null,
 } = {}) {
   // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');
+  const moderationGate = moderation || defaultModerationGate(env, fetchImpl);
 
   if (path === '/api/pollinations') {
     if (request.method === 'GET') {
@@ -293,15 +333,23 @@ export async function handlePollinationsApi(request, env, tokens, {
       runner: runner || getMemoryRunner(fetchImpl),
       allowAgent,
       visitor,
+      verifyAgentPass: moderationGate?.verifyAgentMessages || null,
     });
   }
   if (path === '/api/pollinations/agent' || path.startsWith('/api/pollinations/agent/')) {
-    return handleAgentApi(request, path, { key: savedKey(tokens), tokens, fetchImpl, allowAgent, visitor });
+    return handleAgentApi(request, path, {
+      key: savedKey(tokens),
+      tokens,
+      fetchImpl,
+      allowAgent,
+      visitor,
+      verifyAgentPass: moderationGate?.verifyAgentMessages || null,
+    });
   }
   const actions = {
     '/api/pollinations/login': startLogin,
     '/api/pollinations/login/check': checkLogin,
-    '/api/pollinations/image': generateImage,
+    '/api/pollinations/image': (body, t, f) => generateImage(body, t, f, moderationGate),
   };
   if (actions[path]) {
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);

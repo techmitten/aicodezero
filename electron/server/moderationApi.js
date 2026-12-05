@@ -23,6 +23,8 @@
 //
 // Fetch primitives only, like the other handlers.
 import { isForeignOrigin } from './chatProxy.js';
+import { createModerationQueue, estimateModerationTokens, getModerationQueueConfig } from './moderationQueue.js';
+import { passSecretFor, signModerationPass } from './moderationPass.js';
 
 const OPENAI_MODERATIONS = 'https://api.openai.com/v1/moderations';
 export const MODERATION_MODEL = 'omni-moderation-latest';
@@ -63,10 +65,25 @@ const IMAGE_BLOCKS = ['sexual', 'self-harm', 'self-harm/intent', 'self-harm/inst
 const TEXT_SCORES = { sexual: 0.5, 'sexual/minors': 0.3 };
 
 // The categories of one moderation result that block, under the policy for
-// `kind` ('text' or 'image').
+// `kind` ('text', 'image', or 'combined').
 export function blockedCategories(result, kind) {
   const flags = result?.categories || {};
   const scores = result?.category_scores || {};
+  const applied = result?.category_applied_input_types || {};
+  if (kind === 'combined') {
+    const hasApplied = (name, type) => !Array.isArray(applied[name]) || applied[name].includes(type);
+    const blocked = [];
+    for (const name of TEXT_BLOCKS) {
+      if (flags[name] === true && !blocked.includes(name)) blocked.push(name);
+    }
+    for (const name of IMAGE_BLOCKS) {
+      if (flags[name] === true && hasApplied(name, 'image') && !blocked.includes(name)) blocked.push(name);
+    }
+    for (const [name, threshold] of Object.entries(TEXT_SCORES)) {
+      if (!blocked.includes(name) && hasApplied(name, 'text') && Number(scores[name]) >= threshold) blocked.push(name);
+    }
+    return blocked;
+  }
   const blocked = (kind === 'image' ? IMAGE_BLOCKS : TEXT_BLOCKS).filter((name) => flags[name] === true);
   if (kind === 'text') {
     for (const [name, threshold] of Object.entries(TEXT_SCORES)) {
@@ -146,10 +163,63 @@ export async function checkTextWithKey(key, text, { fetch: fetchImpl = globalThi
   return { allowed: !categories.length, categories };
 }
 
+const defaultQueuesByKey = new Map();
+const sharedMemoryQueue = (key, env, queueConfig = null) => {
+  if (queueConfig) return createModerationQueue(queueConfig);
+  const id = String(key || 'default');
+  if (!defaultQueuesByKey.has(id)) defaultQueuesByKey.set(id, createModerationQueue(getModerationQueueConfig(env)));
+  return defaultQueuesByKey.get(id);
+};
+
+// One generated-image check under the same image policy & pacing queue, for
+// backend gates (pollinationsApi.js) holding a generated image before returning
+// its public media.pollinations.ai URL.
+export async function checkImageWithKey(key, imageUrl, {
+  env = {}, fetch: fetchImpl = globalThis.fetch, acquireSlot = null, releaseSlot = null, queue = null,
+} = {}) {
+  const input = [{ type: 'image_url', image_url: { url: imageUrl } }];
+  const tokens = estimateModerationTokens(input);
+  const activeQueue = acquireSlot ? null : (queue || sharedMemoryQueue(key, env));
+  const slot = acquireSlot ? await acquireSlot(tokens) : await activeQueue.acquire({ tokens });
+  if (!slot?.allowed) {
+    return { allowed: false, unavailable: true, retryAfterSeconds: slot?.retryAfterSeconds || 5 };
+  }
+  try {
+    const results = await moderate(key, input, fetchImpl);
+    const categories = [...new Set(results.flatMap((result) => blockedCategories(result, 'image')))];
+    return { allowed: !categories.length, categories };
+  } catch (err) {
+    console.error('[moderation] generated image check failed:', err?.message || err);
+    return { allowed: false, unavailable: true, status: err?.status };
+  } finally {
+    if (slot.leaseId) {
+      if (releaseSlot) await Promise.resolve(releaseSlot(slot.leaseId)).catch(() => {});
+      else activeQueue?.release(slot.leaseId);
+    }
+  }
+}
+
 // The handler for a server that holds the key (the hosted Worker, or any
 // host whose environment sets OPENAI_MODERATION_API_KEY). `allowVisitor`
-// (visitor) -> boolean | Promise<boolean> rations checks per visitor.
-export function createModerationApi({ fetch: fetchImpl = globalThis.fetch, allowVisitor = null } = {}) {
+// (visitor) -> boolean | Promise<boolean> rations checks per visitor, while
+// `acquireSlot` / `releaseSlot` (or a default per-process queue) pace OpenAI
+// calls within concurrency, RPM, and TPM limits.
+export function createModerationApi({
+  fetch: fetchImpl = globalThis.fetch,
+  allowVisitor = null,
+  acquireSlot = null,
+  releaseSlot = null,
+  queueConfig = null,
+} = {}) {
+  let customQueue = null;
+  const getQueue = (key, env) => {
+    if (queueConfig) {
+      if (!customQueue) customQueue = createModerationQueue(queueConfig);
+      return customQueue;
+    }
+    return sharedMemoryQueue(key, env);
+  };
+
   return async function handleModerationApi(request, env, { visitor = '' } = {}) {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (path !== '/api/moderation') return json(404, { error: 'Not found.' });
@@ -168,24 +238,57 @@ export function createModerationApi({ fetch: fetchImpl = globalThis.fetch, allow
     if (input.error) return json(400, { error: input.error });
     if (allowVisitor && !(await allowVisitor(visitor))) return json(429, { error: BUSY, unavailable: true });
 
-    // Text in one check (in pieces when long), each image in its own (one
-    // image per request keeps every image's scores its own).
-    const checks = [
-      ...(input.text ? [{ kind: 'text', input: textPieces(input.text) }] : []),
-      ...input.images.map((url) => ({ kind: 'image', input: [{ type: 'image_url', image_url: { url } }] })),
-    ];
+    // Combine text + images into a single omni-moderation-latest request
+    // whenever images are present so prompt + image don't consume 2+ RPM.
+    const pieces = input.text ? textPieces(input.text) : [];
+    const checks = input.images.length
+      ? [
+        {
+          kind: pieces[0] ? 'combined' : 'image',
+          input: [
+            ...(pieces[0] ? [{ type: 'text', text: pieces[0] }] : []),
+            ...input.images.map((url) => ({ type: 'image_url', image_url: { url } })),
+          ],
+        },
+        ...(pieces.length > 1 ? [{ kind: 'text', input: pieces.slice(1) }] : []),
+      ]
+      : [{ kind: 'text', input: pieces }];
+
+    const runQueued = async (checkInput) => {
+      const tokens = estimateModerationTokens(checkInput);
+      const queue = acquireSlot ? null : getQueue(key, env);
+      const slot = acquireSlot
+        ? await acquireSlot(tokens, request.signal)
+        : await queue.acquire({ tokens, signal: request.signal });
+      if (!slot?.allowed) {
+        throw Object.assign(new Error('Moderation queue busy'), { status: 429, retryAfterSeconds: slot?.retryAfterSeconds || 5 });
+      }
+      try {
+        return await moderate(key, checkInput, fetchImpl);
+      } finally {
+        if (slot.leaseId) {
+          if (releaseSlot) await Promise.resolve(releaseSlot(slot.leaseId)).catch(() => {});
+          else queue?.release(slot.leaseId);
+        }
+      }
+    };
+
     let results;
     try {
-      results = await Promise.all(checks.map((check) => moderate(key, check.input, fetchImpl)));
+      results = await Promise.all(checks.map((check) => runQueued(check.input)));
     } catch (err) {
       // The reason only (status, timeout): never the content checked.
       console.error('[moderation] the check failed:', err?.message || err);
+      if (err?.status === 429) return json(429, { error: BUSY, unavailable: true });
       if (err?.status === 400 && input.images.length) return json(422, { error: UNREADABLE, unavailable: true });
       return json(502, { error: UNAVAILABLE, unavailable: true });
     }
     const categories = [...new Set(results.flatMap((list, i) => list.flatMap((result) => blockedCategories(result, checks[i].kind))))];
-    if (!categories.length) return json(200, { allowed: true });
-    return json(200, { allowed: false, categories, message: blockedMessage(categories) });
+    if (categories.length) return json(200, { allowed: false, categories, message: blockedMessage(categories) });
+    const secret = passSecretFor(env);
+    const splitAt = Number.isInteger(body?.splitAt) ? body.splitAt : null;
+    const passToken = secret ? await signModerationPass({ secret, text: input.text, images: input.images, splitAt }) : '';
+    return json(200, { allowed: true, ...(passToken ? { passToken } : {}) });
   };
 }
 
@@ -240,7 +343,12 @@ export function createAppModerationApi({ fetch: fetchImpl = globalThis.fetch } =
       const parsed = JSON.parse(await response.text());
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
       // Only the fields the page uses, whatever the server sent.
-      if (response.ok && parsed.allowed === true) return json(200, { allowed: true });
+      if (response.ok && parsed.allowed === true) {
+        return json(200, {
+          allowed: true,
+          ...(typeof parsed.passToken === 'string' && parsed.passToken ? { passToken: parsed.passToken } : {}),
+        });
+      }
       if (response.ok && parsed.allowed === false) {
         const categories = Array.isArray(parsed.categories) ? parsed.categories.filter((c) => typeof c === 'string').slice(0, 20) : [];
         return json(200, { allowed: false, categories, message: blockedMessage(categories) });

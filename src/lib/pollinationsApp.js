@@ -43,3 +43,14 @@ export const MAX_IMAGES_PER_BUILD = 12;
 // time (template literals, string concatenation) are the app's own and are
 // left alone, as are URLs that already carry a key.
 export const POLLINATIONS_IMAGE_URL_RE = /https:\/\/gen\.pollinations\.ai\/image\/[^\s"'`()<>{}$\\]+(?=["')<])/g;
+
+// The decoded description in a Pollinations image URL, shared by the page and
+// server so moderation passes match the exact prompt requested.
+export const pollinationsImagePrompt = (url) => {
+  const encoded = String(url).replace(/&amp;/g, '&').slice(`${POLLINATIONS_API}/image/`.length).split(/[?#]/)[0];
+  try {
+    return decodeURIComponent(encoded.replace(/\+/g, ' ')).trim();
+  } catch {
+    return encoded.trim();
+  }
+};

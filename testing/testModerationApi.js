@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   blockedCategories, blockedMessage, createAppModerationApi, createModerationApi, createSelfHostedModerationApi, readModerationInput,
 } from '../electron/server/moderationApi.js';
+import { createModerationQueue } from '../electron/server/moderationQueue.js';
 
 const KEY = 'sk-test-moderation';
 const ENV = { OPENAI_MODERATION_API_KEY: KEY };
@@ -72,7 +73,10 @@ test('hosted: checks with the key, answers only the decision, splits long text',
   const api = createModerationApi({ fetch });
 
   const ok = await read(await api(request({ text: 'a weather app' }), ENV));
-  assert.deepEqual(ok, { status: 200, body: { allowed: true } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.allowed, true);
+  assert.equal(typeof ok.body.passToken, 'string');
+  assert.ok(ok.body.passToken.includes('.'));
   assert.equal(seen[0].url, 'https://api.openai.com/v1/moderations');
   assert.equal(seen[0].headers.authorization, `Bearer ${KEY}`);
   assert.equal(seen[0].body.model, 'omni-moderation-latest');
@@ -86,13 +90,68 @@ test('hosted: checks with the key, answers only the decision, splits long text',
   assert.equal(JSON.stringify(blocked.body).includes('score'), false, 'no scores leave the server');
 });
 
-test('hosted: each image is checked on its own, with the image policy', async () => {
-  const { fetch, seen } = stubOpenAI((input) => (Array.isArray(input) && input[0]?.type === 'image_url' ? result(['violence', 'violence/graphic']) : result()));
+test('hosted: text and images go in a single combined call under the multimodal policy', async () => {
+  const { fetch, seen } = stubOpenAI(() => ({
+    ...result(['violence', 'violence/graphic']),
+    category_applied_input_types: {
+      violence: ['text'],
+      'violence/graphic': ['image'],
+    },
+  }));
   const api = createModerationApi({ fetch });
-  const response = await read(await api(request({ text: 'make this a game', images: [PNG, PNG] }), ENV));
+  const response = await read(await api(request({ text: 'make a zombie game', images: [PNG, PNG] }), ENV));
   assert.deepEqual(response.body.categories, ['violence/graphic']);
-  assert.equal(seen.length, 3);
-  assert.deepEqual(seen[1].body.input, [{ type: 'image_url', image_url: { url: PNG } }]);
+  assert.equal(seen.length, 1, 'text + images must combine into a single OpenAI request');
+  assert.deepEqual(seen[0].body.input, [
+    { type: 'text', text: 'make a zombie game' },
+    { type: 'image_url', image_url: { url: PNG } },
+    { type: 'image_url', image_url: { url: PNG } },
+  ]);
+
+  // Plain violence in text with no graphic image must stay allowed in combined mode.
+  const gameTextOnly = createModerationApi({
+    fetch: stubOpenAI(() => ({
+      ...result(['violence']),
+      category_applied_input_types: { violence: ['text', 'image'], 'violence/graphic': ['text'] },
+    })).fetch,
+  });
+  const ok = await read(await gameTextOnly(request({ text: 'a zombie shooter', images: [PNG] }), ENV));
+  assert.equal(ok.body.allowed, true);
+  assert.equal(typeof ok.body.passToken, 'string');
+  assert.ok(ok.body.passToken.includes('.'));
+});
+
+test('queue: bounds concurrent OpenAI calls and enforces 85% RPM & TPM buckets', async () => {
+  let clock = 1_000_000;
+  const queue = createModerationQueue({
+    maxConcurrent: 2,
+    rpm: 100, // 85% = 85 RPM -> burst capped cleanly
+    tpm: 10_000, // 85% = 8,500 TPM
+    maxWaitMs: 0,
+    now: () => clock,
+  });
+  const s1 = await queue.acquire({ tokens: 4000 });
+  const s2 = await queue.acquire({ tokens: 4000 });
+  assert.equal(s1.allowed, true);
+  assert.equal(s2.allowed, true);
+
+  // Concurrency semaphore blocks 3rd concurrent slot until released.
+  const s3Blocked = await queue.acquire({ tokens: 100 });
+  assert.equal(s3Blocked.allowed, false);
+  assert.equal(s3Blocked.reason, 'queue');
+
+  queue.release(s1.leaseId);
+  // TPM remaining is 500 (8500 - 8000), so a 1000-token request must pace even after release.
+  const tpmBlocked = await queue.acquire({ tokens: 1000 });
+  assert.equal(tpmBlocked.allowed, false);
+  assert.equal(tpmBlocked.reason, 'queue');
+
+  // Advancing the clock refills TPM smoothly and admits the request.
+  clock += 10_000;
+  const admitted = await queue.acquire({ tokens: 1000 });
+  assert.equal(admitted.allowed, true);
+  queue.release(s2.leaseId);
+  queue.release(admitted.leaseId);
 });
 
 test('hosted: refuses other sites, bad bodies, no key, the visitor limit and OpenAI failures', async () => {
@@ -151,8 +210,8 @@ test('apps: forward to the hosted server, keep only known fields', async () => {
   assert.deepEqual(forwarded.body.categories, ['hate']);
   assert.equal(forwarded.body.message, blockedMessage(['hate']), 'the message is made locally');
 
-  const ok = createAppModerationApi({ fetch: async () => Response.json({ allowed: true }) });
-  assert.deepEqual((await read(await ok(request({ text: 'x' }), {}))).body, { allowed: true });
+  const ok = createAppModerationApi({ fetch: async () => Response.json({ allowed: true, passToken: 'tok.sig' }) });
+  assert.deepEqual((await read(await ok(request({ text: 'x' }), {}))).body, { allowed: true, passToken: 'tok.sig' });
 });
 
 test('apps: fail closed when the hosted server can’t answer', async () => {
@@ -184,7 +243,9 @@ test('apps: always AI Code Zero’s hosted check, whatever the environment says'
 test('self-hosted: their own key only, never AI Code Zero’s hosted check', async () => {
   const { fetch, seen } = stubOpenAI(() => result());
   const api = createSelfHostedModerationApi({ fetch });
-  assert.deepEqual((await read(await api(request({ text: 'x' }), ENV))).body, { allowed: true });
+  const res = await read(await api(request({ text: 'x' }), ENV));
+  assert.equal(res.body.allowed, true);
+  assert.equal(typeof res.body.passToken, 'string');
   assert.equal(seen[0].url, 'https://api.openai.com/v1/moderations');
 
   const never = createSelfHostedModerationApi({ fetch: async () => assert.fail('no request without a key') });

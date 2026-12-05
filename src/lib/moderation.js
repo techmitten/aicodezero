@@ -87,17 +87,19 @@ async function postModeration(body, signal) {
   try {
     result = await response.json();
   } catch { /* not JSON */ }
-  if (response.ok && result?.allowed === true) return { allowed: true };
+  if (response.ok && result?.allowed === true) {
+    return { allowed: true, ...(typeof result.passToken === 'string' && result.passToken ? { passToken: result.passToken } : {}) };
+  }
   if (response.ok && result?.allowed === false) {
     return { allowed: false, message: typeof result.message === 'string' && result.message ? result.message : 'This request may violate our Terms of Use, if you believe this was an error, contact us.' };
   }
   return { allowed: false, unavailable: true, message: typeof result?.error === 'string' && result.error ? result.error : UNAVAILABLE };
 }
 
-// -> { allowed: true } | { allowed: false, message, unavailable? }
+// -> { allowed: true, passToken? } | { allowed: false, message, unavailable? }
 // `text` is what the user typed (typedText), sent as it is.
 // Throws only an AbortError (when `signal` is aborted).
-export async function checkContent({ text = '', images = [], signal = null } = {}) {
+export async function checkContent({ text = '', images = [], splitAt = null, signal = null } = {}) {
   const chunks = splitModerationText(text);
   const compressedImages = await Promise.all(images.filter(Boolean).map(smaller));
   if (compressedImages.some((image) => !image)) return { allowed: false, unavailable: true, message: UNREADABLE };
@@ -106,14 +108,20 @@ export async function checkContent({ text = '', images = [], signal = null } = {
   if (!chunks.length) {
     return postModeration({ text: '', images: compressedImages }, signal);
   }
+  let passToken = '';
   for (let i = 0; i < chunks.length; i += 1) {
     const result = await postModeration(
-      { text: chunks[i], images: i === 0 ? compressedImages : [] },
+      {
+        text: chunks[i],
+        images: i === 0 ? compressedImages : [],
+        ...(i === 0 && Number.isInteger(splitAt) && splitAt >= 0 && splitAt <= chunks[0].length ? { splitAt } : {}),
+      },
       signal,
     );
     if (!result.allowed) return result;
+    if (i === 0 && result.passToken) passToken = result.passToken;
   }
-  return { allowed: true };
+  return { allowed: true, ...(passToken ? { passToken } : {}) };
 }
 
 // A refused check as an Error, for flows that report failures by throwing.
