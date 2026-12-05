@@ -276,8 +276,23 @@
     inset: -7px -5px;
   }
   .preview-tools-menu .nav-segmented-btn { min-width: 44px; min-height: 44px; }
-  .chat-rewind-btn,
-  .chat-copy-btn { min-width: 44px; min-height: 44px; }
+  /* 28px key + an 8px invisible apron on each side = a 44px tap target,
+     without making every message footer 44px tall. */
+  .chat-action-key,
+  .chat-mode-switch-option { position: relative; }
+  /* The Build / Ask options are 30px tall: a 7px apron above and below. */
+  .chat-mode-switch-option::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: -7px 0;
+  }
+  .chat-action-key::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: -8px;
+  }
   .new-chat-btn { min-width: 44px; min-height: 44px; }
 
   /* The four font-size keys are single glyphs, so the group has to stretch

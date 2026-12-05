@@ -1,4 +1,4 @@
-import { Brain, Check, Copy, Loader2, RotateCcw } from 'lucide-react';
+import { Check, Copy, Loader2, RotateCcw } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import Markdown from './Markdown';
 import ImageLightbox from './ImageLightbox';
@@ -12,61 +12,60 @@ import { loadProfile } from '../lib/profile';
 import { imageApprovalText } from '../lib/galleryImages';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 
-// Prompt/reply bubbles as a two-sided conversation: the person's turn on the
-// right behind a neutral avatar, the app's reply on the left behind the
-// AI Code Zero mark. `chatBottomRef` anchors the auto-scroll-to-bottom effect in
-// App.
-//
-// This replaced an earlier "star path" treatment (a hairline meridian with one
-// node + mono vN tick per version). The version each reply produced is still
-// worth knowing, so it moved to the avatar's tooltip rather than disappearing
-// -- the status header above the log carries the live "vN of N" readout.
-
-const BUBBLE_MAX = 'max-w-[calc(100%-3.25rem)]';
+// The conversation: the person's prompts are tinted bubbles on the right, the
+// app's replies are unboxed text on the left, so the answer gets the column's
+// full width. Each message ends in a footer row that carries its speaker's
+// small mark (the avatar picked in onboarding, or the AI Code Zero mark), the
+// version a reply produced, and the message actions. The actions show on
+// hover or keyboard focus, and always on the latest message and on touch
+// screens (chat-transcript.css). `chatBottomRef` anchors the
+// auto-scroll-to-bottom effect in App.
 
 // The avatar picked in onboarding. Read on mount: the workspace (and this
 // transcript) unmounts while onboarding is replayed, so a new choice shows.
-function UserAvatar() {
+function UserMark() {
   const [{ name, avatar }] = useState(loadProfile);
   return (
-    <span className={`chat-avatar chat-avatar-user ${avatar ? 'has-profile' : ''}`} title={name || undefined} aria-hidden="true">
-      <ProfileAvatar avatar={avatar} />
+    <span className={`chat-mark chat-mark-user ${avatar ? 'has-profile' : ''}`} title={name || undefined} aria-hidden="true">
+      <ProfileAvatar avatar={avatar} size={12} />
     </span>
   );
 }
 
-function BotAvatar({ title }) {
+function BotMark() {
   return (
-    <span className="chat-avatar chat-avatar-bot" title={title} aria-hidden="true">
+    <span className="chat-mark chat-mark-bot" aria-hidden="true">
       <img src="/android-chrome-192x192.png" alt="" />
     </span>
   );
 }
 
-// Colours for the copy key on each bubble: the user's bubble is solid indigo
-// (dark slate in dark mode), so its key is a light tint rather than the slate
-// used on the pale reply bubble.
-const COPY_TONES = {
-  // Dark theme turns the person's bubble white (chat-transcript.css), so the
-  // icon flips to black there.
-  user: 'text-white/70 hover:text-white hover:bg-white/15 dark:text-black/60 dark:hover:text-black dark:hover:bg-black/10',
-  bot: 'text-slate-500 hover:text-slate-900 hover:bg-slate-900/5 dark:text-white/55 dark:hover:text-white dark:hover:bg-white/10',
-};
+// One small text-less key in a message footer.
+function ActionKey({ label, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="chat-action-key"
+      aria-label={label}
+      title={label}
+    >
+      {children}
+    </button>
+  );
+}
 
 // Copies the message as written (a reply keeps its Markdown). The tick shows
 // for a moment so the click has visible feedback; if the clipboard is blocked
-// the tooltip says so, and the bubble text stays selectable as a fallback.
-// It sits in the bubble's bottom-right corner; the negative margins pull it
-// into the padding so it doesn't add a full line under short messages.
-// `children` are other actions shown to its left, in the same tone.
-function CopyMessageButton({ text, tone, children }) {
+// the tooltip says so, and the text stays selectable as a fallback.
+function CopyKey({ text }) {
   const [state, setState] = useState(null);
   useEffect(() => {
     if (!state) return undefined;
     const timer = setTimeout(() => setState(null), 2000);
     return () => clearTimeout(timer);
   }, [state]);
-  if (!text && !children) return null;
+  if (!text) return null;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -77,57 +76,59 @@ function CopyMessageButton({ text, tone, children }) {
   };
   const label = state === 'copied' ? 'Copied' : state === 'failed' ? 'Couldn’t copy. Select the text and copy it yourself.' : 'Copy message';
   return (
-    <div className="flex justify-end gap-0.5 -mr-2.5 -mb-2 mt-1">
-      {children}
-      {text && <button
-        type="button"
-        onClick={copy}
-        className={`chat-copy-btn inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${COPY_TONES[tone]}`}
-        aria-label={label}
-        title={label}
-      >
-        {state === 'copied' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-      </button>}
+    <ActionKey label={label} onClick={copy}>
+      {state === 'copied' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+    </ActionKey>
+  );
+}
+
+// Rewind takes the project back to how it was after this turn (App asks to
+// confirm), so it sits with the result: on the reply, or on the prompt when a
+// turn has no reply.
+function RewindKey({ onRewind, versionNumber }) {
+  if (!onRewind) return null;
+  return (
+    <ActionKey label={`Rewind project to version ${versionNumber}`} onClick={onRewind}>
+      <RotateCcw size={14} aria-hidden="true" />
+    </ActionKey>
+  );
+}
+
+function PromptRow({ children, className = '', copyText, onRewind, versionNumber, isLatest = false }) {
+  return (
+    <div className={`chat-msg chat-msg-user ${isLatest ? 'is-latest' : ''}`}>
+      <div className={`chat-bubble chat-bubble-user ${className}`}>
+        {children}
+      </div>
+      <div className="chat-msg-footer">
+        <span className="chat-actions">
+          <RewindKey onRewind={onRewind} versionNumber={versionNumber} />
+          <CopyKey text={copyText} />
+        </span>
+        <UserMark />
+      </div>
     </div>
   );
 }
 
-function PromptRow({ children, className = '', onRewind, copyText }) {
+// `versionNumber` is left out while a reply streams or a status line shows:
+// no version exists yet, and the footer then carries only the mark.
+function ReplyRow({ className = '', copyText, versionNumber, onRewind, isLatest = false, children }) {
   return (
-    <div className="flex items-start justify-end gap-2.5">
-      <div
-        className={`${BUBBLE_MAX} chat-bubble chat-bubble-user rounded-2xl px-4 py-3 text-(length:--chat-prompt-text) font-medium ${className}`}
-      >
+    <div className={`chat-msg chat-msg-bot ${isLatest ? 'is-latest' : ''}`}>
+      <div className={`chat-reply ${className}`}>
         {children}
-        <CopyMessageButton text={copyText} tone="user">
-          {onRewind && (
-            <button
-              type="button"
-              onClick={onRewind}
-              className={`chat-rewind-btn inline-flex items-center justify-center p-1 rounded-md transition-colors cursor-pointer ${COPY_TONES.user}`}
-              aria-label="Rewind project to this message"
-              title="Rewind project to this message"
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-            </button>
-          )}
-        </CopyMessageButton>
       </div>
-      <UserAvatar />
-    </div>
-  );
-}
-
-function ReplyRow({ title, className = '', copyText, children }) {
-  return (
-    <div className="flex items-start justify-start gap-2.5">
-      <BotAvatar title={title} />
-      <div
-        className={`${BUBBLE_MAX} chat-bubble chat-bubble-bot rounded-2xl px-4 py-3 text-(length:--chat-text) leading-relaxed ${className}`}
-      >
-        {children}
-        <CopyMessageButton text={copyText} tone="bot" />
-      </div>
+      {versionNumber && (
+        <div className="chat-msg-footer">
+          <BotMark />
+          <span className="chat-version" title={`This reply produced version ${versionNumber}`}>v{versionNumber}</span>
+          <span className="chat-actions">
+            <CopyKey text={copyText} />
+            <RewindKey onRewind={onRewind} versionNumber={versionNumber} />
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -140,7 +141,7 @@ function ImageConfirmThumbs({ matches, images, urls }) {
     .filter(Boolean);
   if (!shown.length) return null;
   return (
-    <ul className="pl-13 flex flex-wrap gap-2" aria-label="Matched images">
+    <ul className="flex flex-wrap gap-2" aria-label="Matched images">
       {shown.map((image) => (
         <li key={image.hash} className="w-28 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/5">
           <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 dark:bg-white/5">
@@ -161,7 +162,7 @@ function ImageConfirmThumbs({ matches, images, urls }) {
 function ImageConfirmOffer({ matches, onApprove }) {
   const several = new Set(matches.map((match) => match.image)).size > 1;
   return (
-    <div className="pl-13 animate-fade-in">
+    <div className="animate-fade-in">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -204,7 +205,7 @@ function ReviewEvidence({ problems, projectId }) {
   const shown = problems.map((item, i) => ({ ...item, number: i + 1 })).filter((item) => urls[item.photo]);
   if (!shown.length) return null;
   return (
-    <div className="pl-13 animate-fade-in">
+    <div className="animate-fade-in">
       <p className="text-(length:--chat-label-text) font-semibold text-slate-600 dark:text-white/70 mb-1.5">Screenshot evidence</p>
       <div className="grid grid-cols-2 gap-2">
         {shown.map((item) => (
@@ -293,7 +294,7 @@ export default function ChatTranscript({
   }, []);
 
   return (
-    <div className="chat-log select-text space-y-4 pb-1" role="log" aria-label="Build conversation">
+    <div className="chat-log select-text space-y-6 pb-1" role="log" aria-label="Build conversation">
       {startIndex > 0 && (
         <div
           className="flex items-center gap-3 pt-1"
@@ -302,7 +303,7 @@ export default function ChatTranscript({
           title="Earlier messages remain in version history — restore a version to bring them back."
         >
           <div className="h-px flex-1 bg-slate-300/80 dark:bg-white/10" />
-          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-white/40 whitespace-nowrap">
+          <span className="text-(length:--chat-label-text) font-medium text-slate-500 dark:text-white/50 whitespace-nowrap">
             New chat
           </span>
           <div className="h-px flex-1 bg-slate-300/80 dark:bg-white/10" />
@@ -312,6 +313,7 @@ export default function ChatTranscript({
         const versionIndex = startIndex + idx;
         const versionNumber = versionIndex + 1;
         const canRewind = onRewind && !isGenerating && versionIndex < currentVersionIndex;
+        const isLatest = versionIndex === currentVersionIndex && !pendingPrompt;
         const showClarifyingForm = Boolean(
           onAnswerClarifyingQuestions
           && ver.clarifyingQuestions?.length
@@ -320,10 +322,22 @@ export default function ChatTranscript({
           && !pendingPrompt
         );
         return (
-          <div key={ver.id} className="space-y-2.5">
-            <PromptRow onRewind={canRewind ? () => onRewind(versionIndex) : undefined} copyText={displayBuildPrompt(ver)}>{displayBuildPrompt(ver)}</PromptRow>
+          <div key={ver.id} className="space-y-3">
+            <PromptRow
+              copyText={displayBuildPrompt(ver)}
+              versionNumber={versionNumber}
+              onRewind={canRewind && !ver.reply ? () => onRewind(versionIndex) : undefined}
+              isLatest={isLatest && !ver.reply}
+            >
+              {displayBuildPrompt(ver)}
+            </PromptRow>
             {ver.reply && (
-              <ReplyRow title={`Version ${versionNumber}`} copyText={displayBuildReply(ver)}>
+              <ReplyRow
+                copyText={displayBuildReply(ver)}
+                versionNumber={versionNumber}
+                onRewind={canRewind ? () => onRewind(versionIndex) : undefined}
+                isLatest={isLatest}
+              >
                 {showClarifyingForm ? (
                   <p className="font-medium">
                     {ver.clarifyingQuestions.length === 1
@@ -353,9 +367,9 @@ export default function ChatTranscript({
         );
       })}
       {pendingPrompt && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {pendingAttachment && (
-            <div className="flex justify-end pr-13">
+            <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setIsAttachmentOpen(true)}
@@ -379,44 +393,23 @@ export default function ChatTranscript({
             </div>
           )}
           <PromptRow className="animate-fade-in" copyText={pendingPrompt}>{pendingPrompt}</PromptRow>
-          {streamingReply ? (
+          {streamingReply && (
             <ReplyRow className="animate-fade-in">
               <Markdown text={streamingReply} />
             </ReplyRow>
-          ) : isGenerating && thinkingSince ? (
-            <ReplyRow className="animate-fade-in flex items-center gap-2.5">
-              <Brain className="animate-pulse text-indigo-600 dark:text-white" size={14} />
-              <span role="status" className="text-(length:--chat-label-text) font-bold">
-                Thinking… <span className="font-semibold text-slate-500 dark:text-white/60"><ThinkingElapsed since={thinkingSince} /></span>
-              </span>
-            </ReplyRow>
-          ) : isGenerating ? (
-            <ReplyRow className="animate-fade-in flex items-center gap-2.5">
-              <Loader2 className="animate-spin text-indigo-600 dark:text-white" size={14} />
-              <span className="text-(length:--chat-label-text) font-bold">
-                {chatMode === 'ask' ? 'Thinking...' : generationStatus || `Building ${STUDIO_MODES[studioMode]?.article || 'app'}...`}
-              </span>
-            </ReplyRow>
-          ) : null}
-          {/* The reply above usually finishes long before the work does; keep a
-              live progress line so the pauses after the edits are explained. */}
-          {isGenerating && streamingReply && thinkingSince && chatMode !== 'ask' ? (
-            <div
-              role="status"
-              className="flex items-center gap-2 pl-1 text-(length:--chat-label-text) font-semibold text-slate-500 dark:text-white/60 animate-fade-in"
-            >
-              <Brain className="animate-pulse shrink-0" size={12} />
-              <span>Thinking… <ThinkingElapsed since={thinkingSince} /></span>
-            </div>
-          ) : isGenerating && streamingReply && generationStatus && chatMode !== 'ask' && (
-            <div
-              key={generationStatus}
-              role="status"
-              className="flex items-center gap-2 pl-1 text-(length:--chat-label-text) font-semibold text-slate-500 dark:text-white/60 animate-fade-in"
-            >
-              <Loader2 className="animate-spin shrink-0" size={12} />
-              <span>{generationStatus}</span>
-            </div>
+          )}
+          {/* One live status line for the whole turn. The reply usually
+              finishes streaming long before the work does, so it stays under
+              the reply to explain the pauses after the edits. */}
+          {isGenerating && (!streamingReply || (chatMode !== 'ask' && (thinkingSince || generationStatus))) && (
+            <p key={thinkingSince ? 'thinking' : generationStatus} role="status" className="chat-status-line animate-fade-in">
+              <Loader2 className="animate-spin shrink-0" size={14} aria-hidden="true" />
+              {thinkingSince ? (
+                <span>Thinking… <span className="chat-status-elapsed"><ThinkingElapsed since={thinkingSince} /></span></span>
+              ) : (
+                <span>{chatMode === 'ask' ? 'Thinking…' : generationStatus || `Building ${STUDIO_MODES[studioMode]?.article || 'app'}…`}</span>
+              )}
+            </p>
           )}
         </div>
       )}

@@ -3737,6 +3737,7 @@ export default function App({ coldStart = false }) {
               className={`${mobileView === 'chat' ? 'flex' : 'hidden'} lg:flex h-full w-full ${buildPaneCollapsed ? 'lg:w-0 lg:invisible lg:pointer-events-none' : BUILD_PANE_WIDTH} lg:transition-[width,visibility] lg:duration-200 lg:ease-out motion-reduce:transition-none flex-1 lg:flex-none min-w-0 min-h-0 relative lg:overflow-hidden ${buildPaneSide === 'right' ? 'build-pane-right lg:order-2 lg:justify-end' : ''}`}
             >
               <BuildPanel
+                projectName={projectName}
                 isChatActive={isChatActive}
                 isResumingProject={isResumingProject}
                 chatMode={chatMode}

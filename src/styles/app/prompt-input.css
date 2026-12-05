@@ -425,116 +425,73 @@
   box-shadow: none;
 }
 
-/* ---------------------------------------------------------------------------
-   Mode reel (Build / Ask / AI).
-
-   One button, one word visible. The stops are stacked in a clipped window,
-   so a click slides the strip by one stop to land directly on the next mode
-   -- no extra turns past it.
-   --------------------------------------------------------------------------- */
-.chat-mode-reel {
-  position: relative;
+/* Build / Ask switch (ChatModeToggle): both modes visible on one track, the
+   current one raised. Shorter than the composer keys so it reads as a
+   setting beside them, not another action. */
+.chat-mode-switch {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  height: var(--composer-key-size);
-  min-width: 52px;
-  padding: 0;
-  border: 1px solid var(--color-slate-300);
-  border-radius: var(--composer-key-radius);
-  background: var(--color-slate-50);
-  color: #334155;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--color-slate-100);
+  border: 1px solid var(--color-slate-200);
+}
+
+.chat-mode-switch-option {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--color-slate-600);
   font-family: var(--font-control);
   font-size: 13px;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.01em;
   cursor: pointer;
-  overflow: hidden;
-  isolation: isolate;
-  box-shadow: none;
-  transition: border-color 220ms ease, transform 120ms ease;
+  transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
-:is(html.dark, .force-dark) .chat-mode-reel {
-  /* slate-50 is the #080808 void in dark, which punched a black hole in the
-     dock; a translucent white chip sits on it instead. */
-  border-color: rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.08);
-  color: #f0f0f0;
+.chat-mode-switch-option:hover:not(:disabled) {
+  color: var(--color-slate-900);
 }
 
-:is(html.dark, .force-dark) .chat-mode-reel:hover {
-  border-color: rgb(255 255 255 / 0.28);
-  background: rgb(255 255 255 / 0.12);
+.chat-mode-switch-option[aria-checked="true"] {
+  background: #ffffff;
+  color: var(--color-slate-900);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.12), 0 0 0 1px rgb(15 23 42 / 0.06);
 }
 
-.chat-mode-reel:active {
-  transform: scale(0.97);
-}
-
-.chat-mode-reel:focus-visible {
+.chat-mode-switch-option:focus-visible {
   outline: 2px solid var(--color-indigo-500);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-/* The up/down hint after the word: the reel is a switch, so it shouldn't read
-   as a static label (or a disabled button). */
-.chat-mode-reel:has(.chat-mode-reel-hint) {
-  padding-right: 8px;
-}
-
-.chat-mode-reel-hint {
-  flex: none;
-  margin-left: -4px;
-  opacity: 0.55;
-  transition: opacity 160ms ease;
-}
-
-.chat-mode-reel:hover .chat-mode-reel-hint,
-.chat-mode-reel:focus-visible .chat-mode-reel-hint {
-  opacity: 0.9;
-}
-
-/* One-word window that clips the spinning strip. */
-.chat-mode-reel-window {
-  display: block;
-  width: 52px;
-  height: var(--composer-key-size);
-  overflow: hidden;
-}
-
-.chat-mode-reel-track {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-
-/* The transition is declared only on the spinning state, so rewinding the reel
-   after a spin (class removed) snaps instantly and invisibly to the equivalent
-   stop instead of animating backwards. */
-.chat-mode-reel-track.is-spinning {
-  transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.chat-mode-reel-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: var(--composer-key-size);
-  white-space: nowrap;
-}
-
-.chat-mode-reel:disabled {
+.chat-mode-switch-option:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
+:is(html.dark, .force-dark) .chat-mode-switch {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.1);
+}
+
+:is(html.dark, .force-dark) .chat-mode-switch-option {
+  color: rgb(255 255 255 / 0.6);
+}
+
+:is(html.dark, .force-dark) .chat-mode-switch-option:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+:is(html.dark, .force-dark) .chat-mode-switch-option[aria-checked="true"] {
+  background: rgb(255 255 255 / 0.14);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .chat-mode-reel-track.is-spinning {
-    transition-duration: 1ms;
-  }
+  .chat-mode-switch-option { transition: none; }
 }
 
 /* Voice-ready hand-off: each half fades in as it takes the line. */

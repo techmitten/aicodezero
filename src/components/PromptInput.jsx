@@ -306,12 +306,8 @@ export default function PromptInput({
               : !isChatActive
                 ? "Describe your idea…"
                 : chatMode === 'ask'
-                  ? "Ask a question about the code…"
-                  : isWebsite
-                    ? "e.g. Change the hero photo, add a pricing section…"
-                    : studioMode === 'game'
-                      ? "e.g. Add a boss level, make the ball faster…"
-                      : "e.g. Make the background dark, add a reset button…"
+                  ? `Ask about your ${noun.toLowerCase()}…`
+                  : `Describe a change to your ${noun.toLowerCase()}…`
           }
           className={`prompt-input-field w-full min-h-14 sm:min-h-16.5 max-h-40 px-5 pt-4 pb-2 outline-none resize-none text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm font-medium leading-relaxed bg-transparent custom-scrollbar`}
           disabled={isGenerating}

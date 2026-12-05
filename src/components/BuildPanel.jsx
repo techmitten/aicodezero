@@ -1,4 +1,4 @@
-import { TriangleAlert, RotateCcw, X, Plus } from 'lucide-react';
+import { TriangleAlert, RotateCcw, X, SquarePen } from 'lucide-react';
 import '../styles/app/build-panel.css';
 import '../styles/app/chat-transcript.css';
 import '../styles/app/clarifying-card.css';
@@ -16,6 +16,7 @@ export const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
 // the fixed bottom input area (prompt). The generation flow and
 // all state live in App; this is presentational composition.
 export default function BuildPanel({
+  projectName = '',
   isChatActive,
   chatMode,
   studioMode = 'app',
@@ -78,28 +79,32 @@ export default function BuildPanel({
       <div className={`absolute inset-0 pointer-events-none z-0 prompt-atmosphere ${!isChatActive ? 'prompt-atmosphere-hero' : ''}`} />
 
       {/* Studio Panel Header Bar — aligns horizontally with PreviewPane's header */}
-      <div className="build-panel-header relative h-14 sm:h-16 shrink-0 grid grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#14161f] shadow-xs z-10">
-        <h2 className="build-panel-title col-start-1 justify-self-start text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white select-none">
-          Build
+      <div className="build-panel-header relative h-14 sm:h-16 shrink-0 flex justify-between gap-2 items-center px-4 sm:px-5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#14161f] shadow-xs z-10">
+        {/* The project's name, so the pane says what is being built (the
+            Build/Ask switch in the composer already says how). */}
+        <h2
+          className="build-panel-title min-w-0 truncate text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-white select-none"
+          title={projectName || undefined}
+        >
+          {projectName?.trim() || 'Build'}
         </h2>
 
-        {/* Quick actions */}
-        <div className="col-start-3 justify-self-end flex items-center">
+        <div className="shrink-0 flex items-center">
           <button
             type="button"
             data-tour="newchat"
             onClick={onNewChat}
             disabled={isGenerating}
-            className="new-chat-btn inline-flex items-center justify-center p-1.5 rounded-lg text-slate-900 dark:text-white hover:text-slate-600 dark:hover:text-white/80 hover:scale-110 transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
-            aria-label="New chat (keeps version history)"
-            title="New chat (keeps version history)"
+            className="new-chat-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-900 dark:text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+            title="Start a new chat. Your version history is kept."
           >
-            <Plus size={20} strokeWidth={3} aria-hidden="true" />
+            <SquarePen size={15} aria-hidden="true" />
+            New chat
           </button>
         </div>
       </div>
 
-      <div className="build-panel-scroll flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 sm:py-5 md:mr-1.5 flex flex-col relative z-1 chat-scrollbar">
+      <div className="build-panel-scroll flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4 sm:py-5 flex flex-col relative z-1 chat-scrollbar">
         <div className={`build-panel-stage w-full max-w-xl mx-auto space-y-4 animate-fade-in ${isChatActive ? 'mt-auto' : 'mt-4 sm:mt-8 mb-auto'}`}>
 
           {/* Empty-state intro: the brand blips carry the mark, and the
@@ -149,34 +154,27 @@ export default function BuildPanel({
           {(versions.length > 0 || pendingPrompt) && (
             <>
               {interruptedJob && (
-                <div role="alert" className="select-text bg-amber-50/90 border border-amber-200 p-3.5 rounded-2xl shadow-xs backdrop-blur-sm animate-fade-in">
-                  <div className="flex items-start gap-2.5">
-                    <div className="p-1.5 bg-amber-100 rounded-xl text-amber-700 border border-amber-200/80 shrink-0 mt-0.5 shadow-2xs">
-                      <TriangleAlert size={14} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-mono text-[10px] font-bold text-amber-800 uppercase tracking-[0.14em] mb-0.5">Build interrupted</p>
-                      <p className="text-xs text-amber-950 font-semibold leading-snug truncate" title={displayBuildPrompt(interruptedJob)}>
-                        &ldquo;{displayBuildPrompt(interruptedJob)}&rdquo;
-                      </p>
-                    </div>
-                    <button
-                      onClick={onDismissInterruptedJob}
-                      className="p-1 rounded-lg text-amber-600 hover:bg-amber-100/80 transition-colors shrink-0 cursor-pointer"
-                      aria-label="Dismiss"
-                    >
-                      <X size={13} />
+                <div role="alert" className="build-alert build-alert-warn select-text animate-fade-in">
+                  <TriangleAlert size={16} className="build-alert-icon" aria-hidden="true" />
+                  <div className="flex-1 min-w-0">
+                    <p className="build-alert-title">Build interrupted</p>
+                    <p className="build-alert-body truncate" title={displayBuildPrompt(interruptedJob)}>
+                      &ldquo;{displayBuildPrompt(interruptedJob)}&rdquo;
+                    </p>
+                    <button type="button" onClick={onRetryInterruptedJob} className="build-alert-action">
+                      <RotateCcw size={12} aria-hidden="true" />
+                      Retry build
                     </button>
                   </div>
-                  <div className="mt-2.5 pl-8">
-                    <button
-                      onClick={onRetryInterruptedJob}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 bg-amber-100/90 hover:bg-amber-200 border border-amber-300/80 transition-all px-3 py-1.5 rounded-xl cursor-pointer shadow-2xs"
-                    >
-                      <RotateCcw size={11} />
-                      Retry
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={onDismissInterruptedJob}
+                    className="build-alert-dismiss"
+                    aria-label="Dismiss"
+                    title="Dismiss"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
                 </div>
               )}
               <ChatTranscript
@@ -202,17 +200,10 @@ export default function BuildPanel({
           )}
 
           {error && (
-            <div role="alert" className="select-text bg-rose-50/90 border border-rose-200 p-3.5 rounded-2xl shadow-xs backdrop-blur-sm animate-fade-in">
-              <div className="flex items-start gap-2.5">
-                <div className="p-1.5 bg-rose-100 rounded-xl text-rose-700 border border-rose-200/80 shrink-0 shadow-2xs">
-                  <TriangleAlert size={14} />
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] font-bold text-rose-800 uppercase tracking-[0.14em] mb-0.5">Error</p>
-                  <p className="text-xs text-rose-950 font-semibold leading-snug">
-                    <ErrorText text={error} />
-                  </p>
-                </div>
+            <div role="alert" className="build-alert build-alert-error select-text animate-fade-in">
+              <TriangleAlert size={16} className="build-alert-icon" aria-hidden="true" />
+              <div className="flex-1 min-w-0">
+                <p className="build-alert-body build-alert-body-strong"><ErrorText text={error} /></p>
               </div>
             </div>
           )}
@@ -220,7 +211,7 @@ export default function BuildPanel({
       </div>
 
       {/* Fixed Bottom Input Area */}
-      <div className="build-panel-composer shrink-0 p-3 sm:p-4 border-t border-slate-200/90 dark:border-white/10 bg-surface/95 backdrop-blur-xl relative z-1">
+      <div className="build-panel-composer shrink-0 px-3 sm:px-4 pt-1 pb-3 sm:pb-4 relative z-1">
         {/* Next-step ideas for Build mode only: they are build requests. */}
         {chatMode === 'build' && !isGenerating && onPickSuggestion && (
           <PromptSuggestions suggestions={suggestions} onPick={onPickSuggestion} />
@@ -249,9 +240,13 @@ export default function BuildPanel({
           webSearch={webSearch}
           onWebSearchChange={onWebSearchChange}
         />
-        <p className="mt-1.5 text-center text-[11px] leading-tight text-slate-500 dark:text-slate-400">
-          AI can make mistakes.
-        </p>
+        {/* Said once, before the first build: afterwards the preview beside
+            the chat shows exactly what the AI did. */}
+        {!isChatActive && (
+          <p className="mt-1.5 text-center text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+            AI can make mistakes. Check the preview before you publish.
+          </p>
+        )}
       </div>
     </div>
     </div>

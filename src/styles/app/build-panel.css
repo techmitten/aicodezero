@@ -29,10 +29,6 @@
   background-image:
     radial-gradient(38% 30% at 20% 42%, rgba(125, 211, 252, 0.14), transparent 74%),
     radial-gradient(34% 28% at 84% 66%, rgba(253, 186, 140, 0.10), transparent 74%);
-  /* --bezel is the strip reserved for the machined rail (::after) between
-     this pane and the preview. The rail is hidden, so it reserves nothing;
-     set it back to 10px (and drop the display: none below) to restore it. */
-  --bezel: 0px;
   border: 0;
   box-shadow: 5px 0 18px -7px rgba(15, 23, 42, 0.35);
 }
@@ -42,10 +38,7 @@
 .build-panel::before {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: var(--bezel);
+  inset: 0;
   pointer-events: none;
   z-index: 40;
   box-shadow:
@@ -53,76 +46,9 @@
     inset 0 0 26px -14px rgba(15, 23, 42, 0.55);
 }
 
-/* The rail. Middle background layer is a knurled grip at the vertical centre,
-   which lands exactly on the drag divider — decoration doubling as affordance. */
-.build-panel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: var(--bezel);
-  display: none;
-  pointer-events: none;
-  z-index: 41;
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(15, 23, 42, 0.34) 0 1px,
-      rgba(255, 255, 255, 0.85) 1px 2px,
-      transparent 2px 4px
-    ),
-    linear-gradient(
-      to right,
-      rgba(15, 23, 42, 0.26) 0 1px,
-      rgba(255, 255, 255, 0.95) 1px 2px,
-      #eef2f7 2px,
-      #dbe2ea 5px,
-      #c2ccd9 8px,
-      #a3aebd 10px,
-      #8b95a5 11px,
-      rgba(15, 23, 42, 0.4) 11px 12px
-    );
-  background-size: 6px 30px, 100% 100%;
-  background-position: center center, 0 0;
-  background-repeat: no-repeat, no-repeat;
-}
-
 @media (max-width: 767px) {
   .build-panel {
     box-shadow: 0 5px 18px -7px rgba(15, 23, 42, 0.35);
-  }
-
-  .build-panel::before {
-    right: 0;
-    bottom: var(--bezel);
-  }
-
-  .build-panel::after {
-    top: auto;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: var(--bezel);
-    background-image:
-      repeating-linear-gradient(
-        to right,
-        rgba(15, 23, 42, 0.34) 0 1px,
-        rgba(255, 255, 255, 0.85) 1px 2px,
-        transparent 2px 4px
-      ),
-      linear-gradient(
-        to bottom,
-        rgba(15, 23, 42, 0.26) 0 1px,
-        rgba(255, 255, 255, 0.95) 1px 2px,
-        #eef2f7 2px,
-        #dbe2ea 5px,
-        #c2ccd9 8px,
-        #a3aebd 10px,
-        #8b95a5 11px,
-        rgba(15, 23, 42, 0.4) 11px 12px
-      );
-    background-size: 30px 6px, 100% 100%;
   }
 }
 
@@ -155,37 +81,20 @@
   box-shadow: none;
 }
 
-/* Net-neutral inset: the scroll box (and with it the 10px scrollbar) steps in
-   by the bezel width and hands the same amount back out of its own right
-   padding, so the text column keeps exactly the width it had before the frame
-   existed. Reserving the strip with padding on .build-panel instead would
-   narrow this column, reflow the empty state, and — because the stage pins
-   itself with mt-auto/mb-auto — surface the overflow as empty scroll space. */
 .build-panel-scroll {
   background: transparent;
   box-shadow: none;
-  margin-right: var(--bezel);
-  padding-right: calc(1rem - var(--bezel, 10px));
+  /* The composer has no band or rule above it, so messages fade out over
+     the scroll area's own bottom padding instead of being cut off flat. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
 }
 
-@media (min-width: 640px) {
-  .build-panel-scroll {
-    padding-right: calc(1.25rem - var(--bezel, 10px));
-  }
-}
-
-/* Stacked layout puts the rail on the bottom edge, where it overlays the
-   composer's own padding — the scroll column needs no inset at all. */
-@media (max-width: 767px) {
-  .build-panel-scroll {
-    margin-right: 0;
-    padding-right: 1rem;
-  }
-}
-
-@media (min-width: 640px) and (max-width: 767px) {
-  .build-panel-scroll {
-    padding-right: 1.25rem;
+/* Smaller composer keys on desktop, where the pane is a narrow column and
+   there is no thumb to size for. Touch layouts keep the 44px+ keys. */
+@media (min-width: 1024px) {
+  .build-panel-composer {
+    --composer-key-size: 38px;
   }
 }
 
@@ -197,10 +106,8 @@
 }
 
 .build-panel-composer {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  background: transparent;
+  border-top: 0;
   box-shadow: none;
 }
 
@@ -217,53 +124,9 @@
     inset 0 0 26px -14px rgba(0, 0, 0, 0.9);
 }
 
-/* Same cross-section, gunmetal: black seams, a dimmer specular line, and a
-   body that falls off to near-black at the outer edge. */
-:is(html.dark, .force-dark) .build-panel::after {
-  background-image:
-    repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.7) 0 1px,
-      rgba(255, 255, 255, 0.22) 1px 2px,
-      transparent 2px 4px
-    ),
-    linear-gradient(
-      to right,
-      rgba(0, 0, 0, 0.75) 0 1px,
-      rgba(255, 255, 255, 0.22) 1px 2px,
-      #4a4a4a 2px,
-      #3a3a3a 5px,
-      #2b2b2b 8px,
-      #1d1d1d 10px,
-      #141414 11px,
-      rgba(0, 0, 0, 0.85) 11px 12px
-    );
-}
-
 @media (max-width: 767px) {
   :is(html.dark, .force-dark) .build-panel {
     box-shadow: 0 7px 24px -8px rgba(0, 0, 0, 0.85);
-  }
-
-  :is(html.dark, .force-dark) .build-panel::after {
-    background-image:
-      repeating-linear-gradient(
-        to right,
-        rgba(0, 0, 0, 0.7) 0 1px,
-        rgba(255, 255, 255, 0.22) 1px 2px,
-        transparent 2px 4px
-      ),
-      linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.75) 0 1px,
-        rgba(255, 255, 255, 0.22) 1px 2px,
-        #4a4a4a 2px,
-        #3a3a3a 5px,
-        #2b2b2b 8px,
-        #1d1d1d 10px,
-        #141414 11px,
-        rgba(0, 0, 0, 0.85) 11px 12px
-      );
   }
 }
 
@@ -293,13 +156,9 @@
 }
 
 :is(html.dark, .force-dark) .build-panel-composer {
-  background: #141414;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-top: 2px solid rgba(255, 255, 255, 0.10);
-  box-shadow:
-    0 -6px 24px -4px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 0 rgb(255 255 255 / 0.06);
+  background: transparent;
+  border-top: 0;
+  box-shadow: none;
 }
 
 :is(html.dark, .force-dark) .build-panel-scroll {
@@ -313,41 +172,15 @@
   box-shadow: none;
 }
 
-/* Build pane on the right (Settings -> Build pane position). Mirrors the
-   chassis rail, recessed well and inset from the right edge to the left. Only
-   at >=768px; the stacked layout keeps its bottom rail. */
+/* Build pane on the right (Settings -> Build pane position): the shadow
+   falls to the left instead. Only at >=768px; the stacked layout is unchanged. */
 @media (min-width: 768px) {
   .build-pane-right .build-panel {
     box-shadow: -5px 0 18px -7px rgba(15, 23, 42, 0.35);
   }
 
-  .build-pane-right .build-panel::before {
-    left: var(--bezel);
-    right: 0;
-  }
-
-  .build-pane-right .build-panel::after {
-    left: 0;
-    right: auto;
-    transform: scaleX(-1);
-  }
-
-  .build-pane-right .build-panel-scroll {
-    margin-right: 0;
-    margin-left: var(--bezel);
-    padding-right: 1rem;
-    padding-left: calc(1rem - var(--bezel, 10px));
-  }
-
   :is(html.dark, .force-dark) .build-pane-right .build-panel {
     box-shadow: -7px 0 24px -8px rgba(0, 0, 0, 0.85);
-  }
-}
-
-@media (min-width: 768px) and (min-width: 640px) {
-  .build-pane-right .build-panel-scroll {
-    padding-right: 1.25rem;
-    padding-left: calc(1.25rem - var(--bezel, 10px));
   }
 }
 
