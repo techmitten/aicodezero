@@ -50,7 +50,7 @@ Try AI Code Zero in your browser at **[web.aicodezero.com](https://web.aicodezer
 
 For the full experience (projects saved as folders on disk, and an encrypted OS-keychain key store), download the desktop app above or run your own copy with `npm start` or Docker.
 
-> **Analytics & privacy:** The hosted web version uses optional analytics (Umami and Microsoft Clarity, loaded only after you accept analytics in the cookie banner). The desktop app, Android app, and self-hosted builds do not include analytics.
+> **Analytics & privacy:** The hosted web version uses privacy-friendly, cookieless analytics (Umami). The desktop app, Android app, and self-hosted builds do not include analytics.
 
 ## Key Features
 

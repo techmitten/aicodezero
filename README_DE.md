@@ -40,7 +40,7 @@ Probiere AI Code Zero direkt in deinem Browser unter **[web.aicodezero.com](http
 
 Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speichern und ein verschlüsselter Schlüsselspeicher über den OS-Schlüsselbund) lade oben die Desktop-App herunter oder starte deine eigene Instanz mit `npm start` oder Docker.
 
-> **Analytics & Datenschutz:** Die gehostete Web-Version verwendet optionale Analytics (Umami und Microsoft Clarity, die erst nach Zustimmung im Cookie-Banner geladen werden). Die Desktop-App, die Android-App und selbst gehostete Builds enthalten keine Analytics.
+> **Analytics & Datenschutz:** Die gehostete Web-Version verwendet datenschutzfreundliche, cookie-freie Analytics (Umami). Die Desktop-App, die Android-App und selbst gehostete Builds enthalten keine Analytics.
 
 ## Hauptfunktionen
 

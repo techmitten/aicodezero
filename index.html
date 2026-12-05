@@ -47,29 +47,20 @@
         }
       })();
     </script>
-    <!-- Umami and Microsoft Clarity visitor tracking for the web version only
-         (omitted in the desktop and Android builds), loaded only after
-         analytics consent is granted via the cookie banner. -->
+    <!-- Umami visitor tracking for the web version only (omitted in the
+         desktop and Android builds). Umami is cookieless and collects no
+         personal data. -->
     <script>
       (function () {
         try {
           var isDesktop = Boolean(window.aicodezeroDesktop) || window.location.protocol === 'appblips:';
           var isAndroid = Boolean(window.androidBridge || (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'android'));
-          var rawConsent = localStorage.getItem('orion-cookie-consent');
-          var parsedConsent = rawConsent ? JSON.parse(rawConsent) : null;
-          var analyticsAllowed = Boolean(parsedConsent && parsedConsent.version === 1 && parsedConsent.analytics === true);
-          if (!isDesktop && !isAndroid && analyticsAllowed) {
+          if (!isDesktop && !isAndroid) {
             var el = document.createElement('script');
             el.defer = true;
             el.src = 'https://umami.techmitten.com/script.js';
             el.setAttribute('data-website-id', 'd5b8a23c-5f0b-41ee-a4b1-508e45512d23');
             document.head.appendChild(el);
-
-            (function (c, l, a, r, i, t, y) {
-              c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
-              t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
-              y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-            })(window, document, 'clarity', 'script', 'zo1p7or7gh');
           }
         } catch (e) {
           /* ignore tracking errors in restricted environments */

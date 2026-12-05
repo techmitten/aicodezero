@@ -40,7 +40,7 @@ Prueba AI Code Zero directamente en tu navegador en **[web.aicodezero.com](https
 
 Para disfrutar de la experiencia completa (proyectos guardados como carpetas en tu disco y almacenamiento de claves cifrado mediante el llavero del sistema operativo), descarga la aplicación de escritorio arriba o ejecuta tu propia copia con `npm start` o Docker.
 
-> **Analítica y privacidad:** La versión web alojada utiliza analítica opcional (Umami y Microsoft Clarity, que solo se cargan tras aceptar en el banner de cookies). La aplicación de escritorio, la aplicación de Android y las compilaciones autoalojadas no incluyen analítica.
+> **Analítica y privacidad:** La versión web alojada utiliza analítica respetuosa con la privacidad y sin cookies (Umami). La aplicación de escritorio, la aplicación de Android y las compilaciones autoalojadas no incluyen analítica.
 
 ## Características principales
 
