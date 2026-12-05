@@ -1,0 +1,15 @@
+{
+  "name": "glob",
+  "version": "14.0.7-compat.1",
+  "description": "Patched glob 14 with callback and callable export support, for tools still on glob 7 (see README.md)",
+  "license": "BlueOak-1.0.0",
+  "private": true,
+  "main": "./index.cjs",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    }
+  }
+}
