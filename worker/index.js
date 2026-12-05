@@ -37,6 +37,28 @@ import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp
 
 export { UnsplashLimits } from './unsplashLimitsObject.js';
 export { ModerationLimits } from './moderationLimitsObject.js';
+export { AgentAbuseLimits } from './agentAbuseLimitsObject.js';
+export { AgentRunner } from './agentRunnerObject.js';
+
+const durableAgentRunnerFor = (env) => ({
+  async start({ key, messages, sandboxId, publicKey }) {
+    const runId = crypto.randomUUID();
+    const stub = env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId));
+    return stub.start({ runId, key, messages, sandboxId, publicKey });
+  },
+  getStatus(runId, token, opts) {
+    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).getStatus(token, opts);
+  },
+  stop(runId, token) {
+    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).stop(token);
+  },
+  downloadFile(runId, token, path, liveKey) {
+    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).downloadFile(token, path, liveKey);
+  },
+  remove(runId, token) {
+    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).remove(token);
+  },
+});
 
 const withKeys = createBrowserKeys();
 
@@ -82,6 +104,23 @@ const moderationApiFor = (env) => {
   return moderationApis.get(env.MODERATION_LIMITS);
 };
 
+const agentAbuseLimiters = new WeakMap();
+const agentAbuseLimiterFor = (env) => {
+  if (!env.AGENT_ABUSE_LIMITS) return null;
+  if (!agentAbuseLimiters.has(env.AGENT_ABUSE_LIMITS)) {
+    const stub = () => env.AGENT_ABUSE_LIMITS.get(env.AGENT_ABUSE_LIMITS.idFromName('site'));
+    agentAbuseLimiters.set(env.AGENT_ABUSE_LIMITS, async (visitor) => {
+      try {
+        return await stub().check(visitor);
+      } catch (err) {
+        console.error('[agent-abuse-limits] the counter could not be reached:', err);
+        return { allowed: false, reason: 'cooldown', retryAfterSeconds: 10 };
+      }
+    });
+  }
+  return agentAbuseLimiters.get(env.AGENT_ABUSE_LIMITS);
+};
+
 // App Store reviews in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
 const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
@@ -118,7 +157,14 @@ async function handleApi(request, env, path) {
   if (tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
   if (startsWithPath(path, '/api/provider')) return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));
   if (startsWithPath(path, '/api/surge')) return withKeys('surge', request, (keys) => handleSurgeApi(request, env, keys));
-  if (startsWithPath(path, '/api/pollinations')) return withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys));
+  if (startsWithPath(path, '/api/pollinations')) {
+    const visitor = visitorKey(request.headers.get('cf-connecting-ip') || '');
+    return withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys, {
+      runner: durableAgentRunnerFor(env),
+      allowAgent: agentAbuseLimiterFor(env),
+      visitor,
+    }));
+  }
   if (startsWithPath(path, '/api/pixabay')) return withKeys('pixabay', request, (keys) => handlePixabayApi(request, env, keys));
   if (startsWithPath(path, '/api/tavily')) return withKeys('tavily', request, (keys) => handleTavilyApi(request, env, keys));
   if (path.startsWith('/api/web/')) return withKeys('provider', request, async (keys) => handleWebToolsApi(await withSavedProvider(request, keys), env));

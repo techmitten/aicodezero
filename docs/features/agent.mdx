@@ -29,7 +29,8 @@ This is the same sign-in as **Settings → Extensions → Pollinations**. If you
 - Each step shows in the chat: **Ran** for a command, **Read** and **Wrote** for files. Click a step to see its output.
 - The header shows the computer: **Computer starts when needed**, **Computer running**, or **Computer deleted**.
 - The Agent takes up to 20 steps for each message. If it stops before it's done, say "continue".
-- To stop it, click the square button in the prompt box.
+- To stop it, click the square button in the prompt box. While the Agent is working, the message box locks; if you stop a run, you can edit and resend after a brief 10-second cooldown.
+- You can attach text or code files up to 4 MB; they are uploaded directly to your chat's Linux computer.
 
 The computer runs Debian Linux with Node.js, npm, Python, git and internet access. The Agent can install more with `sudo`.
 
@@ -41,12 +42,12 @@ The Agent saves everything it makes for you in one folder, and the **Files** pan
 - Only that folder is shown. Ask the Agent to copy anything else you want into it.
 
 <Warning>
-The computer and every file on it are deleted when the chat ends: when you click **New chat**, leave the Agent, or close the tab. It is also deleted after 10 minutes without use. Download anything you want to keep.
+When an Agent task is running, it continues in the cloud even if you close the tab or power your computer off—reopen the chat from **Saved projects** to see its progress and results. Once a chat is idle or ended (**New chat**, leaving the Agent, or 10 minutes without use), the Linux computer is deleted, though files saved in the **Files** panel from a finished background run stay cached for download for up to 7 days.
 </Warning>
 
 ## Saved chats
 
-Agent chats are saved as projects. Open **Saved projects** and pick the **Agent** filter to find them. A reopened chat keeps the conversation, but its computer is gone, so the Agent starts with a new, empty one.
+Agent chats are saved as projects. Open **Saved projects** and pick the **Agent** filter to find them. Reopening an active chat reconnects to the running task automatically; once the 10-minute computer has expired after finishing, sending a new message starts a fresh, empty one.
 
 ## Cost
 
@@ -56,4 +57,4 @@ If you see **used up its Pollen budget**, add Pollen on Pollinations, or sign in
 
 ## Privacy
 
-The computer belongs to your Pollinations account: no one else can reach it. AI Code Zero never sees your Pollinations password, and your sign-in is never written into a page. The Agent refuses harmful requests, and your messages are checked against AI Code Zero's Terms of Use before they are sent.
+The computer belongs to your Pollinations account: no one else can reach it. AI Code Zero never sees your Pollinations password, and your sign-in is never written into a page. Finished background runs and cached output files are encrypted at rest with a key kept only on your device and deleted from the cloud runner as soon as your device picks them up. The Agent refuses harmful requests, and your messages are checked against AI Code Zero's Terms of Use before they are sent.

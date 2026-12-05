@@ -31,6 +31,7 @@ import { handleWebToolsApi } from './server/webToolsApi.js';
 import { createAppUnsplashApi } from './server/unsplashApi.js';
 import { createAppModerationApi } from './server/moderationApi.js';
 import { createAppStoreApi } from './server/storeApi.js';
+import { createAppAgentRunner } from './server/agentRunner.js';
 
 // The built-in photo library: searches go to AI Code Zero's hosted server, which
 // has the Unsplash key (or use UNSPLASH_ACCESS_KEY when the app is started
@@ -41,6 +42,9 @@ const handleUnsplashApi = createAppUnsplashApi();
 const handleModerationApi = createAppModerationApi();
 // App Store reviews are kept by the hosted server too (storeApi.js).
 const handleStoreApi = createAppStoreApi();
+// Background Agent runs execute in the hosted server's Durable Object so
+// tasks keep running even if the desktop computer powers off.
+const appAgentRunner = createAppAgentRunner();
 import { handleSeoScanApi } from './server/seoScanApi.js';
 import { resolveAddresses } from './server/dnsLookup.js';
 import { withSavedProvider } from './server/savedProvider.js';
@@ -272,6 +276,9 @@ async function handleAppRequest(request) {
       case '/api/seo/scan':
         return withSecurityHeaders(await handleSeoScanApi(request, process.env, { lookup: resolveAddresses }));
       default:
+        if (url.pathname === '/api/pollinations/agent/runs' || url.pathname.startsWith('/api/pollinations/agent/runs/')) {
+          return withSecurityHeaders(await handlePollinationsApi(request, process.env, pollinationsStore, { runner: appAgentRunner }));
+        }
         if (request.method !== 'GET' && request.method !== 'HEAD') {
           return new Response('Method not allowed', { status: 405, headers: SECURITY_HEADERS });
         }

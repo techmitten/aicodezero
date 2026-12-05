@@ -13,8 +13,13 @@ const UNSPLASH = 'u:';
 const HOUR_MS = 3_600_000;
 const DELETE_BATCH = 128; // the most keys one storage.delete() takes
 
-export function createUnsplashLimitsStore(storage, { now = Date.now, perHour = DEFAULT_SEARCHES_PER_VISITOR_HOUR, prefix = UNSPLASH } = {}) {
-  const counts = new Map(); // visitor -> { start, count }
+export function createUnsplashLimitsStore(storage, {
+  now = Date.now,
+  perHour = DEFAULT_SEARCHES_PER_VISITOR_HOUR,
+  minIntervalMs = 0,
+  prefix = UNSPLASH,
+} = {}) {
+  const counts = new Map(); // visitor -> { start, count, lastAt? }
 
   // Saved counts, read once per start of the object. Entries whose hour is
   // over are deleted.
@@ -35,19 +40,33 @@ export function createUnsplashLimitsStore(storage, { now = Date.now, perHour = D
     return loading;
   };
 
+  const check = async (visitor) => {
+    if (!perHour && !minIntervalMs) return { allowed: true };
+    await load();
+    const id = visitor || 'unknown';
+    const current = now();
+    let entry = counts.get(id);
+    if (!entry || current - entry.start >= HOUR_MS) entry = { start: current, count: 0, lastAt: 0 };
+    if (minIntervalMs && entry.lastAt && current - entry.lastAt < minIntervalMs) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((minIntervalMs - (current - entry.lastAt)) / 1000));
+      return { allowed: false, reason: 'cooldown', retryAfterSeconds };
+    }
+    if (perHour && entry.count >= perHour) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((HOUR_MS - (current - entry.start)) / 1000));
+      return { allowed: false, reason: 'hourly', retryAfterSeconds };
+    }
+    entry.count += 1;
+    entry.lastAt = current;
+    counts.set(id, entry);
+    await storage.put(`${prefix}${id}`, entry);
+    return { allowed: true };
+  };
+
   return {
+    check,
     // Whether `visitor` may make another request this hour.
     async allow(visitor) {
-      if (!perHour) return true;
-      await load();
-      const id = visitor || 'unknown';
-      let entry = counts.get(id);
-      if (!entry || now() - entry.start >= HOUR_MS) entry = { start: now(), count: 0 };
-      if (entry.count >= perHour) return false;
-      entry.count += 1;
-      counts.set(id, entry);
-      await storage.put(`${prefix}${id}`, entry);
-      return true;
+      return (await check(visitor)).allowed;
     },
   };
 }

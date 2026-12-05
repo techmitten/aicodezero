@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { zipSync } from 'fflate';
 import {
-  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Plus,
+  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Pencil, Plus,
   RefreshCw, ShieldCheck, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
 import ConfirmModal from './ConfirmModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
-import { AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent, uploadInputFile } from '../lib/agent';
+import {
+  AgentError, agentStatus, createComputer, deleteAgentRun, downloadOutputFile, downloadRunOutputFile,
+  endComputer, followAgentRun, listOutputFiles, startAgentRun, stopAgentRun, truncateAgentHistory, uploadInputFile,
+} from '../lib/agent';
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
@@ -35,14 +38,16 @@ const TOOL_LABEL = {
   lint: { Icon: ShieldCheck, verb: 'Linted', running: 'Linting' },
 };
 
-const MAX_ATTACH_BYTES = 1_000_000;
+const MAX_ATTACH_BYTES = 4 * 1024 * 1024;
+const AGENT_COOLDOWN_MS = 10_000;
 const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 // The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
 const MAX_DOWNLOAD_BYTES = 1_000_000;
+const isFileDownloadable = (file, computer) => Boolean(file.hash) || ((computer === 'on' || Boolean(file.cached)) && file.size <= MAX_DOWNLOAD_BYTES);
 
 // The computer's outputs folder: every file the agent saved for the user.
 function FilesPanel({ files, computer, loading, error, downloading, downloadingAll, onRefresh, onDownload, onDownloadAll, onClose, className = '' }) {
-  const downloadableCount = files.filter((f) => f.hash || (computer === 'on' && f.size <= MAX_DOWNLOAD_BYTES)).length;
+  const downloadableCount = files.filter((f) => isFileDownloadable(f, computer)).length;
   return (
     <aside className={`flex-col border-slate-200 bg-slate-50/95 dark:border-white/10 lg:bg-transparent ${className}`} aria-label="Files">
       <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
@@ -91,7 +96,7 @@ function FilesPanel({ files, computer, loading, error, downloading, downloadingA
           <ul className="flex flex-col gap-0.5">
             {files.map((file) => {
               const tooBig = !file.hash && file.size > MAX_DOWNLOAD_BYTES;
-              const canDownload = Boolean(file.hash) || (computer === 'on' && !tooBig);
+              const canDownload = isFileDownloadable(file, computer);
               return (
                 <li key={file.path}>
                   <button
@@ -249,27 +254,61 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
-  const [items, setItems] = useState(() => (saved?.items?.length && !saved?.sandboxId
+  const hasPendingRun = Boolean(saved?.runId && saved?.runToken && saved?.runStatus === 'running');
+  const [items, setItems] = useState(() => (saved?.items?.length && !saved?.sandboxId && !hasPendingRun
     ? [...saved.items, { kind: 'note', text: 'Reopened. The earlier computer and its files were deleted when this chat ended; a new computer starts when needed.' }]
     : Array.isArray(saved?.items) ? saved.items : []));
   const [input, setInput] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [attachError, setAttachError] = useState('');
   const fileInputRef = useRef(null);
-  const [running, setRunning] = useState(false);
+  const [running, setRunning] = useState(hasPendingRun);
   const [computer, setComputer] = useState(() => (saved?.sandboxId ? 'on' : 'off'));
   // The Pollinations sign-in panel: null, or { machines, waiting (a message
   // is held for it) } while it's shown.
   const [signIn, setSignIn] = useState(null);
   const messagesRef = useRef(Array.isArray(saved?.messages) ? saved.messages : []);
-  const reopenedRef = useRef(Boolean(saved?.messages?.length && !saved?.sandboxId));
+  const reopenedRef = useRef(Boolean(saved?.messages?.length && !saved?.sandboxId && !hasPendingRun));
+  const runRef = useRef(saved?.runId && saved?.runToken
+    ? {
+      runId: saved.runId,
+      runToken: saved.runToken,
+      privateKey: saved.runPrivateKey || '',
+      status: saved.runStatus || '',
+      lastSeq: saved.runLastSeq || 0,
+    }
+    : null);
+  const userStoppedRef = useRef(false);
   // The project this chat is saved as (null until its first save).
   const projectIdRef = useRef(projectId);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   // Set synchronously, so a second send can't slip in before `running`
   // re-renders.
-  const busyRef = useRef(false);
+  const busyRef = useRef(hasPendingRun);
+  const cooldownUntilRef = useRef(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const startCooldown = useCallback((ms = AGENT_COOLDOWN_MS) => {
+    const until = Date.now() + Math.max(0, ms);
+    if (until <= cooldownUntilRef.current) return;
+    cooldownUntilRef.current = until;
+    setCooldownSeconds(Math.ceil((until - Date.now()) / 1000));
+  }, []);
+  const cooldownActive = cooldownSeconds > 0;
+  useEffect(() => {
+    if (!cooldownActive) return undefined;
+    const tick = () => {
+      const remaining = cooldownUntilRef.current - Date.now();
+      if (remaining <= 0) {
+        cooldownUntilRef.current = 0;
+        setCooldownSeconds(0);
+      } else {
+        setCooldownSeconds(Math.ceil(remaining / 1000));
+      }
+    };
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, [cooldownActive]);
   // The message held until the user has signed in.
   const waitingRef = useRef('');
   const abortRef = useRef(null);
@@ -278,7 +317,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const filesRef = useRef(files);
   filesRef.current = files;
   const [filesOpen, setFilesOpen] = useState(false);
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState(() => saved?.preview || null);
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
   const [previewReloadKey, setPreviewReloadKey] = useState(0);
   const [rightTab, setRightTab] = useState('files');
   const [filesLoading, setFilesLoading] = useState(false);
@@ -286,6 +327,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const [downloading, setDownloading] = useState('');
   const [downloadingAll, setDownloadingAll] = useState(false);
   const [confirmNewChat, setConfirmNewChat] = useState(false);
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editDraft, setEditDraft] = useState('');
+  const editTextareaRef = useRef(null);
   const refreshTimerRef = useRef(null);
 
   const saveChat = useCallback((nextFiles = filesRef.current) => {
@@ -296,6 +340,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       messages: messagesRef.current,
       sandboxId: computerRef.current?.sandboxId || '',
       files: nextFiles,
+      runId: runRef.current?.runId || '',
+      runToken: runRef.current?.runToken || '',
+      runPrivateKey: runRef.current?.privateKey || '',
+      runStatus: runRef.current?.status || '',
+      runLastSeq: runRef.current?.lastSeq || 0,
+      preview: previewRef.current || null,
     });
     projectIdRef.current = savedId;
     if (savedId && Array.isArray(nextFiles)) {
@@ -378,6 +428,16 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       const cached = blobBytes(file.hash);
       if (cached) return { name: file.path.split('/').pop() || file.path, blob: new Blob([cached.buffer]) };
     }
+    if (computerRef.current?.sandboxId) {
+      try {
+        return await downloadOutputFile(computerRef.current, file.path);
+      } catch (err) {
+        if (!(err instanceof AgentError && err.ended)) throw err;
+      }
+    }
+    if (runRef.current?.runId && runRef.current?.runToken) {
+      return downloadRunOutputFile(runRef.current.runId, runRef.current.runToken, file.path, runRef.current.privateKey || '');
+    }
     return downloadOutputFile(computerRef.current, file.path);
   };
 
@@ -398,7 +458,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   };
 
   const downloadAllFiles = async () => {
-    const downloadable = files.filter((f) => f.hash || (computer === 'on' && f.size <= MAX_DOWNLOAD_BYTES));
+    const downloadable = files.filter((f) => isFileDownloadable(f, computer));
     if (!downloadable.length || downloadingAll) return;
     setDownloadingAll(true);
     setFilesError('');
@@ -424,8 +484,48 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   };
 
+  // Caches snapshotted output files reported by a background run so they stay
+  // downloadable in the local project store even after the server deletes them.
+  // Returns true when every cached server file was safely saved locally.
+  const syncRunFiles = useCallback(async (serverFiles, runId, runToken, privateKey = '') => {
+    if (!Array.isArray(serverFiles) || !serverFiles.length) return true;
+    const prevByPath = new Map(filesRef.current.map((f) => [f.path, f]));
+    const nextFiles = [];
+    const newBlobs = new Map();
+    let allCached = true;
+    for (const file of serverFiles) {
+      const prev = prevByPath.get(file.path);
+      if (prev?.hash && prev.size === file.size && prev.modified === file.modified) {
+        nextFiles.push({ ...file, hash: prev.hash });
+        continue;
+      }
+      if (file.cached && file.size <= MAX_DOWNLOAD_BYTES && runId && runToken) {
+        try {
+          const { blob } = await downloadRunOutputFile(runId, runToken, file.path, privateKey);
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          const hash = await sha256Hex(bytes);
+          newBlobs.set(hash, bytes);
+          nextFiles.push({ ...file, hash });
+          continue;
+        } catch {
+          allCached = false;
+        }
+      }
+      nextFiles.push(file);
+    }
+    if (newBlobs.size) {
+      cacheBlobs(newBlobs);
+      if (projectIdRef.current) await putBlobs(projectIdRef.current, newBlobs);
+    }
+    setFiles(nextFiles);
+    filesRef.current = nextFiles;
+    saveChat(nextFiles);
+    return allCached;
+  }, [saveChat]);
+
   // Clean up the computer when leaving this workspace in the app (not on
-  // browser refresh, so reloading keeps the running sandbox and its files).
+  // browser refresh, and never while a remote background run is in progress so
+  // powering off the computer lets the cloud task continue).
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -434,7 +534,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       mountedRef.current = false;
       abortRef.current?.abort();
       setTimeout(() => {
-        if (!mountedRef.current) endComputer(chat);
+        if (!mountedRef.current && runRef.current?.status !== 'running') endComputer(chat);
       }, 0);
     };
   }, []);
@@ -444,8 +544,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   useEffect(() => {
     const hashes = (saved?.files || []).map((f) => f.hash).filter(Boolean);
     if (projectId && hashes.length) ensureBlobs(projectId, hashes).catch(() => {});
-    if (saved?.sandboxId) refreshFiles();
-  }, [projectId, saved?.files, saved?.sandboxId, refreshFiles]);
+    if (saved?.sandboxId && !hasPendingRun) refreshFiles();
+  }, [projectId, saved?.files, saved?.sandboxId, hasPendingRun, refreshFiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -474,93 +574,106 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   };
 
-  const send = useCallback(async (raw, attached = null) => {
-    const text = String(raw || '').trim();
-    if ((!text && !attached) || busyRef.current) return;
-    busyRef.current = true;
-    setInput('');
-    setAttachment(null);
-    setAttachError('');
-    setRunning(true);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    try {
-      const status = await agentStatus();
-      if (!status.signedIn || status.machines === false) {
-        // Sent again once the sign-in panel reports success.
-        waitingRef.current = { text, attached };
-        setSignIn({ machines: Boolean(status.signedIn), waiting: true });
-        return;
+  const handleRunEvent = useCallback((event) => {
+    if (typeof event.seq === 'number' && runRef.current) {
+      runRef.current.lastSeq = Math.max(runRef.current.lastSeq || 0, event.seq);
+    }
+    setItems((list) => {
+      const rest = list.filter((item) => item.kind !== 'thinking');
+      if (event.type === 'thinking') return [...rest, { kind: 'thinking' }];
+      if (event.type === 'text') return [...rest, { kind: 'assistant', text: event.text }];
+      if (event.type === 'note') return [...rest, { kind: 'note', text: event.text }];
+      if (event.type === 'tool') {
+        const step = { kind: 'tool', id: event.id, name: event.name, args: event.args, status: event.status, result: event.result };
+        const at = rest.findIndex((item) => item.kind === 'tool' && item.id === event.id);
+        if (at < 0) return [...rest, step];
+        const next = [...rest];
+        next[at] = step;
+        return next;
       }
-      waitingRef.current = null;
-      setSignIn(null);
-      const displayText = attached
-        ? (text ? `${text}\n\n[Attached: ${attached.name}]` : `[Attached: ${attached.name}]`)
-        : text;
-      addItem({ kind: 'user', text: displayText });
-      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : ''].filter(Boolean).join('\n\n');
-      const check = await checkContent({ text: checkText, signal: controller.signal });
-      if (!check.allowed) {
-        addItem({ kind: 'error', text: check.message });
-        return;
-      }
-      addItem({ kind: 'thinking' });
-      let uploadedPath = '';
-      if (attached) {
-        const uploaded = await uploadInputFile(computerRef.current, attached.name, attached.content, controller.signal);
-        if (uploaded.started) setComputer('on');
-        uploadedPath = uploaded.path;
-      }
-      const attachedBlock = uploadedPath
-        ? `Attached file saved on your computer at \`${uploadedPath}\` (${attached.name}, ${formatSize(attached.size)}). Use \`read_file\` or \`run_command\` to inspect it.`
-        : '';
-      const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
-      const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
-      const conversation = [...messagesRef.current, { role: 'user', content }];
-      messagesRef.current = conversation;
-      reopenedRef.current = false;
-      const onEvent = (event) => {
-        setItems((list) => {
-          const rest = list.filter((item) => item.kind !== 'thinking');
-          if (event.type === 'thinking') return [...rest, { kind: 'thinking' }];
-          if (event.type === 'text') return [...rest, { kind: 'assistant', text: event.text }];
-          if (event.type === 'tool') {
-            const step = { kind: 'tool', id: event.id, name: event.name, args: event.args, status: event.status, result: event.result };
-            const at = rest.findIndex((item) => item.kind === 'tool' && item.id === event.id);
-            if (at < 0) return [...rest, step];
-            const next = [...rest];
-            next[at] = step;
-            return next;
-          }
-          return list;
+      return list;
+    });
+    if (event.type === 'computer') setComputer('on');
+    if (event.type === 'preview') {
+      const nextPreview = { url: event.url, port: event.port, path: event.path || '/' };
+      setPreview(nextPreview);
+      previewRef.current = nextPreview;
+      setPreviewReloadKey((k) => k + 1);
+      setRightTab('preview');
+    }
+    if (event.type === 'files' && Array.isArray(event.files)) {
+      setFiles((prev) => {
+        const prevByPath = new Map(prev.map((f) => [f.path, f]));
+        return event.files.map((f) => {
+          const old = prevByPath.get(f.path);
+          return old?.hash && old.size === f.size && old.modified === f.modified ? { ...f, hash: old.hash } : f;
         });
-        if (event.type === 'computer') setComputer('on');
-        if (event.type === 'preview') {
-          setPreview({ url: event.url, port: event.port, path: event.path || '/' });
-          setPreviewReloadKey((k) => k + 1);
-          setRightTab('preview');
-        }
-        if (event.type === 'tool' && event.status === 'done') scheduleRefresh();
+      });
+    }
+    if (event.type === 'tool' && event.status === 'done') scheduleRefresh();
+  }, [scheduleRefresh]);
+
+  const followActiveRun = useCallback(async ({ runId, runToken, privateKey = '', since = 0, controller }) => {
+    try {
+      const data = await followAgentRun({
+        runId,
+        runToken,
+        privateKey,
+        computer: computerRef.current,
+        since,
+        onEvent: handleRunEvent,
+        signal: controller.signal,
+      });
+      if (Array.isArray(data.messages)) messagesRef.current = data.messages;
+      if (data.preview && !previewRef.current) {
+        setPreview(data.preview);
+        previewRef.current = data.preview;
+      }
+      setComputer(data.computerRunning || data.sandboxId ? 'on' : (filesRef.current.length ? 'ended' : 'off'));
+      runRef.current = {
+        runId,
+        runToken,
+        privateKey,
+        status: data.status,
+        lastSeq: Math.max(runRef.current?.lastSeq || 0, (data.nextSeq || 1) - 1),
       };
-      try {
-        messagesRef.current = await runAgent({ messages: conversation, computer: computerRef.current, onEvent, signal: controller.signal });
-      } catch (err) {
-        if (err.partial) messagesRef.current = err.partial;
-        throw err;
+      const allCached = await syncRunFiles(data.files || [], runId, runToken, privateKey);
+      if (allCached) {
+        await deleteAgentRun(runId, runToken);
+        runRef.current = null;
       }
     } catch (err) {
       setItems((list) => list.filter((item) => item.kind !== 'thinking'));
       if (err?.name === 'AbortError') {
-        addItem({ kind: 'note', text: 'Stopped.' });
+        if (userStoppedRef.current) {
+          if (runRef.current) runRef.current.status = 'stopped';
+          addItem({ kind: 'note', text: 'Stopped.' });
+        } else {
+          // Aborted by unmount / navigation: keep runStatus 'running' so reopening reconnects.
+          saveChat();
+          return;
+        }
       } else {
+        if (err.partial) messagesRef.current = err.partial;
+        if (runRef.current) runRef.current.status = 'error';
         if (err instanceof AgentError && err.ended) {
+          computerRef.current.sandboxId = '';
+          if (messagesRef.current.length) reopenedRef.current = true;
           setComputer('ended');
           setFiles([]);
           setPreview(null);
+          previewRef.current = null;
           setRightTab('files');
         }
         addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
         if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
+        const allCached = err.runData?.files?.length
+          ? await syncRunFiles(err.runData.files, runId, runToken, privateKey)
+          : true;
+        if (allCached && err.runData) {
+          await deleteAgentRun(runId, runToken);
+          runRef.current = null;
+        }
       }
       // A stopped or failed run can leave a tool call without its result;
       // drop the unfinished turn so the next message starts cleanly.
@@ -570,14 +683,171 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       const answered = tail.length && tail.at(-1).role === 'assistant' && !tail.at(-1).tool_calls?.length;
       if (lastUser >= 0 && !answered) messagesRef.current = convo.slice(0, lastUser);
     } finally {
-      setItems((list) => list.filter((item) => item.kind !== 'thinking'));
-      abortRef.current = null;
-      busyRef.current = false;
-      setRunning(false);
-      // Save the chat once its items have settled (next tick).
-      setTimeout(() => saveChat(), 0);
+      userStoppedRef.current = false;
+      if (mountedRef.current) {
+        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
+        abortRef.current = null;
+        busyRef.current = false;
+        setRunning(false);
+        setTimeout(() => saveChat(), 0);
+      }
     }
-  }, [scheduleRefresh, saveChat]);
+  }, [handleRunEvent, saveChat, syncRunFiles]);
+
+  useEffect(() => {
+    if (editingIndex !== null) {
+      editTextareaRef.current?.focus();
+    }
+  }, [editingIndex]);
+
+  const send = useCallback(async (raw, attached = null, keptAttachment = null) => {
+    const text = String(raw || '').trim();
+    const activeAttachment = keptAttachment?.name && keptAttachment?.block && computerRef.current?.sandboxId ? keptAttachment : null;
+    if ((!text && !attached && !activeAttachment) || busyRef.current || Date.now() < cooldownUntilRef.current) return;
+    busyRef.current = true;
+    userStoppedRef.current = false;
+    startCooldown(AGENT_COOLDOWN_MS);
+    setEditingIndex(null);
+    setEditDraft('');
+    setInput('');
+    setAttachment(null);
+    setAttachError('');
+    setRunning(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let startedRun = false;
+    try {
+      const status = await agentStatus();
+      if (!status.signedIn || status.machines === false) {
+        // Sent again once the sign-in panel reports success.
+        cooldownUntilRef.current = 0;
+        setCooldownSeconds(0);
+        waitingRef.current = { text, attached, keptAttachment: activeAttachment };
+        setSignIn({ machines: Boolean(status.signedIn), waiting: true });
+        return;
+      }
+      waitingRef.current = null;
+      setSignIn(null);
+      const attachmentName = attached?.name || activeAttachment?.name || '';
+      const displayText = attachmentName
+        ? (text ? `${text}\n\n[Attached: ${attachmentName}]` : `[Attached: ${attachmentName}]`)
+        : text;
+      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : ''].filter(Boolean).join('\n\n');
+      if (checkText) {
+        const check = await checkContent({ text: checkText, signal: controller.signal });
+        if (!check.allowed) {
+          addItem({ kind: 'user', text: displayText, promptText: text });
+          addItem({ kind: 'error', text: check.message });
+          return;
+        }
+      }
+      let uploadedPath = '';
+      let attachedBlock = activeAttachment?.block || '';
+      if (attached) {
+        addItem({ kind: 'user', text: displayText, promptText: text });
+        addItem({ kind: 'thinking' });
+        const uploaded = await uploadInputFile(computerRef.current, attached.name, attached.content, controller.signal);
+        if (uploaded.started) setComputer('on');
+        uploadedPath = uploaded.path;
+        attachedBlock = uploadedPath
+          ? `Attached file saved on your computer at \`${uploadedPath}\` (${attached.name}, ${formatSize(attached.size)}). Use \`read_file\` or \`run_command\` to inspect it.`
+          : '';
+        // Store the attachment block on the newly added user item so editing it
+        // later preserves the uploaded file reference while the sandbox lives.
+        if (attachedBlock) {
+          setItems((list) => {
+            const next = [...list];
+            for (let idx = next.length - 1; idx >= 0; idx -= 1) {
+              if (next[idx]?.kind === 'user') {
+                next[idx] = { ...next[idx], attachedName: attached.name, attachedBlock };
+                break;
+              }
+            }
+            return next;
+          });
+        }
+      } else {
+        addItem({
+          kind: 'user',
+          text: displayText,
+          promptText: text,
+          ...(activeAttachment ? { attachedName: activeAttachment.name, attachedBlock } : {}),
+        });
+        addItem({ kind: 'thinking' });
+      }
+      const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
+      const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
+      const conversation = [...messagesRef.current, { role: 'user', content }];
+      messagesRef.current = conversation;
+      reopenedRef.current = false;
+
+      const started = await startAgentRun({ messages: conversation, computer: computerRef.current, signal: controller.signal });
+      runRef.current = {
+        runId: started.runId,
+        runToken: started.runToken,
+        privateKey: started.privateKey,
+        status: 'running',
+        lastSeq: 0,
+      };
+      startedRun = true;
+      // Persist runId + runToken + privateKey locally right away so powering
+      // off immediately still lets reopening reconnect and decrypt the run.
+      saveChat();
+      await followActiveRun({
+        runId: started.runId,
+        runToken: started.runToken,
+        privateKey: started.privateKey,
+        since: 0,
+        controller,
+      });
+    } catch (err) {
+      if (!startedRun) {
+        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
+        if (err?.name === 'AbortError') {
+          addItem({ kind: 'note', text: 'Stopped.' });
+        } else {
+          addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
+          if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
+          if (err instanceof AgentError && err.cooldown && err.retryAfterSeconds > 0) startCooldown(err.retryAfterSeconds * 1000);
+        }
+        const convo = messagesRef.current;
+        const lastUser = convo.map((m) => m.role).lastIndexOf('user');
+        if (lastUser >= 0) messagesRef.current = convo.slice(0, lastUser);
+      }
+    } finally {
+      if (!startedRun) {
+        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
+        abortRef.current = null;
+        busyRef.current = false;
+        setRunning(false);
+        setTimeout(() => saveChat(), 0);
+      }
+    }
+  }, [followActiveRun, saveChat, startCooldown]);
+
+  // Reconnect to a background run when reopening a saved chat (e.g. after
+  // powering the computer off and back on).
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current || !hasPendingRun || !saved?.runId || !saved?.runToken) return undefined;
+    resumedRef.current = true;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const id = setTimeout(() => {
+      followActiveRun({
+        runId: saved.runId,
+        runToken: saved.runToken,
+        privateKey: saved.runPrivateKey || '',
+        since: saved.runLastSeq || 0,
+        controller,
+      });
+    }, 0);
+    return () => {
+      clearTimeout(id);
+      controller.abort();
+      resumedRef.current = false;
+    };
+  }, [hasPendingRun, saved?.runId, saved?.runToken, saved?.runPrivateKey, saved?.runLastSeq, followActiveRun]);
 
   // The first message comes from the home page's composer.
   // Scheduled on a 0ms timer so React StrictMode's mount→cleanup→remount
@@ -611,13 +881,60 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setSignIn(null);
     const held = waitingRef.current;
     waitingRef.current = null;
-    if (held && (held.text || held.attached)) send(held.text, held.attached);
+    if (held && (held.text || held.attached || held.keptAttachment)) send(held.text, held.attached, held.keptAttachment || null);
+  };
+
+  const startEditingItem = (index) => {
+    if (busyRef.current || running) return;
+    const target = itemsRef.current[index];
+    if (!target || target.kind !== 'user') return;
+    setEditingIndex(index);
+    setEditDraft(target.promptText ?? target.text ?? '');
+  };
+
+  const cancelEditingItem = () => {
+    setEditingIndex(null);
+    setEditDraft('');
+  };
+
+  const submitEditedItem = (index) => {
+    if (busyRef.current || running || Date.now() < cooldownUntilRef.current) return;
+    const target = itemsRef.current[index];
+    if (!target || target.kind !== 'user') return;
+    const trimmed = editDraft.trim();
+    const keptAttachment = target.attachedName && target.attachedBlock && computerRef.current?.sandboxId
+      ? { name: target.attachedName, block: target.attachedBlock }
+      : null;
+    if (!trimmed && !keptAttachment) return;
+
+    const truncated = truncateAgentHistory(itemsRef.current, messagesRef.current, index);
+    itemsRef.current = truncated.items;
+    setItems(truncated.items);
+    messagesRef.current = truncated.messages;
+    if (truncated.cutMsgIndex === 0) reopenedRef.current = false;
+    else if (!computerRef.current?.sandboxId) reopenedRef.current = true;
+    runRef.current = null;
+    setSignIn(null);
+    send(trimmed, null, keptAttachment);
+  };
+
+  const stopCurrentRun = () => {
+    userStoppedRef.current = true;
+    if (runRef.current?.runId && runRef.current?.runToken) {
+      stopAgentRun(runRef.current.runId, runRef.current.runToken);
+    }
+    abortRef.current?.abort();
   };
 
   const startNewChat = () => {
+    userStoppedRef.current = true;
+    if (runRef.current?.runId && runRef.current?.runToken && runRef.current.status === 'running') {
+      stopAgentRun(runRef.current.runId, runRef.current.runToken);
+    }
     abortRef.current?.abort();
     endComputer(computerRef.current);
     computerRef.current = createComputer();
+    runRef.current = null;
     messagesRef.current = [];
     setItems([]);
     setAttachment(null);
@@ -627,8 +944,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setFiles([]);
     setFilesError('');
     setPreview(null);
+    previewRef.current = null;
     setRightTab('files');
     setFilesOpen(false);
+    setEditingIndex(null);
+    setEditDraft('');
     waitingRef.current = null;
     setSignIn(null);
     onNewChat?.();
@@ -687,9 +1007,70 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           )}
           {items.map((item, i) => {
             if (item.kind === 'user') {
+              if (editingIndex === i) {
+                const canSubmitEdit = (Boolean(editDraft.trim()) || Boolean(item.attachedName && item.attachedBlock && computer === 'on')) && cooldownSeconds === 0;
+                return (
+                  <div key={i} className="ml-auto flex w-full max-w-[85%] flex-col gap-2 rounded-2xl border border-slate-300 bg-surface p-3 shadow-sm dark:border-white/15 dark:bg-white/5">
+                    <textarea
+                      ref={editTextareaRef}
+                      value={editDraft}
+                      onChange={(e) => setEditDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          cancelEditingItem();
+                        } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          if (canSubmitEdit) submitEditedItem(i);
+                        }
+                      }}
+                      rows={3}
+                      aria-label="Edit message"
+                      className="max-h-60 min-h-16 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 dark:border-white/15 dark:bg-slate-50"
+                    />
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                      <span>
+                        {cooldownSeconds > 0
+                          ? `Wait ${cooldownSeconds}s before resending. Restarting from here removes later responses.`
+                          : 'Restarting from here removes later responses.'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={cancelEditingItem}
+                          className="cursor-pointer rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-200/70 dark:hover:bg-white/10"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => submitEditedItem(i)}
+                          disabled={!canSubmitEdit}
+                          title={cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s before resending` : 'Resend'}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#0f1b33] px-3 py-1.5 font-semibold text-white hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
+                        >
+                          <ArrowUp size={13} strokeWidth={2.5} aria-hidden="true" />
+                          {cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s` : 'Resend'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
               return (
-                <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-white dark:text-slate-50">
-                  {item.text}
+                <div key={i} className="group ml-auto flex max-w-[85%] items-end gap-2 rounded-2xl bg-slate-900 px-4 py-2.5 text-sm text-white dark:bg-white dark:text-slate-50">
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap">{item.text}</span>
+                  {!running && (
+                    <button
+                      type="button"
+                      onClick={() => startEditingItem(i)}
+                      aria-label="Edit message"
+                      title="Edit and restart from here"
+                      className="-mb-0.5 -mr-1 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center self-end rounded-md text-current opacity-65 transition-opacity hover:bg-white/15 hover:opacity-100 focus:opacity-100 dark:hover:bg-slate-50/10"
+                    >
+                      <Pencil size={12} aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               );
             }
@@ -728,7 +1109,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         className="px-4 pb-3 pt-2"
         onSubmit={(e) => { e.preventDefault(); send(input, attachment); }}
       >
-        {(attachment || attachError) && (
+        {(attachment || attachError || (!running && cooldownSeconds > 0)) && (
           <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-2 px-2">
             {attachment && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10">
@@ -747,6 +1128,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             )}
             {attachError && (
               <span role="alert" className="text-xs text-red-600 dark:text-red-400">{attachError}</span>
+            )}
+            {!running && cooldownSeconds > 0 && (
+              <span className="text-xs text-slate-600 dark:text-slate-400">
+                Please wait {cooldownSeconds}s before sending another message.
+              </span>
             )}
           </div>
         )}
@@ -772,17 +1158,18 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           <textarea
             id="prompt"
             value={input}
+            disabled={running}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                send(input, attachment);
+                if (!running && cooldownSeconds === 0) send(input, attachment);
               }
             }}
             rows={1}
             placeholder={running ? 'The Agent is working…' : 'Message the Agent...'}
             aria-label="Message the Agent"
-            className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 dark:placeholder:text-slate-400"
+            className="max-h-48 min-h-11 flex-1 resize-none bg-transparent px-3 py-[0.7rem] text-[15px] leading-6 text-slate-900 outline-none placeholder:text-slate-500 disabled:cursor-not-allowed disabled:opacity-60 dark:placeholder:text-slate-400"
           />
           <button
             type="button"
@@ -797,7 +1184,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           {running ? (
             <button
               type="button"
-              onClick={() => abortRef.current?.abort()}
+              onClick={stopCurrentRun}
               aria-label="Stop"
               title="Stop"
               className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
@@ -807,9 +1194,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           ) : (
             <button
               type="submit"
-              disabled={!input.trim() && !attachment}
+              disabled={(!input.trim() && !attachment) || cooldownSeconds > 0}
               aria-label="Send"
-              title="Send"
+              title={cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s before sending again` : 'Send'}
               className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
             >
               <ArrowUp size={20} strokeWidth={2.5} aria-hidden="true" />

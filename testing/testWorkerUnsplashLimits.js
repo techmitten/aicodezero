@@ -53,3 +53,28 @@ test('a prefix keeps another limit’s counts (moderation checks) under its own 
   const restarted = createUnsplashLimitsStore(storage, { perHour: 1, prefix: 'm:' });
   assert.equal(await restarted.allow('v'), false, 'the saved count survives a restart');
 });
+
+test('minIntervalMs enforces a per-visitor cooldown and check() distinguishes cooldown vs hourly', async () => {
+  let clock = Date.UTC(2026, 10, 17, 10);
+  const storage = memoryStorage();
+  const store = createUnsplashLimitsStore(storage, { now: () => clock, perHour: 2, minIntervalMs: 10_000, prefix: 'a:' });
+  assert.deepEqual(await store.check('v1'), { allowed: true });
+  clock += 3_000;
+  const cd = await store.check('v1');
+  assert.equal(cd.allowed, false);
+  assert.equal(cd.reason, 'cooldown');
+  assert.equal(cd.retryAfterSeconds, 7);
+
+  // Another visitor is unaffected, and v1 survives a DO restart.
+  assert.deepEqual(await store.check('v2'), { allowed: true });
+  const restarted = createUnsplashLimitsStore(storage, { now: () => clock, perHour: 2, minIntervalMs: 10_000, prefix: 'a:' });
+  assert.equal((await restarted.check('v1')).reason, 'cooldown');
+
+  clock += 7_000;
+  assert.deepEqual(await restarted.check('v1'), { allowed: true });
+  clock += 10_000;
+  const hourly = await restarted.check('v1');
+  assert.equal(hourly.allowed, false);
+  assert.equal(hourly.reason, 'hourly');
+  assert.ok(hourly.retryAfterSeconds > 0);
+});

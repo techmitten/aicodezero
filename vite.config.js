@@ -7,6 +7,7 @@ import { createBrowserKeys } from './electron/server/browserKeys.js'
 import { handleProviderApi } from './electron/server/providerApi.js'
 import { handleSurgeApi } from './electron/server/surgeApi.js'
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js'
+import { createMemoryAgentAbuseLimiter } from './electron/server/agentApi.js'
 import { handlePixabayApi } from './electron/server/pixabayApi.js'
 import { handleTavilyApi } from './electron/server/tavilyApi.js'
 import { handleWebToolsApi } from './electron/server/webToolsApi.js'
@@ -110,6 +111,7 @@ function llmProxyDevMiddleware(mode) {
       }))
       // The Pollinations connector's sign-in and the Agent studio, with the
       // user's key from the browser.
+      const allowAgent = createMemoryAgentAbuseLimiter()
       server.middlewares.use('/api/pollinations', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403
@@ -117,7 +119,7 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const request = await toFetchRequest(req, res)
-        const response = await withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys))
+        const response = await withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys, { allowAgent, visitor: 'local' }))
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The Pixabay connector's photo search, with the user's key from the browser.

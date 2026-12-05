@@ -4,6 +4,7 @@
 // already speaks Request/Response.
 import { Readable, pipeline } from 'node:stream';
 import { KEY_HEADER, SESSION_HEADER } from './browserKeys.js';
+import { RUN_TOKEN_HEADER } from './agentRunner.js';
 
 // Bodies are buffered before any handler runs, so a cap stops one request
 // from taking all the memory. Chat carries a whole project's files and the
@@ -56,7 +57,7 @@ const clientSignal = (res) => {
 // The saved key and session id the page sends (browserKeys.js).
 const browserKeyHeaders = (req) => {
   const out = {};
-  for (const name of [KEY_HEADER, SESSION_HEADER]) {
+  for (const name of [KEY_HEADER, SESSION_HEADER, RUN_TOKEN_HEADER]) {
     if (typeof req.headers[name] === 'string') out[name] = req.headers[name];
   }
   return out;

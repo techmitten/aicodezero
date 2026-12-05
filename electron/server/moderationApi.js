@@ -38,7 +38,7 @@ export const MAX_MODERATION_IMAGES = 4;
 const MAX_IMAGE_CHARS = 400_000;
 export const MAX_MODERATION_BODY_BYTES = 2 * 1024 * 1024;
 const IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
-export const DEFAULT_CHECKS_PER_VISITOR_HOUR = 300;
+export const DEFAULT_CHECKS_PER_VISITOR_HOUR = 3000;
 
 // What blocks, mapped from Google Play's AI-Generated Content and
 // Inappropriate Content policies onto OpenAI's categories:

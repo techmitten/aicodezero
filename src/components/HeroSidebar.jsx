@@ -326,18 +326,36 @@ export default function HeroSidebar({
       onKeyDown={onKeyDown}
     >
       <div className={`hero-rail-brand flex items-center gap-2 px-1.5 ${collapsed ? 'is-collapsed' : ''}`}>
-        {/* The brand logo split in two at the same height and no gap, so side by
-            side they are exactly /aicodezero-logo-*.svg: the "Ai" mark stays when
-            the desktop rail collapses to icons, and "Code Zero" fades out. One
-            image of each pair shows per theme. */}
-        <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AI Code Zero">
-          <img src="/aicodezero-logo-mark-dark.svg" alt="" width={290} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
-          <img src="/aicodezero-logo-mark-light.svg" alt="" width={290} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
-          <span className="hero-rail-wordmark">
-            <img src="/aicodezero-logo-text-dark.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
-            <img src="/aicodezero-logo-text-light.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
-          </span>
-        </span>
+        {/* The brand logo pairs the favicon wave mark with the "Code Zero"
+            wordmark: the wave mark stays anchored when the desktop rail collapses
+            to icons, while the wordmark fades out. */}
+        {(() => {
+          const brandContent = (
+            <>
+              <span className="hero-rail-brand-badge" aria-hidden="true">
+                <img src="/favicon.svg" alt="" width={512} height={512} className="hero-rail-logo-mark" draggable={false} />
+              </span>
+              <span className="hero-rail-wordmark" aria-hidden="true">
+                <img src="/aicodezero-logo-text-dark.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
+                <img src="/aicodezero-logo-text-light.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
+              </span>
+            </>
+          );
+          return onNewProject ? (
+            <button
+              type="button"
+              onClick={() => onNewProject('auto')}
+              className="hero-rail-brand-mark flex items-center min-w-0"
+              aria-label="AI Code Zero — New project"
+            >
+              {brandContent}
+            </button>
+          ) : (
+            <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AI Code Zero">
+              {brandContent}
+            </span>
+          );
+        })()}
         <button
           type="button"
           onClick={onToggleCollapsed}

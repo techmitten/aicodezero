@@ -25,6 +25,7 @@ import { clientIp, visitorKey } from './electron/server/visitor.js';
 import { handleProviderApi } from './electron/server/providerApi.js';
 import { handleSurgeApi } from './electron/server/surgeApi.js';
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js';
+import { createMemoryAgentAbuseLimiter } from './electron/server/agentApi.js';
 import { handlePixabayApi } from './electron/server/pixabayApi.js';
 import { handleTavilyApi } from './electron/server/tavilyApi.js';
 import { handleWebToolsApi } from './electron/server/webToolsApi.js';
@@ -62,6 +63,7 @@ const handleModerationApi = createSelfHostedModerationApi();
 // App Store ratings and reviews are one shared set, kept by AI Code Zero's
 // hosted server: this server only passes them on (storeApi.js).
 const handleStoreApi = createAppStoreApi();
+const allowAgent = createMemoryAgentAbuseLimiter();
 removeLegacyKeyFiles();
 
 const sendText = (res, status, text, headers = {}) => {
@@ -167,8 +169,9 @@ const server = createServer((req, res) => {
   }
 
   if (req.url === '/api/pollinations' || req.url.startsWith('/api/pollinations/')) {
+    const visitor = visitorKey(clientIp(req.headers['x-forwarded-for'], req.socket.remoteAddress));
     toFetchRequest(req, res)
-      .then((request) => withKeys('pollinations', request, (keys) => handlePollinationsApi(request, process.env, keys)))
+      .then((request) => withKeys('pollinations', request, (keys) => handlePollinationsApi(request, process.env, keys, { allowAgent, visitor })))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

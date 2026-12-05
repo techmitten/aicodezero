@@ -36,9 +36,67 @@ const SANDBOX_TEMPLATE = 'pollinations';
 // sandbox is deleted by Pollinations when it runs out.
 const SANDBOX_LEASE_SECONDS = 600;
 const SANDBOX_TAG = 'aicodezero-agent';
-const SANDBOX_ID_RE = /^[A-Za-z0-9-]{1,100}$/;
+export const SANDBOX_ID_RE = /^[A-Za-z0-9-]{1,100}$/;
+export const AGENT_MAX_TURNS = 20;
 
 export const MAX_OUTPUT_TOKENS = 8000;
+export const DEFAULT_AGENT_RUNS_PER_VISITOR_HOUR = 120;
+export const DEFAULT_AGENT_COOLDOWN_MS = 10_000;
+
+// In-memory per-visitor cooldown + hourly abuse cap for Node servers (server.js
+// and vite.config.js); the Cloudflare Worker uses AgentAbuseLimits instead.
+export function createMemoryAgentAbuseLimiter({
+  perHour = DEFAULT_AGENT_RUNS_PER_VISITOR_HOUR,
+  minIntervalMs = DEFAULT_AGENT_COOLDOWN_MS,
+  now = Date.now,
+} = {}) {
+  const HOUR_MS = 3_600_000;
+  const counts = new Map();
+  return (visitor) => {
+    if (!perHour && !minIntervalMs) return { allowed: true };
+    const id = String(visitor || 'unknown');
+    const current = now();
+    let entry = counts.get(id);
+    if (!entry || current - entry.start >= HOUR_MS) entry = { start: current, count: 0, lastAt: 0 };
+    if (minIntervalMs && entry.lastAt && current - entry.lastAt < minIntervalMs) {
+      return {
+        allowed: false,
+        reason: 'cooldown',
+        retryAfterSeconds: Math.max(1, Math.ceil((minIntervalMs - (current - entry.lastAt)) / 1000)),
+      };
+    }
+    if (perHour && entry.count >= perHour) {
+      return {
+        allowed: false,
+        reason: 'hourly',
+        retryAfterSeconds: Math.max(1, Math.ceil((HOUR_MS - (current - entry.start)) / 1000)),
+      };
+    }
+    entry.count += 1;
+    entry.lastAt = current;
+    counts.set(id, entry);
+    return { allowed: true };
+  };
+}
+
+export async function enforceAgentAbuse(allowAgent, visitor) {
+  if (!allowAgent) return null;
+  const raw = await allowAgent(visitor || 'unknown');
+  const verdict = typeof raw === 'boolean' ? { allowed: raw } : raw;
+  if (verdict?.allowed === true) return null;
+  const reason = verdict?.reason === 'cooldown' ? 'cooldown' : 'hourly';
+  const retryAfterSeconds = Math.max(
+    1,
+    Number(verdict?.retryAfterSeconds) || (reason === 'cooldown' ? Math.ceil(DEFAULT_AGENT_COOLDOWN_MS / 1000) : 60),
+  );
+  const error = reason === 'cooldown'
+    ? `Please wait ${retryAfterSeconds}s before sending another message.`
+    : 'Too many requests to the Live Agent. Please try again later.';
+  return Response.json(
+    { error, cooldown: reason === 'cooldown', retryAfterSeconds },
+    { status: 429, headers: { 'cache-control': 'no-store', 'retry-after': String(retryAfterSeconds) } },
+  );
+}
 const MAX_MESSAGES = 80;
 const MAX_HISTORY_CHARS = 240_000;
 export const MAX_TOOL_OUTPUT = 20_000;
@@ -286,19 +344,23 @@ class Refusal extends Error {
   }
 }
 
+const refusalInfoFor = (status, body, { model = false } = {}) => {
+  const text = String(body || '');
+  if (status === 401) return { status: 401, error: 'Your Pollinations sign-in has ended. Sign in again to use the Agent.', info: { signIn: true }, clearToken: true };
+  if (status === 402) return { status: 402, error: NO_POLLEN, info: { pollen: true } };
+  if (/account:machines/i.test(text) || (status === 403 && !model)) return { status: 403, error: NO_MACHINES, info: { signIn: true, machines: true } };
+  if (status === 403) return { status: 403, error: NO_MODEL, info: { signIn: true } };
+  return null;
+};
+
 // The refusal for a Pollinations answer, or null when it is something else.
 // A 401 means the key expired or was revoked, so it is forgotten, as the
 // image requests do.
 const refusalFor = async (status, body, tokens, { model = false } = {}) => {
-  const text = String(body || '');
-  if (status === 401) {
-    await tokens.clear();
-    return fail(401, 'Your Pollinations sign-in has ended. Sign in again to use the Agent.', { signIn: true });
-  }
-  if (status === 402) return fail(402, NO_POLLEN, { pollen: true });
-  if (/account:machines/i.test(text) || (status === 403 && !model)) return fail(403, NO_MACHINES, { signIn: true, machines: true });
-  if (status === 403) return fail(403, NO_MODEL, { signIn: true });
-  return null;
+  const refusal = refusalInfoFor(status, body, { model });
+  if (!refusal) return null;
+  if (refusal.clearToken) await tokens?.clear?.();
+  return fail(refusal.status, refusal.error, refusal.info);
 };
 
 const rethrowRefusal = async (err, tokens) => {
@@ -330,42 +392,71 @@ const agentStatus = async (key, tokens, fetchImpl) => {
   }
 };
 
-const handleChat = async (body, { key, tokens, fetchImpl, log }) => {
-  const messages = cleanMessages(body?.messages);
-  if (!messages) return fail(400, 'The conversation could not be read.');
-  const res = await fetchImpl(`${POLLINATIONS}/v1/chat/completions`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: AGENT_MODEL,
-      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-      tools: TOOLS,
-      tool_choice: 'auto',
-      max_tokens: MAX_OUTPUT_TOKENS,
-      reasoning_effort: 'low',
-      stream: false,
-    }),
-  });
+const resultToResponse = (res) => {
+  if (res.ok) return json(res.data, res.status || 200);
+  return fail(res.status || 502, res.error, res.info);
+};
+
+// Calls Pollinations chat completions with the server's prompt and tools.
+// Returns { ok: true, status: 200, data: { message, finishReason } } or
+// { ok: false, status, error, info }.
+export async function requestAgentChat(rawMessages, { key, tokens = null, fetchImpl = globalThis.fetch, log = console }) {
+  const messages = cleanMessages(rawMessages);
+  if (!messages) return { ok: false, status: 400, error: 'The conversation could not be read.' };
+  let res;
+  try {
+    res = await fetchImpl(`${POLLINATIONS}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model: AGENT_MODEL,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+        tools: TOOLS,
+        tool_choice: 'auto',
+        max_tokens: MAX_OUTPUT_TOKENS,
+        reasoning_effort: 'low',
+        stream: false,
+      }),
+    });
+  } catch (err) {
+    log.error?.('[agent] chat request failed:', err?.message || err);
+    return { ok: false, status: 502, error: UNAVAILABLE };
+  }
   const text = await res.text();
   let data = null;
   try { data = JSON.parse(text); } catch { /* below */ }
   if (!res.ok || !data?.choices?.[0]?.message) {
-    const refused = await refusalFor(res.status, text, tokens, { model: true });
-    if (refused) return refused;
-    if (res.status === 400 && /content_blocked/.test(text)) return fail(400, 'This request was blocked by the content policy.');
+    const refusal = refusalInfoFor(res.status, text, { model: true });
+    if (refusal) {
+      if (refusal.clearToken) await tokens?.clear?.();
+      return { ok: false, status: refusal.status, error: refusal.error, info: refusal.info };
+    }
+    if (res.status === 400 && /content_blocked/.test(text)) {
+      return { ok: false, status: 400, error: 'This request was blocked by the content policy.' };
+    }
     log.error?.('[agent] chat failed:', res.status, text.slice(0, 300));
-    return fail(res.status === 429 ? 429 : 502, res.status === 429 ? 'The Agent is busy. Please try again in a moment.' : UNAVAILABLE);
+    return {
+      ok: false,
+      status: res.status === 429 ? 429 : 502,
+      error: res.status === 429 ? 'The Agent is busy. Please try again in a moment.' : UNAVAILABLE,
+    };
   }
   const { content = '', tool_calls: toolCalls } = data.choices[0].message;
-  return json({
-    message: {
-      role: 'assistant',
-      content: typeof content === 'string' ? content : '',
-      ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      message: {
+        role: 'assistant',
+        content: typeof content === 'string' ? content : '',
+        ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
+      },
+      finishReason: data.choices[0].finish_reason || null,
     },
-    finishReason: data.choices[0].finish_reason || null,
-  });
-};
+  };
+}
+
+const handleChat = async (body, ctx) => resultToResponse(await requestAgentChat(body?.messages, ctx));
 
 // The chat's computer: the one the page names, renewed, or a new one.
 // -> { sandboxId, started } or { refused }.
@@ -413,8 +504,10 @@ const sandboxFor = async (sandboxId, { key, tokens, fetchImpl, log }) => {
 
 // The Files panel: list OUTPUTS_DIR, or download one file from it. Only a
 // computer that is already running is read; none means no files yet.
-const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, log }) => {
-  const gone = () => (action === 'list' ? json({ running: false, files: [] }) : fail(410, 'This chat’s computer is no longer running, so its files are gone.', { ended: true }));
+const handleFilesData = async (sandboxId, action, body, { key, tokens, fetchImpl, log }) => {
+  const gone = () => (action === 'list'
+    ? { ok: true, status: 200, data: { running: false, files: [] } }
+    : { ok: false, status: 410, error: 'This chat’s computer is no longer running, so its files are gone.', info: { ended: true } });
   if (!sandboxId) return gone();
   const run = (command, timeoutMs) => callMachines(fetchImpl, key, 'run_command', { sandboxId, command, timeoutMs });
   try {
@@ -424,20 +517,22 @@ const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, lo
         const [path, size, modified] = line.split('\t');
         return { path, size: Number(size) || 0, modified: Math.round(Number(modified) * 1000) || 0 };
       }).filter((f) => f.path);
-      return json({ running: true, files: files.slice(0, MAX_LISTED_FILES), more: files.length > MAX_LISTED_FILES });
+      return { ok: true, status: 200, data: { running: true, files: files.slice(0, MAX_LISTED_FILES), more: files.length > MAX_LISTED_FILES } };
     }
     const rel = cleanOutputPath(body?.path);
-    if (!rel) return fail(400, 'That file is not in the outputs folder.');
+    if (!rel) return { ok: false, status: 400, error: 'That file is not in the outputs folder.' };
     // The file's real path must still be inside the folder, so a symlink
     // there can't hand out anything else on the computer.
     const inFolder = `f=$(realpath -e -- ${shellQuote(`${OUTPUTS_DIR}/${rel}`)}) && test -f "$f" && case "$f" in ${OUTPUTS_DIR}/*) ;; *) exit 3;; esac`;
     const size = await run(`${inFolder} && stat -c %s "$f"`, 10_000);
     const bytes = Number(String(size?.stdout ?? '').trim());
-    if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return fail(404, `${rel} is no longer in the outputs folder.`);
-    if (bytes > MAX_DOWNLOAD_BYTES) return fail(413, `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.`);
+    if (size?.exitCode !== 0 || !Number.isFinite(bytes)) return { ok: false, status: 404, error: `${rel} is no longer in the outputs folder.` };
+    if (bytes > MAX_DOWNLOAD_BYTES) {
+      return { ok: false, status: 413, error: `${rel} is ${Math.ceil(bytes / 1024)} KB; downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB. Ask the Agent to compress or split it.` };
+    }
     if (bytes <= DOWNLOAD_CHUNK_BYTES) {
       const encoded = await run(`${inFolder} && base64 -w0 "$f"`, 20_000);
-      return json({ name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() });
+      return { ok: true, status: 200, data: { name: rel.split('/').pop(), size: bytes, base64: String(encoded?.stdout ?? '').trim() } };
     }
     let base64 = '';
     const chunks = Math.ceil(bytes / DOWNLOAD_CHUNK_BYTES);
@@ -445,12 +540,12 @@ const handleFiles = async (sandboxId, action, body, { key, tokens, fetchImpl, lo
       const part = await run(`${inFolder} && dd if="$f" bs=${DOWNLOAD_CHUNK_BYTES} skip=${i} count=1 status=none | base64 -w0`, 20_000);
       base64 += String(part?.stdout ?? '').trim();
     }
-    return json({ name: rel.split('/').pop(), size: bytes, base64 });
+    return { ok: true, status: 200, data: { name: rel.split('/').pop(), size: bytes, base64 } };
   } catch (err) {
     await rethrowRefusal(err, tokens);
     if (/not found|404|not running|does not exist/i.test(`${err.message} ${err.body || ''}`)) return gone();
     log.error?.('[agent] files request failed:', err.message);
-    return fail(502, 'The computer did not respond. Please try again.');
+    return { ok: false, status: 502, error: 'The computer did not respond. Please try again.' };
   }
 };
 
@@ -502,11 +597,13 @@ const buildLintCommand = (targetPath) => {
   ].join('\n');
 };
 
-const handleComputer = async (body, ctx) => {
-  const { key, fetchImpl, log } = ctx;
+// Executes a single computer action (run, read, write, edit, preview, lint,
+// list, download, end) and returns { ok, status, data } or { ok: false, status, error, info }.
+export async function executeComputerAction(body, ctx) {
+  const { key, tokens = null, fetchImpl = globalThis.fetch, log = console } = ctx;
   const action = String(body?.action || '');
   const given = String(body?.sandboxId || '');
-  if (given && !SANDBOX_ID_RE.test(given)) return fail(400, 'Invalid sandboxId.');
+  if (given && !SANDBOX_ID_RE.test(given)) return { ok: false, status: 400, error: 'Invalid sandboxId.' };
   if (action === 'end') {
     if (given) {
       try {
@@ -516,31 +613,55 @@ const handleComputer = async (body, ctx) => {
         if (!/not found|404/i.test(`${err.message} ${err.body || ''}`)) log.warn?.('[agent] could not delete a sandbox:', err.message);
       }
     }
-    return json({ ended: true });
+    return { ok: true, status: 200, data: { ended: true } };
   }
-  if (action === 'list' || action === 'download') return handleFiles(given, action, body, ctx);
-  if (!['run', 'read', 'write', 'edit', 'preview', 'lint'].includes(action)) return fail(400, 'Unknown action.');
+  try {
+    if (action === 'list' || action === 'download') return await handleFilesData(given, action, body, ctx);
+  } catch (err) {
+    if (err instanceof Refusal) {
+      const data = await err.response.clone().json().catch(() => ({}));
+      const { error = UNAVAILABLE, ...info } = data || {};
+      return { ok: false, status: err.response.status, error, info };
+    }
+    throw err;
+  }
+  if (!['run', 'read', 'write', 'edit', 'preview', 'lint'].includes(action)) return { ok: false, status: 400, error: 'Unknown action.' };
   const path = String(body?.path || '');
-  if (['read', 'write', 'edit'].includes(action) && !path) return fail(400, 'Missing path.');
+  if (['read', 'write', 'edit'].includes(action) && !path) return { ok: false, status: 400, error: 'Missing path.' };
   const command = String(body?.command || '');
-  if (action === 'run' && !command.trim()) return fail(400, 'Missing command.');
+  if (action === 'run' && !command.trim()) return { ok: false, status: 400, error: 'Missing command.' };
   const content = String(body?.content ?? '');
-  if (action === 'write' && content.length > 500_000) return fail(413, 'The file is too large to write in one step.');
+  if (action === 'write' && content.length > 500_000) return { ok: false, status: 413, error: 'The file is too large to write in one step.' };
   const oldText = String(body?.old_text ?? '');
   const newText = String(body?.new_text ?? '');
-  if (action === 'edit' && !oldText) return fail(400, 'Missing old_text.');
+  if (action === 'edit' && !oldText) return { ok: false, status: 400, error: 'Missing old_text.' };
   let previewPort = 0;
   let previewPath = '/';
   if (action === 'preview') {
     previewPort = Number(body?.port);
-    if (!Number.isInteger(previewPort) || previewPort < 1 || previewPort > 65535) return fail(400, 'Invalid preview port.');
+    if (!Number.isInteger(previewPort) || previewPort < 1 || previewPort > 65535) return { ok: false, status: 400, error: 'Invalid preview port.' };
     previewPath = cleanPreviewPath(body?.path);
-    if (!previewPath) return fail(400, 'Invalid preview path.');
+    if (!previewPath) return { ok: false, status: 400, error: 'Invalid preview path.' };
   }
 
-  const { sandboxId, started = false, refused } = await sandboxFor(given, ctx);
-  if (refused) return refused;
-  const answer = (result) => json({ sandboxId, started, ...result });
+  let sandbox;
+  try {
+    sandbox = await sandboxFor(given, ctx);
+  } catch (err) {
+    if (err instanceof Refusal) {
+      const data = await err.response.clone().json().catch(() => ({}));
+      const { error = UNAVAILABLE, ...info } = data || {};
+      return { ok: false, status: err.response.status, error, info };
+    }
+    throw err;
+  }
+  const { sandboxId, started = false, refused } = sandbox;
+  if (refused) {
+    const data = await refused.clone().json().catch(() => ({}));
+    const { error = UNAVAILABLE, ...info } = data || {};
+    return { ok: false, status: refused.status, error, info };
+  }
+  const okData = (result) => ({ ok: true, status: 200, data: { sandboxId, started, ...result } });
   try {
     if (action === 'preview') {
       const probe = await callMachines(fetchImpl, key, 'run_command', {
@@ -549,10 +670,10 @@ const handleComputer = async (body, ctx) => {
         timeoutMs: 8000,
       });
       if (probe?.exitCode !== 0) {
-        return answer({ error: `Nothing is listening on port ${previewPort}. Start the server in the background bound to 0.0.0.0 first and check its log.` });
+        return okData({ error: `Nothing is listening on port ${previewPort}. Start the server in the background bound to 0.0.0.0 first and check its log.` });
       }
       const previewUrl = `https://${previewPort}-${sandboxId}.pollinations.app${previewPath}`;
-      return answer({ previewUrl, port: previewPort, path: previewPath });
+      return okData({ previewUrl, port: previewPort, path: previewPath });
     }
     if (action === 'lint') {
       const targetPath = path || '/home/user';
@@ -563,7 +684,7 @@ const handleComputer = async (body, ctx) => {
         timeoutMs: 60_000,
       });
       const exitCode = typeof result === 'object' ? result.exitCode ?? null : null;
-      return answer({
+      return okData({
         ok: exitCode === 0,
         exitCode,
         path: targetPath,
@@ -579,7 +700,7 @@ const handleComputer = async (body, ctx) => {
         cwd: String(body?.cwd || '/home/user'),
         timeoutMs: seconds * 1000,
       });
-      return answer({
+      return okData({
         exitCode: typeof result === 'object' ? result.exitCode ?? null : null,
         stdout: clip(typeof result === 'object' ? result.stdout : result),
         stderr: clip(typeof result === 'object' ? result.stderr : ''),
@@ -596,36 +717,48 @@ const handleComputer = async (body, ctx) => {
         const to = Number.isInteger(endLine) && endLine > 0 ? endLine : lines.length;
         text = lines.slice(from, to).join('\n');
       }
-      return answer({ content: clip(text) });
+      return okData({ content: clip(text) });
     }
     if (action === 'edit') {
       const result = await callMachines(fetchImpl, key, 'read_file', { sandboxId, path });
       const existing = String(typeof result === 'object' ? result.content ?? '' : result);
       const firstIdx = existing.indexOf(oldText);
-      if (firstIdx === -1) return answer({ error: 'old_text was not found in the file.' });
+      if (firstIdx === -1) return okData({ error: 'old_text was not found in the file.' });
       if (existing.indexOf(oldText, firstIdx + 1) !== -1) {
-        return answer({ error: 'old_text matched multiple locations; include more surrounding context.' });
+        return okData({ error: 'old_text matched multiple locations; include more surrounding context.' });
       }
       const updated = existing.replace(oldText, () => newText);
       await callMachines(fetchImpl, key, 'write_file', { sandboxId, path, content: updated });
-      return answer({ edited: true, written: updated.length });
+      return okData({ edited: true, written: updated.length });
     }
     const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
     if (dir) await callMachines(fetchImpl, key, 'run_command', { sandboxId, command: `mkdir -p ${shellQuote(dir)}`, timeoutMs: 10_000 });
     await callMachines(fetchImpl, key, 'write_file', { sandboxId, path, content });
-    return answer({ written: content.length });
+    return okData({ written: content.length });
   } catch (err) {
-    await rethrowRefusal(err, ctx.tokens);
-    if (err.tool) return answer({ error: clip(err.message, 2000) });
+    try {
+      await rethrowRefusal(err, tokens);
+    } catch (refusalErr) {
+      if (refusalErr instanceof Refusal) {
+        const data = await refusalErr.response.clone().json().catch(() => ({}));
+        const { error = UNAVAILABLE, ...info } = data || {};
+        return { ok: false, status: refusalErr.response.status, error, info };
+      }
+    }
+    if (err.tool) return okData({ error: clip(err.message, 2000) });
     log.error?.('[agent] computer request failed:', err.message);
-    return fail(502, 'The computer did not respond. Please try again.');
+    return { ok: false, status: 502, error: 'The computer did not respond. Please try again.' };
   }
-};
+}
+
+const handleComputer = async (body, ctx) => resultToResponse(await executeComputerAction(body, ctx));
 
 // Called by handlePollinationsApi (which has already refused other origins)
 // for /api/pollinations/agent and below. `key` is the user's saved
 // Pollinations key ('' when signed out) and `tokens` its store.
-export async function handleAgentApi(request, path, { key, tokens, fetchImpl = (...args) => fetch(...args), log = console }) {
+export async function handleAgentApi(request, path, {
+  key, tokens, fetchImpl = (...args) => fetch(...args), log = console, allowAgent = null, visitor = '',
+}) {
   if (path === '/api/pollinations/agent') {
     if (request.method !== 'GET') return fail(405, 'Method not allowed.');
     return agentStatus(key, tokens, fetchImpl);
@@ -641,6 +774,10 @@ export async function handleAgentApi(request, path, { key, tokens, fetchImpl = (
   // Ending a computer works without a key only in the sense that there is
   // nothing to end: the sandbox belongs to the key that made it.
   if (!key) return path.endsWith('/computer') && body.action === 'end' ? json({ ended: true }) : fail(401, SIGNED_OUT, { signIn: true });
+  if (path === '/api/pollinations/agent/chat') {
+    const blocked = await enforceAgentAbuse(allowAgent, visitor);
+    if (blocked) return blocked;
+  }
   try {
     return await handlers[path](body, { key, tokens, fetchImpl, log });
   } catch (err) {

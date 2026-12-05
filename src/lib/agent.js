@@ -9,8 +9,12 @@
 // `computer` is one chat's { sandboxId } (createComputer): empty until the
 // first tool call starts a computer, cleared when it ends.
 
+import { generateRunKeyPair, unsealJsonWithPrivateKey } from './agentCrypto.js';
+
 const CHAT = '/api/pollinations/agent/chat';
 const COMPUTER = '/api/pollinations/agent/computer';
+const RUNS = '/api/pollinations/agent/runs';
+const RUN_TOKEN_HEADER = 'x-aicodezero-run-token';
 
 export const createComputer = () => ({ sandboxId: '' });
 
@@ -28,6 +32,35 @@ export const agentStatus = async () => {
 
 export const AGENT_MAX_TURNS = 20;
 
+// Truncates UI `items` and API `messages` at the `itemIndex`-th UI item (a
+// `'user'` bubble), skipping synthetic `[Auto-lint]` user turns in `messages`
+// so editing a past prompt restarts cleanly from that point and drops all
+// subsequent turns.
+export function truncateAgentHistory(items, messages, itemIndex) {
+  const safeItems = Array.isArray(items) ? items : [];
+  const safeMessages = Array.isArray(messages) ? messages : [];
+  if (itemIndex < 0 || itemIndex >= safeItems.length || safeItems[itemIndex]?.kind !== 'user') {
+    return { items: safeItems, messages: safeMessages, cutMsgIndex: safeMessages.length };
+  }
+  let userOrdinal = 0;
+  for (let i = 0; i < itemIndex; i += 1) {
+    if (safeItems[i]?.kind === 'user') userOrdinal += 1;
+  }
+  const realUserIndices = [];
+  for (let i = 0; i < safeMessages.length; i += 1) {
+    const m = safeMessages[i];
+    if (m?.role === 'user' && !String(m.content || '').startsWith('[Auto-lint]')) {
+      realUserIndices.push(i);
+    }
+  }
+  const cutMsgIndex = realUserIndices[userOrdinal] ?? safeMessages.length;
+  return {
+    items: safeItems.slice(0, itemIndex),
+    messages: safeMessages.slice(0, cutMsgIndex),
+    cutMsgIndex,
+  };
+}
+
 // A failure that stops the loop. `signIn` (sign in to Pollinations again,
 // `machines` when the Machines permission is missing), `pollen`, `busy` and
 // `ended` tell the UI what to offer.
@@ -40,18 +73,34 @@ export class AgentError extends Error {
     this.pollen = Boolean(info.pollen);
     this.busy = Boolean(info.busy);
     this.ended = Boolean(info.ended);
+    this.cooldown = Boolean(info.cooldown);
+    this.retryAfterSeconds = Number(info.retryAfterSeconds) || 0;
   }
 }
 
-const post = async (path, body, signal) => {
+const post = async (path, body, signal, extraHeaders = {}) => {
   let res;
   try {
     res = await fetch(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...extraHeaders },
       body: JSON.stringify(body),
       signal,
     });
+  } catch (err) {
+    if (err?.name === 'AbortError') throw err;
+    throw new AgentError('Could not reach the Agent. Check your internet connection and try again.');
+  }
+  let data = null;
+  try { data = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) throw new AgentError(data?.error || `The Agent request failed (${res.status}).`, data || {});
+  return data;
+};
+
+const getJson = async (path, signal, extraHeaders = {}) => {
+  let res;
+  try {
+    res = await fetch(path, { headers: { accept: 'application/json', ...extraHeaders }, signal });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
     throw new AgentError('Could not reach the Agent. Check your internet connection and try again.');
@@ -224,6 +273,128 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
   }
 }
 
+// Starts a durable server-side Agent run that continues even if the user
+// closes the tab or powers off their computer. Generates a local RSA keypair
+// so finished messages and output snapshots are encrypted at rest on the server
+// using a privateKey that never leaves this device.
+export async function startAgentRun({ messages, computer, signal = null }) {
+  const { publicKey, privateKey } = await generateRunKeyPair();
+  const res = await post(
+    RUNS,
+    {
+      messages,
+      publicKey,
+      ...(computer?.sandboxId ? { sandboxId: computer.sandboxId } : {}),
+    },
+    signal,
+  );
+  return { ...res, privateKey };
+}
+
+export async function getAgentRun(runId, runToken, { since = 0, privateKey = '', signal = null } = {}) {
+  const data = await getJson(
+    `${RUNS}/${encodeURIComponent(runId)}${since > 0 ? `?since=${encodeURIComponent(String(since))}` : ''}`,
+    signal,
+    { [RUN_TOKEN_HEADER]: runToken },
+  );
+  if (data.encrypted && data.sealed) {
+    let plain;
+    try {
+      plain = await unsealJsonWithPrivateKey(data.sealed, privateKey);
+    } catch {
+      throw new AgentError('Could not decrypt this Agent run on this device.');
+    }
+    const allEvents = Array.isArray(plain.events) ? plain.events : [];
+    return {
+      ...data,
+      ...plain,
+      events: since > 0 ? allEvents.filter((e) => e.seq > since) : allEvents,
+    };
+  }
+  return data;
+}
+
+export const stopAgentRun = (runId, runToken) => post(
+  `${RUNS}/${encodeURIComponent(runId)}/stop`,
+  {},
+  null,
+  { [RUN_TOKEN_HEADER]: runToken },
+).catch(() => {});
+
+export const deleteAgentRun = (runId, runToken) => fetch(
+  `${RUNS}/${encodeURIComponent(runId)}`,
+  { method: 'DELETE', headers: { [RUN_TOKEN_HEADER]: runToken } },
+).catch(() => {});
+
+export const downloadRunOutputFile = async (runId, runToken, path, privateKey = '') => {
+  const res = await post(
+    `${RUNS}/${encodeURIComponent(runId)}/download`,
+    { path },
+    null,
+    { [RUN_TOKEN_HEADER]: runToken },
+  );
+  const { name, base64 } = res.encrypted && res.envelope
+    ? await unsealJsonWithPrivateKey(res.envelope, privateKey)
+    : res;
+  const bytes = Uint8Array.from(atob(base64 || ''), (c) => c.charCodeAt(0));
+  return { name, blob: new Blob([bytes], { type: 'application/octet-stream' }) };
+};
+
+const waitPoll = (ms, signal) => new Promise((resolve, reject) => {
+  if (signal?.aborted) {
+    reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+    return;
+  }
+  const timer = setTimeout(() => {
+    signal?.removeEventListener('abort', onAbort);
+    resolve();
+  }, ms);
+  const onAbort = () => {
+    clearTimeout(timer);
+    reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+  };
+  signal?.addEventListener('abort', onAbort, { once: true });
+});
+
+// Polls a background Agent run until it finishes, emitting each new event in
+// order. Tolerates brief transient network glitches while polling.
+export async function followAgentRun({ runId, runToken, privateKey = '', computer, since = 0, onEvent: listener = null, signal = null }) {
+  const onEvent = (event) => listener?.(event);
+  let cursor = since;
+  let transientFailures = 0;
+
+  while (true) {
+    if (signal?.aborted) throw signal.reason || new DOMException('Aborted', 'AbortError');
+    let data;
+    try {
+      data = await getAgentRun(runId, runToken, { since: cursor, privateKey, signal });
+      transientFailures = 0;
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      transientFailures += 1;
+      if (transientFailures > 3 || (err instanceof AgentError && (err.signIn || err.pollen || err.machines))) throw err;
+      await waitPoll(1500, signal);
+      continue;
+    }
+
+    if (computer && data.sandboxId !== undefined) computer.sandboxId = data.sandboxId || '';
+    for (const event of (data.events || [])) {
+      if (typeof event.seq === 'number') cursor = Math.max(cursor, event.seq);
+      onEvent(event);
+    }
+
+    if (data.status === 'done' || data.status === 'stopped') return data;
+    if (data.status === 'error') {
+      const err = new AgentError(data.error || 'Something went wrong.', data.errorInfo || {});
+      err.partial = data.messages;
+      err.runData = data;
+      throw err;
+    }
+
+    await waitPoll(650, signal);
+  }
+}
+
 // Deletes the chat's computer, with a request that outlives the page if it
 // is closing.
 export function endComputer(computer) {
@@ -254,7 +425,7 @@ export const downloadOutputFile = async (computer, path) => {
 };
 
 const UPLOAD_WRITE_LIMIT = 400_000;
-const UPLOAD_APPEND_CHARS = 150_000;
+const UPLOAD_APPEND_CHARS = 240_000;
 
 const bytesToBase64 = (bytes) => {
   let binary = '';
