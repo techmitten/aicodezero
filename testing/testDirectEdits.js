@@ -857,6 +857,22 @@ check('videoSize resizes a YouTube embed\'s box or a bare embed, and nothing els
   assert.strictEqual(applyDirectEdit(FIXTURE, el({ tag: 'div', outerHTML: '<div class="card">x</div>' }), { videoSize: 'small' }).reason, 'invalid');
 });
 
+check('videoSrc points an embed at another video, keeping its settings, and only a YouTube embed', () => {
+  const code = '<section>\n  <div style="aspect-ratio: 16 / 9;">\n    <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;mute=1" style="width: 100%; height: 100%;"></iframe>\n  </div>\n</section>';
+  const frame = el({
+    tag: 'iframe',
+    outerHTML: '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&amp;mute=1" style="width: 100%; height: 100%;"></iframe>',
+    attributes: { src: 'https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1', style: 'width: 100%; height: 100%;' },
+  });
+  const changed = applyDirectEdit(code, frame, { videoSrc: { kind: 'video', id: 'aaaaaaaaaaa', start: 0 } });
+  assert.ok(changed.ok, `expected ok, got: ${changed.reason}`);
+  assert.match(changed.code, /<iframe src="https:\/\/www\.youtube\.com\/embed\/aaaaaaaaaaa\?autoplay=1&amp;mute=1" style="width: 100%; height: 100%;"><\/iframe>/);
+  assert.match(changed.summary, /changed the video/);
+  const other = el({ tag: 'iframe', outerHTML: '<iframe src="https://maps.example.com/x"></iframe>', attributes: { src: 'https://maps.example.com/x' } });
+  assert.strictEqual(applyDirectEdit('<p>x</p>\n<iframe src="https://maps.example.com/x"></iframe>', other, { videoSrc: { kind: 'video', id: 'aaaaaaaaaaa' } }).reason, 'invalid');
+  assert.strictEqual(applyDirectEdit(code, frame, { videoSrc: { kind: 'video', id: 'bad' } }).reason, 'invalid');
+});
+
 check('insert refuses empty text, unknown kinds, missing spots and bad positions', () => {
   const heading = el({ tag: 'h1', role: 'heading', text: 'Fresh bread, every morning' });
   assert.strictEqual(applyDirectEdit(FIXTURE, heading, { insert: { kind: 'text', text: '  ', position: 'after' } }).reason, 'invalid');

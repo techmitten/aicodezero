@@ -92,3 +92,50 @@ export const videoSizeStyle = (id) => {
 
 /** Which of VIDEO_SIZES an embed's inline width is, or null. */
 export const videoSizeOf = (width) => VIDEO_SIZES.find((s) => s.width === String(width ?? '').trim())?.id ?? null;
+
+// Which video or playlist a link points at, as a link someone can paste and
+// edit (the watch / playlist address), for the Change video form.
+export const youTubeWatchUrl = (input) => {
+  const target = parseYouTubeUrl(input);
+  if (!target) return '';
+  if (target.kind === 'list') return `https://www.youtube.com/playlist?list=${target.id}`;
+  return `https://www.youtube.com/watch?v=${target.id}${target.start ? `&t=${target.start}` : ''}`;
+};
+
+// Parameters that say which video or where it starts: replaced, not kept.
+const TARGET_PARAMS = new Set(['v', 'list', 'start', 't', 'si', 'index']);
+
+/**
+ * The new embed address when an embed is pointed at another video or
+ * playlist (`target`, from parseYouTubeUrl). The embed's own player settings
+ * (autoplay, mute, controls, loop…) and its privacy-enhanced host are kept;
+ * a loop's `playlist=` (which must name the video itself) follows the new id.
+ * Null when `target` isn't valid.
+ * @param {string} oldSrc
+ * @param {{ kind: 'video' | 'list', id: string, start?: number }} target
+ */
+export const replaceYouTubeVideo = (oldSrc, target) => {
+  const base = youTubeEmbedUrl(target);
+  if (!base) return null;
+  const next = new URL(base);
+  let old = null;
+  try { old = new URL(String(oldSrc ?? ''), 'https://www.youtube.com'); } catch { old = null; }
+  if (old && /(^|\.)youtube-nocookie\.com$/i.test(old.hostname)) next.hostname = 'www.youtube-nocookie.com';
+  if (old) {
+    const oldVideo = parseYouTubeUrl(old.href);
+    for (const [key, value] of old.searchParams) {
+      if (TARGET_PARAMS.has(key) || next.searchParams.has(key)) continue;
+      if (key === 'playlist') {
+        // The loop trick: playlist=<the video's own id>.
+        if (target.kind === 'video' && oldVideo?.kind === 'video' && value === oldVideo.id) next.searchParams.set('playlist', target.id);
+        else if (target.kind === 'video' && oldVideo?.kind !== 'video') continue;
+        else if (target.kind === 'list') continue;
+        else next.searchParams.set('playlist', value);
+        continue;
+      }
+      if (!/^[A-Za-z0-9_.-]{1,40}$/.test(key) || String(value).length > 200) continue;
+      next.searchParams.set(key, value);
+    }
+  }
+  return next.href;
+};

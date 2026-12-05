@@ -5,7 +5,7 @@
 
 import assert from 'node:assert';
 import { test } from 'node:test';
-import { parseYouTubeUrl, youTubeEmbedUrl } from '../src/lib/youtube.js';
+import { parseYouTubeUrl, replaceYouTubeVideo, youTubeEmbedUrl, youTubeWatchUrl } from '../src/lib/youtube.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -51,4 +51,20 @@ test('refuses anything that is not a YouTube video or playlist', () => {
   }
   assert.strictEqual(youTubeEmbedUrl({ kind: 'video', id: '"><x' }), null);
   assert.strictEqual(youTubeEmbedUrl(null), null);
+});
+
+test('Change video keeps the player settings and follows a loop to the new id', () => {
+  const next = parseYouTubeUrl('https://youtu.be/aaaaaaaaaaa?t=5');
+  assert.strictEqual(
+    replaceYouTubeVideo(`https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&mute=1&loop=1&playlist=${ID}&start=30&si=x`, next),
+    'https://www.youtube-nocookie.com/embed/aaaaaaaaaaa?start=5&autoplay=1&mute=1&loop=1&playlist=aaaaaaaaaaa',
+  );
+  assert.strictEqual(replaceYouTubeVideo(`https://www.youtube.com/embed/${ID}?rel=0`, { kind: 'list', id: 'PLabc' }), 'https://www.youtube.com/embed/videoseries?list=PLabc&rel=0');
+  assert.strictEqual(replaceYouTubeVideo(`https://www.youtube.com/embed/${ID}`, { kind: 'video', id: 'bad"id' }), null);
+});
+
+test('the Change video form opens on a pasteable link', () => {
+  assert.strictEqual(youTubeWatchUrl(`https://www.youtube.com/embed/${ID}?start=30&autoplay=1`), `https://www.youtube.com/watch?v=${ID}&t=30`);
+  assert.strictEqual(youTubeWatchUrl('https://www.youtube.com/embed/videoseries?list=PLabc'), 'https://www.youtube.com/playlist?list=PLabc');
+  assert.strictEqual(youTubeWatchUrl('https://example.com/x'), '');
 });

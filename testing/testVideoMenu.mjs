@@ -4,6 +4,8 @@
 //      and the embed (in its own 16:9 box) appears in the preview as a poster.
 //   2. Size: right-click the video's poster, open Size, pick Small, and the
 //      video renders 320 px wide at 16:9; the menu then ticks Small.
+//   3. Change video: the form opens on the current link, and a new link
+//      swaps the video in place, keeping its size.
 //
 //   node testing/testVideoMenu.mjs
 
@@ -124,6 +126,23 @@ try {
   await menu.getByRole('menuitem', { name: 'Size' }).click();
   assert.equal(await menu.getByRole('menuitemradio', { name: /Small/ }).getAttribute('aria-checked'), 'true', 'Small is ticked afterwards');
   console.log('ok - the menu ticks the current size');
+
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
+
+  // 3. Change video: the form opens on the current link; a new one replaces
+  // the video in place and keeps its size.
+  await openVideoMenu();
+  await menu.getByRole('menuitem', { name: 'Change video' }).click();
+  const field = menu.getByLabel('Change YouTube video');
+  assert.equal(await field.inputValue(), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30', 'the form opens on the current link');
+  await field.fill('https://www.youtube.com/watch?v=aaaaaaaaaaa');
+  await menu.getByRole('button', { name: 'Save', exact: true }).click();
+  await menu.waitFor({ state: 'detached' });
+  await live().locator('#watch iframe[data-ab-yt][src="https://www.youtube.com/embed/aaaaaaaaaaa"]').waitFor({ timeout: 10000 });
+  const changed = await live().locator('#watch iframe[data-ab-yt]').evaluate((f) => ({ count: document.querySelectorAll('iframe').length, w: Math.round(f.getBoundingClientRect().width) }));
+  assert.deepEqual(changed, { count: 1, w: 320 }, `one video, still small: ${JSON.stringify(changed)}`);
+  console.log('ok - Change video swaps the video and keeps its size');
 
   assert.deepEqual(pageErrors, [], `no page errors: ${pageErrors.join('; ')}`);
   console.log('\nall video menu checks passed');

@@ -377,7 +377,14 @@ export default function usePreviewBridge({
           // A YouTube embed (or its box) right-clicked, for Size: its inline
           // width, and whether the box uses the padding trick.
           video: video && typeof video === 'object'
-            ? { width: typeof video.width === 'string' ? video.width.slice(0, 40) : '', paddingTrick: video.paddingTrick === true }
+            ? {
+              width: typeof video.width === 'string' ? video.width.slice(0, 40) : '',
+              paddingTrick: video.paddingTrick === true,
+              // For Change video: the embed's address, and its <iframe> when
+              // the box is the menu's subject.
+              src: typeof video.src === 'string' ? video.src.slice(0, 1000) : '',
+              frame: video.frame && typeof video.frame === 'object' && video.frame.tag === 'iframe' ? video.frame : null,
+            }
             : null,
           container: container && typeof container === 'object' && typeof container.tag === 'string' ? container : null,
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,

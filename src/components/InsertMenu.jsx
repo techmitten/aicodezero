@@ -8,7 +8,7 @@ import { AI_IMAGE_ASPECTS, aiImageProviderName, aiImageProvidersWithKey, aspectF
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 import { useAiImageGenerator } from '../hooks/useAiImageGenerator';
 import { requestAiImageReport } from '../lib/aiImageReport';
-import { parseYouTubeUrl, VIDEO_SIZES, videoSizeOf } from '../lib/youtube';
+import { parseYouTubeUrl, VIDEO_SIZES, videoSizeOf, youTubeWatchUrl } from '../lib/youtube';
 
 const EDGE = 8;
 
@@ -31,7 +31,7 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddVideo, onVideoSize, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddVideo, onVideoSize, onVideoUrl, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -82,7 +82,11 @@ export default function InsertMenu({
 
   // Focus moves out of the frame so Escape and the arrow keys reach the menu.
   useEffect(() => {
-    if (['text', 'video', 'ai', 'photos', 'add-photo', 'link', 'add-link', 'ai-image', 'add-ai-image'].includes(mode)) textRef.current?.focus();
+    if (['text', 'video', 'video-url', 'ai', 'photos', 'add-photo', 'link', 'add-link', 'ai-image', 'add-ai-image'].includes(mode)) {
+      textRef.current?.focus();
+      // Change video opens on the current link, selected so a paste replaces it.
+      if (mode === 'video-url') textRef.current?.select?.();
+    }
     else firstRef.current?.focus();
   }, [mode]);
 
@@ -233,6 +237,18 @@ export default function InsertMenu({
           {subject && (
             <>
               {item('duplicate', CopyPlus, 'Duplicate')}
+              {menu.video && onVideoUrl && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="insert-menu-item"
+                  disabled={busy}
+                  onClick={() => { setError(null); setMode('video-url'); }}
+                >
+                  <Link2 size={15} />
+                  <span>Change video</span>
+                </button>
+              )}
               {menu.video && onVideoSize && (
                 <button
                   type="button"
@@ -506,6 +522,16 @@ export default function InsertMenu({
         />
       ) : mode === 'video' ? (
         <VideoForm inputRef={textRef} onAdd={onAddVideo} onCancel={onClose} setError={setError} />
+      ) : mode === 'video-url' ? (
+        <VideoForm
+          inputRef={textRef}
+          heading="Change YouTube video"
+          initialUrl={youTubeWatchUrl(menu.video?.src)}
+          submitLabel="Save"
+          onAdd={onVideoUrl}
+          onCancel={onClose}
+          setError={setError}
+        />
       ) : mode === 'ai' ? (
         <form
           className="insert-menu-form"
@@ -590,11 +616,11 @@ export default function InsertMenu({
   );
 }
 
-// Add Video: a YouTube link (watch, youtu.be, Shorts, live, embed or a
-// playlist), checked as it's typed and shown as a thumbnail once it names a
-// video. Add writes the embed in at the menu's spot.
-function VideoForm({ inputRef, onAdd, onCancel, setError }) {
-  const [url, setUrl] = useState('');
+// Add Video, and Change video on an embed (prefilled with its link): a
+// YouTube link (watch, youtu.be, Shorts, live, embed or a playlist), checked
+// as it's typed and shown as a thumbnail once it names a video.
+function VideoForm({ inputRef, heading = 'Add YouTube video', initialUrl = '', submitLabel = 'Add', onAdd, onCancel, setError }) {
+  const [url, setUrl] = useState(initialUrl);
   const target = parseYouTubeUrl(url);
   const invalid = Boolean(url.trim()) && !target;
 
@@ -613,7 +639,7 @@ function VideoForm({ inputRef, onAdd, onCancel, setError }) {
       className="insert-menu-form"
       onSubmit={(e) => { e.preventDefault(); submit(); }}
     >
-      <label className="insert-menu-label" htmlFor="insert-menu-video">Add YouTube video</label>
+      <label className="insert-menu-label" htmlFor="insert-menu-video">{heading}</label>
       <input
         id="insert-menu-video"
         ref={inputRef}
@@ -646,7 +672,7 @@ function VideoForm({ inputRef, onAdd, onCancel, setError }) {
       </p>
       <div className="insert-menu-actions">
         <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed" disabled={!target}>Add</button>
+        <button type="submit" className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed" disabled={!target}>{submitLabel}</button>
       </div>
     </form>
   );

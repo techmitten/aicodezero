@@ -1481,6 +1481,24 @@ export default function App({ coldStart = false }) {
     if (!video) return { error: 'That isn’t a YouTube video link. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…' };
     return insertAtSpot(insertMenu, { kind: 'video', video });
   }, [insertMenu, insertAtSpot]);
+  // Right-click a YouTube embed > Change video: the embed pointed at another
+  // video or playlist, keeping its player settings. One direct edit.
+  const handleVideoUrl = useCallback((url) => {
+    const video = insertMenu?.video;
+    const frame = video?.frame || (insertMenu?.element?.tag === 'iframe' ? insertMenu.element : null);
+    if (!frame) return { error: 'Right-click a video to change it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const target = parseYouTubeUrl(url);
+    if (!target) return { error: 'That isn’t a YouTube video link. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…' };
+    const result = applyElementChangesRef.current(frame, { videoSrc: target });
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, closeInsertMenu]);
   // Right-click a YouTube embed > Size: its width as one direct edit, kept
   // inside its column at 16:9.
   const handleVideoSize = useCallback((sizeId) => {
@@ -3871,6 +3889,7 @@ export default function App({ coldStart = false }) {
                     onAddText={handleInsertText}
                     onAddVideo={handleInsertVideo}
                     onVideoSize={handleVideoSize}
+                    onVideoUrl={handleVideoUrl}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}
                     galleryImages={galleryImages}

@@ -25,7 +25,7 @@
 import { countExactOccurrences, findFuzzyMatches } from './edits.js';
 import { findFontByStack, insertFontLinks } from './fonts.js';
 import { maskNonMarkup, OPEN_TAG_RE, sourceElementStarts, sourceFingerprint } from './sourcePositions.js';
-import { VIDEO_SIZES, videoSizeStyle, youTubeEmbedUrl } from './youtube.js';
+import { parseYouTubeUrl, replaceYouTubeVideo, VIDEO_SIZES, videoSizeStyle, youTubeEmbedUrl } from './youtube.js';
 
 const escapeHtmlText = (str) => String(str)
   .replace(/&/g, '&amp;')
@@ -1056,6 +1056,19 @@ const applyVideoSize = (code, element, request) => {
   return result.ok ? { ...result, summary: `resized the video to ${label}` } : result;
 };
 
+// Right-click a YouTube embed > Change video: the <iframe>'s src pointed at
+// another video or playlist (`target`, from parseYouTubeUrl), keeping its
+// player settings (replaceYouTubeVideo).
+const applyVideoSrc = (code, element, target) => {
+  if (String(element?.tag || '').toLowerCase() !== 'iframe') return { ok: false, reason: 'invalid' };
+  const oldSrc = element.attributes?.src ?? '';
+  if (!parseYouTubeUrl(oldSrc)) return { ok: false, reason: 'invalid' };
+  const next = replaceYouTubeVideo(oldSrc, target);
+  if (!next) return { ok: false, reason: 'invalid' };
+  const result = applyAttributeChange(code, element, 'src', next);
+  return result.ok ? { ...result, summary: target.kind === 'list' ? 'changed the video to a playlist' : 'changed the video' } : result;
+};
+
 const CONTAINER_SIZE_PROPS = new Set([
   'minWidth', 'maxWidth', 'minHeight', 'height', 'maxHeight', 'aspectRatio', 'width',
   'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius',
@@ -1783,7 +1796,8 @@ const STRUCTURE_KEYS = ['remove', 'duplicate', 'move', 'moveTo', 'insert'];
  * @param {string} code current generated HTML (never carries the preview bridge)
  * @param {object} element the bridge's element-selected payload
  * @param {{ text?: string, style?: Record<string, string>, src?: string, fitImage?: { width: number, height: number }, imageSize?: { width?: number, height?: number },
- *   videoSize?: 'small' | 'medium' | 'large' | 'full' | { size: string, clearPadding?: boolean }, alt?: string, href?: string,
+ *   videoSize?: 'small' | 'medium' | 'large' | 'full' | { size: string, clearPadding?: boolean },
+ *   videoSrc?: { kind: 'video' | 'list', id: string, start?: number }, alt?: string, href?: string,
  *   target?: '_blank' | null, backgroundColor?: string, backgroundImage?: string,
  *   remove?: true, duplicate?: true, move?: -1 | 1,
  *   moveTo?: { target: object, position: 'before' | 'after' },
@@ -1882,6 +1896,7 @@ export const applyDirectEdit = (code, element, changes) => {
     ['fitImage', () => applyFitImage(working, workingElement, changes.fitImage)],
     ['imageSize', () => applyImageSizeChange(working, workingElement, changes.imageSize, changes.containers)],
     ['videoSize', () => applyVideoSize(working, workingElement, changes.videoSize)],
+    ['videoSrc', () => applyVideoSrc(working, workingElement, changes.videoSrc)],
     ['src', () => applyImageSrcChange(working, workingElement, changes.src)],
     ['alt', () => applyAttributeChange(working, workingElement, 'alt', changes.alt)],
     ['title', () => applyAttributeChange(working, workingElement, 'title', changes.title)],

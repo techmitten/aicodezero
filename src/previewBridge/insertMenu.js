@@ -173,7 +173,11 @@ export default `  // -----------------------------------------------------------
       width: String(subject.style.width || ''),
       // The old padding trick (height 0, padding-bottom 56.25%) makes a
       // box's height from its column's width, so resizing it clears that.
-      paddingTrick: subject !== frame && usesPaddingTrick(subject)
+      paddingTrick: subject !== frame && usesPaddingTrick(subject),
+      // For Change video: the embed's address, and the <iframe> itself when
+      // the box is the subject (its src is what gets rewritten).
+      src: String(frame.getAttribute('src') || '').slice(0, 1000),
+      frame: subject !== frame ? buildElementDescription(frame) : null
     });
   }
 
