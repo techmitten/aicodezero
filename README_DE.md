@@ -51,7 +51,6 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 - **Projekt-Bildergalerie („My Images“)** — Lade eigene Assets hoch oder nutze kostenlose Stockfotos über Pixabay und referenziere sie anschließend in deinen Prompts (z. B. *„verwende team-photo im Hero-Bereich“*).
 - **Lokale Spracheingabe** — Diktiere Prompts mithilfe eines integrierten Whisper-Modells, das vollständig lokal auf deinem Gerät läuft – es verlassen keinerlei Audiodaten deinen Rechner.
 - **Automatische Versionierung** — Jede KI-Generierung und manuelle Bearbeitung wird als Snapshot gespeichert, den du jederzeit rückgängig machen oder wiederherstellen kannst.
-- **Token-Schätzung** — Die Kopfzeile des Build-Bereichs schätzt die in jedem Chat verbrauchten Tokens in Echtzeit und zeigt beim Darüberfahren mit der Maus die Aufschlüsselung nach Eingabe, zwischengespeicherter Eingabe und Ausgabe an. Dies ist nur eine Schätzung; die tatsächlichen Kosten findest du auf der Nutzungsseite deines KI-Anbieters.
 
 ### KI & Integrationen
 - **Bring Your Own Key (BYOK)** — Verbinde einen API-Schlüssel von Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter mit konfigurierbaren Reasoning-Stufen der Modelle.

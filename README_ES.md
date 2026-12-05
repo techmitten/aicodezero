@@ -51,7 +51,6 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 - **Galería de imágenes del proyecto («My Images»)** — Sube tus propios recursos u obtén fotos de archivo gratuitas a través de Pixabay, y menciónalas en tus instrucciones (por ejemplo, *"usa team-photo en la sección principal"*).
 - **Entrada de voz local** — Dicta tus instrucciones mediante un modelo Whisper integrado que se ejecuta por completo en tu dispositivo; ningún audio sale de tu equipo.
 - **Control de versiones automático** — Cada generación y edición manual se guarda como una instantánea que puedes deshacer o restaurar en cualquier momento.
-- **Estimación de tokens** — El encabezado del panel Build estima los tokens utilizados en cada chat, contando en tiempo real y mostrando el desglose de entrada, entrada en caché y salida al pasar el cursor. Es solo una estimación; la página de uso de tu proveedor de IA muestra el consumo real facturado.
 
 ### IA e integraciones
 - **Trae tu propia clave (BYOK)** — Conecta una clave de API de Anthropic, OpenAI, Gemini, xAI, DeepSeek u OpenRouter con niveles configurables de razonamiento del modelo.

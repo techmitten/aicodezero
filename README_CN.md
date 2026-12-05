@@ -51,7 +51,6 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 - **项目图片库（“My Images”）** — 上传本地素材或通过 Pixabay 获取免费图库照片，随后即可在提示词中直接引用（例如：*“在首屏横幅区域使用 team-photo”*）。
 - **本地语音输入** — 使用内置的 Whisper 模型进行语音听写，完全在本地设备上运行，任何音频数据都不会离开你的电脑。
 - **自动版本控制** — 每一次 AI 生成和手动编辑都会保存为快照，随时可以撤销或恢复到任意历史版本。
-- **Token 用量估算** — 构建面板（Build）顶部会实时统计当前对话的预估 Token 消耗量，鼠标悬停可查看输入、缓存输入和输出的详细分布。该数值仅供参考，实际费用请以 AI 服务商的账单页面为准。
 
 ### AI 与扩展集成
 - **自带 API 密钥（BYOK）** — 支持接入 Anthropic、OpenAI、Gemini、xAI、DeepSeek 或 OpenRouter 的 API 密钥，并可自定义模型推理深度。

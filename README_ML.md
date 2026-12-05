@@ -51,7 +51,6 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 - **Gallerija tal-Istampi tal-Proġett ("My Images")** — Tella' l-istampi tiegħek jew iġbed ritratti bla ħlas permezz ta' Pixabay, imbagħad irreferi għalihom fil-prompts tiegħek (eż., *"uża team-photo fis-sezzjoni hero"*).
 - **Input bil-Vuċi Lokali** — Iddetta l-prompts tiegħek permezz ta' mudell Whisper integrat li jaħdem kompletament fuq it-tagħmir tiegħek—l-ebda awdjo qatt ma joħroġ mill-kompjuter tiegħek.
 - **Verżjonar Awtomatiku** — Kull ġenerazzjoni u kull editjar manwali jiġu salvati bħala snapshot li tista' tħassar (undo) jew tirrestawra f'kull ħin.
-- **Stima tat-Tokens** — Il-header tal-pannell Build jistma t-tokens li ntużaw f'kull chat, b'għadd live u tqassim tal-input, cached input u output meta tpoġġi l-maws fuqu. Din hija biss stima; il-paġna tal-użu tal-fornitur tal-IA tiegħek turi l-ħlas attwali.
 
 ### IA u Integrazzjonijiet
 - **Ġib iċ-Ċavetta Tiegħek (BYOK)** — Qabbad ċavetta tal-API minn Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter b'livelli konfigurabbli ta' raġunament tal-mudell.
