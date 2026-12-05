@@ -1,9 +1,10 @@
 import '../styles/app/hero-landing.css';
 import '../styles/app/studio-choice.css';
 import '../styles/app/starter-ideas.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TriangleAlert, RotateCcw, X, Sparkles, Smartphone, AppWindow, Gamepad2, Bot, Github } from 'lucide-react';
 import { GITHUB_URL, DISCORD_URL } from '../lib/constants';
+import { WIDE_LAYOUT_QUERY } from '../lib/config';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import DiscordIcon from './DiscordIcon';
 import HeroSidebar from './HeroSidebar';
@@ -111,9 +112,18 @@ const prefersReducedMotion = () => (
   typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 );
 
+const wideLayoutMql = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(WIDE_LAYOUT_QUERY) : null;
+const subscribeWideLayout = (onChange) => {
+  if (!wideLayoutMql) return () => {};
+  wideLayoutMql.addEventListener('change', onChange);
+  return () => wideLayoutMql.removeEventListener('change', onChange);
+};
+const getWideLayoutSnapshot = () => (wideLayoutMql ? wideLayoutMql.matches : true);
+const getWideLayoutServerSnapshot = () => true;
+
 // The heading ("Let's build …") names the current studio; all three share
 // one subtitle.
-const SUBTITLE = 'Describe it in plain words, then publish in one click.';
+const SUBTITLE = 'Describe it, then publish in one click.';
 
 const COPY = {
   auto: {
@@ -140,7 +150,7 @@ const COPY = {
     eyebrow: 'Agent',
     titleLead: 'Live ',
     titleNoun: 'Agent',
-    subtitle: 'Runs code, installs packages and works with files.',
+    subtitle: 'Runs code, installs packages, edits files.',
   },
 };
 
@@ -186,6 +196,7 @@ export default function HeroLanding({
   ...sidebarProps
 }) {
   const rail = useHeroRail({ held: railHeld });
+  const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
   // is in the workspace, so there is no Ask copy.
@@ -272,8 +283,8 @@ export default function HeroLanding({
           </div>
         ) : (
         <main className="hero-stage hero-stage-first flex-1 min-w-0 overflow-y-auto chat-scrollbar animate-fade-in">
-          {/* Aurora light behind the composer (light theme only; hero-landing.css). */}
-          {theme === 'light' && (
+          {/* Aurora light behind the composer (light theme, wide desktop layout only; hero-landing.css). */}
+          {theme === 'light' && isWideLayout && (
             <div className="hero-aurora" aria-hidden="true">
               <StudioAurora colors={AURORA_COLORS[studioMode] || AURORA_COLORS.auto} />
             </div>

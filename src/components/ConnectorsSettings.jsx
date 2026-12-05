@@ -279,7 +279,7 @@ const TAB_NAMES = { services: 'Extensions', tools: 'Tools' };
 // The dashed tiles (Request an extension, More coming soon): the cards' fill,
 // so they don't show the darker tray behind them, but dashed and flat so
 // they read as something other than a connector.
-const DASHED_TILE = 'flex flex-col items-start gap-3 rounded-xl border border-dashed border-slate-300 bg-surface p-4 text-left dark:border-white/20 dark:bg-[#1f1f1f]';
+const DASHED_TILE = 'flex gap-3 rounded-xl border border-dashed border-slate-300 bg-surface p-4 text-left dark:border-white/20 dark:bg-[#1f1f1f]';
 
 // `pageStack` / `onPageStackChange` let SettingsModal keep the open page while
 // another settings tab is shown (this component unmounts then); without them
@@ -368,27 +368,32 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
           <ArrowLeft size={14} aria-hidden="true" />
           {backLabel}
         </button>
-        <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-indigo-600">
-            <Icon size={22} aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-base font-bold text-slate-900">{name}{beta && <BetaBadge />}</h3>
-            <p className="mt-0.5 text-xs leading-snug text-slate-600">{description}</p>
+        {/* Below sm, the description and link drop to a full-width row so they
+            don't get squeezed next to "How it works" (and at very narrow widths
+            "How it works" wraps rather than crushing the title). */}
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-y-0.5">
+          <div className="flex min-w-38 flex-1 items-center gap-3 sm:contents">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-indigo-600 sm:row-span-2">
+              <Icon size={22} aria-hidden="true" />
+            </span>
+            <h3 className="min-w-0 text-base font-bold text-slate-900 sm:self-start">{name}{beta && <BetaBadge />}</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => setInfoOpen(true)}
+            className="shrink-0 self-center inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:row-span-2 sm:self-start"
+          >
+            <Info size={14} aria-hidden="true" />
+            How it works
+          </button>
+          <div className="w-full min-w-0 sm:w-auto sm:col-start-2">
+            <p className="text-xs leading-snug text-slate-600">{description}</p>
             {homeUrl && (
               <ConfirmedLink href={homeUrl} why={`To read about ${name} on its own website.`} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">
                 {homeLinkLabel}<ExternalLink size={11} aria-hidden="true" />
               </ConfirmedLink>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => setInfoOpen(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            <Info size={14} aria-hidden="true" />
-            How it works
-          </button>
         </div>
         <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200 pt-4">
           {CONNECTOR_DEFINITIONS[openId].gallery
@@ -451,11 +456,14 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
 
   return (
     <div ref={rootRef}>
-      <p className="mb-4 text-xs leading-snug text-slate-600">
-        {kind === 'tools'
-          ? 'Built into AI Code Zero, with no account or key to set up. Turn one on and the AI uses it in your projects. The web search tools use your AI provider’s key: the one for your provider says “In use”.'
-          : 'Connect services and the AI will wire them into your projects. Pick one to set it up.'}
-      </p>
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-slate-900">{kind === 'tools' ? 'Tools' : 'Extensions'}</h3>
+        <p className="mt-0.5 text-xs leading-snug text-slate-600">
+          {kind === 'tools'
+            ? 'Built into AI Code Zero, with no account or key to set up. Turn one on and the AI uses it in your projects. The web search tools use your AI provider’s key: the one for your provider says “In use”.'
+            : 'Connect services and the AI will wire them into your projects. Pick one to set it up.'}
+        </p>
+      </div>
       {/* The cards and the modal are both bg-surface, so they sit on a recessed
           tray to read as separate, raised tiles. On dark, shadows barely show
           and surface equals the modal, so the cards also get a lighter fill. */}
@@ -483,7 +491,7 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
         <button
           type="button"
           onClick={() => setRequestOpen(true)}
-          className={`${DASHED_TILE} transition-transform duration-100 active:translate-y-px active:scale-[0.98] motion-reduce:active:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`}
+          className={`${DASHED_TILE} flex-col items-start transition-transform duration-100 active:translate-y-px active:scale-[0.98] motion-reduce:active:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500`}
         >
           <span className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600">
             <Plus size={20} aria-hidden="true" />
@@ -497,7 +505,7 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
         {/* Not a button: there's nothing to open yet. Same dashed tile as
             "Request an extension" so it reads as a placeholder, not a tool. */}
         {kind === 'tools' && (
-          <div className={`${DASHED_TILE} sm:col-span-2 !flex-row !items-center`}>
+          <div className={`${DASHED_TILE} flex-row items-center sm:col-span-2`}>
             <span className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-600">
               <PackagePlus size={20} aria-hidden="true" />
             </span>

@@ -103,6 +103,7 @@ export default function useProjects({ workspace }) {
       setCurrentChatSessionId(migrated.currentChatSessionId);
       setStudioMode(normalizeStudioMode(projectData.studioMode));
       if (projectData.studioMode === 'agent') openAgentChat(projectId, projectData.agent);
+      else setAgentSession?.(null);
       setCodebaseMeta(projectData.codebase || null);
       // The bytes load in the background (useImageGallery); a backup restored
       // elsewhere has the list but not the images.
@@ -120,7 +121,7 @@ export default function useProjects({ workspace }) {
     } catch (err) {
       logError(`Could not load project ${projectId}`, err);
     }
-  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat]);
+  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
 
   const saveProject = useCallback(async (params = {}) => {
     const {
@@ -331,6 +332,7 @@ export default function useProjects({ workspace }) {
     setCurrentChatSessionId(migrated.currentChatSessionId);
     setStudioMode(normalizeStudioMode(project.studioMode));
     if (project.studioMode === 'agent') openAgentChat(project.id, project.agent);
+    else setAgentSession?.(null);
     setCodebaseMeta(project.codebase || null);
     // As in loadProjectById: the gallery is per project, and the next save
     // writes whatever is loaded here into this project.
@@ -339,6 +341,9 @@ export default function useProjects({ workspace }) {
     setChatUsage(normalizeChatUsage(project.chatUsage));
     if (migrated.versions && migrated.versions[project.currentVersionIndex]) {
       setFiles(versionFiles(migrated.versions[project.currentVersionIndex]));
+      setActivePage(LANDING_PAGE);
+    } else {
+      setFiles({});
       setActivePage(LANDING_PAGE);
     }
     setIsProjectsListOpen(false);

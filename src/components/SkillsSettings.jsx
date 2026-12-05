@@ -113,9 +113,12 @@ export default function SkillsSettings({ enabled, onEnabledChange }) {
 
   return (
     <div ref={rootRef}>
-      <p className="mb-4 text-xs leading-snug text-slate-600">
-        Abilities built into the AI. Turn a skill on to let it work in your projects, and call it from the chat whenever you need it by typing / and its name, for example “/clarify Add a checkout page”.
-      </p>
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-slate-900">Skills</h3>
+        <p className="mt-0.5 text-xs leading-snug text-slate-600">
+          Abilities built into the AI. Turn a skill on to let it work in your projects, and call it from the chat whenever you need it by typing / and its name, for example “/clarify Add a checkout page”.
+        </p>
+      </div>
       <div className="grid grid-cols-1 gap-4 rounded-2xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-200/70 sm:grid-cols-2 sm:p-4">
         {SKILLS.map((s) => (
           <ConnectorCard

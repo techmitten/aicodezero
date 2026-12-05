@@ -370,6 +370,13 @@
   text-wrap: pretty;
 }
 
+@media (max-width: 639px) {
+  .hero-subtitle {
+    font-size: clamp(0.75rem, 3.6vw, 0.9375rem);
+    white-space: nowrap;
+  }
+}
+
 /* ===== Build canvas =====
    The empty stage is a drafting grid that fades out radially around the
    composer, like the artboard the app is about to be drawn on. Lines are
@@ -1426,6 +1433,15 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(34% 26% at 50% 50%, rgb(243 244 248 / 0.6), transparent 100%);
+}
+
+/* Disabled in mobile view (below lg or touch-only): on tall narrow screens the
+   aurora stretches down behind the headline and compresses its stops into a
+   rainbow band, so mobile keeps the clean drafting-grid paper instead. */
+@media (max-width: 1023px), ((hover: none) and (pointer: coarse)) {
+  .hero-aurora {
+    display: none;
+  }
 }
 
 /* A bolder, tighter headline, set a size up: the page's one loud element. */

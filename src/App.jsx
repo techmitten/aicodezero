@@ -2940,6 +2940,7 @@ export default function App({ coldStart = false }) {
       setIsProjectsListOpen(false);
       setPendingLeave({ project });
     } else {
+      if (project.studioMode !== 'agent') setAgentSignIn(null);
       loadProject(project);
     }
   };

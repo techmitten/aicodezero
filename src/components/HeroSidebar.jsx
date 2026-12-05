@@ -331,7 +331,7 @@ export default function HeroSidebar({
       onKeyDown={onKeyDown}
     >
       <div className={`hero-rail-brand flex items-center gap-2 px-1.5 ${collapsed ? 'is-collapsed' : ''}`}>
-        {/* The brand logo pairs the favicon wave mark with the "Code Zero"
+        {/* The brand logo pairs the favicon wave mark with the "Ai Code Zero"
             wordmark: the wave mark stays anchored when the desktop rail collapses
             to icons, while the wordmark fades out. */}
         {(() => {
@@ -341,8 +341,8 @@ export default function HeroSidebar({
                 <img src="/favicon.svg" alt="" width={512} height={512} className="hero-rail-logo-mark" draggable={false} />
               </span>
               <span className="hero-rail-wordmark" aria-hidden="true">
-                <img src="/aicodezero-logo-text-dark.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
-                <img src="/aicodezero-logo-text-light.svg" alt="" width={1466} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
+                <img src="/aicodezero-logo-dark.svg" alt="" width={1756} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
+                <img src="/aicodezero-logo-light.svg" alt="" width={1756} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
               </span>
             </>
           );
