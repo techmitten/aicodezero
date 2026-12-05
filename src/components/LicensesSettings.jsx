@@ -5,6 +5,7 @@ import { SettingRow, FIELD_CLASS } from './SettingControls';
 import { isDesktop } from '../lib/desktop';
 import { REACT_BITS_LICENSE } from '../lib/reactBitsLicense';
 import { PUTER_LICENSE } from '../lib/puterLicense';
+import { POLLINATIONS_LICENSE } from '../lib/pollinationsLicense';
 
 // Settings → About → Licenses: AI Code Zero's own license and credits for the open
 // source code it ships. The package list is generated from what each build
@@ -40,6 +41,17 @@ const PUTER = {
   license: 'Apache-2.0',
   homepage: 'https://github.com/HeyPuter/puter',
   text: PUTER_LICENSE,
+};
+
+// Not an npm package either: the Pollinations extension, Agent studio and
+// in-app AI features connect to Pollinations.ai's open-source platform and API
+// (pollinationsApi.js, pollinationsHelper.js), so it's credited here by hand.
+const POLLINATIONS = {
+  name: 'Pollinations.ai',
+  author: 'pollinations.ai',
+  license: 'MIT',
+  homepage: 'https://github.com/pollinations/pollinations',
+  text: POLLINATIONS_LICENSE,
 };
 
 const LINK_CLASS = 'inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline';
@@ -155,6 +167,7 @@ export default function LicensesSettings() {
           {(data?.extras || []).map((entry) => <LicenseEntry key={entry.name} {...entry} />)}
           <LicenseEntry {...REACT_BITS} />
           <LicenseEntry {...PUTER} />
+          <LicenseEntry {...POLLINATIONS} />
           {isDesktop && (
             <div className="py-2.5">
               <p className="text-sm font-semibold text-slate-900">Chromium</p>
