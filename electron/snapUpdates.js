@@ -7,7 +7,7 @@ export function createSnapUpdateCheck({ fetchImpl = fetch, arch = process.arch, 
   let cached = null;
   return async ({ current, force = false }) => {
     if (!cached || force || now() - cached.checkedAt >= CHECK_INTERVAL_MS) {
-      const response = await fetchImpl('https://api.snapcraft.io/v2/snaps/info/appblips', {
+      const response = await fetchImpl('https://api.snapcraft.io/v2/snaps/info/aicodezero', {
         headers: { 'Snap-Device-Series': '16', 'Snap-Device-Architecture': architecture },
         signal: AbortSignal.timeout(10000),
       });

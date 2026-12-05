@@ -116,9 +116,9 @@ assert.deepEqual(store.opened, [store.href]);
 const snap = await otherInstall({ snap: true });
 assert.equal(snap.check.store, 'snap', 'main reports a snap install');
 assert.equal(snap.label, 'Open App Center');
-assert.equal(snap.href, 'snap://appblips');
+assert.equal(snap.href, 'snap://aicodezero');
 assert.match(snap.text, /Close AI Code Zero/);
-assert.deepEqual(snap.opened, ['snap://appblips']);
+assert.deepEqual(snap.opened, ['snap://aicodezero']);
 assert.deepEqual(snap.githubCalls, [], 'a snap install never asks GitHub');
 
 const other = await otherInstall();
