@@ -4,7 +4,7 @@
 # only through the Microsoft Store (npm run desktop:store, built by hand on a
 # Windows PC, see notes/RELEASING.md); the win: section below exists only to give
 # that package an icon, not to build a Windows installer.
-# legacy AppBlips ids (appId, appx identity, snap name): store-registered,
+# legacy AppBlips ids (appId, appx identity): store-registered,
 # so they stay after the AI Code Zero rename.
 appId: com.appblips.desktop
 productName: AI Code Zero
@@ -55,6 +55,7 @@ appx:
   capabilities: [microphone]
   artifactName: AICodeZero-Store-${version}.${ext}
 linux:
+  executableName: aicodezero
   target:
     - target: AppImage
       arch: [x64]
@@ -81,8 +82,7 @@ deb:
 # Snap Store package, for Ubuntu's App Center. The Desktop workflow uploads it
 # to the stable channel (see notes/RELEASING.md). snapd updates it;
 # electron/updater.js checks the Snap Store for update notices.
-# The name is package.json's "name" (appblips, kept from the old AppBlips
-# name: renaming it would mean a new Snap Store listing).
+# The snap name comes from linux.executableName (aicodezero).
 # core24 is built by snapcraft inside an LXD container (useLXD), with the gnome
 # extension supplying the desktop libraries and the usual desktop plugs, so the
 # build machine needs LXD (the workflow sets it up). Plugs:
@@ -96,7 +96,7 @@ deb:
 #   removable-media: projects folders on USB drives (Choose folder)
 # password-manager-service and audio-record aren't connected automatically
 # until the Snap Store grants auto-connection; until then the user runs
-# `snap connect appblips:<plug>`.
+# `snap connect aicodezero:<plug>`.
 # The summary, description and icon are also the store listing's: after a
 # change, push them with `snapcraft upload-metadata` (see notes/RELEASING.md).
 snapcraft:
