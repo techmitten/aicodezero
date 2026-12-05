@@ -14,6 +14,7 @@
 import { chromium } from '@playwright/test';
 import { injectPreviewBridge } from '../src/previewBridge.js';
 import { applyDirectEdit, buildSpotEditPrompt, copyElementSource } from '../src/lib/directEdits.js';
+import { parseYouTubeUrl } from '../src/lib/youtube.js';
 
 const FIXTURE = `<!DOCTYPE html>
 <html lang="en">
@@ -140,6 +141,59 @@ try {
     check('insert applies', result?.ok, result?.reason || result?.summary);
     check('text lands right after the heading',
       result?.ok && /<h2>Features<\/h2>\n {4}<p>Brand new<\/p>\n {4}<p class="lede">/.test(result.code));
+
+    // Add Video at the same spot: the embed lands there and, rendered, fills
+    // the column at 16:9 and shows as the bridge's YouTube poster.
+    const video = parseYouTubeUrl('https://youtu.be/dQw4w9WgXcQ?t=30');
+    const withVideo = menu?.spot && applyDirectEdit(FIXTURE, menu.spot.target, { insert: { kind: 'video', video, position: menu.spot.position } });
+    check('video insert applies, the embed in its own box',
+      withVideo?.ok && /<h2>Features<\/h2>\n {4}<div style="width: 100%; max-width: 100%; aspect-ratio: 16 \/ 9;">\n {6}<iframe src="https:\/\/www\.youtube\.com\/embed\/dQw4w9WgXcQ\?start=30"[^>]*><\/iframe>\n {4}<\/div>\n {4}<p class="lede">/.test(withVideo.code),
+      withVideo?.reason);
+    if (withVideo?.ok) {
+      const injectedVideo = injectPreviewBridge(withVideo.code, { touchEnabled: false });
+      await page.evaluate((t) => { window.__token = t; }, injectedVideo.token);
+      await page.evaluate((h) => window.__setSrc(h), injectedVideo.srcDoc);
+      await page.waitForTimeout(50);
+      frame = page.frames().find((x) => x !== page.mainFrame());
+      await frame.waitForSelector('#features iframe', { timeout: 10000 });
+      const shape = await frame.evaluate(() => {
+        const f = document.querySelector('#features iframe');
+        const r = f.getBoundingClientRect();
+        return { width: r.width, height: r.height, column: f.parentElement.parentElement.clientWidth, poster: f.hasAttribute('data-ab-yt') };
+      });
+      check('the embed fills its column at 16:9', Math.abs(shape.width - shape.column + 64) < 2 && Math.abs(shape.width / shape.height - 16 / 9) < 0.02, JSON.stringify(shape));
+      check('and shows as the YouTube poster in the preview', shape.poster);
+
+      // Right-click on the poster (a nested frame) while editing: the bridge
+      // opens the menu on the embed, offered with its sizes.
+      await setEditing(true);
+      const box = await rectOf('#features iframe');
+      const videoMenus = await rightClick(box.left + 40, box.top + 30);
+      const vm = videoMenus[0];
+      check('right-clicking the video poster opens the menu on the embed\'s box',
+        videoMenus.length === 1 && vm?.element?.tag === 'div' && /<iframe/.test(vm.element.outerHTML) && vm?.video && vm.video.width === '100%', JSON.stringify(vm && { tag: vm.element?.tag, video: vm.video }));
+      check('and outlines the box', await frame.evaluate(() => /dashed/.test(document.querySelector('#features iframe').parentElement.style.outline)));
+      check('the menu opens where the pointer is', Math.round(vm?.x) === Math.round(box.left + 40) && Math.round(vm?.y) === Math.round(box.top + 30), JSON.stringify(vm && { x: vm.x, y: vm.y }));
+      check('the reported embed has no poster markup', vm?.element && !/srcdoc|data-ab-yt/.test(vm.element.outerHTML));
+      const resized = vm?.element && applyDirectEdit(withVideo.code, vm.element, { videoSize: 'small' });
+      check('Size > Small rewrites the embed width in the source',
+        resized?.ok && /<div style="width: 320px; max-width: 100%; height: auto; aspect-ratio: 16 \/ 9;">\n {6}<iframe [^>]*style="display: block; width: 100%; height: 100%; border: 0;"/.test(resized.code),
+        resized?.reason || resized?.code?.match(/<div style[^>]*>\s*<iframe[^>]*>/)?.[0]);
+      if (resized?.ok) {
+        const injectedSmall = injectPreviewBridge(resized.code, { touchEnabled: false });
+        await page.evaluate((t) => { window.__token = t; }, injectedSmall.token);
+        await page.evaluate((h) => window.__setSrc(h), injectedSmall.srcDoc);
+        await page.waitForTimeout(50);
+        frame = page.frames().find((x) => x !== page.mainFrame());
+        await frame.waitForSelector('#features iframe', { timeout: 10000 });
+        const small = await rectOf('#features iframe');
+        check('and the small video renders 320 wide at 16:9', Math.round(small.width) === 320 && Math.abs(small.width / small.height - 16 / 9) < 0.02, JSON.stringify(small));
+      }
+      await setEditing(false);
+      const offMenus = await rightClick(box.left + 40, box.top + 30);
+      check('no menu from the poster while editing is off', offMenus.length === 0, `${offMenus.length}`);
+      await fresh();
+    }
 
     // A second right-click moves the spot; still one line.
     const card = await rectOf('.card:nth-child(2)');
@@ -319,6 +373,34 @@ try {
     const menus = await rightClick(h2.left + 30, h2.top + 4);
     check('no insert menu while editing is off', menus.length === 0, `${menus.length}`);
     check('the browser menu is not blocked', (await frame.evaluate(() => window.__prevented)) === false);
+  }
+
+  // --- generated embeds: the aspect box around the player is what's sized ----
+  const WRAPPED = {
+    'an absolute-fill box': '<div style="position: relative; width: 100%; aspect-ratio: 16 / 9;">\n    <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0;"></iframe>\n  </div>',
+    'a padding-trick box': '<div style="position: relative; height: 0; padding-bottom: 56.25%;">\n    <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"></iframe>\n  </div>',
+  };
+  const renderEditing = async (code) => {
+    const injected = injectPreviewBridge(code, { touchEnabled: false });
+    await page.evaluate((t) => { window.__token = t; window.__menus = []; }, injected.token);
+    await page.evaluate((h) => window.__setSrc(h), injected.srcDoc);
+    await page.waitForTimeout(50);
+    frame = page.frames().find((x) => x !== page.mainFrame());
+    await frame.waitForSelector('#v iframe[data-ab-yt]', { timeout: 10000 });
+    await setEditing(true);
+    return rectOf('#v iframe');
+  };
+  for (const [name, box] of Object.entries(WRAPPED)) {
+    const code = `<!DOCTYPE html><html><body style="margin:0">\n<section id="v" style="padding: 32px;">\n  <h2>Watch</h2>\n  ${box}\n  <p>After</p>\n</section>\n</body></html>`;
+    const before = await renderEditing(code);
+    const [vm] = await rightClick(before.left + 40, before.top + 30);
+    check(`${name}: the menu's subject is the box`, vm?.element?.tag === 'div' && Boolean(vm?.video), JSON.stringify(vm && { tag: vm.element?.tag, video: vm.video }));
+    const resized = vm?.element && applyDirectEdit(code, vm.element, { videoSize: { size: 'small', clearPadding: vm.video?.paddingTrick } });
+    check(`${name}: Small applies`, resized?.ok, resized?.reason);
+    if (resized?.ok) {
+      const after = await renderEditing(resized.code);
+      check(`${name}: the player renders 320 x 180`, Math.round(after.width) === 320 && Math.round(after.height) === 180, JSON.stringify(after));
+    }
   }
 } finally {
   await browser.close();

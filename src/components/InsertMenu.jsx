@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlertTriangle, Check, ChevronLeft, ChevronRight, ClipboardPaste, Copy, CopyPlus, FileText, Flag, FolderOpen, Globe, ImagePlus, Images, Link2, Loader2, Lock, Navigation, Scissors, Search, Sparkles, Trash2, Type, Upload, Wand2,
+  AlertTriangle, Check, ChevronLeft, ChevronRight, ClipboardPaste, Copy, CopyPlus, FileText, Flag, FolderOpen, Globe, ImagePlus, Images, Link2, Loader2, Lock, Maximize2, Navigation, Scissors, Search, Sparkles, Trash2, Type, Upload, Video, Wand2,
 } from 'lucide-react';
 import { searchPhotoLibrary, photoThumbnail } from '../lib/unsplash';
 import { AI_IMAGE_ASPECTS, aiImageProviderName, aiImageProvidersWithKey, aspectForRect } from '../lib/aiImages';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 import { useAiImageGenerator } from '../hooks/useAiImageGenerator';
 import { requestAiImageReport } from '../lib/aiImageReport';
+import { parseYouTubeUrl, VIDEO_SIZES, videoSizeOf } from '../lib/youtube';
 
 const EDGE = 8;
 
@@ -23,13 +24,14 @@ const SUBJECT_LABELS = { heading: 'Heading', text: 'Text', image: 'Image' };
 // and Add AI image elsewhere: describe it, generate, then replace or add (the
 // image also goes into My images). Anywhere: Ask AI (a request for this spot, which App
 // quotes from the source), or paste what was copied, or add
-// a text container or an uploaded image, at the spot the frame marked with
+// a text container, a YouTube video (Add Video: paste its link) or an
+// uploaded image, at the spot the frame marked with
 // its insertion line. Opens at the pointer (screen coordinates from
 // usePreviewBridge), portaled to <body> so the device zoom and the preview
 // pane's clipping don't reach it. Using the page again closes it from the
 // frame's side (insert-menu-dismissed).
 export default function InsertMenu({
-  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
+  menu, canPaste = false, clipboardLabel = '', containerLock = false, onElementAction, onAskAI, onNavigate, onEditLink, onAddLink, linkPages = [], onAddText, onAddVideo, onVideoSize, onAddImage, onReplaceImage, galleryImages = [], galleryBytesVersion = 0, onPickGalleryImage, onAddGalleryImage, photoLibrary = false, onPickPhoto, onAddPhoto, aiImages = null, onAddAiImage, onReplaceWithAiImage, onPinnedChange, onClose,
 }) {
   const [mode, setMode] = useState('menu');
   const [text, setText] = useState('');
@@ -43,6 +45,10 @@ export default function InsertMenu({
   const fileRef = useRef(null);
   const canAdd = Boolean(menu.spot);
   const subject = menu.element;
+  // A right-clicked YouTube embed is reported as a container; it's named
+  // (and resized) as a video.
+  const subjectLabel = menu.video ? 'Video' : (SUBJECT_LABELS[subject?.role] || 'Element');
+  const currentVideoSize = menu.video ? videoSizeOf(menu.video.width) : null;
 
   // Kept on screen: flipped to the pointer's other side when it would run
   // off the right or bottom edge, and placed again whenever it changes size
@@ -76,7 +82,7 @@ export default function InsertMenu({
 
   // Focus moves out of the frame so Escape and the arrow keys reach the menu.
   useEffect(() => {
-    if (['text', 'ai', 'photos', 'add-photo', 'link', 'add-link', 'ai-image', 'add-ai-image'].includes(mode)) textRef.current?.focus();
+    if (['text', 'video', 'ai', 'photos', 'add-photo', 'link', 'add-link', 'ai-image', 'add-ai-image'].includes(mode)) textRef.current?.focus();
     else firstRef.current?.focus();
   }, [mode]);
 
@@ -208,7 +214,7 @@ export default function InsertMenu({
           )}
           {subject && (
             <>
-              <div className="insert-menu-heading">{SUBJECT_LABELS[subject.role] || 'Element'}</div>
+              <div className="insert-menu-heading">{subjectLabel}</div>
               {item('cut', Scissors, 'Cut', { focus: !menu.link && !menu.textSelection })}
               {item('copy', Copy, 'Copy')}
             </>
@@ -227,6 +233,20 @@ export default function InsertMenu({
           {subject && (
             <>
               {item('duplicate', CopyPlus, 'Duplicate')}
+              {menu.video && onVideoSize && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-haspopup="menu"
+                  className="insert-menu-item"
+                  disabled={busy}
+                  onClick={() => { setError(null); setMode('video-size'); }}
+                >
+                  <Maximize2 size={15} />
+                  <span>Size</span>
+                  <ChevronRight size={14} className="insert-menu-item-meta" aria-hidden="true" />
+                </button>
+              )}
               {subject.role === 'image' && (
                 <>
                   <button
@@ -314,6 +334,18 @@ export default function InsertMenu({
             <span>{busy ? 'Adding image…' : 'Add Image'}</span>
             {!busy && <ChevronRight size={14} className="insert-menu-item-meta" aria-hidden="true" />}
           </button>
+          {onAddVideo && (
+            <button
+              type="button"
+              role="menuitem"
+              className="insert-menu-item"
+              disabled={!canAdd || busy}
+              onClick={() => { setError(null); setMode('video'); }}
+            >
+              <Video size={15} />
+              <span>Add Video</span>
+            </button>
+          )}
           {!canAdd && <p className="insert-menu-note">Nothing can be added or pasted at this spot. Right-click next to some text or an image.</p>}
         </div>
       ) : mode === 'replace' ? (
@@ -341,6 +373,37 @@ export default function InsertMenu({
               <span>AI image</span>
             </button>
           )}
+          <div className="insert-menu-divider" role="separator" />
+          <button type="button" role="menuitem" className="insert-menu-item" onClick={() => setMode('menu')}>
+            <ChevronLeft size={15} />
+            <span>Back</span>
+          </button>
+        </div>
+      ) : mode === 'video-size' ? (
+        <div role="menu" aria-label="Video size" onKeyDown={onMenuKeyDown}>
+          <div className="insert-menu-heading">Video size</div>
+          {VIDEO_SIZES.map((size, i) => (
+            <button
+              key={size.id}
+              ref={(currentVideoSize ? currentVideoSize === size.id : i === 0) ? firstRef : undefined}
+              type="button"
+              role="menuitemradio"
+              aria-checked={currentVideoSize === size.id}
+              className={`insert-menu-item${currentVideoSize === size.id ? ' insert-menu-item-active' : ''}`}
+              onClick={() => {
+                setError(null);
+                const result = onVideoSize(size.id);
+                if (result?.error) setError(result.error);
+              }}
+            >
+              {currentVideoSize === size.id
+                ? <Check size={15} aria-hidden="true" />
+                : <span className="flex-none w-[15px]" aria-hidden="true" />}
+              <span>{size.label}</span>
+              <span className="insert-menu-item-meta">{size.detail}</span>
+            </button>
+          ))}
+          <p className="insert-menu-note">Never wider than its column; the height keeps the 16:9 shape.</p>
           <div className="insert-menu-divider" role="separator" />
           <button type="button" role="menuitem" className="insert-menu-item" onClick={() => setMode('menu')}>
             <ChevronLeft size={15} />
@@ -441,13 +504,15 @@ export default function InsertMenu({
           onCancel={onClose}
           setError={setError}
         />
+      ) : mode === 'video' ? (
+        <VideoForm inputRef={textRef} onAdd={onAddVideo} onCancel={onClose} setError={setError} />
       ) : mode === 'ai' ? (
         <form
           className="insert-menu-form"
           onSubmit={(e) => { e.preventDefault(); if (aiText.trim()) onAskAI(aiText, { run: true }); }}
         >
           <label className="insert-menu-label" htmlFor="insert-menu-ai">
-            {subject ? `Ask AI to change this ${(SUBJECT_LABELS[subject.role] || 'element').toLowerCase()}` : 'Ask AI to change this spot'}
+            {subject ? `Ask AI to change this ${subjectLabel.toLowerCase()}` : 'Ask AI to change this spot'}
           </label>
           <textarea
             id="insert-menu-ai"
@@ -522,6 +587,68 @@ export default function InsertMenu({
       )}
     </div>,
     document.body,
+  );
+}
+
+// Add Video: a YouTube link (watch, youtu.be, Shorts, live, embed or a
+// playlist), checked as it's typed and shown as a thumbnail once it names a
+// video. Add writes the embed in at the menu's spot.
+function VideoForm({ inputRef, onAdd, onCancel, setError }) {
+  const [url, setUrl] = useState('');
+  const target = parseYouTubeUrl(url);
+  const invalid = Boolean(url.trim()) && !target;
+
+  const submit = () => {
+    if (!target) {
+      setError(url.trim() ? 'That isn’t a YouTube video link.' : 'Paste a YouTube video link.');
+      return;
+    }
+    setError(null);
+    const result = onAdd?.(url);
+    if (result?.error) setError(result.error);
+  };
+
+  return (
+    <form
+      className="insert-menu-form"
+      onSubmit={(e) => { e.preventDefault(); submit(); }}
+    >
+      <label className="insert-menu-label" htmlFor="insert-menu-video">Add YouTube video</label>
+      <input
+        id="insert-menu-video"
+        ref={inputRef}
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        className="element-bar-input"
+        maxLength={500}
+        placeholder="https://www.youtube.com/watch?v=…"
+        value={url}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => { setUrl(e.target.value); setError(null); }}
+      />
+      {target?.kind === 'video' ? (
+        <img
+          className="insert-menu-video-thumb"
+          src={`https://i.ytimg.com/vi/${target.id}/mqdefault.jpg`}
+          alt=""
+          width="320"
+          height="180"
+        />
+      ) : null}
+      <p className="insert-menu-hint">
+        {invalid
+          ? 'Paste a link to a YouTube video or playlist.'
+          : target?.kind === 'list'
+            ? 'A playlist: the whole list plays in one player.'
+            : 'The preview shows a poster; the video plays once the site is published.'}
+      </p>
+      <div className="insert-menu-actions">
+        <button type="button" className="nav-btn nav-btn-secondary element-bar-btn ml-auto" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="nav-btn brand-fill-text preview-key bg-brand hover:bg-brand-hover text-white border border-transparent shadow-2xs element-bar-btn disabled:opacity-50 disabled:cursor-not-allowed" disabled={!target}>Add</button>
+      </div>
+    </form>
   );
 }
 

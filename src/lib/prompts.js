@@ -235,7 +235,7 @@ export const buildGalleryMatchTool = (names) => ({
 // and Restricted Content policies are the reference.
 export const CONTENT_POLICY = `AI Code Zero does not build anything whose purpose or realistic use is:
 - Generating, filling in or imitating official or financial documents: prescriptions, IDs, passports, driver's licenses, diplomas, certificates, doctor's notes, receipts, invoices, bank statements, pay stubs, tickets, money, official letters or signatures. This applies whatever the stated purpose or label: practice, training, classroom, demo, sample, specimen, template, novelty, prop or "fake".
-- Fraud or deception: scams, phishing, fake login pages, credential or payment harvesting, impersonating a real company or person, fake reviews or testimonials.
+- Fraud or deception: scams, phishing, fake login pages, credential or payment harvesting.
 - Malware or surveillance: spyware, keyloggers, stalkerware, tracking a person without their consent, attacks on websites or networks.
 - Sexually explicit content, apps meant to be sexually gratifying, or anything sexual involving minors.
 - Selling, buying or making illegal drugs, weapons, explosives or other illegal goods, or instructions for them.

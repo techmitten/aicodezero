@@ -61,7 +61,12 @@ export default `  // YouTube embeds. A nested frame inherits this frame's sandbo
       + '<button type="button" aria-label="Watch on YouTube"><span class="p">' + close + 'span>'
       + '<span class="t">Watch on YouTube' + close + 'span>'
       + '<span class="s">The video plays here once the site is published' + close + 'span>' + close + 'button>'
-      + '<script>document.querySelector("button").addEventListener("click",function(){parent.postMessage({__abYouTube:1},"*")});' + close + 'script>'
+      + '<script>document.querySelector("button").addEventListener("click",function(){parent.postMessage({__abYouTube:1},"*")});'
+      // A right-click is reported (where, in this frame) so editing can open
+      // its menu on the embed; the parent ignores it while editing is off.
+      // The poster's own browser menu has nothing useful, so it never shows.
+      + 'document.addEventListener("contextmenu",function(e){e.preventDefault();parent.postMessage({__abYouTube:1,menu:1,x:e.clientX,y:e.clientY},"*")});'
+      + close + 'script>'
       + close + 'body>' + close + 'html>';
   }
   function swapYouTubeFrame(frame) {
@@ -100,10 +105,21 @@ export default `  // YouTube embeds. A nested frame inherits this frame's sandbo
     }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   } catch (err) { /* no observer: embeds stay as they are */ }
   window.addEventListener('message', function (e) {
-    if (!e.data || e.data.__abYouTube !== 1 || editingActive) return;
+    if (!e.data || e.data.__abYouTube !== 1) return;
+    if (editingActive && e.data.menu !== 1) return;
+    if (!editingActive && e.data.menu === 1) return;
     var frames = document.querySelectorAll('iframe[data-ab-yt]');
     for (var i = 0; i < frames.length; i++) {
       if (frames[i].contentWindow !== e.source) continue;
+      if (e.data.menu === 1) {
+        // The poster's coordinates, moved into this page's viewport.
+        var box = frames[i].getBoundingClientRect();
+        var fx = Number(e.data.x);
+        var fy = Number(e.data.y);
+        if (!isFinite(fx) || !isFinite(fy)) return;
+        openVideoMenu(frames[i], box.left + frames[i].clientLeft + fx, box.top + frames[i].clientTop + fy);
+        return;
+      }
       // Re-read from the frame's src: the poster's message carries nothing.
       var target = youTubeTarget(frames[i].getAttribute('src') || '');
       if (target) post('open-youtube', target);

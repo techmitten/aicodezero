@@ -361,7 +361,7 @@ export default function usePreviewBridge({
       // pixels; the device zoom scales them, so they are mapped onto the
       // iframe's on-screen box here.
       else if (data.type === 'insert-menu' && onInsertMenuRef.current) {
-        const { x, y, viewportWidth, spot, element, container, scroll, link, textSelection } = data.payload || {};
+        const { x, y, viewportWidth, spot, element, container, scroll, link, textSelection, video } = data.payload || {};
         if (![x, y, viewportWidth].every(Number.isFinite) || viewportWidth <= 0) return;
         const validSpot = spot && typeof spot === 'object' && spot.target && typeof spot.target === 'object'
           && (spot.position === 'before' || spot.position === 'after');
@@ -374,6 +374,11 @@ export default function usePreviewBridge({
           element: element && typeof element === 'object' && typeof element.tag === 'string' ? element : null,
           // An AI image right-clicked, for Report image.
           aiImage: previewReportRequest(data.payload?.aiImage),
+          // A YouTube embed (or its box) right-clicked, for Size: its inline
+          // width, and whether the box uses the padding trick.
+          video: video && typeof video === 'object'
+            ? { width: typeof video.width === 'string' ? video.width.slice(0, 40) : '', paddingTrick: video.paddingTrick === true }
+            : null,
           container: container && typeof container === 'object' && typeof container.tag === 'string' ? container : null,
           scroll: scroll && Number.isFinite(scroll.x) && Number.isFinite(scroll.y) ? { x: scroll.x, y: scroll.y } : null,
           // Highlighted words under the pointer, for Add link.

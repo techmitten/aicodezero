@@ -25,6 +25,7 @@
 import { countExactOccurrences, findFuzzyMatches } from './edits.js';
 import { findFontByStack, insertFontLinks } from './fonts.js';
 import { maskNonMarkup, OPEN_TAG_RE, sourceElementStarts, sourceFingerprint } from './sourcePositions.js';
+import { VIDEO_SIZES, videoSizeStyle, youTubeEmbedUrl } from './youtube.js';
 
 const escapeHtmlText = (str) => String(str)
   .replace(/&/g, '&amp;')
@@ -402,6 +403,8 @@ const STYLE_PROPS = {
   minHeight: 'min-height',
   maxHeight: 'max-height',
   aspectRatio: 'aspect-ratio',
+  paddingTop: 'padding-top',
+  paddingBottom: 'padding-bottom',
   flexGrow: 'flex-grow',
   flexShrink: 'flex-shrink',
   display: 'display',
@@ -1034,6 +1037,25 @@ const applyFitImage = (code, element, natural) => {
   return result.ok ? { ...result, summary: 'resized image to fit its container' } : result;
 };
 
+// Right-click a YouTube embed > Size: one of VIDEO_SIZES as inline style on
+// the embed's own box (the bridge reports the box when the <iframe> sits
+// alone in one, as Add Video writes it), or on a bare <iframe>; never wider
+// than its column, keeping 16:9. `{ size, clearPadding }` also clears the
+// vertical padding of a box made 16:9 by the padding trick.
+const applyVideoSize = (code, element, request) => {
+  const sizeId = typeof request === 'object' && request ? request.size : request;
+  const clearPadding = Boolean(typeof request === 'object' && request?.clearPadding);
+  const tag = String(element?.tag || '').toLowerCase();
+  const isBox = ['div', 'figure', 'span'].includes(tag) && /<iframe[\s>]/i.test(String(element?.outerHTML || ''));
+  if (tag !== 'iframe' && !isBox) return { ok: false, reason: 'invalid' };
+  const size = videoSizeStyle(sizeId);
+  if (!size) return { ok: false, reason: 'invalid' };
+  const styles = clearPadding && tag !== 'iframe' ? { ...size, paddingTop: '0', paddingBottom: '0' } : size;
+  const result = rewriteLocatedOpenTag(code, element, (open) => mergeStylesIntoOpenTag(open, styles), 'element-not-found');
+  const label = VIDEO_SIZES.find((size) => size.id === sizeId).label.toLowerCase();
+  return result.ok ? { ...result, summary: `resized the video to ${label}` } : result;
+};
+
 const CONTAINER_SIZE_PROPS = new Set([
   'minWidth', 'maxWidth', 'minHeight', 'height', 'maxHeight', 'aspectRatio', 'width',
   'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius',
@@ -1647,11 +1669,15 @@ const applyMoveTo = (code, element, target, position, preserveSize = null, clean
   return { ok: true, code: next, summary };
 };
 
-// Right-click "Add text container" / "Add image" / "Paste": the new
+// Right-click "Add text container" / "Add image" / "Add Video" / "Paste": the new
 // element's markup. Text is escaped (line breaks become <br>); the image
 // keeps its natural size as width/height so the page reserves its space, but
 // never overflows its column. A paste is the copied element's own source
 // (copyElementSource), without ids like a duplicate.
+// One indent step inside a multi-line inserted block (the video's box),
+// re-indented to where the block lands.
+const INSERT_INDENT = '  ';
+
 const insertHtml = (insert) => {
   if (insert.kind === 'html') {
     const html = String(insert.html ?? '').trim();
@@ -1670,8 +1696,22 @@ const insertHtml = (insert) => {
       .join('');
     return `<img src="${escapeAttrValue(src)}" alt="${escapeAttrValue(insert.alt ?? '')}"${size} style="max-width: 100%; height: auto;">`;
   }
+  if (insert.kind === 'video') {
+    // A YouTube embed in its own 16:9 box, full column width. The box is
+    // what Size resizes; the player just fills it. Only ids that pass
+    // youTubeEmbedUrl's checks are written, so nothing else reaches the page.
+    const src = youTubeEmbedUrl(insert.video);
+    if (!src) return null;
+    const title = String(insert.title ?? '').trim() || 'YouTube video player';
+    return `<div style="width: 100%; max-width: 100%; aspect-ratio: 16 / 9;">\n`
+      + `${INSERT_INDENT}<iframe src="${escapeAttrValue(src)}" title="${escapeAttrValue(title)}" width="560" height="315" style="display: block; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe>\n`
+      + '</div>';
+  }
   return null;
 };
+
+// Beside a neighbour sharing its line, the video's box goes in on one line.
+const oneLine = (insert, html) => (insert.kind === 'video' ? html.replace(/\n\s*/g, '') : html);
 
 // Writes the new element directly before or after another element's block,
 // on its own line at that element's indentation when it has one.
@@ -1689,18 +1729,20 @@ const applyInsert = (code, element, insert) => {
   let text;
   if (slot.ownLine) {
     // A pasted block's inner lines move from its old depth to this one.
-    const pasted = insert.kind === 'html' ? reindent(html, String(insert.indent ?? ''), slot.indent) : html;
+    const pasted = insert.kind === 'html' ? reindent(html, String(insert.indent ?? ''), slot.indent)
+      : insert.kind === 'video' ? reindent(html, '', slot.indent)
+        : html;
     const block = credit ? `${pasted}\n${slot.indent}${credit}` : pasted;
     at = insert.position === 'before' ? slot.start : slot.end;
     text = insert.position === 'after' && code[at - 1] !== '\n' ? `\n${slot.indent}${block}` : `${slot.indent}${block}\n`;
   } else if (insert.position === 'before') {
     at = blockStart(code, range.start);
-    text = `${html}${credit ? ` ${credit}` : ''} `;
+    text = `${oneLine(insert, html)}${credit ? ` ${credit}` : ''} `;
   } else {
     at = range.end;
-    text = ` ${html}${credit ? ` ${credit}` : ''}`;
+    text = ` ${oneLine(insert, html)}${credit ? ` ${credit}` : ''}`;
   }
-  const what = { image: 'added an image', text: 'added a text container', html: 'pasted an element' }[insert.kind];
+  const what = { image: 'added an image', text: 'added a text container', html: 'pasted an element', video: 'added a YouTube video' }[insert.kind];
   return {
     ok: true,
     code: code.slice(0, at) + text + code.slice(at),
@@ -1740,12 +1782,14 @@ const STRUCTURE_KEYS = ['remove', 'duplicate', 'move', 'moveTo', 'insert'];
  *
  * @param {string} code current generated HTML (never carries the preview bridge)
  * @param {object} element the bridge's element-selected payload
- * @param {{ text?: string, style?: Record<string, string>, src?: string, fitImage?: { width: number, height: number }, imageSize?: { width?: number, height?: number }, alt?: string, href?: string,
+ * @param {{ text?: string, style?: Record<string, string>, src?: string, fitImage?: { width: number, height: number }, imageSize?: { width?: number, height?: number },
+ *   videoSize?: 'small' | 'medium' | 'large' | 'full' | { size: string, clearPadding?: boolean }, alt?: string, href?: string,
  *   target?: '_blank' | null, backgroundColor?: string, backgroundImage?: string,
  *   remove?: true, duplicate?: true, move?: -1 | 1,
  *   moveTo?: { target: object, position: 'before' | 'after' },
- *   insert?: { kind: 'text' | 'image' | 'html', position: 'before' | 'after', text?: string,
- *     src?: string, alt?: string, width?: number, height?: number, html?: string, indent?: string } }} changes
+ *   insert?: { kind: 'text' | 'image' | 'html' | 'video', position: 'before' | 'after', text?: string,
+ *     src?: string, alt?: string, width?: number, height?: number, html?: string, indent?: string,
+ *     video?: { kind: 'video' | 'list', id: string, start?: number }, title?: string } }} changes
  *   (`moveTo.target` is a lite snapshot of the element dropped against)
  * @returns {{ ok: true, code: string, summary: string } | { ok: false, reason: string }}
  */
@@ -1837,6 +1881,7 @@ export const applyDirectEdit = (code, element, changes) => {
   const steps = [
     ['fitImage', () => applyFitImage(working, workingElement, changes.fitImage)],
     ['imageSize', () => applyImageSizeChange(working, workingElement, changes.imageSize, changes.containers)],
+    ['videoSize', () => applyVideoSize(working, workingElement, changes.videoSize)],
     ['src', () => applyImageSrcChange(working, workingElement, changes.src)],
     ['alt', () => applyAttributeChange(working, workingElement, 'alt', changes.alt)],
     ['title', () => applyAttributeChange(working, workingElement, 'title', changes.title)],

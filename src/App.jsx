@@ -45,6 +45,7 @@ import {
   applyDirectEdit, removeElements, buildElementEditPrompt, buildElementsEditPrompt, describeDirectEditFailure,
   copyElementSource, buildSpotEditPrompt, describeTarget,
 } from './lib/directEdits';
+import { parseYouTubeUrl } from './lib/youtube';
 import { computeSourceSync } from './lib/sourcePositions';
 import {
   loadPreviewStorage,
@@ -1473,6 +1474,30 @@ export default function App({ coldStart = false }) {
     return { ok: true };
   }, [insertMenu, applyElementChangesToSource, closeInsertMenu]);
   const handleInsertText = useCallback((text) => insertAtSpot(insertMenu, { kind: 'text', text }), [insertMenu, insertAtSpot]);
+  // Add Video: a YouTube link pasted in the menu, written in at the spot as
+  // an embed (the preview shows it as a poster; the published page plays it).
+  const handleInsertVideo = useCallback((url) => {
+    const video = parseYouTubeUrl(url);
+    if (!video) return { error: 'That isn’t a YouTube video link. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…' };
+    return insertAtSpot(insertMenu, { kind: 'video', video });
+  }, [insertMenu, insertAtSpot]);
+  // Right-click a YouTube embed > Size: its width as one direct edit, kept
+  // inside its column at 16:9.
+  const handleVideoSize = useCallback((sizeId) => {
+    const element = insertMenu?.element;
+    if (!element || !insertMenu?.video) return { error: 'Right-click a video to resize it.' };
+    if (isGeneratingRef.current) return { error: 'Wait for the current build to finish, then try again.' };
+    const result = applyElementChangesRef.current(element, {
+      videoSize: { size: sizeId, clearPadding: Boolean(insertMenu.video.paddingTrick) },
+    });
+    if (!result.ok && result.reason !== 'no-op' && result.reason !== 'no-changes') {
+      return { error: describeDirectEditFailure(result.reason) };
+    }
+    closeInsertMenu();
+    setSelectedElement(null);
+    setElementEditError(null);
+    return { ok: true };
+  }, [insertMenu, closeInsertMenu]);
   const handleInsertImage = useCallback(async (file) => {
     const menu = insertMenu;
     if (!file.type?.startsWith('image/')) return { error: 'Please choose an image file.' };
@@ -3844,6 +3869,8 @@ export default function App({ coldStart = false }) {
                     onAddLink={handleMenuAddLink}
                     linkPages={linkPages}
                     onAddText={handleInsertText}
+                    onAddVideo={handleInsertVideo}
+                    onVideoSize={handleVideoSize}
                     onAddImage={handleInsertImage}
                     onReplaceImage={handleTriggerReplaceImage}
                     galleryImages={galleryImages}

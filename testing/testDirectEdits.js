@@ -819,6 +819,44 @@ check('insert adds an image, inline beside a neighbour sharing its line', () => 
   );
 });
 
+check('insert adds a YouTube embed in its own box, and refuses a bad id', () => {
+  const heading = el({ tag: 'h1', role: 'heading', text: 'Fresh bread, every morning' });
+  const result = applyDirectEdit(FIXTURE, heading, {
+    insert: { kind: 'video', video: { kind: 'video', id: 'dQw4w9WgXcQ', start: 42 }, position: 'after' },
+  });
+  assert.ok(result.ok, `expected ok, got: ${result.reason}`);
+  assert.match(result.code, /<\/h1>\n( *)<div style="width: 100%; max-width: 100%; aspect-ratio: 16 \/ 9;">\n\1 {2}<iframe src="https:\/\/www\.youtube\.com\/embed\/dQw4w9WgXcQ\?start=42" title="YouTube video player"[^>]* style="display: block; width: 100%; height: 100%; border: 0;"[^>]* allowfullscreen><\/iframe>\n\1<\/div>\n/);
+  assert.match(result.summary, /added a YouTube video after/);
+  const list = applyDirectEdit(FIXTURE, heading, { insert: { kind: 'video', video: { kind: 'list', id: 'PLabc_123' }, position: 'before' } });
+  assert.match(list.code, /src="https:\/\/www\.youtube\.com\/embed\/videoseries\?list=PLabc_123"/);
+  const bad = applyDirectEdit(FIXTURE, heading, { insert: { kind: 'video', video: { kind: 'video', id: '"><script>x' }, position: 'after' } });
+  assert.strictEqual(bad.reason, 'invalid');
+  // Beside a neighbour on the same line, the box goes in on one line.
+  const inline = applyDirectEdit('<div><img src="a.png"> <img src="b.png"></div>', el({ tag: 'img', role: 'image', attributes: { src: 'a.png' } }), {
+    insert: { kind: 'video', video: { kind: 'video', id: 'dQw4w9WgXcQ' }, position: 'after' },
+  });
+  assert.match(inline.code, /^<div><img src="a\.png"> <div style="[^"]*"><iframe [^\n]*<\/iframe><\/div> <img src="b\.png"><\/div>$/);
+});
+
+check('videoSize resizes a YouTube embed\'s box or a bare embed, and nothing else', () => {
+  const heading = el({ tag: 'h1', role: 'heading', text: 'Fresh bread, every morning' });
+  const added = applyDirectEdit(FIXTURE, heading, { insert: { kind: 'video', video: { kind: 'video', id: 'dQw4w9WgXcQ' }, position: 'after' } });
+  const boxHtml = added.code.match(/<div style="width: 100%[^>]*>\s*<iframe[^>]*><\/iframe>\s*<\/div>/)[0];
+  const box = el({ tag: 'div', role: 'container', outerHTML: boxHtml });
+  const large = applyDirectEdit(added.code, box, { videoSize: 'large' });
+  assert.ok(large.ok, `expected ok, got: ${large.reason}`);
+  assert.match(large.code, /<div style="width: 854px; max-width: 100%; height: auto; aspect-ratio: 16 \/ 9;">\n\s*<iframe [^>]*style="display: block; width: 100%; height: 100%; border: 0;"/);
+  assert.match(large.summary, /resized the video to large/);
+  // A bare <iframe> (no box of its own) is sized itself.
+  const bare = '<section>\n  <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315"></iframe>\n  <p>x</p>\n</section>';
+  const frame = el({ tag: 'iframe', outerHTML: '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" width="560" height="315"></iframe>' });
+  const small = applyDirectEdit(bare, frame, { videoSize: 'small' });
+  assert.match(small.code, /<iframe [^>]* style="width: 320px; max-width: 100%; height: auto; aspect-ratio: 16 \/ 9;">/);
+  assert.strictEqual(applyDirectEdit(added.code, box, { videoSize: 'huge' }).reason, 'invalid');
+  assert.strictEqual(applyDirectEdit(FIXTURE, heading, { videoSize: 'small' }).reason, 'invalid');
+  assert.strictEqual(applyDirectEdit(FIXTURE, el({ tag: 'div', outerHTML: '<div class="card">x</div>' }), { videoSize: 'small' }).reason, 'invalid');
+});
+
 check('insert refuses empty text, unknown kinds, missing spots and bad positions', () => {
   const heading = el({ tag: 'h1', role: 'heading', text: 'Fresh bread, every morning' });
   assert.strictEqual(applyDirectEdit(FIXTURE, heading, { insert: { kind: 'text', text: '  ', position: 'after' } }).reason, 'invalid');

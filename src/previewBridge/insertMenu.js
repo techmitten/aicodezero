@@ -7,8 +7,8 @@
 // the protocol constants in the prelude.
 export default `  // ------------------------------------------------------------------
   // Insert menu: a right-click while editing asks the parent for its menu
-  // (add a text container or image, paste, and on text or an image: cut,
-  // copy, duplicate, delete) instead of the browser's own. The spot is
+  // (add a text container, image or video, paste, and on text, an image or
+  // a YouTube embed: cut, copy, duplicate, delete, and for the embed, Size) instead of the browser's own. The spot is
   // resolved like a drop (resolveDrop with a stand-in paragraph that is
   // never in the page) and marked with the drag's insertion line while the
   // menu is open; the text or image under the pointer is outlined and
@@ -157,16 +157,61 @@ export default `  // -----------------------------------------------------------
     if (!editingActive && !(imageContextMenuActive && subject && detectRole(subject) === 'image')) return;
     e.preventDefault();
     e.stopPropagation();
+    showInsertMenu(e.clientX, e.clientY, subject, picked);
+  }
+
+  // A YouTube embed is shown as a poster in a nested frame (youtube.js), so
+  // a right-click on it lands in that frame's document, which reports it
+  // here. The embed's box (or the bare embed) is the menu's subject, so
+  // Cut / Delete take the box with it, offered with its sizes.
+  function openVideoMenu(frame, x, y) {
+    if (!editingActive || drag || marquee || pendingCommits.length) return;
+    if (!isMovable(frame)) return;
+    var subject = videoBoxFor(frame);
+    menuLinkEl = null;
+    showInsertMenu(x, y, subject, null, {
+      width: String(subject.style.width || ''),
+      // The old padding trick (height 0, padding-bottom 56.25%) makes a
+      // box's height from its column's width, so resizing it clears that.
+      paddingTrick: subject !== frame && usesPaddingTrick(subject)
+    });
+  }
+
+  function usesPaddingTrick(box) {
+    try {
+      var cs = window.getComputedStyle(box);
+      var padded = parseFloat(cs.paddingBottom) > 0 || parseFloat(cs.paddingTop) > 0;
+      return padded && parseFloat(cs.height) === 0;
+    } catch (csErr) { return false; }
+  }
+
+  // The box an embed sits alone in (Add Video's 16:9 box, or the aspect
+  // wrapper most generated embeds use): that is what gets sized, with the
+  // player filling it. A frame with anything beside it is sized itself.
+  var VIDEO_BOX_TAGS = { DIV: 1, FIGURE: 1, SPAN: 1 };
+  function videoBoxFor(frame) {
+    var box = frame.parentElement;
+    if (!box || !VIDEO_BOX_TAGS[upperTag(box)] || !isMovable(box)) return frame;
+    var kids = 0;
+    for (var c = box.firstElementChild; c; c = c.nextElementSibling) {
+      if (!isBridgeNode(c)) kids++;
+    }
+    if (kids !== 1) return frame;
+    if (String(box.textContent || '').trim()) return frame;
+    return box;
+  }
+
+  function showInsertMenu(x, y, subject, picked, video) {
     clearInsertSpot();
     clearHover();
     var spot = null;
-    try { spot = resolveDrop(e.clientX, e.clientY, document.createElement('p')); } catch (spotErr) { spot = null; }
+    try { spot = resolveDrop(x, y, document.createElement('p')); } catch (spotErr) { spot = null; }
     if (spot) {
       var lr = lineRect(spot);
       insertLine = dragChrome('z-index:2147483647;background:rgb(57,135,208);border-radius:2px;box-shadow:0 0 0 2px rgba(255,255,255,0.9);', 'line');
       placeBox(insertLine, lr.left, lr.top, lr.width, lr.height);
     }
-    var area = subject ? null : containerAt(e.clientX, e.clientY);
+    var area = subject ? null : containerAt(x, y);
     var subjectReport = subject ? buildElementDescription(subject) : null;
     // Outlined while the menu is open, so it's clear what Cut or Delete hits.
     if (subject && !isPicked(subject)) {
@@ -175,13 +220,15 @@ export default `  // -----------------------------------------------------------
     }
     insertMenuOpen = true;
     post('insert-menu', {
-      x: e.clientX,
-      y: e.clientY,
+      x: x,
+      y: y,
       viewportWidth: window.innerWidth || document.documentElement.clientWidth,
       spot: spot ? { target: describeLite(spot.el), position: spot.position } : null,
       element: subjectReport,
       // An AI-made image right-clicked: what Report image sends.
       aiImage: subject && detectRole(subject) === 'image' ? aiImageReportFor(subject, true) : null,
+      // A YouTube embed right-clicked: offered with its sizes.
+      video: video || null,
       // Off text and images: the block right-clicked (a card, a section),
       // so Ask AI can name the area by its source.
       container: area ? describeLite(area) : null,
