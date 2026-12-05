@@ -143,6 +143,8 @@ export default function SettingsModal({
   onBuildPaneSideChange,
   showSplashScreen = true,
   onShowSplashScreenChange,
+  agentBackgroundRun = true,
+  onAgentBackgroundRunChange,
   buildReasoningEffort = 'medium',
   onBuildReasoningEffortChange,
   reasoningLevels = GENERIC_REASONING,
@@ -426,6 +428,15 @@ export default function SettingsModal({
               <SettingRow id="set-addon-router" title="Smart website add-ons" description="The AI adds libraries a website needs, like GSAP or Chart.js. Off uses plain JavaScript only.">
                 <Switch checked={websiteAddonRouter} onChange={onWebsiteAddonRouterChange} labelledBy="set-addon-router" />
               </SettingRow>
+              {onAgentBackgroundRunChange && (
+                <SettingRow
+                  id="set-agent-background"
+                  title="Run Live Agent in background"
+                  description="Keep Live Agent tasks working in the cloud even if you close the tab or turn off your computer. When off, active tasks stop when you leave or close the app."
+                >
+                  <Switch checked={agentBackgroundRun} onChange={onAgentBackgroundRunChange} labelledBy="set-agent-background" />
+                </SettingRow>
+              )}
             </>
           )}
 

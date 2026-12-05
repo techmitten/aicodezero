@@ -42,16 +42,16 @@ export { AgentAbuseLimits } from './agentAbuseLimitsObject.js';
 export { AgentRunner } from './agentRunnerObject.js';
 
 const durableAgentRunnerFor = (env) => ({
-  async start({ key, messages, sandboxId, publicKey }) {
+  async start({ key, messages, sandboxId, publicKey, background }) {
     const runId = crypto.randomUUID();
     const stub = env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId));
-    return stub.start({ runId, key, messages, sandboxId, publicKey });
+    return stub.start({ runId, key, messages, sandboxId, publicKey, background });
   },
   getStatus(runId, token, opts) {
     return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).getStatus(token, opts);
   },
-  stop(runId, token) {
-    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).stop(token);
+  stop(runId, token, opts) {
+    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).stop(token, opts);
   },
   downloadFile(runId, token, path, liveKey) {
     return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).downloadFile(token, path, liveKey);

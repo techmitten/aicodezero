@@ -21,8 +21,8 @@ export class AgentRunner extends DurableObject {
     return this.store.getStatus(token, opts);
   }
 
-  stop(token) {
-    return this.store.stop(token);
+  stop(token, opts) {
+    return this.store.stop(token, opts);
   }
 
   downloadFile(token, path, liveKey) {

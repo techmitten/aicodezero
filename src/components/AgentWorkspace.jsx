@@ -180,9 +180,25 @@ const toolSubject = (name, args) => {
 };
 
 const COMPUTER_STATUS = {
-  off: { label: 'Computer starts when needed', tone: 'text-slate-600 dark:text-slate-400' },
-  on: { label: 'Computer running', tone: 'text-emerald-600 dark:text-emerald-400' },
-  ended: { label: 'Computer deleted', tone: 'text-slate-600 dark:text-slate-400' },
+  off: {
+    label: 'Computer starts when needed',
+    hint: 'A private Linux sandbox starts automatically when the Agent needs to run code or work with files.',
+    badge: 'border-slate-300/80 bg-slate-100 text-slate-700 dark:border-white/15 dark:bg-white/5',
+    dot: 'bg-slate-400',
+  },
+  on: {
+    label: 'Computer running',
+    hint: 'Your private Linux sandbox is active and running.',
+    badge: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-400/35 dark:bg-emerald-500/15',
+    dot: 'bg-emerald-500',
+    pulse: true,
+  },
+  ended: {
+    label: 'Computer deleted',
+    hint: 'The earlier Linux sandbox was deleted. Sending a message starts a new, empty computer.',
+    badge: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15',
+    dot: 'bg-amber-500',
+  },
 };
 
 function ToolStep({ step }) {
@@ -250,7 +266,18 @@ const forSaving = (items) => items
 // Told to the agent with the first message after a saved chat is reopened.
 const REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
 
-export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, onSave = null, onNewChat = null }) {
+// A stopped or failed run can leave a tool call without its result; drop the
+// unfinished turn so the next message starts cleanly.
+const trimUnfinishedTurn = (convo) => {
+  const lastUser = convo.map((m) => m.role).lastIndexOf('user');
+  const tail = convo.slice(lastUser + 1);
+  const answered = tail.length && tail.at(-1).role === 'assistant' && !tail.at(-1).tool_calls?.length;
+  return lastUser >= 0 && !answered ? convo.slice(0, lastUser) : convo;
+};
+
+export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, backgroundRun = true, onSave = null, onNewChat = null }) {
+  const backgroundRunRef = useRef(backgroundRun);
+  backgroundRunRef.current = backgroundRun;
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
@@ -263,7 +290,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const [attachError, setAttachError] = useState('');
   const fileInputRef = useRef(null);
   const [running, setRunning] = useState(hasPendingRun);
-  const [computer, setComputer] = useState(() => (saved?.sandboxId ? 'on' : 'off'));
+  const [computer, setComputer] = useState(() => {
+    if (saved?.sandboxId) return 'on';
+    if (!hasPendingRun && (saved?.files?.length || saved?.items?.some((item) => item.kind === 'tool'))) return 'ended';
+    return 'off';
+  });
   // The Pollinations sign-in panel: null, or { machines, waiting (a message
   // is held for it) } while it's shown.
   const [signIn, setSignIn] = useState(null);
@@ -332,7 +363,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const editTextareaRef = useRef(null);
   const refreshTimerRef = useRef(null);
 
-  const saveChat = useCallback((nextFiles = filesRef.current) => {
+  const saveChat = useCallback((nextFiles = filesRef.current, { adopt = true } = {}) => {
     const toSave = forSaving(itemsRef.current);
     if (!onSave || !toSave.some((item) => item.kind === 'user')) return;
     const savedId = onSave(projectIdRef.current, {
@@ -346,7 +377,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       runStatus: runRef.current?.status || '',
       runLastSeq: runRef.current?.lastSeq || 0,
       preview: previewRef.current || null,
-    });
+    }, { adopt });
     projectIdRef.current = savedId;
     if (savedId && Array.isArray(nextFiles)) {
       const entries = new Map();
@@ -358,6 +389,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       if (entries.size) putBlobs(savedId, entries).catch(() => {});
     }
   }, [onSave]);
+  const saveChatRef = useRef(saveChat);
+  saveChatRef.current = saveChat;
 
   // Reads the outputs folder. Free: it never starts the computer or adds time.
   const refreshFiles = useCallback(async () => {
@@ -523,9 +556,28 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     return allCached;
   }, [saveChat]);
 
+  // Stops an active foreground-only run and cleans up its computer + saved state
+  // when leaving the workspace or closing the tab/computer.
+  const stopActiveRunOnExit = useCallback((chat, { adopt = false } = {}) => {
+    const activeRun = runRef.current;
+    if (activeRun?.status === 'running') {
+      activeRun.status = 'stopped';
+      if (activeRun.runId && activeRun.runToken) {
+        stopAgentRun(activeRun.runId, activeRun.runToken, { keepalive: true, endComputer: true });
+      }
+      messagesRef.current = trimUnfinishedTurn(messagesRef.current);
+      const rest = itemsRef.current.filter((item) => item.kind !== 'thinking');
+      itemsRef.current = [...rest, { kind: 'note', text: 'Stopped.' }];
+      endComputer(chat);
+      saveChatRef.current(filesRef.current, { adopt });
+      return true;
+    }
+    return false;
+  }, []);
+
   // Clean up the computer when leaving this workspace in the app (not on
   // browser refresh, and never while a remote background run is in progress so
-  // powering off the computer lets the cloud task continue).
+  // powering off the computer lets the cloud task continue when enabled).
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
@@ -534,10 +586,23 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       mountedRef.current = false;
       abortRef.current?.abort();
       setTimeout(() => {
-        if (!mountedRef.current && runRef.current?.status !== 'running') endComputer(chat);
+        if (mountedRef.current) return;
+        if (!backgroundRunRef.current && stopActiveRunOnExit(chat, { adopt: false })) return;
+        if (runRef.current?.status !== 'running') endComputer(chat);
       }, 0);
     };
-  }, []);
+  }, [stopActiveRunOnExit]);
+
+  // When background runs are turned off, closing the tab/app or powering off
+  // stops any active run immediately instead of letting it keep running.
+  useEffect(() => {
+    const handlePageHide = () => {
+      if (backgroundRunRef.current) return;
+      stopActiveRunOnExit(computerRef.current, { adopt: false });
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, [stopActiveRunOnExit]);
 
   // Verify any saved sandbox and refresh its files list after a page reload,
   // and warm locally saved file blobs from disk/IndexedDB.
@@ -624,12 +689,21 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         onEvent: handleRunEvent,
         signal: controller.signal,
       });
-      if (Array.isArray(data.messages)) messagesRef.current = data.messages;
+      if (Array.isArray(data.messages)) {
+        messagesRef.current = data.status === 'stopped' ? trimUnfinishedTurn(data.messages) : data.messages;
+      }
       if (data.preview && !previewRef.current) {
         setPreview(data.preview);
         previewRef.current = data.preview;
       }
-      setComputer(data.computerRunning || data.sandboxId ? 'on' : (filesRef.current.length ? 'ended' : 'off'));
+      if (!data.sandboxId && messagesRef.current.length) reopenedRef.current = true;
+      const hadComputer = Boolean(
+        computerRef.current?.sandboxId
+        || filesRef.current.length
+        || (data.events || []).some((e) => e.type === 'computer')
+        || itemsRef.current.some((item) => item.kind === 'tool'),
+      );
+      setComputer((prev) => (data.computerRunning || data.sandboxId ? 'on' : (prev === 'on' || hadComputer ? 'ended' : 'off')));
       runRef.current = {
         runId,
         runToken,
@@ -648,9 +722,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         if (userStoppedRef.current) {
           if (runRef.current) runRef.current.status = 'stopped';
           addItem({ kind: 'note', text: 'Stopped.' });
+        } else if (!mountedRef.current && !backgroundRunRef.current) {
+          // Unmounted with background runs disabled: unmount cleanup stops the run and saves.
+          return;
         } else {
-          // Aborted by unmount / navigation: keep runStatus 'running' so reopening reconnects.
-          saveChat();
+          // Aborted by unmount / navigation with background runs enabled: keep runStatus 'running' so reopening reconnects.
+          saveChat(filesRef.current, { adopt: mountedRef.current });
           return;
         }
       } else {
@@ -675,13 +752,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           runRef.current = null;
         }
       }
-      // A stopped or failed run can leave a tool call without its result;
-      // drop the unfinished turn so the next message starts cleanly.
-      const convo = messagesRef.current;
-      const lastUser = convo.map((m) => m.role).lastIndexOf('user');
-      const tail = convo.slice(lastUser + 1);
-      const answered = tail.length && tail.at(-1).role === 'assistant' && !tail.at(-1).tool_calls?.length;
-      if (lastUser >= 0 && !answered) messagesRef.current = convo.slice(0, lastUser);
+      messagesRef.current = trimUnfinishedTurn(messagesRef.current);
     } finally {
       userStoppedRef.current = false;
       if (mountedRef.current) {
@@ -792,6 +863,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         messages: conversation,
         computer: computerRef.current,
         moderationPass,
+        background: backgroundRunRef.current,
         signal: controller.signal,
       });
       runRef.current = {
@@ -970,42 +1042,54 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
-        <Bot size={18} className="text-slate-600" aria-hidden="true" />
-        <h1 className="text-sm font-bold text-slate-800">Agent</h1>
-        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${status.tone}`}>
-          <Cpu size={13} aria-hidden="true" />
-          {status.label}
-        </span>
-        {preview && (
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-2.5 dark:border-white/10">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <Bot size={18} className="shrink-0 text-slate-600" aria-hidden="true" />
+          <h1 className="text-sm font-bold text-slate-800">Agent</h1>
+          <span
+            role="status"
+            title={status.hint}
+            className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.badge}`}
+          >
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+              {status.pulse && <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 motion-safe:animate-ping ${status.dot}`} />}
+              <span className={`relative inline-flex h-2 w-2 rounded-full ${status.dot}`} />
+            </span>
+            <Cpu size={13} className="shrink-0" aria-hidden="true" />
+            <span className="truncate">{status.label}</span>
+          </span>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {preview && (
+            <button
+              type="button"
+              onClick={() => { setRightTab('preview'); setFilesOpen(true); }}
+              aria-label="Preview"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+            >
+              <Eye size={13} aria-hidden="true" />
+              Preview
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => { setRightTab('preview'); setFilesOpen(true); }}
-            aria-label="Preview"
-            className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
+            onClick={() => { setRightTab('files'); setFilesOpen(true); }}
+            aria-label={`Files (${files.length})`}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10"
           >
-            <Eye size={13} aria-hidden="true" />
-            Preview
+            <FolderOpen size={13} aria-hidden="true" />
+            Files{files.length ? ` (${files.length})` : ''}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => { setRightTab('files'); setFilesOpen(true); }}
-          aria-label={`Files (${files.length})`}
-          className={`${preview ? '' : 'ml-auto '}inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 lg:hidden dark:border-white/15 dark:hover:bg-white/10`}
-        >
-          <FolderOpen size={13} aria-hidden="true" />
-          Files{files.length ? ` (${files.length})` : ''}
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmNewChat(true)}
-          disabled={!items.length && !running}
-          className="inline-flex lg:ml-auto cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
-        >
-          <Plus size={13} aria-hidden="true" />
-          New chat
-        </button>
+          <button
+            type="button"
+            onClick={() => setConfirmNewChat(true)}
+            disabled={!items.length && !running}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-white/15 dark:hover:bg-white/10"
+          >
+            <Plus size={13} aria-hidden="true" />
+            New chat
+          </button>
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1">

@@ -16,6 +16,7 @@ import { importRunPublicKey, sealJsonWithPublicKey } from '../../src/lib/agentCr
 
 export const RUN_TOKEN_HEADER = 'x-aicodezero-run-token';
 export const DEFAULT_AGENT_RUNNER_URL = 'https://web.aicodezero.com';
+export const CLIENT_DISCONNECT_TIMEOUT_MS = 25_000;
 
 const RUN_ID_RE = /^[A-Za-z0-9-]{16,100}$/;
 const LINTABLE_EXT_RE = /\.(?:js|jsx|ts|tsx|mjs|cjs|json|py)$/i;
@@ -124,6 +125,7 @@ export function createAgentRunStore(storage, {
   fetchImpl = globalThis.fetch,
   log = console,
   now = () => Date.now(),
+  clientDisconnectTimeoutMs = CLIENT_DISCONNECT_TIMEOUT_MS,
 } = {}) {
   // Opaque hashed key so even output filenames stay hidden in storage keys.
   const snapshotKeyFor = async (path) => `snap:${await sha256Hex(path)}`;
@@ -191,7 +193,7 @@ export function createAgentRunStore(storage, {
     return nextFiles;
   };
 
-  const finishRun = async (meta, events, messages, dirtyPaths, { status, error = '', errorInfo = null, key = '' }) => {
+  const finishRun = async (meta, events, messages, dirtyPaths, { status, error = '', errorInfo = null, key = '', endSandbox = false }) => {
     let files = (await storage.get('files')) || [];
     if (key && meta.sandboxId && !errorInfo?.ended && !errorInfo?.signIn && !errorInfo?.pollen) {
       try {
@@ -200,6 +202,15 @@ export function createAgentRunStore(storage, {
         log.warn?.('[agent-runner] snapshot failed:', err?.message || err);
       }
     }
+    if (endSandbox && meta.sandboxId && key) {
+      try {
+        await executeComputerAction({ action: 'end', sandboxId: meta.sandboxId }, { key, fetchImpl, log });
+      } catch (err) {
+        log.warn?.('[agent-runner] sandbox cleanup failed:', err?.message || err);
+      }
+      meta.sandboxId = '';
+      meta.computerRunning = false;
+    }
     meta.status = status;
     meta.updatedAt = now();
     meta.cleanupAt = now() + RUN_RETENTION_MS;
@@ -207,7 +218,7 @@ export function createAgentRunStore(storage, {
       meta.sandboxId = '';
       meta.computerRunning = false;
     }
-    await storage.delete('secret');
+    await Promise.all([storage.delete('secret'), storage.delete('clientSeenAt')]);
 
     if (meta.publicKey) {
       const sealed = await sealJsonWithPublicKey({
@@ -251,7 +262,14 @@ export function createAgentRunStore(storage, {
     return { ok: true, meta };
   };
 
-  async function start({ runId, key, messages, sandboxId = '', publicKey = '' }) {
+  const isClientDisconnected = async (meta) => {
+    if (meta.background !== false) return false;
+    const lastSeen = await storage.get('clientSeenAt');
+    const baseline = typeof lastSeen === 'number' ? lastSeen : meta.createdAt;
+    return now() - baseline > clientDisconnectTimeoutMs;
+  };
+
+  async function start({ runId, key, messages, sandboxId = '', publicKey = '', background = true }) {
     if (!key) return { ok: false, status: 401, error: SIGNED_OUT, info: { signIn: true } };
     const cleaned = cleanMessages(messages);
     if (!cleaned) return { ok: false, status: 400, error: 'The conversation could not be read.' };
@@ -266,11 +284,13 @@ export function createAgentRunStore(storage, {
     const runToken = randomHex(32);
     const tokenHash = await sha256Hex(runToken);
     const ts = now();
+    const isBackground = background !== false;
     const meta = {
       runId,
       tokenHash,
       publicKey: publicKey || '',
       encrypted: false,
+      background: isBackground,
       status: 'running',
       turn: 0,
       autoLintRuns: 0,
@@ -288,6 +308,7 @@ export function createAgentRunStore(storage, {
     pushEvent(meta, events, { type: 'thinking' });
 
     await storage.put('secret', { key });
+    if (!isBackground) await storage.put('clientSeenAt', ts);
     await storage.put('messages', cleaned);
     await storage.put('dirtyPaths', []);
     await storage.put('files', []);
@@ -302,6 +323,9 @@ export function createAgentRunStore(storage, {
     const auth = await authorize(token);
     if (!auth.ok) return auth;
     const { meta } = auth;
+    if (meta.status === 'running' && meta.background === false) {
+      await storage.put('clientSeenAt', now());
+    }
     if (meta.encrypted) {
       const sealed = await storage.get('sealed');
       return {
@@ -346,7 +370,7 @@ export function createAgentRunStore(storage, {
     };
   }
 
-  async function stop(token) {
+  async function stop(token, { endComputer = false } = {}) {
     const auth = await authorize(token);
     if (!auth.ok) return auth;
     const { meta } = auth;
@@ -363,6 +387,7 @@ export function createAgentRunStore(storage, {
     await finishRun(meta, events, messages, new Set(dirtyPaths), {
       status: 'stopped',
       key: secret?.key || '',
+      endSandbox: Boolean(endComputer),
     });
     return { ok: true, status: 200, data: { runId: meta.runId, status: 'stopped' } };
   }
@@ -427,6 +452,12 @@ export function createAgentRunStore(storage, {
       return;
     }
 
+    if (await isClientDisconnected(meta)) {
+      pushEvent(meta, events, { type: 'note', text: 'Stopped because the device disconnected.' });
+      await finishRun(meta, events, messages, dirtyPaths, { status: 'stopped', key, endSandbox: true });
+      return;
+    }
+
     if (meta.turn >= AGENT_MAX_TURNS) {
       const note = `I stopped after ${AGENT_MAX_TURNS} steps. Say “continue” if you want me to keep going.`;
       messages.push({ role: 'assistant', content: note });
@@ -456,6 +487,12 @@ export function createAgentRunStore(storage, {
         errorInfo: chatRes.info || null,
         key,
       });
+      return;
+    }
+
+    if (await isClientDisconnected(meta)) {
+      pushEvent(meta, events, { type: 'note', text: 'Stopped because the device disconnected.' });
+      await finishRun(meta, events, messages, dirtyPaths, { status: 'stopped', key, endSandbox: true });
       return;
     }
 
@@ -605,6 +642,11 @@ export function createAgentRunStore(storage, {
     messages.push(...toolMessages);
     meta.turn += 1;
     meta.updatedAt = now();
+    if (await isClientDisconnected(meta)) {
+      pushEvent(meta, events, { type: 'note', text: 'Stopped because the device disconnected.' });
+      await finishRun(meta, events, messages, dirtyPaths, { status: 'stopped', key, endSandbox: true });
+      return;
+    }
     await refreshSnapshots(meta, events, key);
     await storage.put('messages', messages);
     await storage.put('dirtyPaths', [...dirtyPaths]);
@@ -665,17 +707,17 @@ export function createMemoryAgentRunner({ fetchImpl = globalThis.fetch, log = co
   };
 
   return {
-    async start({ key, messages, sandboxId, publicKey }) {
+    async start({ key, messages, sandboxId, publicKey, background }) {
       const runId = crypto.randomUUID();
-      return getStore(runId).start({ runId, key, messages, sandboxId, publicKey });
+      return getStore(runId).start({ runId, key, messages, sandboxId, publicKey, background });
     },
     async getStatus(runId, token, opts) {
       if (!runs.has(runId)) return { ok: false, status: 404, error: 'Agent run not found.' };
       return getStore(runId).getStatus(token, opts);
     },
-    async stop(runId, token) {
+    async stop(runId, token, opts) {
       if (!runs.has(runId)) return { ok: false, status: 404, error: 'Agent run not found.' };
-      return getStore(runId).stop(token);
+      return getStore(runId).stop(token, opts);
     },
     async downloadFile(runId, token, path, liveKey) {
       if (!runs.has(runId)) return { ok: false, status: 404, error: 'Agent run not found.' };
@@ -714,7 +756,7 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
   };
 
   return {
-    async start({ key, username, messages, sandboxId, publicKey, moderationPass }) {
+    async start({ key, username, messages, sandboxId, publicKey, moderationPass, background }) {
       if (!key) return { ok: false, status: 401, error: SIGNED_OUT, info: { signIn: true } };
       return forward('/api/pollinations/agent/runs', {
         method: 'POST',
@@ -727,6 +769,7 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
           ...(sandboxId ? { sandboxId } : {}),
           ...(publicKey ? { publicKey } : {}),
           ...(moderationPass ? { moderationPass } : {}),
+          ...(background === false ? { background: false } : {}),
         }),
       });
     },
@@ -736,11 +779,11 @@ export function createAppAgentRunner({ fetchImpl = globalThis.fetch, base = DEFA
         headers: { [RUN_TOKEN_HEADER]: token },
       });
     },
-    stop(runId, token) {
+    stop(runId, token, { endComputer = false } = {}) {
       return forward(`/api/pollinations/agent/runs/${encodeURIComponent(runId)}/stop`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', [RUN_TOKEN_HEADER]: token },
-        body: '{}',
+        body: JSON.stringify(endComputer ? { endComputer: true } : {}),
       });
     },
     downloadFile(runId, token, path, liveKey = '', username = '') {
@@ -803,6 +846,7 @@ export async function handleAgentRunHttp(request, path, {
       sandboxId: typeof parsed.body.sandboxId === 'string' ? parsed.body.sandboxId : '',
       publicKey: typeof parsed.body.publicKey === 'string' ? parsed.body.publicKey : '',
       moderationPass: typeof parsed.body.moderationPass === 'string' ? parsed.body.moderationPass : '',
+      background: parsed.body.background !== false,
     }));
   }
 
@@ -824,7 +868,15 @@ export async function handleAgentRunHttp(request, path, {
 
   if (parts[1] === 'stop') {
     if (request.method !== 'POST') return fail(405, 'Method not allowed.');
-    return resultToHttp(await runner.stop(runId, token));
+    let stopOpts = {};
+    try {
+      const raw = await request.text();
+      if (raw) {
+        const body = JSON.parse(raw);
+        if (body && typeof body === 'object' && body.endComputer) stopOpts = { endComputer: true };
+      }
+    } catch { /* ignore empty or non-JSON stop body */ }
+    return resultToHttp(await runner.stop(runId, token, stopOpts));
   }
 
   if (parts[1] === 'download') {

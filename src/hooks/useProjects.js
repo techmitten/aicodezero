@@ -214,7 +214,7 @@ export default function useProjects({ workspace }) {
   // Saves an Agent chat as a project row ({ items, messages } from
   // AgentWorkspace). -> the project id. Adopts it as the open project, like
   // saveProject, so a reload comes back to it.
-  const saveAgentChat = useCallback(({ id, name, agent }) => {
+  const saveAgentChat = useCallback(({ id, name, agent, adopt = true }) => {
     const projectId = id || Date.now().toString();
     try {
       const rows = readProjectRows();
@@ -228,8 +228,10 @@ export default function useProjects({ workspace }) {
       if (index >= 0) rows[index] = { ...row, name: rows[index].name || name };
       else rows.push(row);
       writeProjectRows(rows);
-      if (currentProjectId !== projectId) setCurrentProjectId(projectId);
-      rememberProjectId(projectId);
+      if (adopt) {
+        if (currentProjectId !== projectId) setCurrentProjectId(projectId);
+        rememberProjectId(projectId);
+      }
       loadUserProjects();
     } catch (err) {
       logError(`Could not save Agent chat ${projectId}`, err);

@@ -12,7 +12,7 @@ import { toFetchRequest } from '../electron/server/nodeHttp.js';
 import { truncateAgentHistory } from '../src/lib/agent.js';
 import { generateRunKeyPair, unsealJsonWithPrivateKey } from '../src/lib/agentCrypto.js';
 import {
-  RUN_TOKEN_HEADER, createAgentRunStore, createAppAgentRunner,
+  CLIENT_DISCONNECT_TIMEOUT_MS, RUN_TOKEN_HEADER, createAgentRunStore, createAppAgentRunner,
 } from '../electron/server/agentRunner.js';
 
 const ORIGIN = 'https://web.aicodezero.com';
@@ -76,12 +76,12 @@ const createDurableHarness = ({ fetchImpl, clockStart = Date.UTC(2026, 11, 5, 9,
   };
 
   const runner = {
-    async start({ key, messages, sandboxId, publicKey }) {
+    async start({ key, messages, sandboxId, publicKey, background }) {
       const runId = crypto.randomUUID();
-      return getObj(runId).store.start({ runId, key, messages, sandboxId, publicKey });
+      return getObj(runId).store.start({ runId, key, messages, sandboxId, publicKey, background });
     },
     getStatus(runId, token, opts) { return getObj(runId).store.getStatus(token, opts); },
-    stop(runId, token) { return getObj(runId).store.stop(token); },
+    stop(runId, token, opts) { return getObj(runId).store.stop(token, opts); },
     downloadFile(runId, token, path, liveKey) { return getObj(runId).store.downloadFile(token, path, liveKey); },
     remove(runId, token) { return getObj(runId).store.remove(token); },
   };
@@ -560,4 +560,96 @@ test('Agent run endpoint enforces signed moderation pass (including attachment s
     moderationPass: passForPrompt,
   });
   assert.equal(validWithWrapper.status, 202);
+});
+
+test('Agent run with background: false stays alive while client polls and stops with sandbox cleanup on disconnect or stop(endComputer)', async () => {
+  let chatTurn = 0;
+  const killedSandboxes = [];
+  const fetchImpl = async (url, init = {}) => {
+    const body = init.body ? JSON.parse(init.body) : null;
+    if (url.endsWith('/v1/chat/completions')) {
+      chatTurn += 1;
+      return Response.json({
+        choices: [{
+          message: {
+            role: 'assistant',
+            content: '',
+            tool_calls: [{ id: `tc-${chatTurn}`, type: 'function', function: { name: 'run_command', arguments: JSON.stringify({ command: 'echo ok' }) } }],
+          },
+          finish_reason: 'tool_calls',
+        }],
+      });
+    }
+    if (url.endsWith('/alpha/e2b/sandboxes')) return Response.json({ sandboxID: 'sb-fg-1' }, { status: 201 });
+    if (url.endsWith('/mcp/machines')) {
+      const { name, arguments: args } = body.params;
+      if (name === 'kill_sandbox') {
+        killedSandboxes.push(args.sandboxId);
+        return sse(toolText({ ok: true }));
+      }
+      if (name === 'run_command' && args.command.includes('find . -type f')) {
+        return sse(toolText({ exitCode: 0, stdout: '', stderr: '' }));
+      }
+      return sse(toolText({ exitCode: 0, stdout: 'ok', stderr: '' }));
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+
+  const harness = createDurableHarness({ fetchImpl });
+  const tokens = memoryTokens();
+  const callApi = (path, init = {}) => handlePollinationsApi(new Request(`${ORIGIN}${path}`, {
+    ...init,
+    headers: { origin: ORIGIN, ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
+  }), ENV, tokens, { fetch: fetchImpl, runner: harness.runner });
+
+  const startRes = await callApi('/api/pollinations/agent/runs', {
+    method: 'POST',
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'Keep working' }], background: false }),
+  });
+  assert.equal(startRes.status, 202);
+  const { runId, runToken } = await startRes.json();
+  const obj = harness.getObj(runId);
+
+  // Turn 1 advances while the client is polling within timeout.
+  harness.advanceMs(CLIENT_DISCONNECT_TIMEOUT_MS - 5_000);
+  const pollRes = await callApi(`/api/pollinations/agent/runs/${runId}`, {
+    headers: { [RUN_TOKEN_HEADER]: runToken },
+  });
+  assert.equal((await pollRes.json()).status, 'running');
+  await obj.fireAlarm();
+  assert.equal(chatTurn, 1);
+
+  // Client continues polling -> Turn 2 advances even well past initial creation time.
+  harness.advanceMs(CLIENT_DISCONNECT_TIMEOUT_MS - 5_000);
+  await callApi(`/api/pollinations/agent/runs/${runId}`, { headers: { [RUN_TOKEN_HEADER]: runToken } });
+  await obj.fireAlarm();
+  assert.equal(chatTurn, 2);
+
+  // Now the client turns off their computer (stops polling past timeout).
+  harness.advanceMs(CLIENT_DISCONNECT_TIMEOUT_MS + 1_000);
+  await obj.fireAlarm();
+  assert.equal(chatTurn, 2, 'no new LLM turn runs after client disconnect');
+  assert.deepEqual(killedSandboxes, ['sb-fg-1']);
+  assert.equal(obj.storage.data.has('secret'), false);
+  assert.equal(obj.storage.data.has('clientSeenAt'), false);
+
+  const after = await (await callApi(`/api/pollinations/agent/runs/${runId}`, {
+    headers: { [RUN_TOKEN_HEADER]: runToken },
+  })).json();
+  assert.equal(after.status, 'stopped');
+  assert.equal(after.sandboxId, '');
+  assert.ok(after.events.some((e) => e.type === 'note' && /disconnected/i.test(e.text)));
+
+  // Explicit stop with { endComputer: true } also stops and kills the sandbox immediately.
+  const second = await (await callApi('/api/pollinations/agent/runs', {
+    method: 'POST',
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'Second' }], sandboxId: 'sb-fg-2', background: false }),
+  })).json();
+  const stopRes = await callApi(`/api/pollinations/agent/runs/${second.runId}/stop`, {
+    method: 'POST',
+    headers: { [RUN_TOKEN_HEADER]: second.runToken },
+    body: JSON.stringify({ endComputer: true }),
+  });
+  assert.equal((await stopRes.json()).status, 'stopped');
+  assert.deepEqual(killedSandboxes, ['sb-fg-1', 'sb-fg-2']);
 });

@@ -273,11 +273,13 @@ export async function runAgent({ messages, computer, onEvent: listener = null, s
   }
 }
 
-// Starts a durable server-side Agent run that continues even if the user
-// closes the tab or powers off their computer. Generates a local RSA keypair
-// so finished messages and output snapshots are encrypted at rest on the server
-// using a privateKey that never leaves this device.
-export async function startAgentRun({ messages, computer, moderationPass = '', signal = null }) {
+// Starts a server-side Agent run. When `background` is true (default), it
+// continues even if the user closes the tab or powers off their computer; when
+// false, the client polls while open and the run stops if the client leaves or
+// disconnects. Generates a local RSA keypair so finished messages and output
+// snapshots are encrypted at rest on the server using a privateKey that never
+// leaves this device.
+export async function startAgentRun({ messages, computer, moderationPass = '', background = true, signal = null }) {
   const { publicKey, privateKey } = await generateRunKeyPair();
   const res = await post(
     RUNS,
@@ -286,6 +288,7 @@ export async function startAgentRun({ messages, computer, moderationPass = '', s
       publicKey,
       ...(computer?.sandboxId ? { sandboxId: computer.sandboxId } : {}),
       ...(moderationPass ? { moderationPass } : {}),
+      ...(background === false ? { background: false } : {}),
     },
     signal,
   );
@@ -315,11 +318,14 @@ export async function getAgentRun(runId, runToken, { since = 0, privateKey = '',
   return data;
 }
 
-export const stopAgentRun = (runId, runToken) => post(
+export const stopAgentRun = (runId, runToken, { keepalive = false, endComputer = false } = {}) => fetch(
   `${RUNS}/${encodeURIComponent(runId)}/stop`,
-  {},
-  null,
-  { [RUN_TOKEN_HEADER]: runToken },
+  {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [RUN_TOKEN_HEADER]: runToken },
+    body: JSON.stringify(endComputer ? { endComputer: true } : {}),
+    ...(keepalive ? { keepalive: true } : {}),
+  },
 ).catch(() => {});
 
 export const deleteAgentRun = (runId, runToken) => fetch(
