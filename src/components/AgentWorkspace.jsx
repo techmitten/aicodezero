@@ -12,6 +12,7 @@ import { AgentError, agentStatus, createComputer, downloadOutputFile, endCompute
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
+import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
 
 // The Agent studio's workspace (studioMode 'agent'): a chat with an assistant
@@ -497,7 +498,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         ? (text ? `${text}\n\n[Attached: ${attached.name}]` : `[Attached: ${attached.name}]`)
         : text;
       addItem({ kind: 'user', text: displayText });
-      const check = await checkContent({ text: text || attached.name, signal: controller.signal });
+      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : ''].filter(Boolean).join('\n\n');
+      const check = await checkContent({ text: checkText, signal: controller.signal });
       if (!check.allowed) {
         addItem({ kind: 'error', text: check.message });
         return;
@@ -711,7 +713,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             return (
               <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">{item.text}</span>
+                <span className="min-w-0 flex-1"><ErrorText text={item.text} /></span>
               </div>
             );
           })}

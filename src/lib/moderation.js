@@ -51,16 +51,26 @@ const smaller = async (dataUrl) => {
   }
 };
 
-// -> { allowed: true } | { allowed: false, message, unavailable? }
-// `text` is what the user typed (typedText), sent as it is.
-// Throws only an AbortError (when `signal` is aborted).
-export async function checkContent({ text = '', images = [], signal = null } = {}) {
-  const body = {
-    text: String(text || '').trim(),
-    images: await Promise.all(images.filter(Boolean).map(smaller)),
-  };
-  if (body.images.some((image) => !image)) return { allowed: false, unavailable: true, message: UNREADABLE };
-  if (!body.text && !body.images.length) return { allowed: true };
+// Server limit per /api/moderation request (electron/server/moderationApi.js).
+// Longer inputs (such as large live-agent file attachments) are split into
+// overlapping chunks so boundary text cannot evade checks.
+const MAX_TEXT_CHUNK = 60_000;
+const TEXT_CHUNK_OVERLAP = 200;
+
+export function splitModerationText(text, maxChunk = MAX_TEXT_CHUNK, overlap = TEXT_CHUNK_OVERLAP) {
+  const value = String(text || '').trim();
+  if (!value) return [];
+  if (value.length <= maxChunk) return [value];
+  const step = Math.max(1, maxChunk - Math.min(overlap, maxChunk - 1));
+  const chunks = [];
+  for (let i = 0; i < value.length; i += step) {
+    chunks.push(value.slice(i, i + maxChunk));
+    if (i + maxChunk >= value.length) break;
+  }
+  return chunks;
+}
+
+async function postModeration(body, signal) {
   let response;
   try {
     response = await fetch('/api/moderation', {
@@ -79,9 +89,31 @@ export async function checkContent({ text = '', images = [], signal = null } = {
   } catch { /* not JSON */ }
   if (response.ok && result?.allowed === true) return { allowed: true };
   if (response.ok && result?.allowed === false) {
-    return { allowed: false, message: typeof result.message === 'string' && result.message ? result.message : 'This request may violate our Terms of Use, so AI Code Zero can’t help with it.' };
+    return { allowed: false, message: typeof result.message === 'string' && result.message ? result.message : 'This request may violate our Terms of Use, if you believe this was an error, contact us.' };
   }
   return { allowed: false, unavailable: true, message: typeof result?.error === 'string' && result.error ? result.error : UNAVAILABLE };
+}
+
+// -> { allowed: true } | { allowed: false, message, unavailable? }
+// `text` is what the user typed (typedText), sent as it is.
+// Throws only an AbortError (when `signal` is aborted).
+export async function checkContent({ text = '', images = [], signal = null } = {}) {
+  const chunks = splitModerationText(text);
+  const compressedImages = await Promise.all(images.filter(Boolean).map(smaller));
+  if (compressedImages.some((image) => !image)) return { allowed: false, unavailable: true, message: UNREADABLE };
+  if (!chunks.length && !compressedImages.length) return { allowed: true };
+
+  if (!chunks.length) {
+    return postModeration({ text: '', images: compressedImages }, signal);
+  }
+  for (let i = 0; i < chunks.length; i += 1) {
+    const result = await postModeration(
+      { text: chunks[i], images: i === 0 ? compressedImages : [] },
+      signal,
+    );
+    if (!result.allowed) return result;
+  }
+  return { allowed: true };
 }
 
 // A refused check as an Error, for flows that report failures by throwing.

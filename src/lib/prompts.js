@@ -262,7 +262,7 @@ Reply with exactly one line: allow, or refuse followed by the one category that 
 // can never carry the model's own wording (which suggested a way around the
 // policy when it was shown). It names no category and says "may": the check
 // can be wrong. Self-harm instead points to where to find help.
-export const POLICY_MESSAGE = 'This request may violate our Terms of Use, so AI Code Zero can’t build it.';
+export const POLICY_MESSAGE = 'This request may violate our Terms of Use, if you believe this was an error, contact us.';
 const SELF_HARM_MESSAGE = 'AI Code Zero can’t build apps that encourage self-harm. If you’re struggling, please reach out to someone you trust or a local crisis line.';
 
 // -> { allowed: true } | { allowed: false, reason } | { unclear: true } from

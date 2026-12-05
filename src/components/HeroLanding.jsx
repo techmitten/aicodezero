@@ -10,6 +10,8 @@ import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
 import ContactPage from './ContactPage';
+import ErrorText from './ErrorText';
+import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import Aurora from './reactbits/Aurora';
 import useHeroRail from '../hooks/useHeroRail';
 
@@ -201,6 +203,11 @@ export default function HeroLanding({
 
   // What's New & Contact: Escape or Back closes the active overlay and puts focus back where it was.
   const [activeOverlay, setActiveOverlay] = useState(null); // null | 'whatsNew' | 'contact'
+  useEffect(() => {
+    const onOpenContact = () => setActiveOverlay('contact');
+    window.addEventListener(OPEN_CONTACT_EVENT, onOpenContact);
+    return () => window.removeEventListener(OPEN_CONTACT_EVENT, onOpenContact);
+  }, []);
   const showWhatsNew = activeOverlay === 'whatsNew';
   const showContact = activeOverlay === 'contact';
   const overlayRef = useRef(null);
@@ -401,7 +408,7 @@ export default function HeroLanding({
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-rose-700 dark:text-rose-200" aria-hidden="true" />
                     <div>
                       <p className="text-[13px] font-semibold text-rose-900 dark:text-rose-100">Something went wrong</p>
-                      <p className="text-xs font-medium leading-snug text-rose-950/80 dark:text-white/75">{error}</p>
+                      <p className="text-xs font-medium leading-snug text-rose-950/80 dark:text-white/75"><ErrorText text={error} /></p>
                     </div>
                   </div>
                 </div>

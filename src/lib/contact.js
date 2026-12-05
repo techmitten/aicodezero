@@ -7,6 +7,7 @@ import {
 export const MAX_CONTACT_NAME_LENGTH = 120;
 export const MAX_CONTACT_SUBJECT_LENGTH = 160;
 export const MAX_CONTACT_LENGTH = 5000;
+export const OPEN_CONTACT_EVENT = 'aicodezero:open-contact';
 
 // '' when the form can be sent, otherwise what to fix.
 export const validateContact = ({ name = '', email = '', message = '' }) => {

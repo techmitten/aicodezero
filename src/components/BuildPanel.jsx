@@ -3,6 +3,7 @@ import '../styles/app/build-panel.css';
 import '../styles/app/chat-transcript.css';
 import '../styles/app/clarifying-card.css';
 import StarterIdeas from './StarterIdeas';
+import ErrorText from './ErrorText';
 import ChatTranscript from './ChatTranscript';
 import PromptInput from './PromptInput';
 import PromptSuggestions from './PromptSuggestions';
@@ -205,7 +206,7 @@ export default function BuildPanel({
                 <div>
                   <p className="font-mono text-[10px] font-bold text-rose-800 uppercase tracking-[0.14em] mb-0.5">Error</p>
                   <p className="text-xs text-rose-950 font-semibold leading-snug">
-                    {error}
+                    <ErrorText text={error} />
                   </p>
                 </div>
               </div>

@@ -16,7 +16,7 @@ test('the policy check reply: allow, refuse with one fixed message, anything els
   assert.deepEqual(parsePolicyCheck(''), { unclear: true });
   assert.deepEqual(parsePolicyCheck('I can’t help with that.'), { unclear: true });
   assert.deepEqual(parsePolicyCheck('Sure, this looks fine to build.'), { unclear: true });
-  const generic = 'This request may violate our Terms of Use, so AI Code Zero can’t build it.';
+  const generic = 'This request may violate our Terms of Use, if you believe this was an error, contact us.';
   for (const reply of ['refuse documents', 'REFUSE: fraud', 'refuse', 'refuse something-else']) {
     assert.equal(parsePolicyCheck(reply).reason, generic, reply);
   }

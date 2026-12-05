@@ -80,7 +80,7 @@ export function blockedCategories(result, kind) {
 // requests. Self-harm instead points to where to find help.
 export const blockedMessage = (categories) => (categories.some((name) => name.startsWith('self-harm'))
   ? 'AI Code Zero can’t help with this request. If you’re thinking about harming yourself, please reach out to someone you trust or a local crisis line.'
-  : 'This request may violate our Terms of Use, so AI Code Zero can’t help with it.');
+  : 'This request may violate our Terms of Use, if you believe this was an error, contact us.');
 
 const UNAVAILABLE = 'AI Code Zero couldn’t check this request right now, so it wasn’t sent. Try again in a moment.';
 // OpenAI answers 400 for an image it can't read (broken, or not really an
