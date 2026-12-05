@@ -193,15 +193,15 @@ try {
     // Help is no longer a modal -- it is an external docs link that opens in a
     // new tab, so assert it is present and reachable rather than clicking it.
     await assertHelpLink(page, width, viewport);
-    // History is a list in the rail (desktop) or the menu (below lg).
+    // History is a menu beside its rail key (desktop) or a list in the menu (below lg).
     if (width < 1024) {
       await page.getByRole('button', { name: 'Open menu', exact: true }).click();
       const menu = page.locator('#hero-mobile-menu');
       await menu.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))); });
       await menu.getByRole('button', { name: /^Restore version 1:/ }).click();
     } else {
-      await page.locator('.hero-rail').hover();
-      await page.locator('#hero-rail-history').getByRole('button', { name: /^Restore version 1:/ }).click();
+      await page.locator('.hero-rail').getByRole('button', { name: /^History/ }).click();
+      await page.getByRole('menu', { name: 'Version history' }).getByRole('menuitem', { name: /^Restore version 1:/ }).click();
     }
     if (width < 1024) await page.getByRole('group', { name: 'Workspace view' }).getByRole('button', { name: 'Preview', exact: true }).click();
     await assertNoOverflow(page, 'Preview ' + width);

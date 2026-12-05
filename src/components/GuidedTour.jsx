@@ -135,7 +135,7 @@ export function TourInvitation({ onStart, building = false, part = 'build' }) {
   );
 }
 
-export default function GuidedTour({ part = 'build', onClose, onViewChange, onRailHeldChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
+export default function GuidedTour({ part = 'build', onClose, onViewChange, hasCode, showCodeView, studioMode, isForcedMobile = false }) {
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const steps = useMemo(
     () => (part === 'home'
@@ -153,14 +153,6 @@ export default function GuidedTour({ part = 'build', onClose, onViewChange, onRa
   useLayoutEffect(() => {
     if (step.view) onViewChange(step.view);
   }, [step.view, onViewChange]);
-
-  // Open the side rail for the steps that point inside it; let it fold back
-  // when the tour moves on or ends.
-  const railHeld = Boolean(step.rail);
-  useLayoutEffect(() => {
-    onRailHeldChange?.(railHeld);
-  }, [railHeld, onRailHeldChange]);
-  useEffect(() => () => onRailHeldChange?.(false), [onRailHeldChange]);
 
   const geometry = useTourGeometry({ targets: step.target, cardRef, stepKey: step.id });
 

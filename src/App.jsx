@@ -5,7 +5,7 @@ import './App.css';
 import { isDesktop, providerApi, clearBrowserProjectStore } from './lib/desktop';
 
 const BuildPanel = lazy(() => import('./components/BuildPanel'));
-const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
+const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
 const PreviewPane = lazy(() => import('./components/PreviewPane'));
 const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
@@ -207,7 +207,6 @@ export default function App({ coldStart = false }) {
   // (the workspace), or null (lib/tourSteps.js).
   const [tourPart, setTourPart] = useState(null);
   // The guided tour opens the side rail while it points at the rail's keys.
-  const [tourRailHeld, setTourRailHeld] = useState(false);
   const tourLayoutRef = useRef(null);
 
   const [copied, setCopied] = useState(false);
@@ -3455,7 +3454,7 @@ export default function App({ coldStart = false }) {
       )}
       {tourPart && (
         <Suspense fallback={null}>
-          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} onRailHeldChange={setTourRailHeld} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} />
+          <GuidedTour key={tourPart} part={tourPart} onClose={closeTour} onViewChange={setMobileView} hasCode={Boolean(generatedCode)} showCodeView={showCodeView} studioMode={studioMode} isForcedMobile={isForcedMobile} />
         </Suspense>
       )}
 
@@ -3706,7 +3705,6 @@ export default function App({ coldStart = false }) {
         currentVersionIndex={currentVersionIndex}
         onSwitchVersion={switchVersion}
         onStartTour={startTour}
-        railHeld={tourRailHeld}
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}

@@ -5,6 +5,9 @@
    expressed in terms of those ramps is, so it follows the theme for free. Only
    the values below genuinely differ between light and dark. */
 :root {
+  /* The build (chat) pane's width at lg+ (App.jsx, BuildPanel.jsx). Pixels,
+     not rem: the pane counter-zooms the root font scaling (build-panel.css). */
+  --build-pane-w: clamp(300px, 26vw, 360px);
   --accent-border: var(--color-indigo-200);
 
   /* Control voice: a neutral grotesque for button labels, deliberately distinct

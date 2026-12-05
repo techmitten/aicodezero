@@ -14,7 +14,6 @@ import ContactPage from './ContactPage';
 import ErrorText from './ErrorText';
 import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import Aurora from './reactbits/Aurora';
-import useHeroRail from '../hooks/useHeroRail';
 
 // Each studio has its own light, so the page says which one you are in:
 // App warm coral (the app icon's), Website clear sky blue, Game violet to
@@ -191,11 +190,9 @@ export default function HeroLanding({
   onDismissInterruptedJob,
   workspace = null,
   isResuming = false,
-  railHeld = false,
   onAgentCheck,
   ...sidebarProps
 }) {
-  const rail = useHeroRail({ held: railHeld });
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
   // The home page always builds (App resets Ask on the way here); Build/Ask
@@ -246,9 +243,8 @@ export default function HeroLanding({
   } : fn);
 
   return (
-    <div className={`hero-landing${theme === 'light' ? '' : ' dark force-dark'}${workspaceActive ? ' hero-landing-workspace' : ''}${rail.pinned ? ' hero-rail-pinned' : ''} flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row`}>
+    <div className={`hero-landing${theme === 'light' ? '' : ' dark force-dark'}${workspaceActive ? ' hero-landing-workspace' : ''} flex-1 min-h-0 min-w-0 flex flex-col lg:flex-row`}>
       <HeroSidebar
-        {...rail}
         workspaceActive={workspaceActive}
         resolvedTheme={theme}
         studioMode={studioMode}

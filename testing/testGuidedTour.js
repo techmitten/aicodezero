@@ -45,22 +45,16 @@ try {
       await page.locator('.tour-spotlight').waitFor();
       await waitAnimations(card);
       assert.equal(await page.locator('.tour-spotlight-empty').count(), 0, `Home step ${index + 1} has a visible spotlight at ${viewport.width}x${viewport.height}`);
-      // From step 3 on the desktop tour points inside the side rail, which opens so its labels show.
-      if (viewport.width >= 1024) {
-        assert.equal(await page.locator('.hero-rail.is-peeking').count(), index >= 2 ? 1 : 0, `Rail open on home step ${index + 1} only when the step is in the rail`);
-      }
       await card.getByRole('button', { name: index === homeSteps - 1 ? 'Finish' : 'Next', exact: true }).click();
     }
     await page.locator('.tour-card').waitFor({ state: 'detached' });
-    // Ending the tour lets the rail fold back to icons.
-    if (viewport.width >= 1024) await page.locator('.hero-rail.lg\\:w-15').waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-home-v1')), 'completed');
     assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-v2')), null, 'The home tour leaves the build tour unseen');
 
     // Part two: the build tour, offered once a project with a build is open.
     if (viewport.width < 1024) {
       await page.getByRole('button', { name: 'Open menu', exact: true }).click();
-      await page.locator('#hero-mobile-menu').getByRole('button', { name: /^Projects/ }).click();
+      await page.locator('#hero-mobile-menu').getByRole('button', { name: /^All projects/ }).click();
     } else {
       await page.locator('.hero-rail [data-tour="apps"]').click();
     }
@@ -123,10 +117,8 @@ try {
     }
     await page.locator('.tour-card').waitFor();
     if (viewport.width >= 1024) {
-      // Moving off the hover-peeking rail collapses it after a short delay; the spotlight must stay on its anchor.
+      // Moving the pointer off the rail closes the Help menu; the spotlight must stay on its anchor.
       await page.mouse.move(viewport.width / 2, viewport.height / 2);
-      await page.locator('.hero-rail.lg\\:w-15').waitFor();
-      await waitAnimations(page.locator('.hero-rail'));
       await page.locator('.tour-spotlight:not(.tour-spotlight-empty)').waitFor();
       await waitAnimations(page.locator('.tour-spotlight'));
       const spotlightBox = await page.locator('.tour-spotlight').boundingBox();
@@ -147,7 +139,8 @@ try {
     if (viewport.width < 1024) {
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-tour')), 'menu');
     } else {
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-tour')), 'tour');
+      // The tour was launched from the Help menu, which has closed: focus returns to the Help key.
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-tour')), 'help');
     }
 
     // Both parts are done: a reload offers neither again.

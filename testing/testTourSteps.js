@@ -32,10 +32,9 @@ for (const wideScreen of [true, false]) {
     for (const target of step.target) assert.ok(anchors.has(target), `${label}: ${step.id} targets missing anchor "${target}"`);
     // Home steps never switch the workspace's Chat/Preview pane.
     assert.equal(step.view, undefined, `${label}: ${step.id} has no view`);
-    // The desktop rail opens for the steps that point inside it; the
-    // composer steps and the phone drawer step leave it alone.
-    const inRail = wideScreen && !['idea', 'studios'].includes(step.id);
-    assert.equal(Boolean(step.rail), inRail, `${label}: ${step.id} rail`);
+    // The desktop rail no longer expands: its captioned keys are always
+    // visible, so no step asks to hold it open.
+    assert.equal(step.rail, undefined, `${label}: ${step.id} has no rail flag`);
   }
   assert.match(steps.map(text).join(' '), /import/i, `${label}: mentions importing`);
   assert.match(text(steps.at(-1)), /second tour/, `${label}: points to the build tour`);

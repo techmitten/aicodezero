@@ -10,7 +10,7 @@ import PromptSuggestions from './PromptSuggestions';
 import { displayBuildPrompt } from '../lib/buildMessages';
 
 // The pane's width at lg+, shared with its wrapper in App.
-export const BUILD_PANE_WIDTH = 'lg:w-[clamp(320px,35vw,420px)]';
+export const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
 
 // Left-hand prompt/chat pane: studio header, starter ideas, chat transcript and
 // the fixed bottom input area (prompt). The generation flow and

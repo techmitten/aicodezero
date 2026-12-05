@@ -427,26 +427,6 @@ export const loadReasoningEffort = () => {
   }
 };
 
-export const HERO_RAIL_COLLAPSED_KEY = 'orion-hero-rail-collapsed';
-
-// Boolean: whether the studio shell's side rail is icon-only. Expanded by
-// default; it stays collapsed only for someone who has collapsed it.
-export const loadHeroRailCollapsed = () => {
-  try {
-    return safeStorage('local')?.getItem(HERO_RAIL_COLLAPSED_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
-
-export const saveHeroRailCollapsed = (collapsed) => {
-  try {
-    safeStorage('local')?.setItem(HERO_RAIL_COLLAPSED_KEY, String(collapsed));
-  } catch {
-    // Storage unavailable: the preference just doesn't persist.
-  }
-};
-
 export const BUILD_PANE_COLLAPSED_KEY = 'orion-build-pane-collapsed';
 
 // Boolean: whether the desktop build/chat pane is collapsed so the preview fills

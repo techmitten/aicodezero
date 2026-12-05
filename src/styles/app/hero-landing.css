@@ -38,8 +38,6 @@
   --hero-rail-fg: rgb(255 255 255 / 0.72);
   /* A fold-out list's rows and the panel behind them (Saved projects,
      History, Import & Export), set back from the keys they hang from. */
-  --hero-rail-child-fg: rgb(255 255 255 / 0.58);
-  --hero-rail-nest: rgb(255 255 255 / 0.04);
   --hero-rail-fg-strong: #fff;
   --hero-rail-hover: rgb(255 255 255 / 0.08);
   --hero-rail-primary: rgb(255 255 255 / 0.06);
@@ -48,8 +46,6 @@
   --hero-rail-sep: rgb(255 255 255 / 0.08);
   --hero-rail-edge: rgb(255 255 255 / 0.1);
   --hero-rail-header-bg: linear-gradient(180deg, rgb(255 255 255 / 0.035) 0%, rgb(255 255 255 / 0.01) 100%);
-  --hero-rail-float-shadow:
-    24px 0 48px -16px rgb(0 0 0 / 0.85);
   --hero-chip-bg: rgb(255 255 255 / 0.035);
   --hero-chip-bg-hover: rgb(255 255 255 / 0.07);
   --hero-chip-border: rgb(255 255 255 / 0.1);
@@ -675,44 +671,51 @@
   box-shadow: inset 0 0 0 1px rgb(217 71 47 / 0.5);
 }
 
-.hero-rail-toggle,
+/* A rail key: an icon over its caption (desktop only; below lg the keys live
+   in the slide-out menu). */
 .hero-rail-item {
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  border-radius: 0.6rem;
-  color: var(--hero-rail-fg);
-  transition: background 0.15s ease, color 0.15s ease;
-  cursor: pointer;
-}
-
-.hero-rail-toggle {
   justify-content: center;
-  width: 1.9rem;
-  height: 1.9rem;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.5rem 0.125rem 0.4375rem;
+  border-radius: 0.625rem;
+  color: var(--hero-rail-fg);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.hero-rail-item {
-  gap: 0.7rem;
-  min-height: 2.25rem;
-  padding: 0.45rem 0.6rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.hero-rail-item .hero-rail-label {
+.hero-rail-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: 100%;
+  font-size: 0.65625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.hero-rail-toggle:hover,
-.hero-rail-item:hover {
+.hero-rail-item:hover,
+.hero-rail-item[aria-expanded="true"] {
   background: var(--hero-rail-hover);
   color: var(--hero-rail-fg-strong);
 }
 
+.hero-rail-item:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: -2px;
+}
+
+/* New: the way to begin, raised above the quieter keys. */
 .hero-rail-item-primary {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.125rem;
   background: var(--hero-rail-primary);
   box-shadow: inset 0 0 0 1px var(--hero-rail-primary-edge);
   color: var(--hero-rail-fg-strong);
@@ -722,371 +725,63 @@
   background: var(--hero-rail-primary-hover, rgb(255 255 255 / 0.1));
 }
 
-.hero-rail-toggle:focus-visible,
-.hero-rail-item:focus-visible,
-.hero-rail-recent:focus-visible {
-  outline: 2px solid var(--color-indigo-500);
-  outline-offset: 1px;
-}
-
-.hero-rail-count {
-  margin-left: auto;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 0.35rem;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: var(--hero-rail-fg-strong);
-  background: var(--hero-rail-hover);
-}
-
-.hero-rail-item {
-  position: relative;
-}
-
 .hero-rail-item-active {
   background: var(--hero-rail-hover);
   color: var(--hero-rail-fg-strong);
 }
 
-/* A key whose list is folded out is raised like New project, so it pops
-   out above the quieter rows on the recessed panel beneath it. */
-.hero-rail-item[aria-expanded="true"] {
-  background: var(--hero-rail-primary);
-  box-shadow: inset 0 0 0 1px var(--hero-rail-primary-edge), 0 1px 2px rgb(15 23 42 / 0.06);
-  color: var(--hero-rail-fg-strong);
+/* The rail's menus (RailMenu, portaled to <body>, so outside .hero-rail)
+   speak in the rail's face. Its word space is narrow at menu sizes. */
+.rail-menu {
+  font-family: 'Plus Jakarta Sans', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  word-spacing: 0.08em;
 }
 
-.hero-rail-item[aria-expanded="true"]:hover {
-  background: var(--hero-rail-primary-hover, rgb(255 255 255 / 0.1));
-}
-
-.hero-rail-item[aria-expanded="true"] .hero-rail-chevron {
-  color: var(--hero-rail-fg-strong);
-}
-
-/* With no count beside it, the chevron still sits at the key's far edge. */
-.hero-rail-label + .hero-rail-chevron {
-  margin-left: auto;
-}
-
-/* Saved apps list, folded in under its key. It takes the rail's free space
-   and scrolls past that (it may shrink, the keys below may not), so the
-   bottom keys never get pushed off screen. The fold animates its height
-   where the browser can interpolate to `auto`, and snaps elsewhere. */
-.hero-rail-saved {
-  interpolate-size: allow-keywords;
-  flex-direction: column;
-  flex: 0 1 auto;
-  height: auto;
-  min-height: 0;
-  margin-bottom: 0.25rem;
-  overflow: hidden;
-  opacity: 1;
-  /* The recessed panel the child rows sit on. */
-  border-radius: 0.7rem;
-  background: var(--hero-rail-nest);
-  transition:
-    height 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease-out 70ms;
-}
-
-.hero-rail-saved.is-collapsed {
-  height: 0;
-  margin-bottom: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 110ms ease-out;
-}
-
-.hero-rail-saved-inner {
-  min-height: 0;
-  padding-block: 0.2rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-/* No scroll bar while the fold is shut or opening or closing (HeroSidebar
-   sets data-folding for the length of the height transition). */
-.hero-rail-saved.is-collapsed .hero-rail-saved-inner,
-.hero-rail-saved[data-folding] .hero-rail-saved-inner {
-  overflow-y: hidden;
-}
-
-/* Saved projects shows a handful of whole rows and never scrolls: it keeps
-   its height, and HeroSidebar drops rows when a short window has no room.
-   View All opens the rest. The fold animates its one grid row between 0fr
-   and 1fr (works in every browser, unlike a height to `auto`), and the rows
-   drift in one after another as it opens. */
-.hero-rail-saved-fit,
-.hero-rail-saved-fit.is-collapsed {
-  display: grid;
-  flex: none;
-  height: auto;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 200ms ease-out;
-}
-
-.hero-rail-saved-fit.is-collapsed {
-  grid-template-rows: 0fr;
-  transition:
-    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 140ms ease-out;
-}
-
-.hero-rail-saved-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* Breathing room inside the panel; margins, so the shut fold still
-   measures zero. */
-.hero-rail-saved-body > :first-child {
-  margin-top: 0.2rem;
-}
-
-.hero-rail-saved-body > :last-child {
-  margin-bottom: 0.2rem;
-}
-
-.hero-rail-saved-fit:not(.is-collapsed) .hero-rail-recent-row,
-.hero-rail-saved-fit:not(.is-collapsed) .hero-rail-manage {
-  animation: hero-rail-row-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--row, 0) * 35ms + 40ms);
-}
-
-@keyframes hero-rail-row-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-
-/* The disclosure chevron after the count; turns over when the list is open. */
-.hero-rail-chevron {
-  flex: none;
-  margin-left: 0.35rem;
-  color: var(--hero-rail-muted);
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hero-rail-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-.hero-rail-recent {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 2rem;
-  /* Names line up with the key labels above (icon column + gap). */
-  padding: 0.35rem 0.6rem 0.35rem calc(0.72rem + 17px + 0.7rem);
-  border-radius: 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 400;
-  text-align: left;
-  color: var(--hero-rail-child-fg);
-  transition: background 0.15s ease, color 0.15s ease;
-  cursor: pointer;
-}
-
-.hero-rail-recent:hover {
-  background: var(--hero-rail-hover);
-  color: var(--hero-rail-fg-strong);
-}
-
-/* Export project with no build open. */
-.hero-rail-recent:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.hero-rail-recent:disabled:hover {
-  background: none;
-  color: var(--hero-rail-child-fg);
-}
-
-/* The open project: a short bar in the icon column marks it. */
-.hero-rail-recent.is-current {
-  position: relative;
-  color: var(--hero-rail-fg-strong);
-  font-weight: 600;
-}
-
-.hero-rail-recent.is-current::before {
-  content: '';
-  position: absolute;
-  left: calc(0.72rem + 17px / 2 - 1px);
-  top: 0.55rem;
-  bottom: 0.55rem;
-  width: 2px;
-  border-radius: 2px;
-  background: currentColor;
-}
-
-/* A saved project's ⋯ key (Rename / Delete). Sits over the row's right end
-   and shows on hover, on keyboard focus and while its menu is open; touch
-   screens, with no hover, always show it. */
-.hero-rail-recent-row {
-  position: relative;
-}
-
-.hero-rail-recent.has-more {
-  padding-right: 2.1rem;
-}
-
-.hero-rail-recent-more {
-  position: absolute;
-  top: 50%;
-  right: 0.25rem;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 0.45rem;
-  color: var(--hero-rail-muted);
-  opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
-  cursor: pointer;
-}
-
-.hero-rail-recent-row:hover .hero-rail-recent-more,
-.hero-rail-recent-row:focus-within .hero-rail-recent-more,
-.hero-rail-recent-row.is-menu-open .hero-rail-recent-more {
-  opacity: 1;
-}
-
-.hero-rail-recent-row:hover .hero-rail-recent,
-.hero-rail-recent-row.is-menu-open .hero-rail-recent {
-  background: var(--hero-rail-hover);
-  color: var(--hero-rail-fg-strong);
-}
-
-.hero-rail-recent-more:hover,
-.hero-rail-recent-more.is-open {
-  background: var(--hero-rail-hover);
-  color: var(--hero-rail-fg-strong);
-}
-
-.hero-rail-recent-more:focus-visible {
-  opacity: 1;
-  outline: 2px solid var(--color-indigo-500);
-  outline-offset: 1px;
-}
-
-@media (hover: none) {
-  .hero-rail-recent-more {
-    opacity: 1;
-  }
-}
-
-/* GitHub, Discord, Privacy and Terms at the foot of the rail. Shown only
-   while the rail has labels; collapsed to icons it fades out of the way. */
-/* The History key and its list, one block for the tour. It shrinks like
-   the Saved projects list so the keys below stay on screen. */
-.hero-rail-history {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-/* History rows: the version number sits in the icon column, so the prompts
-   line up with the key labels above like the saved project names do. */
-.hero-rail-version {
-  position: relative;
-}
-
-.hero-rail-version-num {
-  position: absolute;
-  left: 0.3rem;
-  width: calc(0.42rem + 17px + 0.7rem);
-  text-align: center;
-  font-family: var(--font-mono, ui-monospace, monospace);
+/* History's session labels and version numbers. */
+.rail-menu-group {
+  padding: 0.5rem 0.625rem 0.25rem;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: var(--hero-rail-muted);
+  color: var(--color-slate-500);
 }
 
-.hero-rail-version.is-current .hero-rail-version-num {
-  color: var(--hero-accent);
-}
-
-/* The version number marks the row; no bar needed. */
-.hero-rail-version.is-current::before {
-  content: none;
-}
-
-/* A chat session's label (Build 2, Chat 3) above its versions. */
-.hero-rail-history-group {
-  padding: 0.4rem 0.6rem 0.15rem calc(0.72rem + 17px + 0.7rem);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--hero-rail-muted);
-}
-
-/* The way to the full Saved apps window: distinct accent link below the projects. */
-.hero-rail-manage {
-  margin-top: 0.25rem;
+.rail-menu-version-num {
+  flex: none;
+  min-width: 1.75rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--hero-accent);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-500);
 }
 
-.hero-rail-manage:hover {
-  color: var(--hero-accent);
+.rail-menu-version.is-current {
+  font-weight: 600;
+  color: var(--color-slate-950);
 }
 
-/* Desktop: the brand row is the rail's header. It takes the pane headers'
-   height and starts at the stage's top inset, so the logo, the Build title
-   and the preview toolbar share one centre line. Positioning the mark and
-   toggle explicitly lets the brand height, wordmark opacity, and toggle
-   position all transition smoothly instead of snapping between flex rows
-   and columns. */
-/* Below the desktop layout the slot steps aside and the rail is the top bar. */
-.hero-rail-slot {
-  display: contents;
+.rail-menu-version.is-current .rail-menu-version-num {
+  color: var(--hero-accent, #d9472f);
 }
 
+:is(html.dark, .force-dark) :is(.rail-menu-group, .rail-menu-version-num) {
+  color: rgb(255 255 255 / 0.5);
+}
+
+:is(html.dark, .force-dark) .rail-menu-version.is-current {
+  color: #ffffff;
+}
+
+/* Desktop: one fixed strip beside the stage. It never widens: every key
+   carries its caption, and lists open as menus beside their key. */
 @media (min-width: 1024px) and (not ((hover: none) and (pointer: coarse))) {
-  /* The slot keeps the icon strip's width in the layout; pinning widens it
-     (and so moves the stage) once, on purpose. A hover or focus peek only
-     widens the rail, which is positioned over the stage's left edge. */
-  .hero-rail-slot {
-    display: block;
-    position: relative;
-    flex: none;
-    width: 3.75rem;
-    transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hero-rail-slot.is-pinned {
-    width: 14rem;
-  }
-
   .hero-rail {
-    position: absolute;
-    inset: 0 auto 0 0;
+    position: relative;
     z-index: 40;
-    padding-top: 0.375rem;
+    flex: none;
+    width: 4.75rem;
   }
 
-  /* Divider on the rail's vertical edge, in every state (icon strip, peek,
-     pinned), so the rail reads as its own panel beside the stage. */
+  /* Divider on the rail's edge, so it reads as its own column. */
   .hero-rail::after {
     content: '';
     position: absolute;
@@ -1096,175 +791,51 @@
     pointer-events: none;
   }
 
-  /* Open, the rail is a floating panel: an edge and a soft cast shadow lift
-     it off the stage. Pinned keeps the same depth as a peek, so pinning an
-     open rail doesn't flatten it. */
-  .hero-rail.is-peeking,
-  .hero-rail-slot.is-pinned .hero-rail {
-    box-shadow: var(--hero-rail-float-shadow);
-  }
-
+  /* The brand row is the rail's header: the pane headers' height, starting
+     at the stage's top inset, so the logo, the Build title and the preview
+     toolbar share one centre line. */
   .hero-rail-brand {
-    position: relative;
     flex: none;
+    justify-content: center;
     box-sizing: border-box;
     height: calc(var(--chrome-row-h) + 0.375rem);
-    margin: -0.375rem -0.625rem 0.5rem;
-    padding: 0.375rem 0.625rem 0;
+    margin: 0 -0.375rem 0.375rem;
+    padding: 0.375rem 0 0;
     background: var(--hero-rail-header-bg);
     border-bottom: 1px solid var(--hero-rail-sep);
-    transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* Collapsed, the logo keeps that centre line and the toggle glides below. */
-  .hero-rail-brand.is-collapsed {
-    height: calc(var(--chrome-row-h) + 0.375rem + 2.25rem);
   }
 
   .hero-rail-brand-mark {
-    position: absolute;
-    top: 0.375rem;
-    left: 0.625rem;
-    right: calc(0.625rem + 2.25rem);
+    justify-content: center;
     height: var(--chrome-row-h);
-    padding-left: calc((2.5rem - 2rem) / 2);
-    overflow: hidden;
-    transition: right 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hero-rail-brand.is-collapsed .hero-rail-brand-mark {
-    right: 0.625rem;
   }
 
   .hero-rail-wordmark {
-    opacity: 0.94;
-    transform: translateX(0);
-    transition:
-      opacity 180ms ease-out 60ms,
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 20ms;
-  }
-
-  .hero-rail-brand.is-collapsed .hero-rail-wordmark {
-    opacity: 0;
-    transform: translateX(-8px);
-    pointer-events: none;
-    transition:
-      opacity 110ms ease-out,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* Scoped to .hero-rail-brand so specificity (0,2,0) beats tooltip.css's
-     `[data-tip] { position: relative }` (0,1,0) imported after this file. */
-  .hero-rail-brand .hero-rail-toggle {
-    position: absolute;
-    top: calc(0.375rem + (var(--chrome-row-h) - 1.9rem) / 2);
-    right: calc(0.625rem + (2.5rem - 1.9rem) / 2);
-    transition:
-      top 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      right 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      background 0.15s ease,
-      color 0.15s ease;
-  }
-
-  .hero-rail-brand.is-collapsed .hero-rail-toggle {
-    top: calc(0.375rem + var(--chrome-row-h) - 0.1rem);
-  }
-
-  /* Keep icons anchored at the exact same horizontal position in both states
-     so they never jump when the rail expands or collapses; labels and count
-     badges smoothly fade and collapse beside them. */
-  .hero-rail-item {
-    gap: 0;
-    padding-inline: 0.72rem;
-  }
-
-  .hero-rail-item .hero-rail-label {
-    display: inline-block;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 10rem;
-    margin-left: 0.7rem;
-    opacity: 1;
-    transform: translateX(0);
-    transition:
-      opacity 180ms ease-out 70ms,
-      transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 30ms,
-      max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      margin-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hero-rail-item.is-collapsed .hero-rail-label {
-    max-width: 0;
-    margin-left: 0;
-    opacity: 0;
-    transform: translateX(-6px);
-    pointer-events: none;
-    transition:
-      opacity 110ms ease-out,
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      margin-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hero-rail-count {
-    overflow: hidden;
-    max-width: 3rem;
-    opacity: 1;
-    transition:
-      opacity 160ms ease-out 70ms,
-      max-width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      min-width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      padding 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      margin-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .hero-rail-item.is-collapsed .hero-rail-chevron {
     display: none;
   }
 
-  .hero-rail-item.is-collapsed .hero-rail-count {
-    max-width: 0;
-    min-width: 0;
-    padding-inline: 0;
-    margin-left: 0;
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity 100ms ease-out,
-      max-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      min-width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      padding 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* The keys scroll as one column in a short window rather than pushing the
+     bottom keys off screen. */
+  .hero-rail-nav {
+    gap: 0.125rem;
+    padding-bottom: 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: none;
   }
 
-  /* Expanded items already show their label, so the tooltip is redundant. */
-  .hero-rail-item:not(.is-collapsed)::after {
+  .hero-rail-nav::-webkit-scrollbar {
     display: none;
+  }
+
+  .hero-rail-sep {
+    margin: 0.25rem 0.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-rail-saved-fit,
-  .hero-rail-saved-fit.is-collapsed {
-    transition: none;
-  }
-
-  .hero-rail-saved-fit .hero-rail-recent-row,
-  .hero-rail-saved-fit .hero-rail-manage {
-    animation: none !important;
-  }
-
   .hero-rail,
-  .hero-rail-slot,
-  .hero-rail-brand,
-  .hero-rail-brand-mark,
-  .hero-rail-brand-badge,
-  .hero-rail-wordmark,
-  .hero-rail-toggle,
-  .hero-rail-item .hero-rail-label,
-  .hero-rail-count,
-  .hero-rail-chevron,
-  .hero-rail-saved {
+  .hero-rail-item,
+  .hero-rail-brand-badge {
     transition: none;
   }
 
@@ -1295,18 +866,6 @@
     padding-top: max(0.5rem, env(safe-area-inset-top));
   }
 
-  /* The collapse toggle is a desktop control; its display rule above is
-     unlayered, so Tailwind's `hidden` cannot hide it here. */
-  .hero-rail-toggle {
-    display: none;
-  }
-
-  .hero-rail-item {
-    min-height: 2.5rem;
-    min-width: 2.5rem;
-    justify-content: center;
-    padding: 0.5rem;
-  }
 }
 
 /* Smartphone: when the Chat/Preview switch is in the header, keep only the icon
@@ -1357,8 +916,6 @@
     radial-gradient(50% 35% at 15% -5%, rgb(255 255 255 / 0.65), transparent 70%),
     #e7ecf3;
   --hero-rail-fg: #2b3345;
-  --hero-rail-child-fg: #4b5468;
-  --hero-rail-nest: rgb(15 23 42 / 0.045);
   --hero-rail-fg-strong: #0b1220;
   --hero-rail-hover: rgb(15 23 42 / 0.08);
   --hero-rail-primary: #ffffff;
@@ -1368,8 +925,6 @@
   --hero-rail-sep: rgb(15 23 42 / 0.1);
   --hero-rail-edge: rgb(15 23 42 / 0.12);
   --hero-rail-header-bg: linear-gradient(180deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.22) 100%);
-  --hero-rail-float-shadow:
-    20px 0 40px -18px rgb(15 23 42 / 0.35);
   --hero-chip-bg: #ffffff;
   --hero-chip-bg-hover: #ffffff;
   --hero-chip-border: rgb(15 23 42 / 0.26);
@@ -1525,10 +1080,8 @@
   color: var(--hero-rail-fg-strong);
 }
 
-/* Menu open/close keys. Separate from .hero-rail-toggle, which the mobile
-   block above hides (that one is the desktop collapse control). The
-   unlayered display here also beats Tailwind's `lg:hidden`, so the
-   desktop hide is repeated in a media query. */
+/* Menu open/close keys (mobile top bar). The unlayered display here beats
+   Tailwind's `lg:hidden`, so the desktop hide is repeated in a media query. */
 .hero-menu-btn {
   position: relative;
   display: inline-flex;

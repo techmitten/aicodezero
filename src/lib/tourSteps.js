@@ -67,14 +67,12 @@ export function buildHomeTourSteps({ wideScreen }) {
     },
   ];
   if (wideScreen) {
-    // The side rail, opened for these steps (`rail: true`) so its labels show
-    // even when it is folded to icons. It floats over the stage like a hover
-    // peek, so nothing underneath moves.
+    // The side rail, key by key. Its keys carry their own captions, so the
+    // steps point straight at them.
     steps.push(
       {
         id: 'start',
         icon: 'start',
-        rail: true,
         target: ['start'],
         title: 'Start something new',
         body: 'Start a new project here, or import a site you already have: an HTML page, a website .zip or a React + Vite project.',
@@ -82,16 +80,14 @@ export function buildHomeTourSteps({ wideScreen }) {
       {
         id: 'saved',
         icon: 'apps',
-        rail: true,
         target: ['apps'],
         title: 'Your work, saved',
-        body: `Everything saves automatically. Saved projects (${SHORTCUT_HINTS.apps}) lists your projects right here, ready to reopen, rename or delete.`,
+        body: `Everything saves automatically. Projects (${SHORTCUT_HINTS.apps}) opens all your saved work, ready to reopen, rename or delete.`,
         tips: ['Settings → Data backs them all up to a file.'],
       },
       {
         id: 'explore',
         icon: 'explore',
-        rail: true,
         target: ['explore', 'start'],
         title: 'Get inspired',
         body: 'The App Store has apps, websites and games built with AI Code Zero. Try one, or install it on your device.',
@@ -99,7 +95,6 @@ export function buildHomeTourSteps({ wideScreen }) {
       {
         id: 'extensions',
         icon: 'extensions',
-        rail: true,
         target: ['extensions'],
         title: 'Add real services',
         body: 'Extensions connect what you build to services like contact forms, payments, analytics, live chat and AI images. Turn one on and AI Code Zero wires it in for you.',
@@ -107,7 +102,6 @@ export function buildHomeTourSteps({ wideScreen }) {
       {
         id: 'settings',
         icon: 'settings',
-        rail: true,
         target: ['settings'],
         title: 'Make it yours',
         body: 'Settings holds your AI provider and key, the model and its reasoning, the theme and chat font, and tools like SEO and My images.',
@@ -116,12 +110,10 @@ export function buildHomeTourSteps({ wideScreen }) {
       {
         id: 'finish',
         icon: 'finish',
-        rail: true,
         target: ['help'],
         title: 'Help is always here',
         body: `The Help menu has the full docs (${SHORTCUT_HINTS.help}), this tour to replay, What’s New for recent updates, and Send feedback to reach the team.`,
         tips: [
-          'Pin the menu open with the button beside the logo.',
           'Once you have a build, a second tour walks through the workspace.',
         ],
       },
