@@ -17,6 +17,7 @@ import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
 import DesktopStorageNotice from './components/DesktopStorageNotice';
+import CookieConsent from './components/CookieConsent';
 import SplashScreen from './components/SplashScreen';
 import UpdateNotice from './components/UpdateNotice';
 const DesktopOnboarding = lazy(() => import('./components/DesktopOnboarding'));
@@ -3571,6 +3572,7 @@ export default function App({ coldStart = false }) {
 
       <UpdateNotice />
       <DesktopStorageNotice />
+      <CookieConsent ready={!splashVisible && !desktopOnboarding && !needsAgreement(legalAgreement, legalDates)} />
       {legalGate}
 
       <Suspense fallback={null}>

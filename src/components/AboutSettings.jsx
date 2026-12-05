@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bug, Coffee, ExternalLink, MessageSquare } from 'lucide-react';
+import { Bug, Coffee, Cookie, ExternalLink, MessageSquare } from 'lucide-react';
 import FeedbackModal from './FeedbackModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import { SECONDARY_BUTTON, SettingRow } from './SettingControls';
 import LicensesSettings from './LicensesSettings';
 import { isDesktop } from '../lib/desktop';
 import { isAndroidApp } from '../lib/saveFile';
+import { isWebRuntime, openCookiePreferences } from '../lib/cookieConsent';
 import { CURRENT_VERSION } from '../lib/updates';
 
 // Settings → About: logo, version and copyright, then the legal links and the
@@ -99,6 +100,19 @@ export default function AboutSettings() {
     </div>
 
     <h3 id="about-legal" tabIndex={-1} className={SECTION_CLASS}>Legal</h3>
+    {isWebRuntime() && (
+      <SettingRow
+        id="legal-cookies"
+        title="Cookie Preferences"
+        description="Manage optional analytics cookies and browser storage preferences for the web version."
+        headingLevel={4}
+      >
+        <button type="button" onClick={openCookiePreferences} className={SECONDARY_BUTTON}>
+          <Cookie size={14} aria-hidden="true" />
+          Manage
+        </button>
+      </SettingRow>
+    )}
     {LEGAL_LINKS.map(({ id, title, description, href, why }) => (
       <SettingRow key={id} id={id} title={title} description={description} headingLevel={4}>
         <ConfirmedLink href={href} why={why} className={SECONDARY_BUTTON}>

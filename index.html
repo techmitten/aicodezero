@@ -48,13 +48,17 @@
       })();
     </script>
     <!-- Umami and Microsoft Clarity visitor tracking for the web version only
-         (omitted in the desktop and Android builds). -->
+         (omitted in the desktop and Android builds), loaded only after
+         analytics consent is granted via the cookie banner. -->
     <script>
       (function () {
         try {
           var isDesktop = Boolean(window.aicodezeroDesktop) || window.location.protocol === 'appblips:';
           var isAndroid = Boolean(window.androidBridge || (window.Capacitor && typeof window.Capacitor.getPlatform === 'function' && window.Capacitor.getPlatform() === 'android'));
-          if (!isDesktop && !isAndroid) {
+          var rawConsent = localStorage.getItem('orion-cookie-consent');
+          var parsedConsent = rawConsent ? JSON.parse(rawConsent) : null;
+          var analyticsAllowed = Boolean(parsedConsent && parsedConsent.version === 1 && parsedConsent.analytics === true);
+          if (!isDesktop && !isAndroid && analyticsAllowed) {
             var el = document.createElement('script');
             el.defer = true;
             el.src = 'https://umami.techmitten.com/script.js';
