@@ -1288,14 +1288,14 @@
 /* Rail tooltips open to the side (the shared bubble opens downward, which
    would land on the next key). */
 @media (min-width: 1024px) and (not ((hover: none) and (pointer: coarse))) {
-  .hero-rail [data-tip-side='right']::after {
+  .hero-rail [data-tip-side='right']::before {
     top: 50%;
     left: calc(100% + 0.6rem);
     transform: translateX(-2px) translateY(-50%);
   }
 
-  .hero-rail [data-tip-side='right']:hover::after,
-  .hero-rail [data-tip-side='right']:focus-visible::after {
+  .hero-rail [data-tip-side='right']:hover::before,
+  .hero-rail [data-tip-side='right']:focus-visible::before {
     transform: translateX(0) translateY(-50%);
   }
 }

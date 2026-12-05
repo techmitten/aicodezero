@@ -14,7 +14,7 @@ export default `  // -----------------------------------------------------------
     '*::-webkit-scrollbar { display: none !important; }';
 
   var TOUCH_CSS =
-    'html, body { touch-action: none !important; overscroll-behavior: none !important; }';
+    'html, body { overscroll-behavior: none !important; }';
 
   function install() {
     var isDragging = false;
@@ -123,6 +123,7 @@ export default `  // -----------------------------------------------------------
         cancelAnimationFrame(momentumId);
         momentumId = null;
       }
+      if (e.pointerType === 'touch') return;
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (isFormControl(e.target)) return;
       // During a text session the gesture belongs to the editor (caret

@@ -767,13 +767,11 @@ button.device-browser-navbtn:not(:disabled):hover { background: rgb(71 85 105 / 
   position: relative;
   width: 100%;
   height: 100%;
-  touch-action: none;
 }
 
 .device-preview-surface-mobile {
   border-radius: inherit;
   overflow: hidden;
-  touch-action: none;
   overscroll-behavior: none;
 }
 

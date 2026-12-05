@@ -21,7 +21,7 @@
   position: relative;
 }
 
-[data-tip]::after {
+[data-tip]::before {
   content: attr(data-tip);
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -48,12 +48,12 @@
 
 /* The shortcut sits in the same bubble but a quieter voice, so the key reads
    as a label on the action rather than part of the sentence. */
-[data-tip][data-tip-key]::after {
+[data-tip][data-tip-key]::before {
   content: attr(data-tip) '  \00b7  ' attr(data-tip-key);
 }
 
-[data-tip]:hover::after,
-[data-tip]:focus-visible::after {
+[data-tip]:hover::before,
+[data-tip]:focus-visible::before {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
@@ -65,27 +65,27 @@
 /* A dropdown's trigger keeps hover and focus after it opens its menu, and the
    bubble would sit on top of the options. The open menu already says what the
    key does. */
-details[open] > summary[data-tip]::after {
+details[open] > summary[data-tip]::before {
   display: none;
 }
 
 /* Right-hand keys: a centred bubble would hang past the pane edge and be
    clipped by .preview-pane's overflow. */
-[data-tip][data-tip-align='end']::after {
+[data-tip][data-tip-align='end']::before {
   left: auto;
   right: 0;
   transform: translateX(0) translateY(-2px);
 }
 
-[data-tip][data-tip-align='end']:hover::after,
-[data-tip][data-tip-align='end']:focus-visible::after {
+[data-tip][data-tip-align='end']:hover::before,
+[data-tip][data-tip-align='end']:focus-visible::before {
   transform: translateX(0) translateY(0);
 }
 
 /* Disabled keys still explain themselves -- "Previous version" on a greyed
    undo is exactly when the label is wanted -- but pointer events do not fire
    on a disabled button in every engine, so this is best-effort by design. */
-[data-tip]:disabled::after {
+[data-tip]:disabled::before {
   opacity: 0;
   visibility: hidden;
 }
@@ -93,14 +93,14 @@ details[open] > summary[data-tip]::after {
 @media (hover: none) {
   /* content: none alone leaves the padded, bordered box behind, which tapping
      (focus-visible) reveals as a blank square over the icons. */
-  [data-tip]::after { content: none; display: none; }
+  [data-tip]::before { content: none; display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-tip]::after { transition: opacity 0.12s ease, visibility 0s 0.12s; transform: translateX(-50%); }
-  [data-tip]:hover::after,
-  [data-tip]:focus-visible::after { transform: translateX(-50%); }
-  [data-tip][data-tip-align='end']::after,
-  [data-tip][data-tip-align='end']:hover::after,
-  [data-tip][data-tip-align='end']:focus-visible::after { transform: none; }
+  [data-tip]::before { transition: opacity 0.12s ease, visibility 0s 0.12s; transform: translateX(-50%); }
+  [data-tip]:hover::before,
+  [data-tip]:focus-visible::before { transform: translateX(-50%); }
+  [data-tip][data-tip-align='end']::before,
+  [data-tip][data-tip-align='end']:hover::before,
+  [data-tip][data-tip-align='end']:focus-visible::before { transform: none; }
 }
