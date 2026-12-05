@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 src=build/icon.svg
 out=build/appx
 listing=build/store-listing
-bg='#151515'
+bg='#0A0A0A'
 rm -f "$out"/*.png "$listing"/*.png
 mkdir -p "$out" "$listing"
 

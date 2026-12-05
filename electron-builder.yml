@@ -44,7 +44,7 @@ appx:
   applicationId: AppBlips
   displayName: AI Code Zero
   # The icon's own background color, so Windows doesn't frame it in the accent color.
-  backgroundColor: "#151515"
+  backgroundColor: "#0A0A0A"
   languages: [en-US]
   # Electron needs Windows 10 1809 (build 17763) or later; electron-builder's
   # default (14316) would offer it to Windows versions it can't run on.
@@ -119,19 +119,16 @@ snapcraft:
     title: "AI Code Zero: AI App & Website Builder"
     summary: "AI builder: turn a text prompt into a working app, website or game."
     description: |
-      AI Code Zero turns text or voice prompts into functional web apps, interactive websites, and 2D/3D games using artificial intelligence. Describe your idea in natural language, and the tool builds a project for immediate testing in a sandboxed live preview. Continue chatting to iterate, debug, and refine your work, or edit visually and in code. Publish in one click to your own custom domain for free. A no-code AI app maker, website builder, and game generator for vibe coding. (Formerly AppBlips.)
-
-      Need more than a web page? Switch to Agent mode to chat with an assistant that has its own temporary Linux computer—it can run commands, install packages, work with your uploaded files, and generate downloadable files or a .zip archive using your Pollinations account.
+      AI Code Zero turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Formerly AppBlips.)
 
       Key Features:
 
-      - Natural Language Generation: Build web apps, responsive websites, and games from plain-English prompts.
-      - Agent Mode with Private Linux Sandbox: Give the assistant its own ephemeral Linux computer to run code, install packages, and produce downloadable files.
-      - Live Preview & Visual Editing: Test in a sandboxed preview with desktop/mobile views, click-to-edit in Website Studio, and a built-in code editor with automatic versioning.
-      - Bring Your Own Key: Connect API keys from Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter, encrypted via your system keyring (or sign in with Pollinations for Agent mode).
-      - Local Voice Input: Dictate prompts using a bundled Whisper model that runs entirely on your device.
-      - Flexible Export & Import: Save projects on disk, export standalone HTML files or full React + Vite codebases, or import existing HTML and .zip projects.
-      - One-Click Publishing: Deploy completed sites and games directly to your own custom domain for free.
+      - Natural Language Generation: Create custom utilities, responsive web pages, and interactive prototypes from simple prompts.
+      - Isolated Local Sandbox: Run and test generated code safely away from your personal system files.
+      - Bring Your Own Key: Connect your preferred API keys from major AI providers, securely stored in your system keyring.
+      - Built-in Voice Input: Speak your ideas directly using local speech recognition.
+      - Single or Multi-File Output: Save projects cleanly as standalone files with zero complex dependencies.
+      - One-Click Publishing: Easily share your completed creations to the web.
     artifactName: AICodeZero-${version}-${arch}.${ext}
 # Where electron-updater looks for new versions (Windows and AppImage builds
 # update themselves; see electron/updater.js). Builds never upload by
