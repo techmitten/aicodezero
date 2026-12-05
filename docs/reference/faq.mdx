@@ -99,7 +99,7 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="What does AI Code Zero connect to?">
-    AI Code Zero has no analytics or tracking. It connects to the services below, and each can see your IP address when it does.
+    The desktop app, Android app, and self-hosted builds have no analytics or tracking. The hosted web version ([web.aicodezero.com](https://web.aicodezero.com)) uses optional analytics (**Umami** and **Microsoft Clarity**), which only load after you accept analytics in the cookie banner and can be turned off anytime in **Settings → About → Legal → Cookie Preferences**. AI Code Zero connects to the services below, and each can see your IP address when it does.
 
     **Always, or as part of normal use**
 
@@ -110,6 +110,10 @@ Short answers to the questions people ask most.
     - **Google Fonts:** for the fonts AI Code Zero uses.
     - **Code libraries:** the apps you build, and imported sites, load libraries such as React, Tailwind CSS or game engines from public sites like esm.sh, jsDelivr and cdn.tailwindcss.com. Exported apps load them from there too.
     - **Hugging Face:** the first time you use voice input, after you agree, AI Code Zero downloads the speech model (about 76 MB) from there. It's kept on your device, and your recordings never leave it.
+
+    **Only when you opt in (hosted web version)**
+
+    - **Umami and Microsoft Clarity:** if you accept analytics in the cookie banner on the web version, AI Code Zero loads Umami and Microsoft Clarity to understand feature usage and page performance. Your prompts and generated app code are never sent to analytics. Desktop, Android, and self-hosted builds never load these scripts.
 
     **Only when you use the feature**
 
