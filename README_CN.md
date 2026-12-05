@@ -40,6 +40,8 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 如需体验完整功能（将项目作为文件夹保存到本地磁盘，以及通过系统钥匙串加密存储 API 密钥），请下载上方的桌面端应用，或使用 `npm start` 或 Docker 运行你自己的实例。
 
+> **统计与隐私：** 托管的网页版使用可选的访问统计（Umami 和 Microsoft Clarity，仅在你在 Cookie 横幅中同意后加载）。桌面端应用、Android 应用以及自托管版本均不包含任何统计追踪。
+
 ## 核心功能
 
 ### 创建与编辑

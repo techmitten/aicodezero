@@ -40,6 +40,8 @@ Ipprova AI Code Zero fil-browser tiegħek fuq **[web.aicodezero.com](https://web
 
 Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħażna kriptata taċ-ċwievet permezz tal-OS keychain), niżżel l-app tad-desktop hawn fuq jew ħaddem il-kopja tiegħek permezz ta' `npm start` jew Docker.
 
+> **Analitika u privatezza:** Il-verżjoni tal-web ospitata tuża analitika fakultattiva (Umami u Microsoft Clarity, li titgħabba biss wara li tagħti l-kunsens tiegħek fil-banner tal-cookies). L-app tad-desktop, l-app tal-Android, u l-verżjonijiet self-hosted ma jinkludux analitika.
+
 ## Karatteristiċi Ewlenin
 
 ### Ħolqien u Editjar
