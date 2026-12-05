@@ -75,9 +75,6 @@ export default function BuildPanel({
     <div
       className="build-panel h-full w-full min-h-0 overflow-hidden flex flex-col bg-surface z-20 shrink-0 relative @container border-b md:border-b-0 md:border-r border-slate-200/80 dark:border-white/10"
     >
-      {/* Subtle atmospheric gradient */}
-      <div className={`absolute inset-0 pointer-events-none z-0 prompt-atmosphere ${!isChatActive ? 'prompt-atmosphere-hero' : ''}`} />
-
       {/* Studio Panel Header Bar — aligns horizontally with PreviewPane's header */}
       <div className="build-panel-header relative h-14 sm:h-16 shrink-0 flex justify-between gap-2 items-center px-4 sm:px-5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#14161f] shadow-xs z-10">
         {/* The project's name, so the pane says what is being built (the

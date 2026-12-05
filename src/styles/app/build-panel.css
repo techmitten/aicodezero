@@ -21,41 +21,31 @@
 @media (min-width: 3440px) { .build-panel { --build-zoom: calc(17.5 / 22.5); } }
 @media (min-width: 3840px) { .build-panel { --build-zoom: calc(17.5 / 25); } }
 
-/* Light-theme build pane — clean SaaS surface: off-white canvas, a quiet
-   pastel mesh, and frosted glass cards on top of it (hairline borders, no
-   heavy elevation). Dark theme is untouched below in its own :is() block. */
+/* The pane's surfaces (its ground, the metal header, the composer card) are
+   painted by the workspace stage in hero-landing.css, the only place the pane
+   renders. This file keeps what holds everywhere: header height, the
+   scroll fade and the composer's key size. */
+
+/* The pane speaks in the rail's face (hero-landing.css), not the workspace's
+   Poppins: it is a narrow reading column, and Poppins' wide letters fit only
+   ~40 characters a line here. Plus Jakarta Sans is already loaded for the
+   rail, so this costs no download. --font-sans is set too because the global
+   h1-h3 rule (index.css) reads it. Its word space is narrow at chat sizes
+   (13-15px), so words ran together; a touch of word-spacing opens them up. */
 .build-panel {
-  background-color: #fafafa;
-  background-image:
-    radial-gradient(38% 30% at 20% 42%, rgba(125, 211, 252, 0.14), transparent 74%),
-    radial-gradient(34% 28% at 84% 66%, rgba(253, 186, 140, 0.10), transparent 74%);
-  border: 0;
-  box-shadow: 5px 0 18px -7px rgba(15, 23, 42, 0.35);
+  --font-sans: 'Plus Jakarta Sans', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
+  word-spacing: 0.08em;
 }
 
-/* Recessed well — a hairline + soft vignette drawn OVER the children, so the
-   header/composer read as sitting down inside the frame on every edge. */
-.build-panel::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 40;
-  box-shadow:
-    inset 0 0 0 1px rgba(15, 23, 42, 0.07),
-    inset 0 0 26px -14px rgba(15, 23, 42, 0.55);
-}
-
-@media (max-width: 767px) {
-  .build-panel {
-    box-shadow: 0 5px 18px -7px rgba(15, 23, 42, 0.35);
-  }
+/* Form controls reset word-spacing in the browser's own stylesheet. */
+.build-panel :is(textarea, input, button) {
+  word-spacing: inherit;
 }
 
 /* Locked to the same row height as the app header above, so the three bands
    of chrome (app header / build-panel header / preview toolbar) line up as
-   one grid instead of three. The old 3.5rem -> 4rem bump at 640px is gone:
-   the toolbar's controls were retuned to sit in 3.5rem at every width. */
+   one grid instead of three. */
 .build-panel-header,
 .preview-pane-header {
   height: var(--chrome-row-h);
@@ -73,19 +63,9 @@
   max-height: var(--build-header-h);
 }
 
-.build-panel-header {
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: none;
-}
-
+/* The composer has no band or rule above it, so messages fade out over the
+   scroll area's own bottom padding instead of being cut off flat. */
 .build-panel-scroll {
-  background: transparent;
-  box-shadow: none;
-  /* The composer has no band or rule above it, so messages fade out over
-     the scroll area's own bottom padding instead of being cut off flat. */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
 }
@@ -95,92 +75,6 @@
 @media (min-width: 1024px) {
   .build-panel-composer {
     --composer-key-size: 38px;
-  }
-}
-
-.build-panel-stage {
-  padding: 0;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-.build-panel-composer {
-  background: transparent;
-  border-top: 0;
-  box-shadow: none;
-}
-
-/* Dark mode overrides — high contrast, refined borders & depth */
-:is(html.dark, .force-dark) .build-panel {
-  background: #0f0f0f;
-  border: 0;
-  box-shadow: 7px 0 24px -8px rgba(0, 0, 0, 0.85);
-}
-
-:is(html.dark, .force-dark) .build-panel::before {
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 0 26px -14px rgba(0, 0, 0, 0.9);
-}
-
-@media (max-width: 767px) {
-  :is(html.dark, .force-dark) .build-panel {
-    box-shadow: 0 7px 24px -8px rgba(0, 0, 0, 0.85);
-  }
-}
-
-:is(html.dark, .force-dark) .build-panel-header {
-  background: var(--pane-header-bg);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow:
-    0 1px 0 0 rgb(255 255 255 / 0.05),
-    0 6px 16px -6px rgba(0, 0, 0, 0.6);
-}
-
-/* Mirrors .build-panel-header above: the two pane headers sit side by side
-   and must read as one continuous chrome band. The JSX's bg-surface/95 is
-   #141414 here -- neutral where the left header is gunmetal, and identical
-   to --color-surface, which is why the segmented tracks used to vanish on
-   it. This unlayered rule outranks the Tailwind bg utility. */
-:is(html.dark, .force-dark) .preview-pane-header {
-  background: var(--pane-header-bg);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-bottom-color: rgba(255, 255, 255, 0.10);
-  box-shadow:
-    0 1px 0 0 rgb(255 255 255 / 0.05),
-    0 6px 16px -6px rgba(0, 0, 0, 0.6);
-}
-
-:is(html.dark, .force-dark) .build-panel-composer {
-  background: transparent;
-  border-top: 0;
-  box-shadow: none;
-}
-
-:is(html.dark, .force-dark) .build-panel-scroll {
-  background: #0b0b0b;
-  box-shadow: inset 0 3px 12px -2px rgba(0, 0, 0, 0.6);
-}
-
-:is(html.dark, .force-dark) .build-panel-stage {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-/* Build pane on the right (Settings -> Build pane position): the shadow
-   falls to the left instead. Only at >=768px; the stacked layout is unchanged. */
-@media (min-width: 768px) {
-  .build-pane-right .build-panel {
-    box-shadow: -5px 0 18px -7px rgba(15, 23, 42, 0.35);
-  }
-
-  :is(html.dark, .force-dark) .build-pane-right .build-panel {
-    box-shadow: -7px 0 24px -8px rgba(0, 0, 0, 0.85);
   }
 }
 

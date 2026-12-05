@@ -1597,12 +1597,6 @@
    black with the coral glow, here pooling under the composer at the bottom
    left to answer the stage's bottom-right one, plus the faint top bloom. */
 
-/* The pane's recessed vignette is drawn for a free-standing panel; inside the
-   stage the pane divider is the only line it needs. */
-.hero-landing .hero-stage-workspace .build-panel::before {
-  box-shadow: none;
-}
-
 .hero-landing .hero-stage-workspace .build-panel-scroll {
   background: transparent;
   box-shadow: none;
@@ -1620,10 +1614,6 @@
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-
-.hero-stage-workspace .prompt-atmosphere {
-  display: none;
 }
 
 .hero-landing .hero-stage-workspace :is(.build-panel-header, .preview-pane-header) {
