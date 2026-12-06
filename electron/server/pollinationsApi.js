@@ -31,9 +31,8 @@
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
 import { handleAgentApi } from './agentApi.js';
-import { createMemoryAgentRunner, handleAgentRunHttp } from './agentRunner.js';
 import { checkImageWithKey, moderationKey } from './moderationApi.js';
-import { extractAgentUserPrompt, passSecretFor, verifyModerationPass } from './moderationPass.js';
+import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from './moderationPass.js';
 import {
   POLLINATIONS_API, POLLINATIONS_APP_KEY, POLLINATIONS_AUTH, POLLINATIONS_BLOCKED_RE, POLLINATIONS_MEDIA,
   POLLINATIONS_SAFE, pollinationsImagePrompt,
@@ -272,35 +271,19 @@ async function keyBalance(key, fetchImpl) {
   }
 }
 
-// Lazily created per fetchImpl (usually one shared instance per process) so
-// server.js and vite.config.js keep background runs alive across requests.
-const memoryRunners = new WeakMap();
-const getMemoryRunner = (fetchImpl) => {
-  let runner = memoryRunners.get(fetchImpl);
-  if (!runner) {
-    runner = createMemoryAgentRunner({ fetchImpl });
-    memoryRunners.set(fetchImpl, runner);
-  }
-  return runner;
-};
-
 const defaultModerationGate = (env, fetchImpl) => {
   const secret = passSecretFor(env);
   if (!secret) return null;
   const modKey = moderationKey(env);
   return {
     verifyImagePrompt: (token, prompt) => verifyModerationPass(token, { secret, expectedText: prompt }),
-    verifyAgentMessages: (token, messages) => {
-      const prompt = extractAgentUserPrompt(messages);
-      if (prompt === null) return { ok: false, error: 'Invalid conversation message.' };
-      return verifyModerationPass(token, { secret, expectedText: prompt, allowPrefixMatch: true });
-    },
+    verifyAgentMessages: (token, messages) => verifyAgentModerationPass(token, messages, { secret }),
     checkImage: modKey ? (imageUrl) => checkImageWithKey(modKey, imageUrl, { env, fetch: fetchImpl }) : null,
   };
 };
 
 export async function handlePollinationsApi(request, env, tokens, {
-  fetch: fetchImpl = globalThis.fetch, runner = null, allowAgent = null, visitor = '', moderation = null,
+  fetch: fetchImpl = globalThis.fetch, allowAgent = null, visitor = '', moderation = null,
 } = {}) {
   // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
@@ -325,16 +308,6 @@ export async function handlePollinationsApi(request, env, tokens, {
       return json({ signedIn: false, username: '' });
     }
     return json({ error: 'Method not allowed.' }, 405);
-  }
-  if (path === '/api/pollinations/agent/runs' || path.startsWith('/api/pollinations/agent/runs/')) {
-    return handleAgentRunHttp(request, path, {
-      key: savedKey(tokens),
-      username: tokens.describe().id,
-      runner: runner || getMemoryRunner(fetchImpl),
-      allowAgent,
-      visitor,
-      verifyAgentPass: moderationGate?.verifyAgentMessages || null,
-    });
   }
   if (path === '/api/pollinations/agent' || path.startsWith('/api/pollinations/agent/')) {
     return handleAgentApi(request, path, {

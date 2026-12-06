@@ -252,3 +252,18 @@ test('self-hosted: their own key only, never AI Code Zero’s hosted check', asy
   assert.deepEqual((await read(await never(request({ text: 'x' }), {}))).body, { allowed: true, off: true }, 'no key: nothing is checked, nothing is refused');
   assert.equal((await never(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
 });
+
+test('agent pass matches a message the page prefixed with the reopened-chat note', async () => {
+  const { AGENT_REOPENED_NOTE, extractAgentUserPrompt, signModerationPass, verifyModerationPass } = await import('../electron/server/moderationPass.js');
+  const secret = 'test-secret';
+  const prompt = 'saved it where';
+  const token = await signModerationPass({ secret, text: prompt });
+  const messages = [
+    { role: 'user', content: 'first' },
+    { role: 'assistant', content: 'ok' },
+    { role: 'user', content: `${AGENT_REOPENED_NOTE}\n\n${prompt}` },
+  ];
+  assert.equal(extractAgentUserPrompt(messages), prompt);
+  const verdict = await verifyModerationPass(token, { secret, expectedText: extractAgentUserPrompt(messages) });
+  assert.equal(verdict.ok, true);
+});

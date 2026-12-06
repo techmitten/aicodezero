@@ -27,7 +27,7 @@ import { handleTavilyApi } from '../electron/server/tavilyApi.js';
 import { handleWebToolsApi } from '../electron/server/webToolsApi.js';
 import { createUnsplashApi } from '../electron/server/unsplashApi.js';
 import { checkImageWithKey, createModerationApi, moderationKey } from '../electron/server/moderationApi.js';
-import { extractAgentUserPrompt, passSecretFor, verifyModerationPass } from '../electron/server/moderationPass.js';
+import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from '../electron/server/moderationPass.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createStoreApi } from '../electron/server/storeApi.js';
 import { publishedEntries } from '../src/lib/store/catalog.js';
@@ -39,27 +39,6 @@ import { MAX_CHAT_BODY_BYTES, MAX_BODY_BYTES } from '../electron/server/nodeHttp
 export { UnsplashLimits } from './unsplashLimitsObject.js';
 export { ModerationLimits } from './moderationLimitsObject.js';
 export { AgentAbuseLimits } from './agentAbuseLimitsObject.js';
-export { AgentRunner } from './agentRunnerObject.js';
-
-const durableAgentRunnerFor = (env) => ({
-  async start({ key, messages, sandboxId, publicKey, background }) {
-    const runId = crypto.randomUUID();
-    const stub = env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId));
-    return stub.start({ runId, key, messages, sandboxId, publicKey, background });
-  },
-  getStatus(runId, token, opts) {
-    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).getStatus(token, opts);
-  },
-  stop(runId, token, opts) {
-    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).stop(token, opts);
-  },
-  downloadFile(runId, token, path, liveKey) {
-    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).downloadFile(token, path, liveKey);
-  },
-  remove(runId, token) {
-    return env.AGENT_RUNNER.get(env.AGENT_RUNNER.idFromName(runId)).remove(token);
-  },
-});
 
 const withKeys = createBrowserKeys();
 
@@ -136,11 +115,7 @@ const pollinationsModerationFor = (env) => {
   const queue = moderationQueueFor(env);
   return {
     verifyImagePrompt: (token, prompt) => verifyModerationPass(token, { secret, expectedText: prompt }),
-    verifyAgentMessages: (token, messages) => {
-      const prompt = extractAgentUserPrompt(messages);
-      if (prompt === null) return { ok: false, error: 'Invalid conversation message.' };
-      return verifyModerationPass(token, { secret, expectedText: prompt, allowPrefixMatch: true });
-    },
+    verifyAgentMessages: (token, messages) => verifyAgentModerationPass(token, messages, { secret }),
     checkImage: modKey
       ? (imageUrl) => checkImageWithKey(modKey, imageUrl, { env, acquireSlot: queue.acquireSlot, releaseSlot: queue.releaseSlot })
       : null,
@@ -203,7 +178,6 @@ async function handleApi(request, env, path) {
   if (startsWithPath(path, '/api/pollinations')) {
     const visitor = visitorKey(request.headers.get('cf-connecting-ip') || '');
     return withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys, {
-      runner: durableAgentRunnerFor(env),
       allowAgent: agentAbuseLimiterFor(env),
       visitor,
       moderation: pollinationsModerationFor(env),

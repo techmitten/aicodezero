@@ -35,7 +35,6 @@ import { handleWebToolsApi } from '../../electron/server/webToolsApi.js';
 import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
 import { createAppModerationApi } from '../../electron/server/moderationApi.js';
 import { createAppStoreApi } from '../../electron/server/storeApi.js';
-import { createAppAgentRunner } from '../../electron/server/agentRunner.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
@@ -171,14 +170,13 @@ export async function installAndroidApi() {
   const unsplashApi = createAppUnsplashApi({ fetch: nativeFetch });
   const moderationApi = createAppModerationApi({ fetch: nativeFetch });
   const storeApi = createAppStoreApi({ fetch: nativeFetch });
-  const appAgentRunner = createAppAgentRunner({ fetchImpl: nativeFetch });
 
   // The same routes, in the same order, as server.js.
   const routes = [
     ['/api/chat', (request) => withSavedProvider(request, keys).then((r) => handleChatProxy(r, ENV))],
     ['/api/provider', (request) => handleProviderApi(request, ENV, keys)],
     ['/api/surge', (request) => handleSurgeApi(request, ENV, surgeTokens, { fetch: nativeFetch })],
-    ['/api/pollinations', (request) => handlePollinationsApi(request, ENV, pollinationsKeys, { fetch: nativeFetch, runner: appAgentRunner })],
+    ['/api/pollinations', (request) => handlePollinationsApi(request, ENV, pollinationsKeys, { fetch: nativeFetch })],
     ['/api/pixabay', (request) => handlePixabayApi(request, ENV, pixabayKeys, { fetch: nativeFetch })],
     ['/api/tavily', (request) => handleTavilyApi(request, ENV, tavilyKeys, { fetch: nativeFetch })],
     // Gemini, OpenAI and OpenRouter answer CORS, so images come straight to

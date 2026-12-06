@@ -218,27 +218,6 @@ export const saveSplashScreen = (enabled) => {
   }
 };
 
-export const AGENT_BACKGROUND_RUN_KEY = 'orion-agent-background-run';
-
-// Boolean: whether Live Agent tasks continue running in the cloud even if the
-// user closes the app/tab or turns off their computer. On by default; an
-// explicitly saved 'false' turns it off so active runs stop when leaving.
-export const loadAgentBackgroundRun = () => {
-  try {
-    return safeStorage('local')?.getItem(AGENT_BACKGROUND_RUN_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-};
-
-export const saveAgentBackgroundRun = (enabled) => {
-  try {
-    safeStorage('local')?.setItem(AGENT_BACKGROUND_RUN_KEY, enabled ? 'true' : 'false');
-  } catch {
-    // ignore unavailable storage
-  }
-};
-
 // The release version whose update notice the user closed, so it doesn't
 // come back until an even newer one is out.
 export const loadDismissedUpdate = () => {

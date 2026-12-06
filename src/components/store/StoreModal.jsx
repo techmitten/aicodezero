@@ -169,7 +169,7 @@ export default function StoreModal({ onClose }) {
           {visible.length === 0 && (
             <p className="px-6 pt-10 text-center text-sm text-slate-500">No apps match &ldquo;{query.trim()}&rdquo;.</p>
           )}
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 p-4 min-[480px]:grid-cols-4 sm:grid-cols-5 sm:p-6 md:grid-cols-6 lg:grid-cols-8">
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 p-4 min-[480px]:grid-cols-4 sm:grid-cols-5 sm:p-6 md:grid-cols-6">
             {visible.map((entry) => (
               <StoreCard key={entry.slug} entry={entry} onOpen={() => setActiveSlug(entry.slug)} />
             ))}
@@ -196,7 +196,7 @@ export default function StoreModal({ onClose }) {
       <Modal
         zIndex={60}
         scrimClass="fixed inset-0 bg-scrim backdrop-blur-sm flex items-center justify-center p-2 sm:p-6 animate-fade-in"
-        cardClass="store-modal-card w-full max-w-6xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(900px,92vh)] animate-scale-in"
+        cardClass="store-modal-card w-full max-w-3xl bg-surface rounded-2xl border border-slate-200 shadow-2xl dark:bg-[#17171c] dark:border-white/12 dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-clip flex flex-col h-[calc(100dvh-1rem)] sm:h-[min(600px,85vh)] animate-scale-in"
         cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'store-modal-title' }}
       >
         {body}

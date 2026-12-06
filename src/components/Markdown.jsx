@@ -5,7 +5,9 @@ import { parseInlineMarkdown, parseMarkdownBlocks } from '../lib/markdown';
 const INLINE_CODE_CLS =
   'font-mono text-[length:var(--chat-code-text)] px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-white/10 text-slate-800 dark:text-white border border-slate-300/40 dark:border-white/10 wrap-break-word';
 
-const renderInline = (tokens, keyPrefix) =>
+// `linkAction(href)` lets the host handle a link itself: it returns what a
+// click does, or nothing to leave the link to the rules below.
+const renderInline = (tokens, keyPrefix, linkAction) =>
   tokens.map((tok, i) => {
     const key = `${keyPrefix}-${i}`;
     switch (tok.type) {
@@ -14,16 +16,29 @@ const renderInline = (tokens, keyPrefix) =>
       case 'strong':
         return (
           <strong key={key} className="font-semibold">
-            {renderInline(parseInlineMarkdown(tok.text), key)}
+            {renderInline(parseInlineMarkdown(tok.text), key, linkAction)}
           </strong>
         );
       case 'em':
         return (
           <em key={key}>
-            {renderInline(parseInlineMarkdown(tok.text), key)}
+            {renderInline(parseInlineMarkdown(tok.text), key, linkAction)}
           </em>
         );
       case 'link': {
+        const action = linkAction?.(tok.href);
+        if (action) {
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={action}
+              className="cursor-pointer text-left underline text-indigo-600 dark:text-indigo-400 break-all hover:opacity-80"
+            >
+              {tok.text}
+            </button>
+          );
+        }
         if (!/^https?:\/\//i.test(tok.href)) {
           return <span key={key}>{tok.text}</span>;
         }
@@ -50,7 +65,7 @@ const HEADING_SIZE = {
   3: 'text-[length:var(--chat-h3)]',
 };
 
-export default function Markdown({ text }) {
+export default function Markdown({ text, linkAction = null }) {
   const blocks = parseMarkdownBlocks(text);
   if (!blocks.length) return null;
 
@@ -80,7 +95,7 @@ export default function Markdown({ text }) {
             const size = HEADING_SIZE[block.level] || HEADING_SIZE[3];
             return (
               <p key={i} className={`font-semibold text-slate-900 dark:text-white ${size}`}>
-                {renderInline(block.inline, `h${i}`)}
+                {renderInline(block.inline, `h${i}`, linkAction)}
               </p>
             );
           }
@@ -93,7 +108,7 @@ export default function Markdown({ text }) {
               >
                 {block.items.map((item, j) => (
                   <li key={j} className="leading-relaxed whitespace-pre-wrap">
-                    {renderInline(item, `${i}-${j}`)}
+                    {renderInline(item, `${i}-${j}`, linkAction)}
                   </li>
                 ))}
               </ListTag>
@@ -102,7 +117,7 @@ export default function Markdown({ text }) {
           default:
             return (
               <p key={i} className="leading-relaxed whitespace-pre-wrap">
-                {renderInline(block.inline, `p${i}`)}
+                {renderInline(block.inline, `p${i}`, linkAction)}
               </p>
             );
         }

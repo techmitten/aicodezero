@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { zipSync } from 'fflate';
 import {
-  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Loader2, LockKeyhole, Paperclip, Pencil, Plus,
-  RefreshCw, ShieldCheck, Square, Terminal, TriangleAlert, X,
+  ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Globe, Loader2, LockKeyhole, Paperclip, Pencil, Plus,
+  RefreshCw, Search, ShieldCheck, Square, Terminal, TriangleAlert, X,
 } from 'lucide-react';
 import Markdown from './Markdown';
 import ConfirmModal from './ConfirmModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
 import {
-  AgentError, agentStatus, createComputer, deleteAgentRun, downloadOutputFile, downloadRunOutputFile,
-  endComputer, followAgentRun, listOutputFiles, startAgentRun, stopAgentRun, truncateAgentHistory, uploadInputFile,
+  AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent,
+  truncateAgentHistory, uploadInputFile,
 } from '../lib/agent';
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
+import { AGENT_REOPENED_NOTE as REOPENED_NOTE } from '../../electron/server/moderationPass.js';
+import { repairConversation } from '../../electron/server/agentContext.js';
 import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
 
@@ -36,6 +38,23 @@ const TOOL_LABEL = {
   edit_file: { Icon: FilePen, verb: 'Edited', running: 'Editing' },
   open_preview: { Icon: Eye, verb: 'Previewed', running: 'Opening preview' },
   lint: { Icon: ShieldCheck, verb: 'Linted', running: 'Linting' },
+  web_search: { Icon: Search, verb: 'Searched', running: 'Searching' },
+  web_fetch: { Icon: Globe, verb: 'Read page', running: 'Reading page' },
+};
+
+// Shared by a user bubble and its message in the conversation, so
+// edit-and-resend finds where to cut (truncateAgentHistory).
+const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+const compactNumber = (n) => (n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+// What one message cost, under the Agent's answer.
+const usageLine = ({ steps = 0, seconds = 0, promptTokens = 0, cachedTokens = 0, completionTokens = 0 }) => {
+  const parts = [`${steps} ${steps === 1 ? 'step' : 'steps'}`, `${seconds}s`];
+  if (promptTokens || completionTokens) {
+    const cached = promptTokens ? Math.round((cachedTokens / promptTokens) * 100) : 0;
+    parts.push(`${compactNumber(promptTokens)} tokens in${cached ? ` (${cached}% cached)` : ''}`, `${compactNumber(completionTokens)} out`);
+  }
+  return parts.join(' · ');
 };
 
 const MAX_ATTACH_BYTES = 4 * 1024 * 1024;
@@ -43,7 +62,20 @@ const AGENT_COOLDOWN_MS = 10_000;
 const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 // The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
 const MAX_DOWNLOAD_BYTES = 1_000_000;
-const isFileDownloadable = (file, computer) => Boolean(file.hash) || ((computer === 'on' || Boolean(file.cached)) && file.size <= MAX_DOWNLOAD_BYTES);
+const isFileDownloadable = (file, computer) => Boolean(file.hash) || (computer === 'on' && file.size <= MAX_DOWNLOAD_BYTES);
+
+// The agent sometimes links to a file it saved, as
+// "sandbox:/home/user/outputs/report.md". -> that file's path as the Files
+// panel has it, or ''.
+const linkedFilePath = (href) => {
+  const match = /^(?:sandbox:|file:\/\/)?\/home\/user\/outputs\/(.+)$/.exec(String(href || ''));
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+};
 
 // The computer's outputs folder: every file the agent saved for the user.
 function FilesPanel({ files, computer, loading, error, downloading, downloadingAll, onRefresh, onDownload, onDownloadAll, onClose, className = '' }) {
@@ -176,6 +208,8 @@ const toolSubject = (name, args) => {
   if (name === 'run_command') return String(args.command || '');
   if (name === 'open_preview') return `port ${args.port || ''}${args.path && args.path !== '/' ? args.path : ''}`;
   if (name === 'lint') return String(args.path || '/home/user');
+  if (name === 'web_search') return String(args.query || '');
+  if (name === 'web_fetch') return String(args.url || '');
   return String(args.path || '');
 };
 
@@ -209,14 +243,17 @@ function ToolStep({ step }) {
   const running = step.name === 'lint' && step.args?.auto ? 'Auto-linting' : base.running;
   const r = step.result || {};
   const hasExit = step.name === 'run_command' || step.name === 'lint';
-  const failed = Boolean(r.error) || (hasExit && r.exitCode != null && r.exitCode !== 0);
-  const detail = hasExit
+  // The syntax check a write or edit ran on the file (agentApi.js).
+  const badSyntax = r.check?.ok === false;
+  const failed = Boolean(r.error) || badSyntax || (hasExit && r.exitCode != null && r.exitCode !== 0);
+  const body = hasExit
     ? [r.stdout, r.stderr && `stderr:\n${r.stderr}`].filter(Boolean).join('\n') || (r.error ? '' : '(no output)')
-    : step.name === 'read_file' ? r.content
+    : step.name === 'read_file' || step.name === 'web_search' || step.name === 'web_fetch' ? r.content
       : step.name === 'write_file' ? String(step.args.content || '')
         : step.name === 'edit_file' ? `- ${String(step.args.old_text || '')}\n+ ${String(step.args.new_text || '')}`
           : step.name === 'open_preview' ? String(r.previewUrl || '')
             : '';
+  const detail = badSyntax ? `Syntax check failed:\n${r.check.output || ''}\n\n${body || ''}` : body;
   return (
     <div className="rounded-xl border border-slate-300/80 bg-surface text-[13px] shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
       <button
@@ -233,6 +270,9 @@ function ToolStep({ step }) {
         <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-slate-900 dark:bg-white/10">{toolSubject(step.name, step.args)}</code>
         {(step.name === 'run_command' || step.name === 'lint') && r.exitCode != null && (
           <span className={`shrink-0 font-mono text-xs ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600'}`}>exit {r.exitCode}</span>
+        )}
+        {badSyntax && step.status !== 'running' && (
+          <span className="shrink-0 font-mono text-xs text-amber-600 dark:text-amber-400">syntax error</span>
         )}
         {(detail || r.error) && step.status !== 'running' && (
           <ChevronRight size={14} className={`shrink-0 text-slate-600 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
@@ -263,60 +303,48 @@ const forSaving = (items) => items
     return { ...item, status: 'done', args, result: r };
   });
 
-// Told to the agent with the first message after a saved chat is reopened.
-const REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
+// A run that ended early (Stop, an error) leaves the step it was on spinning.
+const settleSteps = (list) => list
+  .filter((item) => item.kind !== 'thinking')
+  .map((item) => (item.kind === 'tool' && item.status === 'running'
+    ? { ...item, status: 'done', result: item.result || { error: 'Stopped before it finished.' } }
+    : item));
 
-// A stopped or failed run can leave a tool call without its result; drop the
-// unfinished turn so the next message starts cleanly.
-const trimUnfinishedTurn = (convo) => {
-  const lastUser = convo.map((m) => m.role).lastIndexOf('user');
-  const tail = convo.slice(lastUser + 1);
-  const answered = tail.length && tail.at(-1).role === 'assistant' && !tail.at(-1).tool_calls?.length;
-  return lastUser >= 0 && !answered ? convo.slice(0, lastUser) : convo;
-};
-
-export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, backgroundRun = true, onSave = null, onNewChat = null }) {
-  const backgroundRunRef = useRef(backgroundRun);
-  backgroundRunRef.current = backgroundRun;
+export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, onSave = null, onNewChat = null }) {
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
-  const hasPendingRun = Boolean(saved?.runId && saved?.runToken && saved?.runStatus === 'running');
-  const [items, setItems] = useState(() => (saved?.items?.length && !saved?.sandboxId && !hasPendingRun
+  // A computer existed earlier and is gone now (not merely never started).
+  const hadEndedComputer = Boolean(!saved?.sandboxId
+    && (saved?.files?.length || saved?.items?.some((item) => item.kind === 'tool')));
+  const [items, setItems] = useState(() => (saved?.items?.length && hadEndedComputer
     ? [...saved.items, { kind: 'note', text: 'Reopened. The earlier computer and its files were deleted when this chat ended; a new computer starts when needed.' }]
     : Array.isArray(saved?.items) ? saved.items : []));
   const [input, setInput] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [attachError, setAttachError] = useState('');
   const fileInputRef = useRef(null);
-  const [running, setRunning] = useState(hasPendingRun);
+  const [running, setRunning] = useState(false);
   const [computer, setComputer] = useState(() => {
     if (saved?.sandboxId) return 'on';
-    if (!hasPendingRun && (saved?.files?.length || saved?.items?.some((item) => item.kind === 'tool'))) return 'ended';
+    if (hadEndedComputer) return 'ended';
     return 'off';
   });
   // The Pollinations sign-in panel: null, or { machines, waiting (a message
   // is held for it) } while it's shown.
   const [signIn, setSignIn] = useState(null);
   const messagesRef = useRef(Array.isArray(saved?.messages) ? saved.messages : []);
-  const reopenedRef = useRef(Boolean(saved?.messages?.length && !saved?.sandboxId && !hasPendingRun));
-  const runRef = useRef(saved?.runId && saved?.runToken
-    ? {
-      runId: saved.runId,
-      runToken: saved.runToken,
-      privateKey: saved.runPrivateKey || '',
-      status: saved.runStatus || '',
-      lastSeq: saved.runLastSeq || 0,
-    }
-    : null);
-  const userStoppedRef = useRef(false);
+  const reopenedRef = useRef(Boolean(saved?.messages?.length && hadEndedComputer));
   // The project this chat is saved as (null until its first save).
   const projectIdRef = useRef(projectId);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   // Set synchronously, so a second send can't slip in before `running`
   // re-renders.
-  const busyRef = useRef(hasPendingRun);
+  const busyRef = useRef(false);
+  // The run that owns this chat. New chat takes the chat away from a run that
+  // is still finishing, which then must not write into the new one.
+  const runRef = useRef(null);
   const cooldownUntilRef = useRef(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const startCooldown = useCallback((ms = AGENT_COOLDOWN_MS) => {
@@ -362,22 +390,36 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   const [editDraft, setEditDraft] = useState('');
   const editTextareaRef = useRef(null);
   const refreshTimerRef = useRef(null);
+  const mountedRef = useRef(false);
+  const refreshingRef = useRef(false);
+  const refreshAgainRef = useRef(false);
 
-  const saveChat = useCallback((nextFiles = filesRef.current, { adopt = true } = {}) => {
+  // Makes the conversation sendable again after a run that was cut short
+  // (Stop, an error, a reload mid-run), keeping the work it did. A message
+  // that got no reply at all is dropped from it; if that message carried the
+  // "reopened" note, the next one carries it instead.
+  const repairMessages = useCallback(() => {
+    const { messages, dropped } = repairConversation(messagesRef.current);
+    messagesRef.current = messages;
+    if (dropped && String(dropped.content || '').startsWith(REOPENED_NOTE)) reopenedRef.current = true;
+  }, []);
+
+  // The parent's save callback is a new function on each of its renders, and
+  // saving re-renders the parent. Read through a ref, so that saveChat (and
+  // the Files refresh, and the effects that depend on it) keep their identity
+  // instead of running again after every save.
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const saveChat = useCallback((nextFiles = filesRef.current) => {
     const toSave = forSaving(itemsRef.current);
-    if (!onSave || !toSave.some((item) => item.kind === 'user')) return;
-    const savedId = onSave(projectIdRef.current, {
+    if (!onSaveRef.current || !toSave.some((item) => item.kind === 'user')) return;
+    const savedId = onSaveRef.current(projectIdRef.current, {
       items: toSave,
       messages: messagesRef.current,
       sandboxId: computerRef.current?.sandboxId || '',
       files: nextFiles,
-      runId: runRef.current?.runId || '',
-      runToken: runRef.current?.runToken || '',
-      runPrivateKey: runRef.current?.privateKey || '',
-      runStatus: runRef.current?.status || '',
-      runLastSeq: runRef.current?.lastSeq || 0,
       preview: previewRef.current || null,
-    }, { adopt });
+    });
     projectIdRef.current = savedId;
     if (savedId && Array.isArray(nextFiles)) {
       const entries = new Map();
@@ -388,19 +430,30 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       }
       if (entries.size) putBlobs(savedId, entries).catch(() => {});
     }
-  }, [onSave]);
+  }, []);
   const saveChatRef = useRef(saveChat);
   saveChatRef.current = saveChat;
 
   // Reads the outputs folder. Free: it never starts the computer or adds time.
   const refreshFiles = useCallback(async () => {
+    // One at a time: a refresh downloads the files that changed, and the
+    // agent's steps ask for one faster than that can take.
+    if (refreshingRef.current) {
+      refreshAgainRef.current = true;
+      return;
+    }
+    refreshingRef.current = true;
     const chat = computerRef.current;
     setFilesLoading(true);
     try {
       const result = await listOutputFiles(chat);
       if (computerRef.current !== chat) return;
-      // Unused for 10 minutes, the computer is deleted by its lease running out.
+      // Unused for about 10 minutes, the computer is deleted by its lease running out.
       if (result.running === false) {
+        // While the agent is working, its own next step finds out for
+        // certain. Forgetting the computer here would make that step start a
+        // new, empty one in the middle of the task.
+        if (busyRef.current) return;
         setComputer((state) => (state === 'on' ? 'ended' : state));
         if (chat?.sandboxId) {
           chat.sandboxId = '';
@@ -445,7 +498,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     } catch (err) {
       if (computerRef.current === chat) setFilesError(err.message);
     } finally {
+      refreshingRef.current = false;
       setFilesLoading(false);
+      if (refreshAgainRef.current) {
+        refreshAgainRef.current = false;
+        if (mountedRef.current && computerRef.current === chat) scheduleRefreshRef.current?.();
+      }
     }
   }, [saveChat]);
   // After agent steps, once things settle.
@@ -453,6 +511,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(refreshFiles, 700);
   }, [refreshFiles]);
+  const scheduleRefreshRef = useRef(scheduleRefresh);
+  scheduleRefreshRef.current = scheduleRefresh;
   useEffect(() => () => clearTimeout(refreshTimerRef.current), []);
 
   const readFileBytes = async (file) => {
@@ -460,16 +520,6 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       if (projectIdRef.current) await ensureBlobs(projectIdRef.current, [file.hash]);
       const cached = blobBytes(file.hash);
       if (cached) return { name: file.path.split('/').pop() || file.path, blob: new Blob([cached.buffer]) };
-    }
-    if (computerRef.current?.sandboxId) {
-      try {
-        return await downloadOutputFile(computerRef.current, file.path);
-      } catch (err) {
-        if (!(err instanceof AgentError && err.ended)) throw err;
-      }
-    }
-    if (runRef.current?.runId && runRef.current?.runToken) {
-      return downloadRunOutputFile(runRef.current.runId, runRef.current.runToken, file.path, runRef.current.privateKey || '');
     }
     return downloadOutputFile(computerRef.current, file.path);
   };
@@ -488,6 +538,13 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     } finally {
       setDownloading('');
     }
+  };
+
+  // A link in a reply to one of the files in the panel downloads that file.
+  const fileLinkAction = (href) => {
+    const path = linkedFilePath(href);
+    const file = path && files.find((f) => f.path === path);
+    return file && isFileDownloadable(file, computer) ? () => downloadFile(file) : null;
   };
 
   const downloadAllFiles = async () => {
@@ -517,68 +574,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   };
 
-  // Caches snapshotted output files reported by a background run so they stay
-  // downloadable in the local project store even after the server deletes them.
-  // Returns true when every cached server file was safely saved locally.
-  const syncRunFiles = useCallback(async (serverFiles, runId, runToken, privateKey = '') => {
-    if (!Array.isArray(serverFiles) || !serverFiles.length) return true;
-    const prevByPath = new Map(filesRef.current.map((f) => [f.path, f]));
-    const nextFiles = [];
-    const newBlobs = new Map();
-    let allCached = true;
-    for (const file of serverFiles) {
-      const prev = prevByPath.get(file.path);
-      if (prev?.hash && prev.size === file.size && prev.modified === file.modified) {
-        nextFiles.push({ ...file, hash: prev.hash });
-        continue;
-      }
-      if (file.cached && file.size <= MAX_DOWNLOAD_BYTES && runId && runToken) {
-        try {
-          const { blob } = await downloadRunOutputFile(runId, runToken, file.path, privateKey);
-          const bytes = new Uint8Array(await blob.arrayBuffer());
-          const hash = await sha256Hex(bytes);
-          newBlobs.set(hash, bytes);
-          nextFiles.push({ ...file, hash });
-          continue;
-        } catch {
-          allCached = false;
-        }
-      }
-      nextFiles.push(file);
-    }
-    if (newBlobs.size) {
-      cacheBlobs(newBlobs);
-      if (projectIdRef.current) await putBlobs(projectIdRef.current, newBlobs);
-    }
-    setFiles(nextFiles);
-    filesRef.current = nextFiles;
-    saveChat(nextFiles);
-    return allCached;
-  }, [saveChat]);
-
-  // Stops an active foreground-only run and cleans up its computer + saved state
-  // when leaving the workspace or closing the tab/computer.
-  const stopActiveRunOnExit = useCallback((chat, { adopt = false } = {}) => {
-    const activeRun = runRef.current;
-    if (activeRun?.status === 'running') {
-      activeRun.status = 'stopped';
-      if (activeRun.runId && activeRun.runToken) {
-        stopAgentRun(activeRun.runId, activeRun.runToken, { keepalive: true, endComputer: true });
-      }
-      messagesRef.current = trimUnfinishedTurn(messagesRef.current);
-      const rest = itemsRef.current.filter((item) => item.kind !== 'thinking');
-      itemsRef.current = [...rest, { kind: 'note', text: 'Stopped.' }];
-      endComputer(chat);
-      saveChatRef.current(filesRef.current, { adopt });
-      return true;
-    }
-    return false;
-  }, []);
-
   // Clean up the computer when leaving this workspace in the app (not on
-  // browser refresh, and never while a remote background run is in progress so
-  // powering off the computer lets the cloud task continue when enabled).
-  const mountedRef = useRef(false);
+  // browser refresh, so reloading keeps the running sandbox and its files).
+  // An Agent run lives in this page: leaving or closing it stops the run.
   useEffect(() => {
     mountedRef.current = true;
     const chat = computerRef.current;
@@ -586,31 +584,22 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       mountedRef.current = false;
       abortRef.current?.abort();
       setTimeout(() => {
-        if (mountedRef.current) return;
-        if (!backgroundRunRef.current && stopActiveRunOnExit(chat, { adopt: false })) return;
-        if (runRef.current?.status !== 'running') endComputer(chat);
+        if (!mountedRef.current) endComputer(chat);
       }, 0);
     };
-  }, [stopActiveRunOnExit]);
+  }, []);
 
-  // When background runs are turned off, closing the tab/app or powering off
-  // stops any active run immediately instead of letting it keep running.
+  // Once, when a saved chat opens: verify its sandbox and refresh its files
+  // list (after a page reload), and warm locally saved file blobs from
+  // disk/IndexedDB.
+  const openedRef = useRef(false);
   useEffect(() => {
-    const handlePageHide = () => {
-      if (backgroundRunRef.current) return;
-      stopActiveRunOnExit(computerRef.current, { adopt: false });
-    };
-    window.addEventListener('pagehide', handlePageHide);
-    return () => window.removeEventListener('pagehide', handlePageHide);
-  }, [stopActiveRunOnExit]);
-
-  // Verify any saved sandbox and refresh its files list after a page reload,
-  // and warm locally saved file blobs from disk/IndexedDB.
-  useEffect(() => {
+    if (openedRef.current) return;
+    openedRef.current = true;
     const hashes = (saved?.files || []).map((f) => f.hash).filter(Boolean);
     if (projectId && hashes.length) ensureBlobs(projectId, hashes).catch(() => {});
-    if (saved?.sandboxId && !hasPendingRun) refreshFiles();
-  }, [projectId, saved?.files, saved?.sandboxId, hasPendingRun, refreshFiles]);
+    if (saved?.sandboxId) refreshFiles();
+  }, [projectId, saved?.files, saved?.sandboxId, refreshFiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -639,15 +628,12 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   };
 
-  const handleRunEvent = useCallback((event) => {
-    if (typeof event.seq === 'number' && runRef.current) {
-      runRef.current.lastSeq = Math.max(runRef.current.lastSeq || 0, event.seq);
-    }
+  // One step of the running agent (runAgent's onEvent).
+  const handleAgentEvent = useCallback((event) => {
     setItems((list) => {
       const rest = list.filter((item) => item.kind !== 'thinking');
       if (event.type === 'thinking') return [...rest, { kind: 'thinking' }];
       if (event.type === 'text') return [...rest, { kind: 'assistant', text: event.text }];
-      if (event.type === 'note') return [...rest, { kind: 'note', text: event.text }];
       if (event.type === 'tool') {
         const step = { kind: 'tool', id: event.id, name: event.name, args: event.args, status: event.status, result: event.result };
         const at = rest.findIndex((item) => item.kind === 'tool' && item.id === event.id);
@@ -658,7 +644,16 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       }
       return list;
     });
-    if (event.type === 'computer') setComputer('on');
+    if (event.type === 'computer' && event.started) setComputer('on');
+    // The computer was deleted under a running agent, which has been told and
+    // carries on (a new one starts with its next tool call). Files already
+    // fetched stay downloadable; the preview's address is dead.
+    if (event.type === 'computer' && event.ended) {
+      setComputer('ended');
+      setPreview(null);
+      previewRef.current = null;
+      setRightTab('files');
+    }
     if (event.type === 'preview') {
       const nextPreview = { url: event.url, port: event.port, path: event.path || '/' };
       setPreview(nextPreview);
@@ -666,104 +661,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       setPreviewReloadKey((k) => k + 1);
       setRightTab('preview');
     }
-    if (event.type === 'files' && Array.isArray(event.files)) {
-      setFiles((prev) => {
-        const prevByPath = new Map(prev.map((f) => [f.path, f]));
-        return event.files.map((f) => {
-          const old = prevByPath.get(f.path);
-          return old?.hash && old.size === f.size && old.modified === f.modified ? { ...f, hash: old.hash } : f;
-        });
-      });
-    }
     if (event.type === 'tool' && event.status === 'done') scheduleRefresh();
   }, [scheduleRefresh]);
-
-  const followActiveRun = useCallback(async ({ runId, runToken, privateKey = '', since = 0, controller }) => {
-    try {
-      const data = await followAgentRun({
-        runId,
-        runToken,
-        privateKey,
-        computer: computerRef.current,
-        since,
-        onEvent: handleRunEvent,
-        signal: controller.signal,
-      });
-      if (Array.isArray(data.messages)) {
-        messagesRef.current = data.status === 'stopped' ? trimUnfinishedTurn(data.messages) : data.messages;
-      }
-      if (data.preview && !previewRef.current) {
-        setPreview(data.preview);
-        previewRef.current = data.preview;
-      }
-      if (!data.sandboxId && messagesRef.current.length) reopenedRef.current = true;
-      const hadComputer = Boolean(
-        computerRef.current?.sandboxId
-        || filesRef.current.length
-        || (data.events || []).some((e) => e.type === 'computer')
-        || itemsRef.current.some((item) => item.kind === 'tool'),
-      );
-      setComputer((prev) => (data.computerRunning || data.sandboxId ? 'on' : (prev === 'on' || hadComputer ? 'ended' : 'off')));
-      runRef.current = {
-        runId,
-        runToken,
-        privateKey,
-        status: data.status,
-        lastSeq: Math.max(runRef.current?.lastSeq || 0, (data.nextSeq || 1) - 1),
-      };
-      const allCached = await syncRunFiles(data.files || [], runId, runToken, privateKey);
-      if (allCached) {
-        await deleteAgentRun(runId, runToken);
-        runRef.current = null;
-      }
-    } catch (err) {
-      setItems((list) => list.filter((item) => item.kind !== 'thinking'));
-      if (err?.name === 'AbortError') {
-        if (userStoppedRef.current) {
-          if (runRef.current) runRef.current.status = 'stopped';
-          addItem({ kind: 'note', text: 'Stopped.' });
-        } else if (!mountedRef.current && !backgroundRunRef.current) {
-          // Unmounted with background runs disabled: unmount cleanup stops the run and saves.
-          return;
-        } else {
-          // Aborted by unmount / navigation with background runs enabled: keep runStatus 'running' so reopening reconnects.
-          saveChat(filesRef.current, { adopt: mountedRef.current });
-          return;
-        }
-      } else {
-        if (err.partial) messagesRef.current = err.partial;
-        if (runRef.current) runRef.current.status = 'error';
-        if (err instanceof AgentError && err.ended) {
-          computerRef.current.sandboxId = '';
-          if (messagesRef.current.length) reopenedRef.current = true;
-          setComputer('ended');
-          setFiles([]);
-          setPreview(null);
-          previewRef.current = null;
-          setRightTab('files');
-        }
-        addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
-        if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
-        const allCached = err.runData?.files?.length
-          ? await syncRunFiles(err.runData.files, runId, runToken, privateKey)
-          : true;
-        if (allCached && err.runData) {
-          await deleteAgentRun(runId, runToken);
-          runRef.current = null;
-        }
-      }
-      messagesRef.current = trimUnfinishedTurn(messagesRef.current);
-    } finally {
-      userStoppedRef.current = false;
-      if (mountedRef.current) {
-        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
-        abortRef.current = null;
-        busyRef.current = false;
-        setRunning(false);
-        setTimeout(() => saveChat(), 0);
-      }
-    }
-  }, [handleRunEvent, saveChat, syncRunFiles]);
 
   useEffect(() => {
     if (editingIndex !== null) {
@@ -773,10 +672,13 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
 
   const send = useCallback(async (raw, attached = null, keptAttachment = null) => {
     const text = String(raw || '').trim();
-    const activeAttachment = keptAttachment?.name && keptAttachment?.block && computerRef.current?.sandboxId ? keptAttachment : null;
+    const chat = computerRef.current;
+    const activeAttachment = keptAttachment?.name && keptAttachment?.block && chat?.sandboxId ? keptAttachment : null;
     if ((!text && !attached && !activeAttachment) || busyRef.current || Date.now() < cooldownUntilRef.current) return;
     busyRef.current = true;
-    userStoppedRef.current = false;
+    const run = {};
+    runRef.current = run;
+    const mine = () => runRef.current === run;
     startCooldown(AGENT_COOLDOWN_MS);
     setEditingIndex(null);
     setEditDraft('');
@@ -786,9 +688,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setRunning(true);
     const controller = new AbortController();
     abortRef.current = controller;
-    let startedRun = false;
+    const startedAt = Date.now();
+    let used = null;
     try {
-      const status = await agentStatus();
+      const status = await agentStatus({ cached: true });
+      if (!mine()) return;
       if (!status.signedIn || status.machines === false) {
         // Sent again once the sign-in panel reports success.
         cooldownUntilRef.current = 0;
@@ -799,6 +703,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       }
       waitingRef.current = null;
       setSignIn(null);
+      const uid = newUid();
       const attachmentName = attached?.name || activeAttachment?.name || '';
       const displayText = attachmentName
         ? (text ? `${text}\n\n[Attached: ${attachmentName}]` : `[Attached: ${attachmentName}]`)
@@ -812,8 +717,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           ...(needsSplit ? { splitAt: text.length } : {}),
           signal: controller.signal,
         });
+        if (!mine()) return;
         if (!check.allowed) {
-          addItem({ kind: 'user', text: displayText, promptText: text });
+          addItem({ kind: 'user', uid, text: displayText, promptText: text });
           addItem({ kind: 'error', text: check.message });
           return;
         }
@@ -822,9 +728,10 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       let uploadedPath = '';
       let attachedBlock = activeAttachment?.block || '';
       if (attached) {
-        addItem({ kind: 'user', text: displayText, promptText: text });
+        addItem({ kind: 'user', uid, text: displayText, promptText: text });
         addItem({ kind: 'thinking' });
-        const uploaded = await uploadInputFile(computerRef.current, attached.name, attached.content, controller.signal);
+        const uploaded = await uploadInputFile(chat, attached.name, attached.content, controller.signal);
+        if (!mine()) return;
         if (uploaded.started) setComputer('on');
         uploadedPath = uploaded.path;
         attachedBlock = uploadedPath
@@ -833,105 +740,92 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         // Store the attachment block on the newly added user item so editing it
         // later preserves the uploaded file reference while the sandbox lives.
         if (attachedBlock) {
-          setItems((list) => {
-            const next = [...list];
-            for (let idx = next.length - 1; idx >= 0; idx -= 1) {
-              if (next[idx]?.kind === 'user') {
-                next[idx] = { ...next[idx], attachedName: attached.name, attachedBlock };
-                break;
-              }
-            }
-            return next;
-          });
+          setItems((list) => list.map((item) => (item.kind === 'user' && item.uid === uid
+            ? { ...item, attachedName: attached.name, attachedBlock }
+            : item)));
         }
       } else {
         addItem({
           kind: 'user',
+          uid,
           text: displayText,
           promptText: text,
           ...(activeAttachment ? { attachedName: activeAttachment.name, attachedBlock } : {}),
         });
         addItem({ kind: 'thinking' });
       }
+      // An earlier run may have been cut short (also by a reload, which no
+      // code here saw happen).
+      repairMessages();
       const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
       const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
-      const conversation = [...messagesRef.current, { role: 'user', content }];
+      const conversation = [...messagesRef.current, { role: 'user', content, uid }];
       messagesRef.current = conversation;
       reopenedRef.current = false;
 
-      const started = await startAgentRun({
-        messages: conversation,
-        computer: computerRef.current,
-        moderationPass,
-        background: backgroundRunRef.current,
-        signal: controller.signal,
-      });
-      runRef.current = {
-        runId: started.runId,
-        runToken: started.runToken,
-        privateKey: started.privateKey,
-        status: 'running',
-        lastSeq: 0,
-      };
-      startedRun = true;
-      // Persist runId + runToken + privateKey locally right away so powering
-      // off immediately still lets reopening reconnect and decrypt the run.
-      saveChat();
-      await followActiveRun({
-        runId: started.runId,
-        runToken: started.runToken,
-        privateKey: started.privateKey,
-        since: 0,
-        controller,
-      });
-    } catch (err) {
-      if (!startedRun) {
-        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
-        if (err?.name === 'AbortError') {
-          addItem({ kind: 'note', text: 'Stopped.' });
-        } else {
-          addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
-          if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
-          if (err instanceof AgentError && err.cooldown && err.retryAfterSeconds > 0) startCooldown(err.retryAfterSeconds * 1000);
-        }
-        const convo = messagesRef.current;
-        const lastUser = convo.map((m) => m.role).lastIndexOf('user');
-        if (lastUser >= 0) messagesRef.current = convo.slice(0, lastUser);
+      try {
+        const done = await runAgent({
+          messages: conversation,
+          computer: chat,
+          moderationPass,
+          onEvent: (event) => {
+            if (!mine()) return;
+            if (event.type === 'usage') used = event;
+            else handleAgentEvent(event);
+          },
+          // Kept as it grows, so the saves made during the run (after each
+          // step's Files refresh) and a Stop hold the work done so far.
+          onProgress: (convo) => {
+            if (mine()) messagesRef.current = [...convo];
+          },
+          signal: controller.signal,
+        });
+        if (mine()) messagesRef.current = done;
+      } catch (err) {
+        if (mine() && err.partial) messagesRef.current = err.partial;
+        throw err;
       }
+    } catch (err) {
+      if (!mine()) return;
+      if (err?.name === 'AbortError') {
+        addItem({ kind: 'note', text: 'Stopped. Say “continue” to carry on from here.' });
+      } else {
+        if (err instanceof AgentError && err.ended) {
+          chat.sandboxId = '';
+          if (messagesRef.current.length) reopenedRef.current = true;
+          setComputer('ended');
+          setFiles([]);
+          setPreview(null);
+          previewRef.current = null;
+          setRightTab('files');
+        }
+        addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
+        if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
+        if (err instanceof AgentError && err.cooldown && err.retryAfterSeconds > 0) startCooldown(err.retryAfterSeconds * 1000);
+      }
+      repairMessages();
     } finally {
-      if (!startedRun) {
-        setItems((list) => list.filter((item) => item.kind !== 'thinking'));
+      if (mine()) {
+        runRef.current = null;
         abortRef.current = null;
         busyRef.current = false;
-        setRunning(false);
-        setTimeout(() => saveChat(), 0);
+        // Not saved once the workspace is gone: saving adopts the chat as the
+        // open project, and the user has moved on to something else. What the
+        // run did is in the saves made as it went.
+        if (mountedRef.current) {
+          setItems((list) => {
+            const settled = settleSteps(list);
+            if (!used) return settled;
+            const { steps, promptTokens, cachedTokens, completionTokens } = used;
+            return [...settled, { kind: 'usage', steps, promptTokens, cachedTokens, completionTokens, seconds: Math.round((Date.now() - startedAt) / 1000) }];
+          });
+          setRunning(false);
+          setTimeout(() => saveChat(), 0);
+          if (chat.sandboxId) scheduleRefresh();
+        }
       }
     }
-  }, [followActiveRun, saveChat, startCooldown]);
-
-  // Reconnect to a background run when reopening a saved chat (e.g. after
-  // powering the computer off and back on).
-  const resumedRef = useRef(false);
-  useEffect(() => {
-    if (resumedRef.current || !hasPendingRun || !saved?.runId || !saved?.runToken) return undefined;
-    resumedRef.current = true;
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const id = setTimeout(() => {
-      followActiveRun({
-        runId: saved.runId,
-        runToken: saved.runToken,
-        privateKey: saved.runPrivateKey || '',
-        since: saved.runLastSeq || 0,
-        controller,
-      });
-    }, 0);
-    return () => {
-      clearTimeout(id);
-      controller.abort();
-      resumedRef.current = false;
-    };
-  }, [hasPendingRun, saved?.runId, saved?.runToken, saved?.runPrivateKey, saved?.runLastSeq, followActiveRun]);
+  }, [handleAgentEvent, repairMessages, saveChat, scheduleRefresh, startCooldown]);
 
   // The first message comes from the home page's composer.
   // Scheduled on a 0ms timer so React StrictMode's mount→cleanup→remount
@@ -996,29 +890,29 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setItems(truncated.items);
     messagesRef.current = truncated.messages;
     if (truncated.cutMsgIndex === 0) reopenedRef.current = false;
-    else if (!computerRef.current?.sandboxId) reopenedRef.current = true;
-    runRef.current = null;
+    else if (!computerRef.current?.sandboxId && truncated.items.some((item) => item.kind === 'tool')) reopenedRef.current = true;
     setSignIn(null);
     send(trimmed, null, keptAttachment);
   };
 
   const stopCurrentRun = () => {
-    userStoppedRef.current = true;
-    if (runRef.current?.runId && runRef.current?.runToken) {
-      stopAgentRun(runRef.current.runId, runRef.current.runToken);
-    }
     abortRef.current?.abort();
   };
 
   const startNewChat = () => {
-    userStoppedRef.current = true;
-    if (runRef.current?.runId && runRef.current?.runToken && runRef.current.status === 'running') {
-      stopAgentRun(runRef.current.runId, runRef.current.runToken);
+    if (busyRef.current) {
+      // The run loses the chat here (its late results are ignored); what it
+      // did so far stays in the chat being left.
+      runRef.current = null;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      busyRef.current = false;
+      setRunning(false);
+      repairMessages();
+      saveChat();
     }
-    abortRef.current?.abort();
     endComputer(computerRef.current);
     computerRef.current = createComputer();
-    runRef.current = null;
     messagesRef.current = [];
     setItems([]);
     setAttachment(null);
@@ -1173,7 +1067,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             if (item.kind === 'assistant') {
               return (
                 <div key={i} className="max-w-none rounded-2xl border border-slate-300/80 bg-surface px-4 py-3 text-[15px] leading-relaxed text-slate-950 shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
-                  <Markdown text={item.text} />
+                  <Markdown text={item.text} linkAction={fileLinkAction} />
                 </div>
               );
             }
@@ -1187,6 +1081,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
               );
             }
             if (item.kind === 'note') return <p key={i} className="text-xs text-slate-600 dark:text-slate-400">{item.text}</p>;
+            if (item.kind === 'usage') {
+              return <p key={i} title="What this message used: model calls, time, and tokens billed to your Pollen." className="text-[11px] text-slate-500 dark:text-slate-400">{usageLine(item)}</p>;
+            }
             return (
               <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />

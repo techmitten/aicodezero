@@ -36,8 +36,7 @@
     "bindings": [
       { "name": "UNSPLASH_LIMITS", "class_name": "UnsplashLimits" },
       { "name": "MODERATION_LIMITS", "class_name": "ModerationLimits" },
-      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" },
-      { "name": "AGENT_RUNNER", "class_name": "AgentRunner" }
+      { "name": "AGENT_ABUSE_LIMITS", "class_name": "AgentAbuseLimits" }
     ]
   },
   "d1_databases": [
@@ -51,7 +50,9 @@
     }
   ],
   // v3 deletes the old Free AI counter and its stored counts; v6 the Agent
-  // studio's spend counter (the Agent now runs on each user's own Pollen).
+  // studio's spend counter (the Agent now runs on each user's own Pollen); v9
+  // the background Agent runner and its stored runs (the Agent loop runs in
+  // the page again).
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["FreeLimits"] },
     { "tag": "v2", "new_sqlite_classes": ["UnsplashLimits"] },
@@ -60,7 +61,8 @@
     { "tag": "v5", "new_sqlite_classes": ["AgentLimits"] },
     { "tag": "v6", "deleted_classes": ["AgentLimits"] },
     { "tag": "v7", "new_sqlite_classes": ["AgentRunner"] },
-    { "tag": "v8", "new_sqlite_classes": ["AgentAbuseLimits"] }
+    { "tag": "v8", "new_sqlite_classes": ["AgentAbuseLimits"] },
+    { "tag": "v9", "deleted_classes": ["AgentRunner"] }
   ],
   // No cron triggers. Kept explicitly empty so a deploy also removes the
   // Agent's old 10-minute clean-up from the dashboard.

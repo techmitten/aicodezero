@@ -14,11 +14,17 @@ export default function SplashScreen({ onDone }) {
   const fadeTimerRef = useRef(null);
   const finishTimerRef = useRef(null);
 
+  // Through a ref: a parent that re-renders (with a new onDone each time)
+  // would otherwise restart the hold timer below and never get past it.
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
   const finish = useCallback(() => {
     if (doneRef.current) return;
     doneRef.current = true;
-    onDone?.();
-  }, [onDone]);
+    onDoneRef.current?.();
+  }, []);
 
   const startFadeOut = useCallback(() => {
     setFading((already) => {

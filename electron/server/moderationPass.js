@@ -3,8 +3,14 @@
 // generation or Live Agent turns. Fetch + Web Crypto primitives only.
 
 export const MODERATION_PASS_TTL_MS = 10 * 60 * 1000;
-
-const REOPENED_NOTE = '[Note: The conversation continued from an earlier session whose container had expired. Check the files or recreate whatever you need before answering.]';
+// The Agent loop runs in the page and resends the user's message, with its
+// pass, on every turn of one task, so a pass must outlast a long task.
+export const AGENT_PASS_TTL_MS = 60 * 60 * 1000;
+// Prefixed by AgentWorkspace.jsx to the first message after the chat's
+// computer was deleted. Shared so the pass check strips exactly what the page
+// added (a mismatch here rejects every such message's moderation pass).
+export const AGENT_REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
+const REOPENED_NOTE = AGENT_REOPENED_NOTE;
 const ATTACHED_BLOCK_RE = /\n\nAttached file saved on your computer at `\/home\/user\/uploads\/[^`\n]+` \([^)\n]+\)\. Use `read_file` or `run_command` to inspect it\.$/;
 
 const b64urlEncode = (bytes) => {
@@ -116,13 +122,7 @@ export async function verifyModerationPass(token, {
 // exact sandbox upload notice suffix).
 export function extractAgentUserPrompt(messages) {
   if (!Array.isArray(messages) || !messages.length) return null;
-  let lastUser = null;
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i]?.role === 'user') {
-      lastUser = messages[i];
-      break;
-    }
-  }
+  const lastUser = messages.findLast((m) => m?.role === 'user');
   if (!lastUser || typeof lastUser.content !== 'string') return null;
   let text = lastUser.content;
   if (text === REOPENED_NOTE) text = '';
@@ -135,3 +135,18 @@ export function extractAgentUserPrompt(messages) {
   }
   return text.trim();
 }
+
+// Checks an Agent turn's pass against the user's message it answers (see
+// extractAgentUserPrompt), allowing AGENT_PASS_TTL_MS from when it was issued.
+export async function verifyAgentModerationPass(token, messages, { secret, now = Date.now }) {
+  const prompt = extractAgentUserPrompt(messages);
+  if (prompt === null) return { ok: false, error: 'Invalid conversation message.' };
+  const extra = AGENT_PASS_TTL_MS - MODERATION_PASS_TTL_MS;
+  return verifyModerationPass(token, { secret, expectedText: prompt, allowPrefixMatch: true, now: () => now() - extra });
+}
+
+// Whether a /chat call starts a new task (the user's message is last) rather
+// than continuing one with tool results. Abuse limits count tasks, not steps.
+// Every user message counts: the page sends nothing as the user but what the
+// user typed.
+export const isNewAgentTask = (messages) => (Array.isArray(messages) ? messages.at(-1) : null)?.role === 'user';

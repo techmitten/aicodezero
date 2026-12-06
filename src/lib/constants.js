@@ -43,8 +43,8 @@ export const STUDIO_MODES = {
     description: 'Playable browser games — canvas and Phaser engines, physics, scores and sound — with touch and keyboard controls.',
   },
   // A chat with an assistant that has its own Linux computer
-  // (components/AgentWorkspace.jsx). Only on the hosted browser version,
-  // which pays for it (electron/server/agentApi.js); never auto-picked.
+  // (components/AgentWorkspace.jsx), on the user's own Pollinations sign-in
+  // (electron/server/agentApi.js); never auto-picked.
   agent: {
     key: 'agent',
     label: 'Agent',
