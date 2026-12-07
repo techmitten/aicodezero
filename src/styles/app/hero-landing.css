@@ -743,6 +743,21 @@
   word-spacing: 0.08em;
 }
 
+/* Lift portaled rail submenus (History, Import & Export, Help, Account) off
+   the near-black stage/workspace in dark theme with a clearly elevated
+   surface, bright hairline rim, and deep outer shadow. */
+:is(html.dark, .force-dark) .rail-menu {
+  --color-surface: #2c2c2e;
+  --color-slate-100: #363639;
+  --color-slate-200: #444448;
+  background-color: var(--color-surface);
+  border-color: rgb(255 255 255 / 0.45);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 0 1px rgb(0 0 0 / 0.9),
+    0 24px 56px -8px rgb(0 0 0 / 0.98);
+}
+
 /* History's session labels and version numbers. */
 .rail-menu-group {
   padding: 0.5rem 0.625rem 0.25rem;
@@ -770,10 +785,11 @@
 }
 
 :is(html.dark, .force-dark) :is(.rail-menu-group, .rail-menu-version-num) {
-  color: rgb(255 255 255 / 0.5);
+  color: rgb(255 255 255 / 0.62);
 }
 
 :is(html.dark, .force-dark) .rail-menu-version.is-current {
+  background: rgb(255 255 255 / 0.1);
   color: #ffffff;
 }
 
