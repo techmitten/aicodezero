@@ -954,7 +954,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
   }, [initialPrompt, initialAttachments]);
 
   // Retry after signing in or configuring Settings → AI: a held message goes out.
-  const onRetrySetup = async () => {
+  const onRetrySetup = useCallback(async () => {
     forgetAgentStatus();
     const status = await agentStatus();
     if (status.signedIn === false || !status.hasProvider || !status.hasSandbox) {
@@ -968,7 +968,36 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     const held = waitingRef.current;
     waitingRef.current = null;
     if (held && (held.text || held.attached?.length || held.keptAttachment)) send(held.text, held.attached || [], held.keptAttachment || null);
+  }, [send]);
+
+  const signingInRef = useRef(false);
+  const handleSignIn = async () => {
+    if (!auth.enabled || !auth.isLoaded || signingInRef.current) return;
+    signingInRef.current = true;
+    try {
+      // Clerk's openSignIn() is a no-op while a client session is active;
+      // clear the stale session first so the sign-in modal can open.
+      if (auth.isSignedIn) {
+        try {
+          await auth.signOut();
+        } catch {
+          // Proceed to openSignIn even if signOut fails.
+        }
+      }
+      auth.openSignIn();
+    } finally {
+      signingInRef.current = false;
+    }
   };
+
+  const prevSignedInRef = useRef(auth.isSignedIn);
+  useEffect(() => {
+    const justSignedIn = !prevSignedInRef.current && auth.isSignedIn;
+    prevSignedInRef.current = auth.isSignedIn;
+    if (!justSignedIn || setupNotice?.kind !== 'auth') return undefined;
+    const id = setTimeout(() => { onRetrySetup(); }, 0);
+    return () => clearTimeout(id);
+  }, [auth.isSignedIn, setupNotice?.kind, onRetrySetup]);
 
   const startEditingItem = (index) => {
     if (busyRef.current || running) return;
@@ -1247,7 +1276,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                 {setupNotice.kind === 'auth' && auth.enabled && (
                   <button
                     type="button"
-                    onClick={auth.openSignIn}
+                    onClick={handleSignIn}
                     className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
                   >
                     Sign in

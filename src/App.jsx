@@ -250,8 +250,15 @@ export default function App({ coldStart = false }) {
   const storeAuth = useStoreAuth();
   const storeAuthRef = useRef(storeAuth);
   storeAuthRef.current = storeAuth;
-  const needsAgentAuth = studioMode === 'agent' && !storeAuth.isSignedIn;
   const [agentSession, setAgentSession] = useState(null);
+  // Keep an already-mounted AgentWorkspace alive if the Clerk session drops
+  // mid-chat (e.g. during re-auth from the in-chat Sign in button), while still
+  // gating new/reopened sessions behind LiveAgentAuthPage when signed out.
+  const mountedAgentKeyRef = useRef(null);
+  if (studioMode !== 'agent' || !agentSession) mountedAgentKeyRef.current = null;
+  else if (storeAuth.isSignedIn) mountedAgentKeyRef.current = agentSession.key;
+  const needsAgentAuth = studioMode === 'agent' && !storeAuth.isSignedIn
+    && (!agentSession || mountedAgentKeyRef.current !== agentSession.key);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     // Never pop open Settings or a Clerk modal while unauthenticated; the
     // LiveAgentAuthPage explains auth and offers sign-in cleanly.
