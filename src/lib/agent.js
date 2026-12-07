@@ -10,6 +10,7 @@
 // first tool call starts a computer, cleared when it ends.
 
 import { AGENT_MAX_STEPS, compactConversation, isAutoLintMessage } from '../../electron/server/agentContext.js';
+import { isDesktop, webProviderStore } from './desktop.js';
 
 export { AGENT_MAX_STEPS };
 
@@ -118,13 +119,19 @@ const wait = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', onAbort, { once: true });
 });
 
+const withProvider = (body) => {
+  if (isDesktop || body?.user_provider != null) return body;
+  const provider = webProviderStore.forRequest();
+  return provider ? { ...body, user_provider: provider } : body;
+};
+
 const post = async (path, body, signal) => {
   let res;
   try {
     res = await fetch(path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(withProvider(body)),
       signal,
     });
   } catch (err) {

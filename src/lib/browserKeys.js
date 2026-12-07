@@ -23,6 +23,7 @@ const SESSION_KEY = 'appblips-key-session';
 
 // Which saved key each /api path uses.
 const SLOTS = [
+  ['/api/agent', 'agent'],
   ['/api/chat', 'provider'],
   ['/api/provider', 'provider'],
   // DeepSeek web search is paid by the AI provider's key (webToolsApi.js).
@@ -145,7 +146,8 @@ export function installBrowserKeyStorage() {
 
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(SESSION_HEADER, sessionId());
-    const saved = read(STORAGE_PREFIX + slot);
+    const storageSlot = slot === 'agent' ? 'provider' : slot;
+    const saved = read(STORAGE_PREFIX + storageSlot);
     if (saved) headers.set(KEY_HEADER, saved);
     else headers.delete(KEY_HEADER);
 

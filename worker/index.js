@@ -201,7 +201,7 @@ async function handleApi(request, env, path) {
     const visitor = visitorKey(request.headers.get('cf-connecting-ip') || '');
     const moderation = pollinationsModerationFor(env);
     return withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), env, {
-      userProvider: keys.active(),
+      userProvider: keys.active?.() ?? (keys.describe?.().hasKey ? { id: keys.describe().id, hasKey: true } : null),
       allowAgent: agentAbuseLimiterFor(env),
       sandboxLimiter: agentSandboxLimiterFor(env),
       visitor,

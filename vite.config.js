@@ -124,7 +124,7 @@ function llmProxyDevMiddleware(mode) {
         }
         const request = await toFetchRequest(req, res)
         const response = await withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), env, {
-          userProvider: keys.active(),
+          userProvider: keys.active?.() ?? (keys.describe?.().hasKey ? { id: keys.describe().id, hasKey: true } : null),
           allowAgent,
           sandboxLimiter,
           visitor: 'local',

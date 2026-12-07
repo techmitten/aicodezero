@@ -176,7 +176,7 @@ const server = createServer((req, res) => {
     const visitor = visitorKey(clientIp(req.headers['x-forwarded-for'], req.socket.remoteAddress));
     toFetchRequest(req, res)
       .then((request) => withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), process.env, {
-        userProvider: keys.active(),
+        userProvider: keys.active?.() ?? (keys.describe?.().hasKey ? { id: keys.describe().id, hasKey: true } : null),
         allowAgent,
         sandboxLimiter,
         visitor,

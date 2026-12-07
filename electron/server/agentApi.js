@@ -286,14 +286,16 @@ const retryAfterSeconds = (headers) => {
 
 // GET /api/agent: whether Settings → AI has a provider and the server has E2B.
 const agentStatus = (userProvider, env) => {
-  const resolved = userProvider ? resolveUserProvider(userProvider) : null;
-  const hasProvider = Boolean(resolved && !resolved.error);
+  const fromBrowserKey = Boolean(userProvider?.hasKey && userProvider?.id);
+  const resolved = !fromBrowserKey && userProvider ? resolveUserProvider(userProvider) : null;
+  const hasProvider = fromBrowserKey || Boolean(resolved && !resolved.error);
+  const providerId = fromBrowserKey ? userProvider.id : (resolved && !resolved.error ? resolved.id : '');
   const hasSandbox = isE2bConfigured(env);
   return json({
     ready: hasProvider && hasSandbox,
     hasProvider,
     hasSandbox,
-    providerLabel: hasProvider ? providerLabel(resolved.id) : '',
+    providerLabel: providerId ? providerLabel(providerId) : '',
   });
 };
 
