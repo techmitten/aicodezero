@@ -22,6 +22,7 @@ import { HASH_RE, mimeTypeFor } from '../src/lib/codebase/paths.js';
 import { createProviderStore } from './providerStore.js';
 import { createSurgeStore } from './surgeStore.js';
 import { handleSurgeApi } from './server/surgeApi.js';
+import { handleVercelApi } from './server/vercelApi.js';
 import { handlePollinationsApi } from './server/pollinationsApi.js';
 import { handleAgentApi } from './server/agentApi.js';
 import { handlePixabayApi } from './server/pixabayApi.js';
@@ -81,6 +82,7 @@ let mainWindow = null;
 let projectStore;
 let providerStore;
 let surgeStore;
+let vercelStore;
 let pollinationsStore;
 let pixabayStore;
 let tavilyStore;
@@ -234,6 +236,12 @@ async function handleAppRequest(request) {
       case '/api/surge/encrypt':
       case '/api/surge/verify':
         return withSecurityHeaders(await handleSurgeApi(request, process.env, surgeStore));
+      case '/api/vercel':
+      case '/api/vercel/token':
+      case '/api/vercel/publish':
+      case '/api/vercel/status':
+      case '/api/vercel/unpublish':
+        return withSecurityHeaders(await handleVercelApi(request, process.env, vercelStore));
       case '/api/agent':
       case '/api/agent/chat':
       case '/api/agent/computer':
@@ -634,6 +642,11 @@ app.whenReady().then(() => {
   surgeStore = createSurgeStore({
     file: join(app.getPath('userData'), 'surge.json'),
     crypto: safeStorage,
+  });
+  vercelStore = createSurgeStore({
+    file: join(app.getPath('userData'), 'vercel.json'),
+    crypto: safeStorage,
+    label: 'Vercel',
   });
   pollinationsStore = createSurgeStore({
     file: join(app.getPath('userData'), 'pollinations.json'),

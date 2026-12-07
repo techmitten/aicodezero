@@ -6,6 +6,7 @@ import { toChatRequest, toFetchRequest, sendWebResponse } from './electron/serve
 import { createBrowserKeys } from './electron/server/browserKeys.js'
 import { handleProviderApi } from './electron/server/providerApi.js'
 import { handleSurgeApi } from './electron/server/surgeApi.js'
+import { handleVercelApi } from './electron/server/vercelApi.js'
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js'
 import { createMemoryAgentAbuseLimiter, handleAgentApi } from './electron/server/agentApi.js'
 import { createMemorySandboxLimiter } from './electron/server/e2bSandbox.js'
@@ -110,6 +111,17 @@ function llmProxyDevMiddleware(mode) {
         }
         const request = await toFetchRequest(req, res)
         const response = await withKeys('surge', request, (keys) => handleSurgeApi(request, env, keys))
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // Publish Live Agent projects to Vercel, with the Vercel token from the browser.
+      server.middlewares.use('/api/vercel', guarded(async (req, res) => {
+        if (!hostAllowed(req.headers.host || '', env)) {
+          res.statusCode = 403
+          res.end('Publishing is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
+          return
+        }
+        const request = await toFetchRequest(req, res)
+        const response = await withKeys('vercel', request, (keys) => handleVercelApi(request, env, keys))
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The Pollinations connector's sign-in and the Agent studio, with the

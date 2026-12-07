@@ -29,6 +29,7 @@ const SLOTS = [
   // DeepSeek web search is paid by the AI provider's key (webToolsApi.js).
   ['/api/web', 'provider'],
   ['/api/surge', 'surge'],
+  ['/api/vercel', 'vercel'],
   ['/api/pollinations', 'pollinations'],
   ['/api/pixabay', 'pixabay'],
   ['/api/tavily', 'tavily'],

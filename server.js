@@ -24,6 +24,7 @@ import { createBrowserKeys, removeLegacyKeyFiles } from './electron/server/brows
 import { clientIp, visitorKey } from './electron/server/visitor.js';
 import { handleProviderApi } from './electron/server/providerApi.js';
 import { handleSurgeApi } from './electron/server/surgeApi.js';
+import { handleVercelApi } from './electron/server/vercelApi.js';
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js';
 import { createMemoryAgentAbuseLimiter, handleAgentApi } from './electron/server/agentApi.js';
 import { createMemorySandboxLimiter } from './electron/server/e2bSandbox.js';
@@ -167,6 +168,14 @@ const server = createServer((req, res) => {
   if (req.url === '/api/surge' || req.url.startsWith('/api/surge/')) {
     toFetchRequest(req, res)
       .then((request) => withKeys('surge', request, (keys) => handleSurgeApi(request, process.env, keys)))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
+  if (req.url === '/api/vercel' || req.url.startsWith('/api/vercel/')) {
+    toFetchRequest(req, res)
+      .then((request) => withKeys('vercel', request, (keys) => handleVercelApi(request, process.env, keys)))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

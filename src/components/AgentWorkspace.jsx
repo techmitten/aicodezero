@@ -21,13 +21,11 @@ import { AGENT_REOPENED_NOTE as REOPENED_NOTE, agentAttachedNote } from '../../e
 import { repairConversation, withoutOldImages } from '../../electron/server/agentContext.js';
 import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
-import { loadPublishedName } from '../lib/surge';
-import { buildAgentPublishBundle, findAgentPublishPlan } from '../lib/agentPublish';
-import { crawlExtraFiles } from '../lib/seo';
-import { pageNames } from '../lib/pages';
+import { loadVercelProject } from '../lib/vercel';
+import { buildAgentVercelBundle, findAgentPublishPlan } from '../lib/agentPublish';
 import { useStoreAuth } from '../lib/store/authContext';
 
-const PublishDialog = lazy(() => import('./PublishDialog'));
+const VercelPublishDialog = lazy(() => import('./VercelPublishDialog'));
 
 // The Agent studio's workspace (studioMode 'agent'): a chat with an assistant
 // that has its own Linux computer, run on the user's own Pollinations
@@ -1075,8 +1073,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
 
   const status = COMPUTER_STATUS[computer];
   const publishPlan = findAgentPublishPlan(files, (file) => isFileDownloadable(file, computer));
-  const isPublished = Boolean(loadPublishedName(savedProjectId));
-  const buildPublishSite = () => buildAgentPublishBundle(publishPlan, async (file) => {
+  const isPublished = Boolean(loadVercelProject(savedProjectId));
+  const buildPublishBundle = () => buildAgentVercelBundle(publishPlan, async (file) => {
     const { blob } = await readFileBytes(file);
     return new Uint8Array(await blob.arrayBuffer());
   });
@@ -1135,8 +1133,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               type="button"
               onClick={() => setIsPublishOpen(true)}
               disabled={running}
-              aria-label={isPublished ? 'Update the published site' : 'Publish to the web'}
-              title={isPublished ? 'Update your published site with the latest changes' : 'Publish to the web (free surge.sh address or your own domain)'}
+              aria-label={isPublished ? 'Update the published Vercel deployment' : 'Publish to Vercel'}
+              title={isPublished ? 'Update your published Vercel deployment with the latest changes' : 'Publish to Vercel (free .vercel.app address)'}
               className="brand-fill-text inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
             >
               <Globe size={13} aria-hidden="true" />
@@ -1504,13 +1502,12 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       </div>
       {isPublishOpen && publishPlan && (
         <Suspense fallback={null}>
-          <PublishDialog
+          <VercelPublishDialog
             projectId={savedProjectId}
             projectName={projectName || 'Agent project'}
-            buildSite={buildPublishSite}
-            extraFiles={(pages, allowCrawl) => crawlExtraFiles({ enabled: false }, pageNames(pages), allowCrawl)}
+            publishPlan={publishPlan}
+            buildBundle={buildPublishBundle}
             onClose={() => setIsPublishOpen(false)}
-            studioMode="agent"
           />
         </Suspense>
       )}

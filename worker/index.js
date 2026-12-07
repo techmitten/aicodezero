@@ -21,6 +21,7 @@ import { createBrowserKeys } from '../electron/server/browserKeys.js';
 import { visitorKey } from '../electron/server/visitor.js';
 import { handleProviderApi } from '../electron/server/providerApi.js';
 import { handleSurgeApi } from '../electron/server/surgeApi.js';
+import { handleVercelApi } from '../electron/server/vercelApi.js';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
 import { handleAgentApi, MAX_AGENT_BODY_BYTES } from '../electron/server/agentApi.js';
 import { handlePixabayApi } from '../electron/server/pixabayApi.js';
@@ -211,6 +212,7 @@ async function handleApi(request, env, path) {
   if (tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
   if (startsWithPath(path, '/api/provider')) return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));
   if (startsWithPath(path, '/api/surge')) return withKeys('surge', request, (keys) => handleSurgeApi(request, env, keys));
+  if (startsWithPath(path, '/api/vercel')) return withKeys('vercel', request, (keys) => handleVercelApi(request, env, keys));
   if (startsWithPath(path, '/api/pollinations')) {
     const visitor = visitorKey(request.headers.get('cf-connecting-ip') || '');
     return withKeys('pollinations', request, (keys) => handlePollinationsApi(request, env, keys, {

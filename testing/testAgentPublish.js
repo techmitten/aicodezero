@@ -2,7 +2,7 @@
 // Run: node --test testing/testAgentPublish.js
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAgentPublishBundle, findAgentPublishPlan } from '../src/lib/agentPublish.js';
+import { buildAgentPublishBundle, buildAgentVercelBundle, findAgentPublishPlan } from '../src/lib/agentPublish.js';
 import { MAX_PAGES } from '../src/lib/pages.js';
 
 const enc = (text) => new TextEncoder().encode(text);
@@ -84,4 +84,50 @@ test('buildAgentPublishBundle splits flat valid html pages from static assets an
   // Overflow pages go to assets rather than failing MAX_PAGES.
   const overflowCount = Object.keys(bundle.assets).filter((p) => p.startsWith('page-')).length;
   assert.equal(overflowCount, 3);
+});
+
+test('findAgentPublishPlan detects full-stack Node/Python projects and skips node_modules and .env', () => {
+  const nodePlan = findAgentPublishPlan([
+    { path: 'app/package.json', size: 200 },
+    { path: 'app/src/index.js', size: 100 },
+    { path: 'app/node_modules/pkg/index.js', size: 50 },
+    { path: 'app/.env', size: 30 },
+    { path: 'app/.env.local', size: 30 },
+  ]);
+  assert.ok(nodePlan);
+  assert.equal(nodePlan.kind, 'node');
+  assert.equal(nodePlan.rootPrefix, 'app/');
+  assert.deepEqual(
+    nodePlan.entries.map((e) => e.publishPath).sort(),
+    ['package.json', 'src/index.js'],
+  );
+
+  const pyPlan = findAgentPublishPlan([
+    { path: 'requirements.txt', size: 40 },
+    { path: 'api/index.py', size: 150 },
+    { path: '__pycache__/index.cpython-311.pyc', size: 80 },
+  ]);
+  assert.ok(pyPlan);
+  assert.equal(pyPlan.kind, 'python');
+  assert.deepEqual(
+    pyPlan.entries.map((e) => e.publishPath).sort(),
+    ['api/index.py', 'requirements.txt'],
+  );
+});
+
+test('buildAgentVercelBundle base64-encodes files and sets framework: null only for static sites', async () => {
+  const staticPlan = findAgentPublishPlan([{ path: 'index.html', size: 20 }]);
+  const staticBundle = await buildAgentVercelBundle(staticPlan, async () => enc('<h1>Hi</h1>'));
+  assert.equal(staticBundle.kind, 'static');
+  assert.deepEqual(staticBundle.projectSettings, { framework: null });
+  assert.equal(atob(staticBundle.files[0].data), '<h1>Hi</h1>');
+
+  const nodePlan = findAgentPublishPlan([
+    { path: 'package.json', size: 20 },
+    { path: 'api/hello.js', size: 20 },
+  ]);
+  const nodeBundle = await buildAgentVercelBundle(nodePlan, async (f) => enc(`file:${f.path}`));
+  assert.equal(nodeBundle.kind, 'node');
+  assert.equal(nodeBundle.projectSettings, null);
+  assert.equal(nodeBundle.files.length, 2);
 });

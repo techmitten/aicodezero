@@ -27,6 +27,7 @@ import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 import { handleChatProxy } from '../../electron/server/chatProxy.js';
 import { handleProviderApi } from '../../electron/server/providerApi.js';
 import { handleSurgeApi } from '../../electron/server/surgeApi.js';
+import { handleVercelApi } from '../../electron/server/vercelApi.js';
 import { handlePollinationsApi } from '../../electron/server/pollinationsApi.js';
 import { handlePixabayApi } from '../../electron/server/pixabayApi.js';
 import { handleTavilyApi } from '../../electron/server/tavilyApi.js';
@@ -158,9 +159,10 @@ async function nativeFetch(input, init = {}) {
 const ENV = {};
 
 export async function installAndroidApi() {
-  const [keys, surgeTokens, pollinationsKeys, pixabayKeys, tavilyKeys, imageKeys] = await Promise.all([
+  const [keys, surgeTokens, vercelTokens, pollinationsKeys, pixabayKeys, tavilyKeys, imageKeys] = await Promise.all([
     createSecureKeyStore('provider-key'),
     createSecureKeyStore('surge-token'),
+    createSecureKeyStore('vercel-token'),
     createSecureKeyStore('pollinations-key'),
     createSecureKeyStore('pixabay-key'),
     createSecureKeyStore('tavily-key'),
@@ -177,6 +179,7 @@ export async function installAndroidApi() {
     ['/api/chat', (request) => withSavedProvider(request, keys).then((r) => handleChatProxy(r, ENV))],
     ['/api/provider', (request) => handleProviderApi(request, ENV, keys)],
     ['/api/surge', (request) => handleSurgeApi(request, ENV, surgeTokens, { fetch: nativeFetch })],
+    ['/api/vercel', (request) => handleVercelApi(request, ENV, vercelTokens, { fetch: nativeFetch })],
     ['/api/pollinations', (request) => handlePollinationsApi(request, ENV, pollinationsKeys, { fetch: nativeFetch })],
     ['/api/pixabay', (request) => handlePixabayApi(request, ENV, pixabayKeys, { fetch: nativeFetch })],
     ['/api/tavily', (request) => handleTavilyApi(request, ENV, tavilyKeys, { fetch: nativeFetch })],
