@@ -6,10 +6,18 @@ export const FALLBACK_AUTH = {
   isSignedIn: false,
   userId: null,
   userName: '',
+  userEmail: '',
+  userUsername: '',
+  userImageUrl: '',
+  hasImage: false,
+  userInitials: '',
+  createdAt: null,
   getToken: async () => null,
   openSignIn: () => {},
   openSignUp: () => {},
+  openUserProfile: () => {},
   signOut: async () => {},
+  deleteAccount: async () => {},
 };
 
 export const StoreAuthContext = createContext(FALLBACK_AUTH);

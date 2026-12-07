@@ -1,0 +1,106 @@
+/* Account page (AccountPage.jsx), laid over the studio stage using the
+   --sc-* tokens from studio-choice.css so light and dark themes match. */
+.account-page { padding-top: 0.75rem; padding-bottom: 2.5rem; }
+.account-page-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; font-size: 0.875rem; font-weight: 600; border-radius: 0.375rem; cursor: pointer; }
+.account-page-header { padding: clamp(0.75rem, 2.5vw, 1.5rem) 0 1.25rem; }
+.account-page-header h1 { margin-top: 0.75rem; font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.045em; }
+.account-page-header h1 span { color: var(--sc-red); }
+.account-page-header p { margin-top: 0.5rem; max-width: 36rem; font-size: 0.9375rem; line-height: 1.6; }
+
+.account-page-card {
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border: 1px solid var(--sc-card-line);
+  border-top-color: var(--sc-card-top);
+  border-radius: 1.25rem;
+  background: var(--sc-card-bg);
+  box-shadow: inset 0 1px 0 var(--sc-card-inset), var(--sc-card-shadow);
+  backdrop-filter: blur(14px);
+}
+
+.account-page-danger-card {
+  padding: clamp(1.125rem, 3vw, 1.5rem);
+  border: 1px solid rgb(239 68 68 / 0.28);
+  border-radius: 1.25rem;
+  background: rgb(239 68 68 / 0.05);
+}
+
+:root:not(.dark) .account-page-danger-card {
+  border-color: rgb(220 38 38 / 0.25);
+  background: rgb(254 242 242 / 0.8);
+}
+
+.account-page-avatar {
+  background: var(--sc-fill-hover);
+  color: var(--sc-text-strong);
+  box-shadow: inset 0 0 0 1px var(--sc-line-strong);
+}
+
+.account-page-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--sc-primary-bg);
+  color: var(--sc-primary-fg);
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+.account-page-primary-btn:hover:not(:disabled) { background: var(--sc-primary-bg-hover); }
+.account-page-primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.account-page-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-page-secondary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.account-page-danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding: 0.625rem 1.125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: #dc2626;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+.account-page-danger-btn:hover:not(:disabled) { background: #b91c1c; }
+.account-page-danger-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.account-page-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-fill);
+}
+
+.account-page-clerk-wrap {
+  border-radius: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--sc-card-line);
+  box-shadow: var(--sc-card-shadow);
+}
+
+.account-page-clerk-wrap .cl-rootBox,
+.account-page-clerk-wrap .cl-cardBox {
+  width: 100%;
+  max-width: 100%;
+}

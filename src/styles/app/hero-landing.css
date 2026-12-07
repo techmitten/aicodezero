@@ -730,6 +730,12 @@
   color: var(--hero-rail-fg-strong);
 }
 
+.hero-rail-avatar {
+  background: var(--hero-rail-primary, rgb(255 255 255 / 0.08));
+  color: var(--hero-rail-fg-strong, currentColor);
+  box-shadow: inset 0 0 0 1px var(--hero-rail-primary-edge, rgb(255 255 255 / 0.16));
+}
+
 /* The rail's menus (RailMenu, portaled to <body>, so outside .hero-rail)
    speak in the rail's face. Its word space is narrow at menu sizes. */
 .rail-menu {
