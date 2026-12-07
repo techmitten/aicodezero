@@ -29,12 +29,10 @@ const ProjectsListModal = lazy(() => import('./components/ProjectsListModal'));
 const ImportSiteDialog = lazy(() => import('./components/ImportSiteDialog'));
 const StoreModal = lazy(() => import('./components/store/StoreModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
-import { forgetAgentStatus } from './lib/agent';
+import { agentStatus, forgetAgentStatus } from './lib/agent';
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
-import { agentStatus } from './lib/agent';
 import { addAgentAttachments, MAX_AGENT_ATTACHMENTS } from './lib/agentAttachments';
-import { PollinationsSignInModal } from './components/PollinationsSignIn';
 import { forgetPixabayKey } from './lib/pixabay';
 import { forgetTavilyKey } from './lib/tavily';
 import { TriangleAlert, Loader2, ExternalLink } from 'lucide-react';
@@ -248,12 +246,11 @@ export default function App({ coldStart = false }) {
   // outside the build pipeline: { key, prompt?, projectId?, saved? } while
   // one is open. It saves itself as a project (useProjects saveAgentChat).
   const [agentSession, setAgentSession] = useState(null);
-  const [agentSignIn, setAgentSignIn] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     const status = await agentStatus();
     if (studioModeRef.current !== 'agent') return;
-    if (!status.signedIn || status.machines === false) {
-      setAgentSignIn({ machines: Boolean(status.signedIn) });
+    if (!status.hasProvider) {
+      setIsSettingsOpen(true);
     }
   }, []);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
@@ -3104,7 +3101,6 @@ export default function App({ coldStart = false }) {
       setIsProjectsListOpen(false);
       setPendingLeave({ project });
     } else {
-      if (project.studioMode !== 'agent') setAgentSignIn(null);
       loadProject(project);
     }
   };
@@ -3267,7 +3263,6 @@ export default function App({ coldStart = false }) {
 
   const resetCurrentWorkspace = (nextStudioMode = 'auto') => {
     setAgentSession(null);
-    setAgentSignIn(null);
     cancelPendingReload();
     runtimeErrorRetriesRef.current = 0;
     pendingRuntimeErrorRef.current = null;
@@ -3753,15 +3748,6 @@ export default function App({ coldStart = false }) {
             studioMode={studioMode}
           />
         </Suspense>
-      )}
-
-      {agentSignIn && (
-        <PollinationsSignInModal
-          key={agentSignIn.machines ? 'machines' : 'sign-in'}
-          machines={agentSignIn.machines}
-          onClose={() => setAgentSignIn(null)}
-          onSignedIn={() => setAgentSignIn(null)}
-        />
       )}
 
       <UpdateNotice />
