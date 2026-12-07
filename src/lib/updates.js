@@ -27,8 +27,6 @@ export const STORE_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
 // The same for a snap install: opens AI Code Zero in Ubuntu's App Center. Matches
 // SNAP_APP_URL in electron/main.js.
 export const SNAP_STORE_URL = 'snap://aicodezero';
-// Flathub listing for Flatpak installs.
-export const FLATHUB_URL = 'https://flathub.org/apps/io.github.techmitten.aicodezero';
 // Hourly, so a new release reaches people soon after it is published. One
 // request an hour per install stays far below the API limit above.
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;

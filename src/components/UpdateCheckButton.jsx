@@ -50,8 +50,6 @@ export function UpdateCheckResult({ result }) {
     available: `AI Code Zero ${result.version} is available.`,
     store: result.snap
       ? 'Ubuntu updates AI Code Zero for you in the background. To check for a new version now, open AI Code Zero in App Center.'
-      : result.store === 'flatpak'
-      ? 'Your system Software app updates AI Code Zero from Flathub. To check for a new version now, open AI Code Zero on Flathub.'
       : 'The Microsoft Store updates AI Code Zero for you. To check for a new version now, open AI Code Zero in the Store.',
   }[result.status];
 
@@ -75,19 +73,18 @@ export function UpdateCheckResult({ result }) {
           <DebUpdateHelp update={result} Link={ConfirmedLink} />
         </div>
       )}
-      {(result.status === 'store' || (result.status === 'available' && (result.snap || result.store === 'microsoft' || result.store === 'flatpak'))) && (
+      {(result.status === 'store' || (result.status === 'available' && (result.snap || result.store === 'microsoft'))) && (
         <div className="mt-2">
           {/* Opens the Store app, not a website, so it skips the "leaves
               AI Code Zero for this website" confirm: the label says where it goes. */}
           <button type="button" onClick={openStore} className={SECONDARY_BUTTON}>
-            {result.snap ? 'Open App Center' : result.store === 'flatpak' ? 'Open Flathub' : 'Open Microsoft Store'}
+            {result.snap ? 'Open App Center' : 'Open Microsoft Store'}
           </button>
           {result.snap && result.status === 'available' && <p className="mt-1.5 text-slate-600">Close AI Code Zero before updating it in App Center.</p>}
           {result.store === 'microsoft' && <p className="mt-1.5 text-slate-600">The update may take a little longer to appear while Microsoft approves it.</p>}
-          {result.store === 'flatpak' && result.status === 'available' && <p className="mt-1.5 text-slate-600">The update may take a little longer to appear on Flathub after a release.</p>}
         </div>
       )}
-      {result.status === 'available' && !result.snap && result.store !== 'microsoft' && result.store !== 'flatpak' && !(isDesktop && result.deb) && (
+      {result.status === 'available' && !result.snap && result.store !== 'microsoft' && !(isDesktop && result.deb) && (
         <div className="mt-2 flex flex-wrap gap-2">
           <ConfirmedLink href={isDesktop && result.downloadUrl ? result.downloadUrl : result.url} why={isDesktop ? 'To download the newer version of AI Code Zero from the AI Code Zero release page.' : 'To read what changed in the newest version of AI Code Zero.'} className={SECONDARY_BUTTON}>
             {isDesktop ? 'Download' : "What's new"}

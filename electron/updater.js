@@ -66,7 +66,6 @@ export function createUpdater({ app, send, beforeInstall }) {
       const force = options?.force === true;
       const result = { auto, version: app.getVersion() };
       if (process.windowsStore) return { ...result, store: 'microsoft' };
-      if (process.platform === 'linux' && process.env.FLATPAK_ID) return { ...result, store: 'flatpak' };
       if (process.platform === 'linux' && process.env.SNAP) {
         try {
           return { ...result, store: 'snap', update: await checkSnap({ current: result.version, force }) };

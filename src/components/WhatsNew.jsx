@@ -77,9 +77,9 @@ const UPDATES = [
     id: 'platform-and-rail',
     category: 'Platforms & UI',
     Icon: Layers,
-    title: 'Flatpak support, launch splash screen & cleaner menus.',
-    description: 'The sidebar now groups Import & Export and Help into tidy menus for faster navigation. A new launch splash screen greets you on startup (with a toggle in Settings → Appearance), alongside Flatpak packaging with Flathub update checks and mobile UI polish.',
-    highlights: ['Regrouped Import & Export and Help menus', 'Toggleable launch splash screen', 'Flatpak & mobile polish'],
+    title: 'Launch splash screen, cleaner menus & mobile polish.',
+    description: 'The sidebar now groups Import & Export and Help into tidy menus for faster navigation. A new launch splash screen greets you on startup (with a toggle in Settings → Appearance), alongside mobile UI polish.',
+    highlights: ['Regrouped Import & Export and Help menus', 'Toggleable launch splash screen', 'Mobile UI polish'],
   },
   {
     id: 'click-to-edit',

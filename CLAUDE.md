@@ -18,7 +18,7 @@ Node 22.12+.
 - `npm run android:sync`, `npm run android:release`, `npm run android:apk`: sync `dist/` into `android/` and build Android release bundle/APK via Gradle.
 - `npm run store:add`, `npm run store:build`, `npm run store:preview`: manage the App Store catalog (`store/`), build `store/dist/`, and preview apps locally on `<slug>.localhost`.
 - `npm run licenses`: regenerate `src/lib/thirdPartyLicenses.json`.
-- `npm run release [minor]`: see `notes/RELEASING.md`. (Flatpak packaging notes are in `notes/FLATHUB.md`.)
+- `npm run release [minor]`: see `notes/RELEASING.md`.
 
 ### Tests
 
@@ -37,7 +37,7 @@ Tests are standalone Node scripts in `testing/`, run with the built-in `node:tes
 The renderer in `src/` is identical everywhere. What differs is who answers `/api/*` and where projects and keys are stored.
 
 - **Shared request handlers** live in `electron/server/`. They take a Fetch `Request` and return a `Response`, and use only Node built-ins / Fetch primitives. Five hosts mount them:
-  - `electron/main.js`: serves `dist/` from the privileged `appblips://app` scheme through `protocol.handle`, so the handlers run in-process with no network port. Projects are stored on disk (`projectStore.js`) and keys in the OS keychain (`providerStore.js`, `imageKeyStore.js`, `surgeStore.js`). The renderer reaches them only through `preload.cjs` IPC. Desktop updates and packaging helpers live in `updater.js`, `snapUpdates.js`, and `debInstall.js` (including Flatpak detection).
+  - `electron/main.js`: serves `dist/` from the privileged `appblips://app` scheme through `protocol.handle`, so the handlers run in-process with no network port. Projects are stored on disk (`projectStore.js`) and keys in the OS keychain (`providerStore.js`, `imageKeyStore.js`, `surgeStore.js`). The renderer reaches them only through `preload.cjs` IPC. Desktop updates and packaging helpers live in `updater.js`, `snapUpdates.js`, and `debInstall.js`.
   - `server.js`: the `npm start` and Docker server. Single-user, loopback by default, with a Host allow-list (`hosts.js`).
   - `vite.config.js`: dev middleware.
   - `worker/index.js`: the hosted browser version at `web.aicodezero.com` on Cloudflare Workers (`wrangler.jsonc`). It deploys automatically on push to `master`. Per-visitor Unsplash search counts and moderation check counts live in Durable Objects (`worker/unsplashLimitsObject.js`, `worker/moderationLimitsObject.js`), and App Store ratings/reviews live in D1 (`worker/migrations/`, `storeApi.js`). Desktop, Android, and self-hosted servers forward `/api/moderation` and `/api/store/*` here.

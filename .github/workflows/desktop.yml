@@ -11,9 +11,6 @@ name: Desktop
 #     `snapcraft export-login` with stable channel access; see notes/RELEASING.md).
 #   - store -> publish-store: a Microsoft Store submission (goes live by itself
 #     once certified).
-#   - publish-flathub: regenerates flatpak/generated-sources.json, pins the
-#     release tag/commit/metainfo, and pushes to flathub/io.github.techmitten.aicodezero
-#     (needs FLATHUB_TOKEN with repo scope on that Flathub repo once PR #11480 merges).
 # A failed track can be retried on its own with `gh run rerun <id> --failed`.
 # Run by hand from the Actions tab it only builds, or with store_only it
 # builds and submits just the Store package (npm run release store).
@@ -244,75 +241,3 @@ jobs:
           MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
           MSSTORE_PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
         run: node scripts/store-submit.js --delete "${{ steps.store.outputs.submission }}"
-
-  # Pushes updated Flatpak manifest + generated-sources.json to
-  # flathub/io.github.techmitten.aicodezero so Flathub builds and publishes it.
-  # Disabled until flathub/flathub#11480 merges and FLATHUB_TOKEN is added;
-  # restore the `startsWith(...)` condition below to enable.
-  publish-flathub:
-    if: false
-    # if: ${{ startsWith(github.ref, 'refs/tags/v') && !inputs.store_only }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check FLATHUB_TOKEN
-        id: check
-        env:
-          FLATHUB_TOKEN: ${{ secrets.FLATHUB_TOKEN }}
-        run: |
-          if [ -z "$FLATHUB_TOKEN" ]; then
-            echo "FLATHUB_TOKEN secret is not set; skipping Flathub publish."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v4
-        if: steps.check.outputs.enabled == 'true'
-      - uses: actions/setup-python@v5
-        if: steps.check.outputs.enabled == 'true'
-        with:
-          python-version: '3.12'
-      - name: Install flatpak-node-generator
-        if: steps.check.outputs.enabled == 'true'
-        run: pip install --quiet git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node
-      - name: Generate offline npm sources and update manifest
-        if: steps.check.outputs.enabled == 'true'
-        run: |
-          flatpak-node-generator npm package-lock.json -o flatpak/generated-sources.json
-          node -e '
-            const fs = require("fs");
-            const tag = process.env.GITHUB_REF_NAME;
-            const version = tag.replace(/^v/, "");
-            const sha = process.env.GITHUB_SHA;
-            const today = new Date().toISOString().slice(0, 10);
-
-            const ymlPath = "flatpak/io.github.techmitten.aicodezero.yml";
-            let yml = fs.readFileSync(ymlPath, "utf8");
-            yml = yml.replace(/^(\s*tag:\s*).+$/m, `$1${tag}`);
-            yml = yml.replace(/^(\s*#?\s*commit:\s*).+$/m, `        commit: ${sha}`);
-            fs.writeFileSync(ymlPath, yml);
-
-            const metaPath = "flatpak/io.github.techmitten.aicodezero.metainfo.xml";
-            let meta = fs.readFileSync(metaPath, "utf8");
-            meta = meta.replace(
-              /<release version="[^"]+" date="[^"]+">\s*<url type="details">[^<]+<\/url>\s*<\/release>/,
-              `<release version="${version}" date="${today}">\n      <url type="details">https://github.com/TechMitten/aicodezero/releases/tag/${tag}</url>\n    </release>`
-            );
-            fs.writeFileSync(metaPath, meta);
-          '
-      - name: Push to Flathub repository
-        if: steps.check.outputs.enabled == 'true'
-        env:
-          FLATHUB_TOKEN: ${{ secrets.FLATHUB_TOKEN }}
-        run: |
-          git clone "https://x-access-token:${FLATHUB_TOKEN}@github.com/flathub/io.github.techmitten.aicodezero.git" flathub-repo
-          cp flatpak/* flathub-repo/
-          cd flathub-repo
-          git config user.name "TechMitten Release Bot"
-          git config user.email "actions@github.com"
-          git add .
-          if git diff --cached --quiet; then
-            echo "No Flathub changes to push."
-          else
-            git commit -m "Update to ${GITHUB_REF_NAME}"
-            git push origin HEAD
-          fi

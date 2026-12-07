@@ -110,9 +110,6 @@ if job_ok publish-store; then echo "  Microsoft Store: in certification, goes li
 else echo "  Microsoft Store: FAILED, not submitted."; fi
 if job_ok publish-github; then echo "  GitHub: draft release ready."
 else echo "  GitHub: FAILED, no draft release."; fi
-flathub_conclusion="$(gh run view "$run_id" --json jobs --jq '.jobs[] | select(.name == "publish-flathub") | .conclusion // ""')"
-if [ "$flathub_conclusion" = success ]; then echo "  Flathub: pushed to flathub/io.github.techmitten.aicodezero (builds automatically)."
-elif [ -n "$flathub_conclusion" ] && [ "$flathub_conclusion" != skipped ]; then echo "  Flathub: FAILED, not published."; fi
 
 if [ "$all_ok" = false ]; then
   echo
