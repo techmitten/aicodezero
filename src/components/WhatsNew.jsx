@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Bot, FolderUp, Gauge, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, PanelLeft, Sparkles, Store, Users, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, Cloud, FolderUp, Gauge, KeyRound, Layers, LayoutTemplate, Megaphone, MousePointerClick, PanelLeft, Paperclip, Smartphone, Sparkles, Store, Users, Video, Wand2 } from 'lucide-react';
 import '../styles/app/whats-new.css';
 import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 
@@ -6,12 +6,52 @@ import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
   {
+    id: 'agent-attachments',
+    category: 'Agent studio',
+    Icon: Paperclip,
+    title: 'Image attachments & multi-file uploads in Agent chat.',
+    description: 'Attach or paste up to 10 files at once from the home composer or in chat—including images the Agent can see, plus PDFs, Word files, spreadsheets, data and code. Each file can be up to 10 MB (4 MB for text and code).',
+    highlights: ['Up to 10 files per message', 'Images the Agent can see', 'Up to 10 MB per file (4 MB text/code)'],
+    href: `${DOCS_URL}features/agent`,
+    label: 'Explore Agent mode',
+  },
+  {
+    id: 'agent-background',
+    category: 'Agent studio',
+    Icon: Cloud,
+    title: 'Live Agent tasks keep running in the background.',
+    description: 'Agent tasks now continue in the cloud by default even if you close the tab or turn off your computer—reopen the chat from Saved projects to check progress and download results. Prefer tasks to stop when you leave? Toggle Run Live Agent in background in Settings → AI.',
+    highlights: ['Runs continue if you close the tab', 'Resume from Saved projects', 'Toggleable in Settings → AI'],
+    href: `${DOCS_URL}features/agent`,
+    label: 'Read Agent docs',
+  },
+  {
+    id: 'youtube-embeds',
+    category: 'Visual editor',
+    Icon: Video,
+    title: 'Embed, resize & swap YouTube videos in Edit Mode.',
+    description: 'Right-click (or press and hold on touchscreens) anywhere on your page and choose Add Video to embed a YouTube video, Short, live stream or playlist—with start times preserved. Right-click an embed to resize it or use Change video to swap the link while keeping player settings.',
+    highlights: ['Videos, Shorts, live streams & playlists', 'Small, Medium, Large & Full width sizes', 'Swap in place with Change video'],
+    href: `${DOCS_URL}features/editing-apps`,
+    label: 'Read editing docs',
+  },
+  {
+    id: 'touch-edit-mode',
+    category: 'Visual editor',
+    Icon: Smartphone,
+    title: 'Touchscreen Edit Mode & multi-select on phones and tablets.',
+    description: 'Edit Mode now works smoothly with touch: tap Select more (or press and hold → Select) to pick multiple elements for bulk edits or deletion, drag the move handle above an element to reposition it, and press and hold to open the context menu.',
+    highlights: ['Select more multi-select mode', 'Drag handle to move elements', 'Press-and-hold context menu'],
+    href: `${DOCS_URL}features/editing-apps#edit-on-a-phone-or-tablet`,
+    label: 'See touch editing guide',
+  },
+  {
     id: 'agent-studio',
     category: 'Agent studio',
     Icon: Bot,
     title: 'Agent mode: an assistant with its own Linux computer.',
-    description: 'Switch to the Agent studio to run code, install packages, analyse data and create files in a private Linux sandbox on your own Pollinations account. Attach files up to 1 MB, preview web outputs live with automatic linting, and download results individually or as a .zip.',
-    highlights: ['Private Linux sandbox', '1 MB file uploads & .zip downloads', 'Live preview & automatic linting'],
+    description: 'Switch to the Agent studio to run code, install packages, analyse data and create files in a private Linux sandbox on your own Pollinations account. Attach up to 10 files at once, preview web outputs live with automatic linting, and download results individually or as a .zip.',
+    highlights: ['Private Linux sandbox', 'Multi-file uploads & .zip downloads', 'Live preview & automatic linting'],
     href: `${DOCS_URL}features/agent`,
     label: 'Explore Agent mode',
   },
@@ -38,7 +78,7 @@ const UPDATES = [
     category: 'Platforms & UI',
     Icon: Layers,
     title: 'Flatpak support, launch splash screen & cleaner menus.',
-    description: 'The side rail now groups Import & Export and Help into tidy menus for faster navigation. A new launch splash screen greets you on startup (with a toggle in Settings → Appearance), alongside Flatpak packaging with Flathub update checks and mobile UI polish.',
+    description: 'The sidebar now groups Import & Export and Help into tidy menus for faster navigation. A new launch splash screen greets you on startup (with a toggle in Settings → Appearance), alongside Flatpak packaging with Flathub update checks and mobile UI polish.',
     highlights: ['Regrouped Import & Export and Help menus', 'Toggleable launch splash screen', 'Flatpak & mobile polish'],
   },
   {
@@ -55,7 +95,7 @@ const UPDATES = [
     Icon: PanelLeft,
     title: 'A unified hero & build workspace.',
     description: 'The start screen and build canvas now flow together in one continuous workspace, with a collapsible sidebar for quick access to new projects, recents and settings.',
-    highlights: ['Seamless transition into building', 'Collapsible sidebar rail', 'Cleaner mobile slide-out menu'],
+    highlights: ['Seamless transition into building', 'Collapsible sidebar', 'Cleaner mobile slide-out menu'],
   },
   {
     id: 'token-usage',
