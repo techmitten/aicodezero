@@ -56,7 +56,7 @@ function GalleryTile({ image, url, inUse, disabled, onRename, onNote, onToggle, 
   const size = image.type === 'image/svg+xml' ? 'SVG' : [image.width && image.height ? `${image.width}×${image.height}` : '', formatSize(image.size)].filter(Boolean).join(' · ');
   return (
     <li className="rounded-xl border border-slate-200 overflow-hidden flex flex-col bg-surface">
-      <div className="relative aspect-[4/3] bg-slate-100 flex items-center justify-center">
+      <div className="relative aspect-4/3 bg-slate-100 flex items-center justify-center">
         {url
           ? <img src={url} alt={image.note || image.name} className={`w-full h-full object-contain${visible ? '' : ' opacity-40 grayscale'}`} />
           : <span className="text-xs text-slate-500 px-3 text-center">Image missing on this device</span>}
@@ -86,7 +86,7 @@ function GalleryTile({ image, url, inUse, disabled, onRename, onNote, onToggle, 
             onClick={() => requestAiImageReport({ src: url, source: 'my-images', name: image.name, prompt: image.note })}
             aria-label={`Report ${image.name}`}
             title="Report this AI image"
-            className="absolute top-2 right-[5.5rem] p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-rose-600 transition-colors"
+            className="absolute top-2 right-22 p-1.5 rounded-lg bg-surface/90 border border-slate-200 text-slate-600 hover:text-rose-600 transition-colors"
           >
             <Flag size={14} aria-hidden="true" />
           </button>

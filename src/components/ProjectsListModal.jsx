@@ -163,7 +163,7 @@ export default function ProjectsListModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className={`${ICON_BTN} -mr-1.5 -mt-1 max-sm:h-11 max-sm:w-11 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-white`}
+            className={`${ICON_BTN} -mr-1.5 -mt-1 max-sm:h-11 max-sm:w-11 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/8 dark:hover:text-white`}
           >
             <X size={18} />
           </button>
@@ -196,7 +196,7 @@ export default function ProjectsListModal({
               )}
             </div>
 
-            <div role="tablist" aria-label="Filter by studio" className="flex shrink-0 overflow-x-auto rounded-lg bg-slate-100 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex dark:bg-black/30 dark:ring-1 dark:ring-white/10">
+            <div role="tablist" aria-label="Filter by studio" className="flex shrink-0 overflow-x-auto rounded-lg bg-slate-100 p-0.5 scrollbar-none [&::-webkit-scrollbar]:hidden sm:inline-flex dark:bg-black/30 dark:ring-1 dark:ring-white/10">
               {FILTERS.filter(({ key }) => !OPTIONAL_FILTERS.has(key) || counts[key] > 0).map(({ key, label }) => {
                 const active = filter === key;
                 return (
@@ -208,7 +208,7 @@ export default function ProjectsListModal({
                     onClick={() => setFilter(key)}
                     className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] max-sm:flex-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
                       active
-                        ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/[0.12] dark:text-white dark:shadow-none'
+                        ? 'bg-surface text-slate-900 shadow-sm dark:bg-white/12 dark:text-white dark:shadow-none'
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                     }`}
                   >
@@ -244,7 +244,7 @@ export default function ProjectsListModal({
             </div>
           ) : visibleProjects.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-white/[0.06]">
+              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-white/6">
                 <Search size={20} aria-hidden="true" />
               </div>
               <h3 className="text-sm font-semibold text-slate-900">No matching projects</h3>
@@ -276,10 +276,10 @@ export default function ProjectsListModal({
                 return (
                   <li
                     key={project.id}
-                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors max-sm:border max-sm:border-slate-200 max-sm:bg-surface max-sm:py-3 max-sm:shadow-[0_1px_2px_rgb(15_23_42/0.06),0_2px_8px_-2px_rgb(15_23_42/0.08)] max-sm:active:bg-slate-100 dark:max-sm:border-white/10 dark:max-sm:bg-white/[0.05] dark:max-sm:shadow-[0_2px_8px_-2px_rgb(0_0_0/0.6)] ${isCurrent && !isEditing ? 'max-sm:border-emerald-300 dark:max-sm:border-emerald-400/40' : ''} ${
+                    className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors max-sm:border max-sm:border-slate-200 max-sm:bg-surface max-sm:py-3 max-sm:shadow-[0_1px_2px_rgb(15_23_42/0.06),0_2px_8px_-2px_rgb(15_23_42/0.08)] max-sm:active:bg-slate-100 dark:max-sm:border-white/10 dark:max-sm:bg-white/5 dark:max-sm:shadow-[0_2px_8px_-2px_rgb(0_0_0/0.6)] ${isCurrent && !isEditing ? 'max-sm:border-emerald-300 dark:max-sm:border-emerald-400/40' : ''} ${
                       isEditing
-                        ? 'bg-slate-100 ring-1 ring-slate-200 dark:bg-white/[0.06] dark:ring-white/12'
-                        : 'hover:bg-slate-100 focus-within:bg-slate-100 dark:hover:bg-white/[0.06] dark:focus-within:bg-white/[0.06]'
+                        ? 'bg-slate-100 ring-1 ring-slate-200 dark:bg-white/6 dark:ring-white/12'
+                        : 'hover:bg-slate-100 focus-within:bg-slate-100 dark:hover:bg-white/6 dark:focus-within:bg-white/6'
                     }`}
                   >
                     <div
@@ -414,7 +414,7 @@ export default function ProjectsListModal({
                 : <><span className="font-semibold text-slate-700">{projects.length}</span> project{projects.length !== 1 ? 's' : ''}</>}
             </span>
             <span className="hidden items-center gap-1.5 sm:inline-flex">
-              <kbd className="rounded border border-slate-200 bg-surface px-1.5 py-px font-mono text-[10px] text-slate-500 dark:border-white/15 dark:bg-white/[0.06]">Esc</kbd>
+              <kbd className="rounded border border-slate-200 bg-surface px-1.5 py-px font-mono text-[10px] text-slate-500 dark:border-white/15 dark:bg-white/6">Esc</kbd>
               to close
             </span>
           </div>

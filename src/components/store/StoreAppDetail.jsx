@@ -6,7 +6,7 @@ import { installApp } from '../../lib/store/install';
 import { isDesktop } from '../../lib/desktop';
 import { isAndroidApp } from '../../lib/saveFile';
 
-export const ICON_BTN = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/[0.08] dark:hover:text-white';
+export const ICON_BTN = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 dark:hover:bg-white/8 dark:hover:text-white';
 const PRIMARY = 'brand-fill-text inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 disabled:opacity-60';
 const KIND_LABEL = { app: 'App', game: 'Game' };
 
@@ -55,7 +55,7 @@ function InstallButton({ entry }) {
         Install
       </button>
       {(note || error) && (
-        <p role={error ? 'alert' : 'status'} className={`max-w-[15rem] text-[11px] leading-snug ${error ? 'text-red-600' : 'text-slate-500'}`}>
+        <p role={error ? 'alert' : 'status'} className={`max-w-60 text-[11px] leading-snug ${error ? 'text-red-600' : 'text-slate-500'}`}>
           {error && <CircleAlert size={12} className="mr-1 inline" aria-hidden="true" />}
           {error || note}
         </p>
@@ -99,7 +99,7 @@ export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, 
                 {entry.screenshotUrls.map((src, i) => (
                   <li key={src} className="w-[85%] shrink-0 snap-start sm:w-[min(32rem,70%)]">
                     <div className="overflow-hidden rounded-xl ring-1 ring-slate-200 dark:ring-white/10" style={{ backgroundColor: entry.background }}>
-                      <img src={src} alt={`${entry.name} screenshot ${i + 1}`} loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover object-top" />
+                      <img src={src} alt={`${entry.name} screenshot ${i + 1}`} loading="lazy" decoding="async" className="aspect-16/10 w-full object-cover object-top" />
                     </div>
                   </li>
                 ))}

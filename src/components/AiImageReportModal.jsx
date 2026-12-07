@@ -100,7 +100,7 @@ function AiImageReportModal({ request, onClose }) {
             <p role="status" className="mt-4 font-semibold text-slate-900">{result}</p>
             <p className="mt-1.5 max-w-xs">You can delete the image now; the report keeps its own copy.</p>
           </div>
-          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] px-6 py-4 flex justify-end">
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 flex justify-end">
             <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
           </div>
         </>
@@ -122,9 +122,9 @@ function AiImageReportModal({ request, onClose }) {
                 {REPORT_REASONS.map((option) => (
                   <label
                     key={option}
-                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-400/60 ${
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
                       reason === option
-                        ? 'border-rose-400/80 bg-rose-50/80 text-slate-900 dark:border-white/30 dark:bg-white/[0.07]'
+                        ? 'border-rose-400/80 bg-rose-50/80 text-slate-900 dark:border-white/30 dark:bg-white/7'
                         : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5'
                     }`}
                   >
@@ -171,7 +171,7 @@ function AiImageReportModal({ request, onClose }) {
               </p>
             )}
           </div>
-          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] px-6 py-4 space-y-3">
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 space-y-3">
             <p className="text-xs leading-snug text-slate-600">
               The report includes this image (its web address, or a copy scaled to 512×512), its prompt if known, and what you type here. It is delivered through Web3Forms. See our{' '}
               <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Privacy Policy</a>

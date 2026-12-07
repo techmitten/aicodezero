@@ -206,7 +206,7 @@ export default function PixabaySearch({ galleryProject, imagesEnabled, onEnableI
                       aria-pressed={isSelected}
                       aria-label={`${isSelected ? 'Unselect' : 'Select'} photo: ${label}`}
                       disabled={busy || (!isSelected && selected.size >= room)}
-                      className={`relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-slate-100 ring-offset-2 transition-shadow disabled:cursor-not-allowed ${isSelected ? 'ring-2 ring-indigo-500' : 'hover:ring-2 hover:ring-slate-300'}`}
+                      className={`relative block aspect-4/3 w-full overflow-hidden rounded-lg bg-slate-100 ring-offset-2 transition-shadow disabled:cursor-not-allowed ${isSelected ? 'ring-2 ring-indigo-500' : 'hover:ring-2 hover:ring-slate-300'}`}
                     >
                       <img
                         src={hit.previewURL || hit.webformatURL}

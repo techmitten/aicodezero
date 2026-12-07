@@ -279,7 +279,7 @@ export default function StarterIdeas({ ideas, onPick, sampleSize, variant = 'car
             <button type="button" onClick={() => scrollByStep(-1)} disabled={atStart} aria-label="Previous ideas" className={arrowClass}>
               <ChevronLeft size={15} aria-hidden="true" />
             </button>
-            <span className="min-w-[2.75rem] text-center text-[11px] font-semibold tabular-nums text-slate-500 dark:text-white/50">
+            <span className="min-w-11 text-center text-[11px] font-semibold tabular-nums text-slate-500 dark:text-white/50">
               {Math.min(page, pages.length - 1) + 1} / {pages.length}
             </span>
             <button type="button" onClick={() => scrollByStep(1)} disabled={atEnd} aria-label="More ideas" className={arrowClass}>

@@ -58,9 +58,9 @@ export default function PromptSuggestions({ suggestions, onPick }) {
                 <button
                   type="button"
                   onClick={() => onPick(suggestion)}
-                  className="group w-full flex items-start gap-2 text-left rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-medium leading-snug text-slate-700 shadow-2xs transition-colors cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-white/[0.06] dark:text-white/80 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-white"
+                  className="group w-full flex items-start gap-2 text-left rounded-xl border border-slate-200 bg-white/80 px-3 py-1.5 text-xs font-medium leading-snug text-slate-700 shadow-2xs transition-colors cursor-pointer hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-white/6 dark:text-white/80 dark:hover:border-indigo-400/40 dark:hover:bg-indigo-500/15 dark:hover:text-white"
                 >
-                  <span className="flex-1 min-w-0 break-words">{suggestion}</span>
+                  <span className="flex-1 min-w-0 wrap-break-word">{suggestion}</span>
                   <CornerDownLeft
                     size={12}
                     aria-hidden="true"

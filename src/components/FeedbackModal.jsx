@@ -20,7 +20,7 @@ const LINK_CLASS = 'font-medium text-indigo-600 underline underline-offset-2 hov
 
 // One icon and tint per feedback type, in the same order as FEEDBACK_TYPES.
 // In dark mode every type shares the picker's look (DARK_TYPE_*).
-const DARK_TYPE_SELECTED = 'dark:border-white/30 dark:bg-white/[0.07] dark:text-white dark:ring-white/10';
+const DARK_TYPE_SELECTED = 'dark:border-white/30 dark:bg-white/7 dark:text-white dark:ring-white/10';
 const DARK_TYPE_IDLE = 'dark:border-white/10 dark:hover:border-white/20 dark:hover:bg-white/5';
 const DARK_ICON_SELECTED = 'dark:text-[#ec6452]';
 const DARK_ICON_IDLE = 'dark:text-white/50 dark:group-hover:text-white/80';
@@ -112,7 +112,7 @@ export default function FeedbackModal({ onClose }) {
           className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1e598f] via-[#3987d0] to-[#ec6452] dark:from-transparent dark:via-[#ec6452] dark:to-transparent"
         />
         <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#ec6452]/12 dark:bg-[#ec6452]/18 blur-2xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-10 h-28 w-28 rounded-full bg-indigo-500/12 dark:bg-white/[0.04] blur-2xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-10 h-28 w-28 rounded-full bg-indigo-500/12 dark:bg-white/4 blur-2xl" />
         <div className="relative flex items-center gap-3.5">
           <span className="brand-mark feedback-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white">
             <MessageSquareHeart size={20} aria-hidden="true" />
@@ -139,7 +139,7 @@ export default function FeedbackModal({ onClose }) {
               {email.trim() ? 'We read all feedback and may email you if we have questions.' : 'We read all feedback.'}
             </p>
           </div>
-          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] px-6 py-4 flex justify-end">
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 flex justify-end">
             <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
           </div>
         </>
@@ -156,7 +156,7 @@ export default function FeedbackModal({ onClose }) {
                   return (
                     <label
                       key={option}
-                      className={`group flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-sm font-medium transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-400/60 dark:has-[:focus-visible]:ring-white/70 ${
+                      className={`group flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-sm font-medium transition-all has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 dark:has-focus-visible:ring-white/70 ${
                         selected
                           ? `${style.selected} ${DARK_TYPE_SELECTED}`
                           : `border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 ${DARK_TYPE_IDLE}`
@@ -227,7 +227,7 @@ export default function FeedbackModal({ onClose }) {
               </p>
             )}
           </div>
-          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] px-6 py-4 space-y-3">
+          <div className="shrink-0 border-t border-slate-100 bg-slate-50 dark:border-white/10 dark:bg-white/2 px-6 py-4 space-y-3">
             <p id="feedback-privacy" className="text-xs leading-snug text-slate-600">
               Only what you type here is sent, and it is delivered through Web3Forms. By sending feedback you agree to our{' '}
               <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Privacy Policy</a>

@@ -234,7 +234,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                 {SUBMISSION_KINDS.map((option) => (
                   <label
                     key={option.key}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-400/60 ${
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors has-focus-visible:ring-2 has-focus-visible:ring-indigo-400/60 ${
                       kind === option.key ? 'border-indigo-500 bg-indigo-50 text-slate-900' : 'border-slate-300 text-slate-700 hover:bg-slate-100'
                     }`}
                   >

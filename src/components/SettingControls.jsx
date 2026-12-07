@@ -62,7 +62,7 @@ export function Switch({ checked, onChange, labelledBy, describedBy, disabled = 
 // doesn't resize between tabs.
 // The scrollbar's room is always kept, so content that starts or stops
 // scrolling (a switch showing more fields) doesn't change the width and rewrap the text.
-export const TAB_PANEL_CLASS = 'flex-1 min-w-0 px-6 py-5 overflow-y-auto [scrollbar-gutter:stable] custom-scrollbar sm:h-[26rem] focus-visible:outline-none';
+export const TAB_PANEL_CLASS = 'flex-1 min-w-0 px-6 py-5 overflow-y-auto [scrollbar-gutter:stable] custom-scrollbar sm:h-104 focus-visible:outline-none';
 
 // Vertical tab sidebar; under 640px a single row of pills above the panel
 // that scrolls sideways, with edge fades where more tabs are out of view and
@@ -146,7 +146,7 @@ export function TabList({ tabs, active, onSelect, idPrefix, label }) {
         onKeyDown={onKeyDown}
         onScroll={vertical ? undefined : measure}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
-        className="relative flex gap-1.5 overflow-x-auto px-4 py-0.5 snap-x snap-proximity scroll-px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-col sm:gap-1 sm:overflow-visible sm:p-3 sm:w-56"
+        className="relative flex gap-1.5 overflow-x-auto px-4 py-0.5 snap-x snap-proximity scroll-px-4 scrollbar-none [&::-webkit-scrollbar]:hidden sm:flex-col sm:gap-1 sm:overflow-visible sm:p-3 sm:w-56"
       >
         {tabs.map(({ id, label: tabLabel, Icon, attention }) => {
           const selected = active === id;
@@ -460,7 +460,7 @@ export function SelectMenu({
                   onPointerMove={() => setActive(index)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(index)}
-                  className={`flex items-start gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer select-none ${isActive ? 'bg-slate-100 dark:bg-white/[0.07]' : ''}`}
+                  className={`flex items-start gap-2.5 rounded-lg px-2.5 py-2 cursor-pointer select-none ${isActive ? 'bg-slate-100 dark:bg-white/7' : ''}`}
                 >
                   <span className="mt-0.5 w-4 shrink-0 text-indigo-600 dark:text-indigo-300" aria-hidden="true">
                     {isSelected && <Check size={16} strokeWidth={2.5} />}

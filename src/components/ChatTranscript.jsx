@@ -144,7 +144,7 @@ function ImageConfirmThumbs({ matches, images, urls }) {
     <ul className="flex flex-wrap gap-2" aria-label="Matched images">
       {shown.map((image) => (
         <li key={image.hash} className="w-28 overflow-hidden rounded-lg border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/5">
-          <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 dark:bg-white/5">
+          <div className="flex aspect-4/3 items-center justify-center bg-slate-100 dark:bg-white/5">
             {urls[image.hash]
               ? <img src={urls[image.hash]} alt={image.note || image.name} className="h-full w-full object-cover" />
               : <span className="px-2 text-center text-[10px] text-slate-500">Loading…</span>}

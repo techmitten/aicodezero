@@ -90,7 +90,7 @@ function Step({ state, title, last = false, children }) {
         <p className={`font-semibold ${state === 'todo' ? 'text-slate-500' : 'text-slate-900'}`}>
           {title}<span className="sr-only">: {STATE_WORDS[state]}</span>
         </p>
-        {state !== 'todo' && children && <div className="mt-0.5 space-y-1 break-words text-slate-600">{children}</div>}
+        {state !== 'todo' && children && <div className="mt-0.5 space-y-1 wrap-break-word text-slate-600">{children}</div>}
       </div>
     </li>
   );

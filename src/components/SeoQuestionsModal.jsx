@@ -68,7 +68,7 @@ function ChipsField({ id, field, value, onChange, describedBy }) {
           anywhere in it types into the input. */}
       <div
         onClick={() => inputRef.current?.focus()}
-        className="flex min-h-[2.625rem] w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20"
+        className="flex min-h-10.5 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 px-2 py-1.5 transition-[border-color,box-shadow] focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20"
       >
         {value.map((word) => (
           <span key={word} className="inline-flex items-center gap-1 rounded-md bg-red-500/10 py-1 pl-2 pr-1 text-xs font-medium text-slate-700">
@@ -104,7 +104,7 @@ function ChipsField({ id, field, value, onChange, describedBy }) {
             }
           }}
           onBlur={() => add()}
-          className="min-w-[8rem] flex-1 bg-transparent px-1 py-0.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed"
+          className="min-w-32 flex-1 bg-transparent px-1 py-0.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed"
         />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-slate-500">
@@ -306,14 +306,14 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
           Looked at {host}
         </p>
         <dl className="mt-2 space-y-1 text-xs leading-snug text-slate-600">
-          {scan.title && <div><dt className="inline text-slate-500">Title: </dt><dd className="inline break-words">{scan.title}</dd></div>}
-          {scan.description && <div><dt className="inline text-slate-500">Description: </dt><dd className="inline break-words">{scan.description}</dd></div>}
-          {scan.headings.length > 0 && <div><dt className="inline text-slate-500">Headings: </dt><dd className="inline break-words">{scan.headings.join(' · ')}</dd></div>}
+          {scan.title && <div><dt className="inline text-slate-500">Title: </dt><dd className="inline wrap-break-word">{scan.title}</dd></div>}
+          {scan.description && <div><dt className="inline text-slate-500">Description: </dt><dd className="inline wrap-break-word">{scan.description}</dd></div>}
+          {scan.headings.length > 0 && <div><dt className="inline text-slate-500">Headings: </dt><dd className="inline wrap-break-word">{scan.headings.join(' · ')}</dd></div>}
         </dl>
         <p className="mt-2 text-xs text-slate-500">The AI will use this to match your site. It is saved with your answers.</p>
         <div className="mt-2.5 flex items-center gap-1">
-          <button type="button" onClick={run} disabled={scanning} className={`-ml-2 ${GHOST_BUTTON} !py-1 text-xs`}>{scanning ? 'Scanning…' : 'Scan again'}</button>
-          <button type="button" onClick={() => onScan(null)} className={`${GHOST_BUTTON} !py-1 text-xs`}>Forget it</button>
+          <button type="button" onClick={run} disabled={scanning} className={`-ml-2 ${GHOST_BUTTON} py-1! text-xs`}>{scanning ? 'Scanning…' : 'Scan again'}</button>
+          <button type="button" onClick={() => onScan(null)} className={`${GHOST_BUTTON} py-1! text-xs`}>Forget it</button>
         </div>
       </div>
     );
@@ -344,7 +344,7 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
             </p>
           )}
           <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={run} disabled={scanning} className={`${PRIMARY_BUTTON} !px-4 !py-1.5`}>
+            <button type="button" onClick={run} disabled={scanning} className={`${PRIMARY_BUTTON} px-4! py-1.5!`}>
               {scanning ? 'Scanning…' : state.status === 'error' ? 'Try again' : 'Yes, scan it'}
             </button>
             <button type="button" onClick={() => onDecline(true)} disabled={scanning} className={GHOST_BUTTON}>No thanks</button>
@@ -411,7 +411,7 @@ function ReviewValue({ field, form }) {
     return <span className="block space-y-0.5">{value.map((line) => <span key={line} className="block break-all">{line}</span>)}</span>;
   }
   const text = summaryText(field, form);
-  return text ? <span className="break-words">{text}</span> : <span className="italic text-slate-400">Skipped</span>;
+  return text ? <span className="wrap-break-word">{text}</span> : <span className="italic text-slate-400">Skipped</span>;
 }
 
 function Review({ form, onEdit }) {
@@ -434,7 +434,7 @@ function Review({ form, onEdit }) {
               {step.id === 'site' && form.scan && (
                 <div className="grid gap-x-4 gap-y-0.5 py-2 text-xs leading-snug sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                   <dt className="text-slate-500">Read from your site</dt>
-                  <dd className="break-words text-slate-800">{form.scan.title || form.scan.description || form.scan.headings[0]}</dd>
+                  <dd className="wrap-break-word text-slate-800">{form.scan.title || form.scan.description || form.scan.headings[0]}</dd>
                 </div>
               )}
               {step.fields.map((field) => (
