@@ -29,6 +29,7 @@ const ProjectsListModal = lazy(() => import('./components/ProjectsListModal'));
 const ImportSiteDialog = lazy(() => import('./components/ImportSiteDialog'));
 const StoreModal = lazy(() => import('./components/store/StoreModal'));
 const PublishDialog = lazy(() => import('./components/PublishDialog'));
+import { forgetAgentStatus } from './lib/agent';
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
 import { agentStatus } from './lib/agent';
@@ -3512,7 +3513,7 @@ export default function App({ coldStart = false }) {
     <Suspense fallback={null}>
       <SettingsModal
         initialTab={settingsInitialTab}
-        onClose={() => { setIsSettingsOpen(false); setSettingsInitialTab(null); }}
+        onClose={() => { setIsSettingsOpen(false); setSettingsInitialTab(null); forgetAgentStatus(); }}
         themePreference={themePreference}
         onThemePreferenceChange={setThemePreference}
         resolvedTheme={resolvedTheme}
@@ -3836,6 +3837,7 @@ export default function App({ coldStart = false }) {
               projectName={projectName}
               onSave={handleSaveAgentChat}
               onNewChat={() => requestLeave('agent')}
+              onOpenSettings={() => setIsSettingsOpen(true)}
             />
           </div>
         ) : showHero || isResumingProject ? null : (

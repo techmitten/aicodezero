@@ -25,7 +25,8 @@ import { clientIp, visitorKey } from './electron/server/visitor.js';
 import { handleProviderApi } from './electron/server/providerApi.js';
 import { handleSurgeApi } from './electron/server/surgeApi.js';
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js';
-import { createMemoryAgentAbuseLimiter } from './electron/server/agentApi.js';
+import { createMemoryAgentAbuseLimiter, handleAgentApi } from './electron/server/agentApi.js';
+import { createMemorySandboxLimiter } from './electron/server/e2bSandbox.js';
 import { handlePixabayApi } from './electron/server/pixabayApi.js';
 import { handleTavilyApi } from './electron/server/tavilyApi.js';
 import { handleWebToolsApi } from './electron/server/webToolsApi.js';
@@ -66,6 +67,7 @@ const handleModerationApi = createSelfHostedModerationApi();
 // hosted server: this server only passes them on (storeApi.js).
 const handleStoreApi = createAppStoreApi();
 const allowAgent = createMemoryAgentAbuseLimiter();
+const sandboxLimiter = createMemorySandboxLimiter();
 removeLegacyKeyFiles();
 
 const sendText = (res, status, text, headers = {}) => {
@@ -165,6 +167,20 @@ const server = createServer((req, res) => {
   if (req.url === '/api/surge' || req.url.startsWith('/api/surge/')) {
     toFetchRequest(req, res)
       .then((request) => withKeys('surge', request, (keys) => handleSurgeApi(request, process.env, keys)))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
+  if (req.url === '/api/agent' || req.url.startsWith('/api/agent/')) {
+    const visitor = visitorKey(clientIp(req.headers['x-forwarded-for'], req.socket.remoteAddress));
+    toFetchRequest(req, res)
+      .then((request) => withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), process.env, {
+        userProvider: keys.active(),
+        allowAgent,
+        sandboxLimiter,
+        visitor,
+      })))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

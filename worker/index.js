@@ -22,6 +22,7 @@ import { visitorKey } from '../electron/server/visitor.js';
 import { handleProviderApi } from '../electron/server/providerApi.js';
 import { handleSurgeApi } from '../electron/server/surgeApi.js';
 import { handlePollinationsApi } from '../electron/server/pollinationsApi.js';
+import { handleAgentApi, MAX_AGENT_BODY_BYTES } from '../electron/server/agentApi.js';
 import { handlePixabayApi } from '../electron/server/pixabayApi.js';
 import { handleTavilyApi } from '../electron/server/tavilyApi.js';
 import { handleWebToolsApi } from '../electron/server/webToolsApi.js';
@@ -141,6 +142,27 @@ const agentAbuseLimiterFor = (env) => {
   return agentAbuseLimiters.get(env.AGENT_ABUSE_LIMITS);
 };
 
+const agentSandboxLimiterFor = (env) => {
+  if (!env.AGENT_ABUSE_LIMITS) return null;
+  const stub = () => env.AGENT_ABUSE_LIMITS.get(env.AGENT_ABUSE_LIMITS.idFromName('site'));
+  return {
+    acquire: async (visitor, sandboxId, opts) => {
+      try {
+        return await stub().acquireSandbox(visitor, sandboxId, opts);
+      } catch (err) {
+        console.error('[agent-sandbox-limits] could not acquire slot:', err);
+        return { allowed: false, reason: 'error' };
+      }
+    },
+    touch: async (sandboxId, ttlMs) => {
+      try { await stub().touchSandbox(sandboxId, ttlMs); } catch { /* ignore */ }
+    },
+    release: async (sandboxId) => {
+      try { await stub().releaseSandbox(sandboxId); } catch { /* ignore */ }
+    },
+  };
+};
+
 // App Store reviews in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
 const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
@@ -173,6 +195,18 @@ async function handleApi(request, env, path) {
     if (request.method !== 'POST') return text(405, 'Method not allowed');
     if (tooLarge(request, MAX_CHAT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
     return withKeys('provider', request, async (keys) => handleChatProxy(await withSavedProvider(request, keys), env));
+  }
+  if (startsWithPath(path, '/api/agent')) {
+    if (tooLarge(request, MAX_AGENT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
+    const visitor = visitorKey(request.headers.get('cf-connecting-ip') || '');
+    const moderation = pollinationsModerationFor(env);
+    return withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), env, {
+      userProvider: keys.active(),
+      allowAgent: agentAbuseLimiterFor(env),
+      sandboxLimiter: agentSandboxLimiterFor(env),
+      visitor,
+      verifyAgentPass: moderation?.verifyAgentMessages || null,
+    }));
   }
   if (tooLarge(request, MAX_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
   if (startsWithPath(path, '/api/provider')) return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));

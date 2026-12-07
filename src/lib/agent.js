@@ -13,31 +13,31 @@ import { AGENT_MAX_STEPS, compactConversation, isAutoLintMessage } from '../../e
 
 export { AGENT_MAX_STEPS };
 
-const CHAT = '/api/pollinations/agent/chat';
-const COMPUTER = '/api/pollinations/agent/computer';
+const CHAT = '/api/agent/chat';
+const COMPUTER = '/api/agent/computer';
 
 export const createComputer = () => ({ sandboxId: '' });
 
 // A status that says the Agent can run is remembered for a minute, so a
-// message doesn't start with a round trip to Pollinations each time.
+// message doesn't start with a round trip each time.
 const STATUS_TTL_MS = 60_000;
 let knownStatus = null;
 export const forgetAgentStatus = () => { knownStatus = null; };
 
-// Whether the saved Pollinations sign-in can run the Agent:
-// { signedIn, username, machines (true, false, or null if unknown) }.
+// Whether Settings → AI has a provider and the server has E2B configured:
+// { ready, hasProvider, hasSandbox, providerLabel }.
 // `cached` accepts a recent "yes" instead of asking again.
 export const agentStatus = async ({ cached = false } = {}) => {
   if (cached && knownStatus && Date.now() - knownStatus.at < STATUS_TTL_MS) return knownStatus.status;
   knownStatus = null;
   try {
-    const res = await fetch('/api/pollinations/agent', { headers: { accept: 'application/json' } });
+    const res = await fetch('/api/agent', { headers: { accept: 'application/json' } });
     const data = await res.json();
-    if (!res.ok) return { signedIn: false, machines: false, error: data?.error };
-    if (data?.signedIn && data.machines === true) knownStatus = { at: Date.now(), status: data };
+    if (!res.ok) return { ready: false, hasProvider: false, hasSandbox: false, error: data?.error };
+    if (data?.ready) knownStatus = { at: Date.now(), status: data };
     return data;
   } catch {
-    return { signedIn: false, machines: false, error: 'Couldn’t reach AI Code Zero’s Pollinations service. Try again.' };
+    return { ready: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach AI Code Zero’s Agent service. Try again.' };
   }
 };
 
@@ -89,6 +89,7 @@ export class AgentError extends Error {
     this.name = 'AgentError';
     this.status = Number(info.status) || 0;
     this.transport = Boolean(info.transport);
+    this.needsProvider = Boolean(info.needsProvider);
     this.signIn = Boolean(info.signIn);
     this.machines = Boolean(info.machines);
     this.pollen = Boolean(info.pollen);
@@ -133,7 +134,7 @@ const post = async (path, body, signal) => {
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
-    if (data?.signIn) forgetAgentStatus();
+    if (data?.signIn || data?.needsProvider) forgetAgentStatus();
     // An error that isn't ours (a gateway's page) says nothing got through.
     throw new AgentError(data?.error || `The Agent request failed (${res.status}).`, { ...data, status: res.status, transport: !data && res.status >= 500 });
   }

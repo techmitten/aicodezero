@@ -30,7 +30,6 @@
 // `tokens` is { describe, keyFor, save, clear }: browserKeys.js (kept in the visitor's browser) in the browser
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
-import { handleAgentApi } from './agentApi.js';
 import { checkImageWithKey, moderationKey } from './moderationApi.js';
 import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from './moderationPass.js';
 import {
@@ -283,7 +282,7 @@ const defaultModerationGate = (env, fetchImpl) => {
 };
 
 export async function handlePollinationsApi(request, env, tokens, {
-  fetch: fetchImpl = globalThis.fetch, allowAgent = null, visitor = '', moderation = null,
+  fetch: fetchImpl = globalThis.fetch, moderation = null,
 } = {}) {
   // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
@@ -308,16 +307,6 @@ export async function handlePollinationsApi(request, env, tokens, {
       return json({ signedIn: false, username: '' });
     }
     return json({ error: 'Method not allowed.' }, 405);
-  }
-  if (path === '/api/pollinations/agent' || path.startsWith('/api/pollinations/agent/')) {
-    return handleAgentApi(request, path, {
-      key: savedKey(tokens),
-      tokens,
-      fetchImpl,
-      allowAgent,
-      visitor,
-      verifyAgentPass: moderationGate?.verifyAgentMessages || null,
-    });
   }
   const actions = {
     '/api/pollinations/login': startLogin,

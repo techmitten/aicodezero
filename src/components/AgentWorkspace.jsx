@@ -7,9 +7,8 @@ import {
 import Markdown from './Markdown';
 import ConfirmModal from './ConfirmModal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
-import PollinationsSignIn from './PollinationsSignIn';
 import {
-  AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent,
+  AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, forgetAgentStatus, listOutputFiles, runAgent,
   safeUploadName, truncateAgentHistory, uploadInputFile,
 } from '../lib/agent';
 import {
@@ -333,7 +332,7 @@ const settleSteps = (list) => list
     ? { ...item, status: 'done', result: item.result || { error: 'Stopped before it finished.' } }
     : item));
 
-export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, projectName = '', onSave = null, onNewChat = null }) {
+export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, projectName = '', onSave = null, onNewChat = null, onOpenSettings = null }) {
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
@@ -359,9 +358,9 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     if (hadEndedComputer) return 'ended';
     return 'off';
   });
-  // The Pollinations sign-in panel: null, or { machines, waiting (a message
-  // is held for it) } while it's shown.
-  const [signIn, setSignIn] = useState(null);
+  // Setup notice when Settings → AI has no provider or E2B is not configured:
+  // null, or { kind: 'provider' | 'sandbox', waiting (a message is held) }.
+  const [setupNotice, setSetupNotice] = useState(null);
   const messagesRef = useRef(Array.isArray(saved?.messages) ? saved.messages : []);
   const reopenedRef = useRef(Boolean(saved?.messages?.length && hadEndedComputer));
   // The project this chat is saved as (null until its first save).
@@ -770,16 +769,15 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     try {
       const status = await agentStatus({ cached: true });
       if (!mine()) return;
-      if (!status.signedIn || status.machines === false) {
-        // Sent again once the sign-in panel reports success.
+      if (!status.hasProvider || !status.hasSandbox) {
         cooldownUntilRef.current = 0;
         setCooldownSeconds(0);
         waitingRef.current = { text, attached, keptAttachment: activeAttachment };
-        setSignIn({ machines: Boolean(status.signedIn), waiting: true });
+        setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: true });
         return;
       }
       waitingRef.current = null;
-      setSignIn(null);
+      setSetupNotice(null);
       const uid = newUid();
       const attachmentName = attached.length ? attached.map((a) => a.name).join(', ') : (activeAttachment?.name || '');
       const displayText = attachmentName
@@ -892,7 +890,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
           setRightTab('files');
         }
         addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
-        if (err instanceof AgentError && err.signIn) setSignIn({ machines: err.machines, waiting: false });
+        if (err instanceof AgentError && err.needsProvider) setSetupNotice({ kind: 'provider', waiting: false });
         if (err instanceof AgentError && err.cooldown && err.retryAfterSeconds > 0) startCooldown(err.retryAfterSeconds * 1000);
       }
       repairMessages();
@@ -933,22 +931,28 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     return () => clearTimeout(id);
   }, [initialPrompt, initialAttachments, send]);
 
-  // Prompt to sign in immediately if the workspace opens without a pending prompt.
+  // Prompt to configure Settings → AI immediately if the workspace opens without a pending prompt.
   useEffect(() => {
     if (initialPrompt || initialAttachments?.length) return undefined;
     let active = true;
     agentStatus().then((status) => {
       if (!active) return;
-      if (!status.signedIn || status.machines === false) {
-        setSignIn({ machines: Boolean(status.signedIn), waiting: false });
+      if (!status.hasProvider || !status.hasSandbox) {
+        setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: false });
       }
     });
     return () => { active = false; };
   }, [initialPrompt, initialAttachments]);
 
-  // Signed in from the panel: a held message goes out.
-  const onSignedIn = () => {
-    setSignIn(null);
+  // Retry after configuring Settings → AI: a held message goes out.
+  const onRetrySetup = async () => {
+    forgetAgentStatus();
+    const status = await agentStatus();
+    if (!status.hasProvider || !status.hasSandbox) {
+      setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: Boolean(waitingRef.current) });
+      return;
+    }
+    setSetupNotice(null);
     const held = waitingRef.current;
     waitingRef.current = null;
     if (held && (held.text || held.attached?.length || held.keptAttachment)) send(held.text, held.attached || [], held.keptAttachment || null);
@@ -983,7 +987,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     messagesRef.current = truncated.messages;
     if (truncated.cutMsgIndex === 0) reopenedRef.current = false;
     else if (!computerRef.current?.sandboxId && truncated.items.some((item) => item.kind === 'tool')) reopenedRef.current = true;
-    setSignIn(null);
+    setSetupNotice(null);
     send(trimmed, [], keptAttachment);
   };
 
@@ -1021,7 +1025,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     setEditingIndex(null);
     setEditDraft('');
     waitingRef.current = null;
-    setSignIn(null);
+    setSetupNotice(null);
     setIsPublishOpen(false);
     projectIdRef.current = null;
     setSavedProjectId(null);
@@ -1105,7 +1109,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-5">
-          {!items.length && !signIn && (
+          {!items.length && !setupNotice && (
             <p className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
               Ask for anything. The Agent can run code, install packages and work with files on its own Linux computer.
             </p>
@@ -1197,7 +1201,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             }
             if (item.kind === 'note') return <p key={i} className="text-xs text-slate-600 dark:text-slate-400">{item.text}</p>;
             if (item.kind === 'usage') {
-              return <p key={i} title="What this message used: model calls, time, and tokens billed to your Pollen." className="text-[11px] text-slate-500 dark:text-slate-400">{usageLine(item)}</p>;
+              return <p key={i} title="What this message used: model calls, time, and tokens billed to your AI provider." className="text-[11px] text-slate-500 dark:text-slate-400">{usageLine(item)}</p>;
             }
             return (
               <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
@@ -1206,7 +1210,44 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               </div>
             );
           })}
-          {signIn && <PollinationsSignIn key={signIn.machines ? 'machines' : 'sign-in'} machines={signIn.machines} waiting={signIn.waiting} onSignedIn={onSignedIn} />}
+          {setupNotice && (
+            <div role="status" className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface p-4 text-sm text-slate-800 shadow-xs dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
+              <div className="flex items-start gap-2.5">
+                <LockKeyhole size={16} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="font-semibold">
+                    {setupNotice.kind === 'provider'
+                      ? 'Configure an AI provider in Settings → AI'
+                      : 'Live Agent sandbox is not configured'}
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {setupNotice.kind === 'provider'
+                      ? 'The Live Agent uses the AI provider and API key from Settings → AI. Add a provider, then click Retry.'
+                      : 'This server does not have E2B_API_KEY configured for Live Agent sandboxes.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {setupNotice.kind === 'provider' && onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                  >
+                    Open Settings → AI
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onRetrySetup}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
+                >
+                  <RefreshCw size={12} aria-hidden="true" />
+                  <span>{setupNotice.waiting ? 'Retry message' : 'Check again'}</span>
+                </button>
+              </div>
+            </div>
+          )}
           <div ref={bottomRef} />
         </div>
       </div>
