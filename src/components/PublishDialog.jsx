@@ -198,7 +198,7 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
         description={locked
           ? 'Password-protected sites don’t include the remix widget so your code stays encrypted.'
           : remix
-            ? 'Adds a “Remix on AI Code Zero” button so visitors can open a copy of this project in AI Code Zero.'
+            ? 'Adds a “Remix on AI Code Zero” button so visitors can open a copy of your project. Your code is shared, but not your chat history.'
             : 'No remix widget is added to your published site.'}
         checked={remix && !locked}
         onChange={onRemix}
