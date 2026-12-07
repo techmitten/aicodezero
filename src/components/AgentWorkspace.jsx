@@ -1411,20 +1411,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             </button>
           )}
         </div>
-        <p className="mx-auto mt-2.5 flex max-w-3xl items-center justify-center gap-1.5 text-center text-xs text-slate-600 dark:text-slate-400">
-          <LockKeyhole size={12} className="shrink-0" aria-hidden="true" />
-          <span>
-            Runs on your{' '}
-            <ConfirmedLink
-              href="https://pollinations.ai/terms"
-              site="Pollinations"
-              why="To view Pollinations’ terms of service."
-              className="underline hover:text-slate-700"
-            >
-              Pollen
-            </ConfirmedLink>
-            . The computer is private to you and deleted when this chat ends. Download anything you want to keep.
-          </span>
+        <p className="mx-auto mt-2.5 max-w-3xl text-center text-xs text-slate-600 dark:text-slate-400">
+          AI can make mistakes. Always verify.
         </p>
       </form>
       </div>

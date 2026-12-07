@@ -6,6 +6,7 @@ import { isDesktop } from '../lib/desktop';
 import { REACT_BITS_LICENSE } from '../lib/reactBitsLicense';
 import { PUTER_LICENSE } from '../lib/puterLicense';
 import { POLLINATIONS_LICENSE } from '../lib/pollinationsLicense';
+import { E2B_EMBED_LICENSE } from '../lib/e2bEmbedLicense';
 
 // Settings → About → Licenses: AI Code Zero's own license and credits for the open
 // source code it ships. The package list is generated from what each build
@@ -52,6 +53,17 @@ const POLLINATIONS = {
   license: 'MIT',
   homepage: 'https://github.com/pollinations/pollinations',
   text: POLLINATIONS_LICENSE,
+};
+
+// Not an npm package either: the Agent studio's Linux computer runs on a
+// self-hosted E2B Embed sandbox cluster (electron/server/e2bSandbox.js), so
+// it's credited here by hand.
+const E2B_EMBED = {
+  name: 'E2B Embed',
+  author: 'FoundryLabs, Inc.',
+  license: 'Apache-2.0',
+  homepage: 'https://github.com/e2b-dev/runtime/tree/main/embed',
+  text: E2B_EMBED_LICENSE,
 };
 
 const LINK_CLASS = 'inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline';
@@ -168,6 +180,7 @@ export default function LicensesSettings() {
           <LicenseEntry {...REACT_BITS} />
           <LicenseEntry {...PUTER} />
           <LicenseEntry {...POLLINATIONS} />
+          <LicenseEntry {...E2B_EMBED} />
           {isDesktop && (
             <div className="py-2.5">
               <p className="text-sm font-semibold text-slate-900">Chromium</p>
