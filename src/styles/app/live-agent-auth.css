@@ -3,19 +3,19 @@
    dark themes match seamlessly. */
 
 .live-agent-auth {
-  --la-accent: #34d399;
-  --la-accent-soft: rgb(52 211 153 / 0.14);
-  --la-accent-line: rgb(52 211 153 / 0.32);
-  --la-accent-text: #6ee7b7;
+  --la-accent: #ec6452;
+  --la-accent-soft: rgb(236 100 82 / 0.14);
+  --la-accent-line: rgb(236 100 82 / 0.34);
+  --la-accent-text: #fca5a5;
   padding-top: 0.75rem;
   padding-bottom: 2.5rem;
 }
 
 :root:not(.dark) .live-agent-auth {
-  --la-accent: #059669;
-  --la-accent-soft: rgb(5 150 105 / 0.1);
-  --la-accent-line: rgb(5 150 105 / 0.28);
-  --la-accent-text: #047857;
+  --la-accent: #d9472f;
+  --la-accent-soft: rgb(217 71 47 / 0.1);
+  --la-accent-line: rgb(217 71 47 / 0.28);
+  --la-accent-text: #b91c1c;
 }
 
 .live-agent-auth-topbar {
@@ -65,6 +65,147 @@
 
 .live-agent-auth-hero {
   padding: clamp(1.25rem, 3.5vw, 2.25rem) 0 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.75rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .live-agent-auth-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 2.25rem;
+  }
+}
+
+.live-agent-auth-hero-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.35rem;
+  overflow: hidden;
+}
+
+:root:not(.dark) .live-agent-auth-hero-visual {
+  background: #080808;
+  border: 1px solid var(--sc-card-line);
+  box-shadow: var(--sc-card-shadow);
+}
+
+.live-agent-auth-hero-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: 10%;
+  border-radius: 9999px;
+  filter: blur(44px);
+  opacity: 0.48;
+  background: radial-gradient(circle at 50% 55%, rgb(236 100 82 / 0.34), transparent 68%);
+}
+
+.live-agent-auth-hero-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  mix-blend-mode: lighten;
+  mask-image: radial-gradient(ellipse 56% 56% at 50% 50%, #000 46%, transparent 98%);
+  -webkit-mask-image: radial-gradient(ellipse 56% 56% at 50% 50%, #000 46%, transparent 98%);
+}
+
+:root:not(.dark) .live-agent-auth-hero-img {
+  mix-blend-mode: normal;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.live-agent-auth-showcase {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+@media (min-width: 820px) {
+  .live-agent-auth-showcase {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr);
+  }
+}
+
+.live-agent-auth-visual-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid var(--sc-card-line);
+  border-top-color: var(--sc-card-top);
+  background: #080808;
+  box-shadow: inset 0 1px 0 var(--sc-card-inset), var(--sc-card-shadow);
+}
+
+.live-agent-auth-visual-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  user-select: none;
+}
+
+.live-agent-auth-visual-caption {
+  padding: 0.9rem 1.15rem 1.05rem;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(255 255 255 / 0.02);
+  color: rgb(255 255 255 / 0.78);
+}
+
+.live-agent-auth-visual-caption strong {
+  display: block;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.live-agent-auth-visual-caption span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.live-agent-auth-why-layout {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .live-agent-auth-why-layout {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+.live-agent-auth-security-frame {
+  position: relative;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 11.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #080808;
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.live-agent-auth-security-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
 }
 
 .live-agent-auth-eyebrow {

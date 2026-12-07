@@ -108,55 +108,67 @@ export default function LiveAgentAuthPage({
       </div>
 
       <header className="live-agent-auth-hero">
-        <span className="live-agent-auth-eyebrow">
-          <span className="live-agent-auth-dot" aria-hidden="true" />
-          Live Agent · Sign-in required
-        </span>
+        <div>
+          <span className="live-agent-auth-eyebrow">
+            <span className="live-agent-auth-dot" aria-hidden="true" />
+            Live Agent · Sign-in required
+          </span>
 
-        <h1 id="live-agent-auth-title" className="studio-text-strong">
-          Give your AI its own <span>Linux computer.</span>
-        </h1>
+          <h1 id="live-agent-auth-title" className="studio-text-strong">
+            Give your AI its own <span>Linux computer.</span>
+          </h1>
 
-        <p className="live-agent-auth-subtitle studio-text-muted">
-          Live Agent goes beyond chat by spinning up a private cloud computer where your AI can write
-          and run code, install packages, inspect your files, and preview results. Because each session
-          provisions real compute, signing in is required before you start.
-        </p>
+          <p className="live-agent-auth-subtitle studio-text-muted">
+            Live Agent goes beyond chat by spinning up a private cloud computer where your AI can write
+            and run code, install packages, inspect your files, and preview results. Because each session
+            provisions real compute, signing in is required before you start.
+          </p>
 
-        <div className="live-agent-auth-actions">
-          {!authLoaded ? (
-            <div className="live-agent-auth-notice studio-text-muted" role="status">
-              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-              <span>Checking your sign-in status…</span>
-            </div>
-          ) : authEnabled ? (
-            <>
-              <button
-                type="button"
-                onClick={onSignIn}
-                className="live-agent-auth-primary studio-focus"
-              >
-                <LockKeyhole size={16} aria-hidden="true" />
-                <span>Sign in to use Live Agent</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-              {onSignUp && (
+          <div className="live-agent-auth-actions">
+            {!authLoaded ? (
+              <div className="live-agent-auth-notice studio-text-muted" role="status">
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+                <span>Checking your sign-in status…</span>
+              </div>
+            ) : authEnabled ? (
+              <>
                 <button
                   type="button"
-                  onClick={onSignUp}
-                  className="studio-ghost-btn studio-focus live-agent-auth-secondary"
+                  onClick={onSignIn}
+                  className="live-agent-auth-primary studio-focus"
                 >
-                  <UserPlus size={15} aria-hidden="true" />
-                  <span>Create a free account</span>
+                  <LockKeyhole size={16} aria-hidden="true" />
+                  <span>Sign in to use Live Agent</span>
+                  <ArrowRight size={15} aria-hidden="true" />
                 </button>
-              )}
-            </>
-          ) : (
-            <div className="live-agent-auth-notice studio-text-muted" role="status">
-              <LockKeyhole size={15} aria-hidden="true" />
-              <span>Sign-in is not configured on this server yet. Add Clerk keys to enable Live Agent.</span>
-            </div>
-          )}
+                {onSignUp && (
+                  <button
+                    type="button"
+                    onClick={onSignUp}
+                    className="studio-ghost-btn studio-focus live-agent-auth-secondary"
+                  >
+                    <UserPlus size={15} aria-hidden="true" />
+                    <span>Create a free account</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="live-agent-auth-notice studio-text-muted" role="status">
+                <LockKeyhole size={15} aria-hidden="true" />
+                <span>Sign-in is not configured on this server yet. Add Clerk keys to enable Live Agent.</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="live-agent-auth-hero-visual">
+          <div className="live-agent-auth-hero-glow" aria-hidden="true" />
+          <img
+            src="/live-agent-hero.jpg"
+            alt="AI Code Zero Live Agent mascot beside a Linux terminal window"
+            className="live-agent-auth-hero-img"
+            decoding="async"
+          />
         </div>
       </header>
 
@@ -164,41 +176,69 @@ export default function LiveAgentAuthPage({
         <h2 id="live-agent-capabilities-heading" className="live-agent-auth-section-title studio-text-soft">
           What Live Agent will do
         </h2>
-        <div className="live-agent-auth-grid">
-          {CAPABILITIES.map(({ Icon, title, description }) => (
-            <article key={title} className="live-agent-auth-card">
-              <span className="live-agent-auth-icon" aria-hidden="true">
-                <Icon size={18} />
-              </span>
-              <h3 className="mt-3 text-[15px] font-semibold studio-text-strong">{title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed studio-text-muted">{description}</p>
-            </article>
-          ))}
+        <div className="live-agent-auth-showcase">
+          <figure className="live-agent-auth-visual-card">
+            <img
+              src="/live-agent-sandbox.jpg"
+              alt="Isolated cloud Linux sandbox connected to a terminal and output folder"
+              loading="lazy"
+              decoding="async"
+            />
+            <figcaption className="live-agent-auth-visual-caption">
+              <strong>Isolated cloud workspace</strong>
+              <span>Every session runs in its own Linux container with terminal access, file storage, and live previews.</span>
+            </figcaption>
+          </figure>
+
+          <div className="live-agent-auth-grid">
+            {CAPABILITIES.map(({ Icon, title, description }) => (
+              <article key={title} className="live-agent-auth-card">
+                <span className="live-agent-auth-icon" aria-hidden="true">
+                  <Icon size={18} />
+                </span>
+                <h3 className="mt-3 text-[15px] font-semibold studio-text-strong">{title}</h3>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed studio-text-muted">{description}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="live-agent-auth-why" aria-labelledby="live-agent-why-heading">
-        <div className="flex items-center gap-2">
-          <LockKeyhole size={16} className="shrink-0 studio-text-strong" aria-hidden="true" />
-          <h2 id="live-agent-why-heading" className="text-sm font-semibold studio-text-strong">
-            Why sign-in is required
-          </h2>
-        </div>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed studio-text-muted">
-          Signing in protects your private sandbox from other visitors and prevents automated abuse on
-          shared cloud compute. Once you sign in, you’ll be taken straight into Live Agent.
-        </p>
+        <div className="live-agent-auth-why-layout">
+          <div className="live-agent-auth-security-frame">
+            <img
+              src="/live-agent-security.jpg"
+              alt="Shield and keycard representing account-bound sandbox security"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
 
-        <div className="live-agent-auth-pillars">
-          {SAFEGUARDS.map(({ Icon, title, detail }) => (
-            <div key={title} className="flex items-start gap-2.5">
-              <Icon size={16} className="mt-0.5 shrink-0 studio-text-soft" aria-hidden="true" />
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold studio-text-strong">{title}</p>
-                <p className="mt-0.5 text-xs leading-relaxed studio-text-muted">{detail}</p>
-              </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <LockKeyhole size={16} className="shrink-0 studio-text-strong" aria-hidden="true" />
+              <h2 id="live-agent-why-heading" className="text-sm font-semibold studio-text-strong">
+                Why sign-in is required
+              </h2>
             </div>
-          ))}
+            <p className="mt-1.5 text-[13.5px] leading-relaxed studio-text-muted">
+              Signing in protects your private sandbox from other visitors and prevents automated abuse on
+              shared cloud compute. Once you sign in, you’ll be taken straight into Live Agent.
+            </p>
+
+            <div className="live-agent-auth-pillars">
+              {SAFEGUARDS.map(({ Icon, title, detail }) => (
+                <div key={title} className="flex items-start gap-2.5">
+                  <Icon size={16} className="mt-0.5 shrink-0 studio-text-soft" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold studio-text-strong">{title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed studio-text-muted">{detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
