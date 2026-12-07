@@ -74,7 +74,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. डेस्कटॉप ऐप (Windows, Linux, macOS)
 - **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** से इंस्टॉल करें (इसमें स्वचालित अपडेट शामिल हैं)। प्रत्येक [GitHub रिलीज़](https://github.com/TechMitten/aicodezero/releases/latest) में `AICodeZero-Windows-Installer.exe` भी होता है, जो Microsoft का छोटा Store इंस्टॉलर है और वही Store संस्करण इंस्टॉल करता है।
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** से `.AppImage` या `.deb` पैकेज डाउनलोड करें।
-- **macOS:** अपनी खुद की API कुंजी के साथ लोकल ब्राउज़र संस्करण चलाने के लिए **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** के माध्यम से इंस्टॉल करें, या नीचे दिए गए Docker / सोर्स का उपयोग करें।
+- **macOS:** कोई नेटिव इंस्टॉलर नहीं है — अपनी खुद की API कुंजी के साथ लोकल ब्राउज़र संस्करण चलाने के लिए **[Pinokio](https://pinokio.co)** का उपयोग करें: Pinokio इंस्टॉल करें, **[AI Code Zero Pinokio पेज](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** खोलें, **Download** पर क्लिक करें, और फिर **Install** → **Start** → **Open Web UI** (या **Open in Browser**) चुनें। प्रोजेक्ट्स और कुंजी आपके ब्राउज़र में रहते हैं, और **Update** से नए संस्करण मिलते हैं। **[Pinokio गाइड](https://docs.aicodezero.com/quickstart-pinokio)** देखें, या नीचे दिए गए Docker / सोर्स का उपयोग करें।
 
 > **पहली बार चलाने पर:** अपने प्रोजेक्ट्स के लिए एक फ़ोल्डर चुनें, फिर एक API कुंजी दर्ज करें (जो आपके OS कीचेन के माध्यम से एन्क्रिप्ट की जाती है)।
 

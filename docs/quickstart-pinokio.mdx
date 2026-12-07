@@ -18,10 +18,10 @@ Pinokio runs the browser version locally on your computer, so you still need an 
     Open the [AI Code Zero page on Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio) and click **Download** (or search for **AI Code Zero** in Pinokio's **Discover** tab). Confirm the download folder when prompted.
   </Step>
   <Step title="Install dependencies">
-    Click **Install**. The first time takes a couple of minutes while Pinokio downloads AI Code Zero, installs its packages and builds the app. Wait for the notification that installation is finished.
+    Click **Install**. The first time takes a couple of minutes while Pinokio clones AI Code Zero, installs its packages and builds the app. Wait for the notification that installation is finished.
   </Step>
   <Step title="Start AI Code Zero">
-    Click **Start**. Pinokio starts the local server at `http://localhost:42013` and shows **Open AI Code Zero** (plus **Terminal** if you want to check the server output). Click **Open AI Code Zero** to open it.
+    Click **Start**. Pinokio starts the local server on `127.0.0.1` and shows **Open Web UI** (to open inside Pinokio), **Open in Browser** (to open in your default web browser) and **Terminal** (to check server logs).
   </Step>
   <Step title="Connect your AI provider">
     Walk through the short welcome screens: accept the terms, enter a name and paste your AI provider's API key. This works the same as in the [browser version](/quickstart-browser#start-building).
@@ -30,17 +30,17 @@ Pinokio runs the browser version locally on your computer, so you still need an 
 
 ## Good to know
 
-- **Projects and key stay in your browser.** Pinokio runs AI Code Zero's browser version on a fixed local address (`http://localhost:42013`) so your saved work stays in the same place across restarts. Your projects and API key are saved in whichever browser you open it in (Pinokio's built-in browser or your default web browser). Opening `http://localhost:42013` in a different browser starts empty.
-- **Back up your projects.** Clearing browser data for `localhost:42013` deletes your projects. Back up anytime in **Settings → Data** by clicking **Export** next to **Export all projects**. To restore or move projects to another browser or computer, click **Import…** next to **Import projects**.
+- **Projects and key stay in your browser.** Pinokio runs AI Code Zero's browser version locally. Your projects and API key are saved in whichever browser you open it in (Pinokio's built-in browser via **Open Web UI**, or your default browser via **Open in Browser**), for that local address and port.
+- **Back up your projects.** Because browser storage is tied to the browser and port, and clearing browser data deletes your projects, back up regularly in **Settings → Data** by clicking **Export** next to **Export all projects**. To restore or move projects to another browser, port or computer, click **Import…** next to **Import projects**.
 - **Your API key stays local.** Your browser sends your key straight to your AI provider. It never goes to AI Code Zero's server.
 
 ## Update, reinstall or reset
 
 When AI Code Zero is not running, Pinokio shows these options:
 
-- **Update:** Pulls the latest version of AI Code Zero and rebuilds it. Your projects stay safe in your browser.
-- **Reinstall:** Re-installs packages and rebuilds the app if something fails to start after an update or system change.
-- **Reset:** Deletes the downloaded app folder so you can install fresh. Your browser-saved projects and the `data` folder next to the launcher are kept.
+- **Update:** Pulls the latest launcher and AI Code Zero code and rebuilds it. Your projects stay safe in your browser.
+- **Install:** Re-installs packages and rebuilds the app if something fails to start after an update or system change.
+- **Reset:** Deletes the cloned `app` folder so you can install fresh. Your browser-saved projects stay in your browser.
 
 <Tip>
   To stop the server when you're done, open **Terminal** in Pinokio and stop the running process, or close Pinokio.
@@ -50,13 +50,10 @@ When AI Code Zero is not running, Pinokio shows these options:
 
 <AccordionGroup>
   <Accordion title="Install or Start seems stuck">
-    Click **Terminal** in Pinokio to see live progress and any error messages. The first **Install** downloads packages and builds the app, which usually takes a couple of minutes.
+    Click **Terminal** in Pinokio to see live progress and any error messages. The first **Install** clones the repository, installs packages and builds the app, which usually takes a couple of minutes.
   </Accordion>
   <Accordion title="My projects disappeared">
-    Make sure you are opening `http://localhost:42013` in the same browser you used before. For example, if you previously used Pinokio's built-in browser and now open it in Safari or Chrome (or vice versa), that browser has its own separate storage. Export from the original browser (**Settings → Data → Export**) and import into the other one.
-  </Accordion>
-  <Accordion title="Port 42013 is already in use">
-    Another program on your computer is using port `42013`. Close the other program (or stop an older AI Code Zero server) and click **Start** again in Pinokio.
+    Browser storage is tied to both the browser and the local port. If you switched between **Open Web UI** (Pinokio's built-in browser) and **Open in Browser** (your default browser), or if Pinokio assigned a different port, it will look empty. Check your previous browser/address, export with **Settings → Data → Export**, and import into the new one.
   </Accordion>
 </AccordionGroup>
 

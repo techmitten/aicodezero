@@ -74,7 +74,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. デスクトップアプリ（Windows、Linux、macOS）
 - **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AICodeZero-Windows-Installer.exe` を用意しています。
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
-- **macOS:** **[Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** 経由でインストールすると、ご自身のAPIキーを使ってローカルブラウザ版を実行できます。あるいは、以下の Docker またはソースコードからの実行をご利用ください。
+- **macOS:** ネイティブインストーラーはありません — **[Pinokio](https://pinokio.co)** を使ってご自身のAPIキーでローカルブラウザ版を実行できます: Pinokio をインストールし、**[AI Code Zero の Pinokio ページ](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** を開いて **Download** をクリックし、**Install** → **Start** → **Open Web UI**（または **Open in Browser**）の順に実行します。プロジェクトとキーはブラウザに保存され、**Update** で最新版を取得できます。詳しくは **[Pinokio ガイド](https://docs.aicodezero.com/quickstart-pinokio)** をご覧いただくか、以下の Docker / ソースコードからの実行をご利用ください。
 
 > **初回起動時:** プロジェクトを保存するフォルダを選択し、APIキーを入力してください（OSのキーチェーンを通じて暗号化保存されます）。
 

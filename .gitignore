@@ -55,9 +55,6 @@ USAGE_TRACKING.md
 /notes/
 
 
-# Pinokio launcher scripts, kept local
-pinokio/
-
 # Local AI-assistant config (OpenCode); keep off GitHub
 opencode.json
 # Wrangler's local state from `wrangler dev` (local D1 copy, temp builds)
