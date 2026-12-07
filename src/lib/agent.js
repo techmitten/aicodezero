@@ -189,13 +189,21 @@ const parseArgs = (call) => {
 };
 
 const callComputer = async (chatComputer, body, signal) => {
-  try {
-    const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
-    if (result?.sandboxId) chatComputer.sandboxId = result.sandboxId;
-    return result;
-  } catch (err) {
-    if (err instanceof AgentError && err.ended) chatComputer.sandboxId = '';
-    throw err;
+  let waitedCooldown = false;
+  for (;;) {
+    try {
+      const result = await post(COMPUTER, { sandboxId: chatComputer.sandboxId || undefined, ...body }, signal);
+      if (result?.sandboxId) chatComputer.sandboxId = result.sandboxId;
+      return result;
+    } catch (err) {
+      if (err instanceof AgentError && err.ended) chatComputer.sandboxId = '';
+      if (err instanceof AgentError && err.cooldown && !waitedCooldown && err.retryAfterSeconds > 0 && err.retryAfterSeconds <= MAX_COOLDOWN_WAIT_SECONDS) {
+        waitedCooldown = true;
+        await wait(err.retryAfterSeconds * 1000 + 250, signal);
+        continue;
+      }
+      throw err;
+    }
   }
 };
 

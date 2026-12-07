@@ -567,3 +567,21 @@ test('a “yes, the Agent can run” is remembered for a minute, a “no” neve
   assert.equal((await agentStatus({ cached: true })).ready, false);
   assert.equal(seen.requests.length, before + 2);
 });
+
+test('a tool-using turn completes with the abuse cooldown enabled', async () => {
+  const allowAgent = createMemoryAgentAbuseLimiter({ perHour: 50, minIntervalMs: 10_000 });
+  const seen = world({
+    allowAgent,
+    model: (_body, n) => (n === 1
+      ? calls(['run_command', { command: 'echo hello' }])
+      : { content: 'Done!' }),
+  });
+  const convo = await runAgent({
+    messages: [{ role: 'user', content: 'Build a guestbook' }],
+    computer: createComputer(),
+    onEvent: () => {},
+  });
+  assert.equal(convo.at(-1).content, 'Done!');
+  assert.equal(seen.sandboxes, 1);
+  assert.equal(seen.chat.length, 2);
+});

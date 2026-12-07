@@ -259,8 +259,31 @@ test('foreign origins, moderation pass, abuse cooldown, and cleanOutputPath work
 
   const first = await send('/api/agent/chat', { body: { messages: [{ role: 'user', content: 'first' }] } });
   assert.equal(first.status, 200);
+  // Starting the chat's computer right after the user's message must not hit
+  // the chat message cooldown.
+  const firstTool = await send('/api/agent/computer', { body: { action: 'run', command: 'echo ok' } });
+  assert.equal(firstTool.status, 200);
+  // Direct /computer spam (a second brand-new sandbox within the cooldown) is
+  // still rate-limited in its own bucket.
+  const secondSandbox = await send('/api/agent/computer', { body: { action: 'run', command: 'echo spam' } });
+  assert.equal(secondSandbox.status, 429);
+  assert.match((await secondSandbox.json()).error, /starting a new computer/);
+
   const second = await send('/api/agent/chat', { body: { messages: [{ role: 'user', content: 'second' }] } });
   assert.equal(second.status, 429);
+  assert.match((await second.json()).error, /sending another message/);
+
+  // Reversing the order (creating a sandbox first, e.g. for an attachment
+  // upload, then sending the user's chat message) must also succeed.
+  const uploadFirst = setup({
+    allowAgent: createMemoryAgentAbuseLimiter({ perHour: 10, minIntervalMs: 10_000, now: () => 2_000_000 }),
+  });
+  assert.equal((await uploadFirst.send('/api/agent/computer', {
+    body: { action: 'write', path: '/home/user/uploads/note.txt', content: 'hi', check: false },
+  })).status, 200);
+  assert.equal((await uploadFirst.send('/api/agent/chat', {
+    body: { messages: [{ role: 'user', content: 'read the uploaded file' }] },
+  })).status, 200);
 
   assert.equal(cleanOutputPath('report.md'), 'report.md');
   assert.equal(cleanOutputPath('../secret'), '');

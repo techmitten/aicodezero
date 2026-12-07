@@ -86,7 +86,7 @@ export function createMemoryAgentAbuseLimiter({
   };
 }
 
-export async function enforceAgentAbuse(allowAgent, visitor) {
+export async function enforceAgentAbuse(allowAgent, visitor, { kind = 'chat' } = {}) {
   if (!allowAgent) return null;
   const raw = await allowAgent(visitor || 'unknown');
   const verdict = typeof raw === 'boolean' ? { allowed: raw } : raw;
@@ -96,8 +96,9 @@ export async function enforceAgentAbuse(allowAgent, visitor) {
     1,
     Number(verdict?.retryAfterSeconds) || (reason === 'cooldown' ? Math.ceil(DEFAULT_AGENT_COOLDOWN_MS / 1000) : 60),
   );
+  const cooldownAction = kind === 'sandbox' ? 'starting a new computer' : 'sending another message';
   const error = reason === 'cooldown'
-    ? `Please wait ${retryAfterSeconds}s before sending another message.`
+    ? `Please wait ${retryAfterSeconds}s before ${cooldownAction}.`
     : 'Too many requests to the Live Agent. Please try again later.';
   return Response.json(
     { error, cooldown: reason === 'cooldown', retryAfterSeconds },
@@ -487,9 +488,11 @@ const sandboxFor = async (signedId, ctx) => {
     return failure ? { failure } : { rawId, signedId };
   }
 
-  // Enforce abuse rate-limit on new sandbox creation (prevents direct /computer spam).
+  // Enforce abuse rate-limit on new sandbox creation in its own bucket so it
+  // prevents direct /computer spam without colliding with /chat's per-message
+  // cooldown during the same turn.
   if (allowAgent) {
-    const blocked = await enforceAgentAbuse(allowAgent, visitor);
+    const blocked = await enforceAgentAbuse(allowAgent, `sandbox:${visitor || 'unknown'}`, { kind: 'sandbox' });
     if (blocked) {
       const data = await blocked.clone().json().catch(() => ({}));
       return { failure: { ok: false, status: blocked.status, error: data.error || COMPUTERS_BUSY, info: data } };
