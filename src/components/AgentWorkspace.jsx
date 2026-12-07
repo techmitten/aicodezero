@@ -1232,7 +1232,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+                    className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
                   >
                     Open Settings → AI
                   </button>
@@ -1389,7 +1389,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               onClick={() => setRightTab('preview')}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 rightTab === 'preview'
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-50'
                   : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
               }`}
             >
@@ -1401,7 +1401,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               onClick={() => setRightTab('files')}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                 rightTab === 'files'
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-50'
                   : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10'
               }`}
             >
