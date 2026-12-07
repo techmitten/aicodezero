@@ -40,7 +40,9 @@ const readTar = (bytes) => {
     copy.fill(0x20, 148, 156);
     assert.equal(parseInt(field(148, 8), 8), copy.reduce((a, b) => a + b, 0), 'checksum');
     assert.equal(field(257, 6), 'ustar');
-    files.push({ name: field(0, 100), text: new TextDecoder().decode(bytes.subarray(offset + 512, offset + 512 + size)) });
+    const prefix = field(345, 155);
+    const shortName = field(0, 100);
+    files.push({ name: prefix ? `${prefix}/${shortName}` : shortName, text: new TextDecoder().decode(bytes.subarray(offset + 512, offset + 512 + size)) });
     offset += 512 + Math.ceil(size / 512) * 512;
   }
   return files;
@@ -241,6 +243,72 @@ test('publish uploads the site icon as favicon.png, within its size cap', async 
     {}, memoryTokens('a@b.co', 'tok'), { fetch: () => assert.fail('no upload') },
   );
   assert.equal(big.status, 400);
+});
+
+test('publish uploads static site assets (JS, CSS, nested paths, long ustar paths) and refuses unsafe paths', async () => {
+  let seen;
+  const fetch = async (url, init) => {
+    seen = init;
+    return new Response('{"type":"info"}\n', { status: 200 });
+  };
+  const longPath = `assets/${'nested-folder/'.repeat(6)}bundle-12345.js`;
+  const assets = {
+    'styles.css': btoa('body{margin:0}'),
+    'assets/app.js': btoa('console.log(1)'),
+    [longPath]: btoa('export const ok = true;'),
+  };
+  const ok = await handleSurgeApi(
+    request('/api/surge/publish', { method: 'POST', body: { domain: 'my-site', files: { 'index.html': '<script src="assets/app.js"></script>' }, assets } }),
+    {}, memoryTokens('a@b.co', 'tok'), { fetch },
+  );
+  assert.equal(ok.status, 200);
+  const files = readTar(gunzipSync(seen.body));
+  assert.deepEqual(
+    files.map((f) => f.name).sort(),
+    ['site/assets/app.js', `site/${longPath}`, 'site/index.html', 'site/styles.css'].sort(),
+  );
+  assert.equal(files.find((f) => f.name === 'site/styles.css').text, 'body{margin:0}');
+  assert.equal(files.find((f) => f.name === `site/${longPath}`).text, 'export const ok = true;');
+  assert.equal(seen.headers['file-count'], '4');
+
+  for (const bad of [
+    { '../evil.js': btoa('x') },
+    { '.env': btoa('SECRET=1') },
+    { 'CNAME': btoa('evil.com') },
+    { 'index.html': btoa('dup') },
+    { 'assets/app.js': 'not valid base64!' },
+    ['styles.css'],
+  ]) {
+    const response = await handleSurgeApi(
+      request('/api/surge/publish', { method: 'POST', body: { domain: 'my-site', files: { 'index.html': 'x' }, assets: bad } }),
+      {}, memoryTokens('a@b.co', 'tok'), { fetch: () => assert.fail('no upload') },
+    );
+    assert.equal(response.status, 400, JSON.stringify(bad));
+  }
+});
+
+test('password-protected publish keeps static assets so decrypted multi-file sites still work', async () => {
+  let seen;
+  const fetch = async (url, init) => {
+    seen = init;
+    return new Response('{"type":"info"}\n', { status: 200 });
+  };
+  const ok = await handleSurgeApi(
+    request('/api/surge/publish', {
+      method: 'POST',
+      body: {
+        domain: 'my-site',
+        files: { 'index.html': '<html><body>secret</body></html>' },
+        assets: { 'app.js': btoa('console.log("ok")') },
+        password: 'correct horse battery staple',
+      },
+    }),
+    {}, memoryTokens('a@b.co', 'tok'), { fetch },
+  );
+  assert.equal(ok.status, 200);
+  const files = readTar(gunzipSync(seen.body));
+  assert.deepEqual(files.map((f) => f.name).sort(), ['site/app.js', 'site/index.html']);
+  assert.ok(!files.find((f) => f.name === 'site/index.html').text.includes('secret'));
 });
 
 test('site icon links replace the page\'s own icons, in the <head> only', () => {

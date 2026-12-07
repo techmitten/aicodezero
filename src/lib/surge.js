@@ -29,7 +29,17 @@ async function call(path, { method = 'GET', body } = {}) {
 export const surgeStatus = () => call('/api/surge');
 export const surgeLogin = (email, password) => call('/api/surge/login', { method: 'POST', body: { email, password } });
 export const surgeSignOut = () => call('/api/surge', { method: 'DELETE' });
-export const surgePublish = (domain, files, images, extras, password) => call('/api/surge/publish', { method: 'POST', body: { domain, files, ...(images ? { images } : {}), ...(extras ? { extras } : {}), ...(password ? { password } : {}) } });
+export const surgePublish = (domain, files, images, extras, password, assets) => call('/api/surge/publish', {
+  method: 'POST',
+  body: {
+    domain,
+    files,
+    ...(images ? { images } : {}),
+    ...(extras ? { extras } : {}),
+    ...(password ? { password } : {}),
+    ...(assets ? { assets } : {}),
+  },
+});
 export const surgeUnpublish = (domain) => call('/api/surge/unpublish', { method: 'POST', body: { domain } });
 // Where a custom domain stands: its DNS, Surge's own state, its certificate
 // and whether it answers over HTTPS (see domainStatus in surgeApi.js).

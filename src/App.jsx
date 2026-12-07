@@ -3833,6 +3833,7 @@ export default function App({ coldStart = false }) {
               initialAttachments={agentSession.attachments || null}
               saved={agentSession.saved}
               projectId={agentSession.projectId || null}
+              projectName={projectName}
               onSave={handleSaveAgentChat}
               onNewChat={() => requestLeave('agent')}
             />

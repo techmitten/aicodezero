@@ -268,7 +268,7 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
 // Once a project is online, "Submit to the App Store" opens the submission form
 // with its address filled in; `studioMode` pre-picks app or game. The App
 // Store lists only apps and games, so websites don't get the link.
-export default function PublishDialog({ projectId, projectName, buildFiles, galleryFiles, extraFiles, onClose, connectOnly = false, studioMode = '' }) {
+export default function PublishDialog({ projectId, projectName, buildFiles, buildSite = null, galleryFiles, extraFiles, onClose, connectOnly = false, studioMode = '' }) {
   // loading | signin | account | manage | unpublish | removed | ready | publishing | done
   const [step, setStep] = useState('loading');
   // The address this project is live at (without .surge.sh), or ''.
@@ -376,8 +376,25 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     setBusy(true);
     setError('');
     if (from === 'ready') setStep('publishing');
+    let rawPages;
+    let rawAssets = null;
+    try {
+      if (buildSite) {
+        const site = await buildSite();
+        rawPages = site?.pages || {};
+        rawAssets = site?.assets || null;
+      } else {
+        rawPages = await buildFiles();
+      }
+    } catch (err) {
+      if (!mounted.current) return;
+      setBusy(false);
+      setError(err?.message || 'Could not prepare this project for publishing.');
+      setStep(from);
+      return;
+    }
     // Swap the Tailwind CDN for the CSS it generates (lib/tailwindBuild.js).
-    const pages = await inlineTailwind(await buildFiles());
+    const pages = await inlineTailwind(rawPages);
     // Snapshot clean pages before injecting noindex, PWA prompt, or Remix widget.
     const cleanPages = { ...pages };
     if (!searchable || locked) {
@@ -399,7 +416,8 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
       icon = defaultPwaIconBase64(projectName);
     }
     const ownIcon = Boolean(icon);
-    if (!icon) icon = await defaultFaviconBase64();
+    const hasBundledFavicon = Boolean(rawAssets && Object.prototype.hasOwnProperty.call(rawAssets, FAVICON_PATH));
+    if (!icon && !hasBundledFavicon) icon = await defaultFaviconBase64();
     if (icon) uploads[FAVICON_PATH] = icon;
     const sitePages = pointAtCopies(pages, images);
     // sitemap.xml and robots.txt from the SEO connector (lib/seo.js).
@@ -411,12 +429,20 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     if (remixWidget && !locked) {
       extras[REMIX_MANIFEST_PATH] = buildRemixManifest({ projectName, studioMode, files: cleanPages });
     }
+    const siteAssets = {};
+    if (rawAssets && typeof rawAssets === 'object') {
+      for (const [assetPath, base64] of Object.entries(rawAssets)) {
+        if (assetPath in sitePages || assetPath in uploads || assetPath in extras) continue;
+        siteAssets[assetPath] = base64;
+      }
+    }
     const result = await surgePublish(
       clean,
       icon ? withFavicon(sitePages, { keepOwn: !ownIcon }) : sitePages,
       Object.keys(uploads).length ? uploads : undefined,
       Object.keys(extras).length ? extras : undefined,
       locked ? sitePassword : undefined,
+      Object.keys(siteAssets).length ? siteAssets : undefined,
     );
     if (!mounted.current) return;
     setBusy(false);

@@ -51,7 +51,7 @@
 // `tokens` is { describe, keyFor, save, clear }: browserKeys.js (kept in the visitor's browser) in the browser
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
-import { createTar, gzip } from './tar.js';
+import { createTar, gzip, splitUstarPath } from './tar.js';
 import { MAX_FILES_BYTES, MAX_PAGES, validatePageName } from '../../src/lib/pages.js';
 import { MAX_SITE_IMAGES_BYTES, SITE_IMAGE_PATH_RE } from '../../src/lib/siteImages.js';
 import { FAVICON_PATH, MAX_FAVICON_BYTES, addFaviconLinks } from '../../src/lib/favicon.js';
@@ -207,9 +207,49 @@ const decodeExtras = (extras) => {
   return entries;
 };
 
+// Additional static site files (CSS, JS, images, fonts, nested pages) from
+// Live Agent projects. Paths must be clean relative ASCII paths that fit in a
+// ustar header and never overwrite CNAME or hidden dotfiles.
+export const MAX_ASSET_FILES = 300;
+export const MAX_ASSETS_BYTES = 50 * 1024 * 1024;
+const ASSET_SEGMENT_RE = /^[A-Za-z0-9][A-Za-z0-9._@+ -]{0,99}$/;
+
+export const validateAssetPath = (path) => {
+  if (typeof path !== 'string' || !path || path.startsWith('/') || path.endsWith('/') || path.includes('\\')) return false;
+  if (path.toLowerCase() === 'cname') return false;
+  const segments = path.split('/');
+  if (segments.some((segment) => !ASSET_SEGMENT_RE.test(segment))) return false;
+  return Boolean(splitUstarPath(`site/${path}`));
+};
+
+// { path: base64 } -> [{ name, path, data: Uint8Array }], or an error message.
+const decodeAssets = (assets, taken) => {
+  if (assets === undefined) return [];
+  if (!assets || typeof assets !== 'object' || Array.isArray(assets)) return 'This project has files that can’t be published.';
+  const entries = [];
+  const rawEntries = Object.entries(assets);
+  if (rawEntries.length > MAX_ASSET_FILES) return 'This project has too many files to publish.';
+  let size = 0;
+  for (const [path, base64] of rawEntries) {
+    if (!validateAssetPath(path) || taken.has(path) || typeof base64 !== 'string') {
+      return 'This project has a file that can’t be published.';
+    }
+    let binary;
+    try {
+      binary = atob(base64);
+    } catch {
+      return 'This project has a file that can’t be published.';
+    }
+    size += binary.length;
+    if (size > MAX_ASSETS_BYTES) return 'This project’s files are too big to publish.';
+    entries.push({ name: `site/${path}`, path, data: Uint8Array.from(binary, (char) => char.charCodeAt(0)) });
+  }
+  return entries;
+};
+
 const IMAGE_TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
 
-async function publish({ domain, files, images, extras, password }, tokens, fetchImpl) {
+async function publish({ domain, files, images, extras, assets, password }, tokens, fetchImpl) {
   const { id: email, hasKey } = tokens.describe();
   const token = hasKey ? tokens.keyFor(email) : '';
   if (!token) return json({ error: 'Sign in to Surge first.', signedOut: true }, 401);
@@ -225,8 +265,16 @@ async function publish({ domain, files, images, extras, password }, tokens, fetc
   const extraEntries = decodeExtras(extras);
   if (typeof extraEntries === 'string') return json({ error: extraEntries }, 400);
 
+  const taken = new Set([
+    ...Object.keys(files),
+    ...imageEntries.map((entry) => entry.path),
+    ...extraEntries.map((entry) => entry.name.slice('site/'.length)),
+  ]);
+  const assetEntries = decodeAssets(assets, taken);
+  if (typeof assetEntries === 'string') return json({ error: assetEntries }, 400);
+
   let pages = files;
-  let uploads = [...imageEntries, ...extraEntries];
+  let uploads = [...imageEntries, ...extraEntries, ...assetEntries];
   if (password !== undefined) {
     const passwordProblem = checkGatePassword(password);
     if (passwordProblem) return json({ error: passwordProblem }, 400);
@@ -242,7 +290,7 @@ async function publish({ domain, files, images, extras, password }, tokens, fetc
     }
     if (icon) pages = Object.fromEntries(Object.entries(pages).map(([name, html]) => [name, addFaviconLinks(html)]));
     const pwaFiles = extraEntries.filter((entry) => entry.name === 'site/manifest.webmanifest' || entry.name === 'site/manifest.json' || entry.name === 'site/sw.js');
-    uploads = icon ? [icon, ...pwaFiles] : [...pwaFiles];
+    uploads = icon ? [icon, ...pwaFiles, ...assetEntries] : [...pwaFiles, ...assetEntries];
   }
 
   // Surge drops the first folder of every path, so pages go in as site/<name>.

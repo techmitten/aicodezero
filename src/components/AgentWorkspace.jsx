@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { zipSync } from 'fflate';
 import {
   ArrowUp, Bot, ChevronRight, Cpu, Download, ExternalLink, Eye, File, FilePen, FileText, FolderOpen, Globe, Loader2, LockKeyhole, Paperclip, Pencil, Plus,
@@ -22,6 +22,12 @@ import { AGENT_REOPENED_NOTE as REOPENED_NOTE, agentAttachedNote } from '../../e
 import { repairConversation, withoutOldImages } from '../../electron/server/agentContext.js';
 import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
+import { loadPublishedName } from '../lib/surge';
+import { buildAgentPublishBundle, findAgentPublishPlan } from '../lib/agentPublish';
+import { crawlExtraFiles } from '../lib/seo';
+import { pageNames } from '../lib/pages';
+
+const PublishDialog = lazy(() => import('./PublishDialog'));
 
 // The Agent studio's workspace (studioMode 'agent'): a chat with an assistant
 // that has its own Linux computer, run on the user's own Pollinations
@@ -327,7 +333,7 @@ const settleSteps = (list) => list
     ? { ...item, status: 'done', result: item.result || { error: 'Stopped before it finished.' } }
     : item));
 
-export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, onSave = null, onNewChat = null }) {
+export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, projectName = '', onSave = null, onNewChat = null }) {
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
@@ -360,6 +366,14 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
   const reopenedRef = useRef(Boolean(saved?.messages?.length && hadEndedComputer));
   // The project this chat is saved as (null until its first save).
   const projectIdRef = useRef(projectId);
+  const [savedProjectId, setSavedProjectId] = useState(projectId);
+  useEffect(() => {
+    if (projectId) {
+      projectIdRef.current = projectId;
+      setSavedProjectId(projectId);
+    }
+  }, [projectId]);
+  const [isPublishOpen, setIsPublishOpen] = useState(false);
   const itemsRef = useRef(items);
   itemsRef.current = items;
   // Set synchronously, so a second send can't slip in before `running`
@@ -446,6 +460,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       preview: previewRef.current || null,
     });
     projectIdRef.current = savedId;
+    if (savedId) setSavedProjectId(savedId);
     if (savedId && Array.isArray(nextFiles)) {
       const entries = new Map();
       for (const f of nextFiles) {
@@ -1007,10 +1022,19 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     setEditDraft('');
     waitingRef.current = null;
     setSignIn(null);
+    setIsPublishOpen(false);
+    projectIdRef.current = null;
+    setSavedProjectId(null);
     onNewChat?.();
   };
 
   const status = COMPUTER_STATUS[computer];
+  const publishPlan = findAgentPublishPlan(files, (file) => isFileDownloadable(file, computer));
+  const isPublished = Boolean(loadPublishedName(savedProjectId));
+  const buildPublishSite = () => buildAgentPublishBundle(publishPlan, async (file) => {
+    const { blob } = await readFileBytes(file);
+    return new Uint8Array(await blob.arrayBuffer());
+  });
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1061,6 +1085,19 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             <Plus size={13} aria-hidden="true" />
             New chat
           </button>
+          {publishPlan && (
+            <button
+              type="button"
+              onClick={() => setIsPublishOpen(true)}
+              disabled={running}
+              aria-label={isPublished ? 'Update the published site' : 'Publish to the web'}
+              title={isPublished ? 'Update your published site with the latest changes' : 'Publish to the web (free surge.sh address or your own domain)'}
+              className="brand-fill-text inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent bg-brand px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-brand-hover disabled:cursor-default disabled:opacity-50"
+            >
+              <Globe size={13} aria-hidden="true" />
+              {isPublished ? 'Update' : 'Publish'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -1370,6 +1407,18 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
         />
       )}
       </div>
+      {isPublishOpen && publishPlan && (
+        <Suspense fallback={null}>
+          <PublishDialog
+            projectId={savedProjectId}
+            projectName={projectName || 'Agent project'}
+            buildSite={buildPublishSite}
+            extraFiles={(pages, allowCrawl) => crawlExtraFiles({ enabled: false }, pageNames(pages), allowCrawl)}
+            onClose={() => setIsPublishOpen(false)}
+            studioMode="agent"
+          />
+        </Suspense>
+      )}
       {confirmNewChat && (
         <ConfirmModal
           title="Start a new chat?"

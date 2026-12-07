@@ -15,9 +15,23 @@ const writeOctal = (header, offset, length, value) => {
   writeString(header, offset, length, value.toString(8).padStart(length - 1, '0') + '\0');
 };
 
+// Splits a ustar path into a <=155-byte prefix and <=100-byte name at a '/'.
+export function splitUstarPath(fullName) {
+  if (encoder.encode(fullName).length <= 100) return { name: fullName, prefix: '' };
+  for (let i = fullName.indexOf('/'); i !== -1; i = fullName.indexOf('/', i + 1)) {
+    const prefix = fullName.slice(0, i);
+    const name = fullName.slice(i + 1);
+    if (name && encoder.encode(prefix).length <= 155 && encoder.encode(name).length <= 100) {
+      return { name, prefix };
+    }
+  }
+  return null;
+}
+
 function fileHeader(name, size, mtime) {
   const header = new Uint8Array(BLOCK);
-  writeString(header, 0, 100, name);
+  const split = splitUstarPath(name) || { name, prefix: '' };
+  writeString(header, 0, 100, split.name);
   writeOctal(header, 100, 8, 0o644);
   writeOctal(header, 108, 8, 0);
   writeOctal(header, 116, 8, 0);
@@ -26,6 +40,7 @@ function fileHeader(name, size, mtime) {
   header[156] = 0x30; // '0': regular file
   writeString(header, 257, 6, 'ustar\0');
   writeString(header, 263, 2, '00');
+  if (split.prefix) writeString(header, 345, 155, split.prefix);
   // The checksum is summed with its own field as spaces, then written as six
   // octal digits, NUL, space.
   header.fill(0x20, 148, 156);
