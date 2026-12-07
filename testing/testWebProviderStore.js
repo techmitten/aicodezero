@@ -97,7 +97,8 @@ test('a saved key stays in the browser and is attached to chat requests', async 
   assert.deepEqual(ctx.savedKey(), { id: 'openrouter', key: 'saved-test-key' });
   await assert.rejects(webProviderStore.set({ enabled: true, id: 'gemini', model: 'g', apiKey: '' }), /key is empty/);
 
-  await webProviderStore.clear();
+  const cleared = await webProviderStore.clear();
+  assert.deepEqual(cleared, { enabled: false, id: '', model: '', hasKey: false, onboardingComplete: true });
   assert.equal(ctx.values.has(KEY_SLOT), false);
   assert.equal(webProviderStore.forRequest(), null);
   assert.equal((await webProviderStore.get()).hasKey, false);

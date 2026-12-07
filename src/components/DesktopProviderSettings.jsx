@@ -253,7 +253,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
     setConfirmClear(false);
     try {
       const next = await providerApi.clear();
-      setSaved((prev) => ({ ...prev, ...next }));
+      setSaved((prev) => ({ ...prev, enabled: false, id: '', model: '', hasKey: false, ...next }));
       setDraft(EMPTY_DRAFT);
       setShowKey(false);
       setReplaceKey(false);

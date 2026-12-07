@@ -309,9 +309,10 @@ export const webProviderStore = {
     // provider doesn't replay setup (unless this is Settings → Reset).
     const previous = readWebProvider();
     await providerRequest('/api/provider', 'DELETE');
-    if (previous.onboardingComplete && !resetOnboarding) writeWebProvider({ enabled: false, onboardingComplete: true });
+    const onboardingComplete = Boolean(previous.onboardingComplete && !resetOnboarding);
+    if (onboardingComplete) writeWebProvider({ enabled: false, onboardingComplete: true });
     else safeStorage('local')?.removeItem(WEB_PROVIDER_KEY);
-    return {};
+    return { enabled: false, id: '', model: '', hasKey: false, onboardingComplete };
   }
 };
 
