@@ -20,6 +20,7 @@ import {
   Sandbox,
   SandboxNotFoundError,
   SandboxNotRunningError,
+  SandboxUnreachableError,
   ServiceBusyError,
   TimeoutError as E2bTimeoutError,
 } from 'e2b';
@@ -128,11 +129,14 @@ export const isE2bBusyError = (err) => Boolean(
   || /concurren|max(?:imum)?\s*running|too many (?:running )?sandbox|sandbox limit/i.test(String(err?.message || '')),
 );
 
-export const isE2bTimeoutError = (err) => Boolean(
-  err instanceof E2bTimeoutError
-  || err?.name === 'TimeoutError'
-  || /deadline_exceeded|timed out/i.test(String(err?.message || '')),
-);
+export const isE2bTimeoutError = (err) => {
+  if (err instanceof SandboxUnreachableError || err?.name === 'SandboxUnreachableError') return false;
+  return Boolean(
+    err instanceof E2bTimeoutError
+    || err?.name === 'TimeoutError'
+    || /deadline_exceeded|timed out/i.test(String(err?.message || '')),
+  );
+};
 
 export function createE2bClient(env = {}, { SandboxClass = Sandbox } = {}) {
   const cfg = readE2bConfig(env);

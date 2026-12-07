@@ -15,7 +15,8 @@ import {
   resetAgentLeases,
   syntaxCheckCommand,
 } from '../electron/server/agentApi.js';
-import { createMemorySandboxLimiter, readE2bConfig, signSandboxId, verifySandboxId } from '../electron/server/e2bSandbox.js';
+import { SandboxUnreachableError, TimeoutError as E2bTimeoutError } from 'e2b';
+import { createMemorySandboxLimiter, isE2bTimeoutError, readE2bConfig, signSandboxId, verifySandboxId } from '../electron/server/e2bSandbox.js';
 import { truncateAgentHistory } from '../src/lib/agent.js';
 
 const ORIGIN = 'https://web.aicodezero.com';
@@ -292,4 +293,6 @@ test('foreign origins, moderation pass, abuse cooldown, and cleanOutputPath work
   assert.equal(OUTPUTS_DIR, '/home/user/outputs');
   assert.equal(MAX_DOWNLOAD_BYTES, 1_000_000);
   assert.equal(truncateAgentHistory([], [], 0).items.length, 0);
+  assert.equal(isE2bTimeoutError(new E2bTimeoutError('command timed out')), true);
+  assert.equal(isE2bTimeoutError(new SandboxUnreachableError('error code: 502: The sandbox could not be reached')), false);
 });
