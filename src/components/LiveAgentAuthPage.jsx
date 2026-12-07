@@ -14,7 +14,8 @@ import {
   UserPlus,
 } from 'lucide-react';
 import '../styles/app/live-agent-auth.css';
-import { DOCS_URL } from '../lib/constants';
+import { DOCS_URL, GITHUB_URL } from '../lib/constants';
+import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { ConfirmedLink } from './ExternalLinkConfirm';
 
 const CAPABILITIES = [
@@ -249,13 +250,34 @@ export default function LiveAgentAuthPage({
             /live-agent/signin
           </code>
         </span>
-        <ConfirmedLink
-          href={`${DOCS_URL}features/agent`}
-          className="studio-nav-link studio-focus inline-flex items-center gap-1 rounded font-medium"
-        >
-          <span>Read Live Agent docs</span>
-          <ArrowUpRight size={14} aria-hidden="true" />
-        </ConfirmedLink>
+        <nav className="live-agent-auth-footer-links" aria-label="Legal and project links">
+          <ConfirmedLink
+            href={PRIVACY_URL}
+            className="studio-nav-link studio-focus rounded font-medium"
+          >
+            Privacy Policy
+          </ConfirmedLink>
+          <ConfirmedLink
+            href={TERMS_URL}
+            className="studio-nav-link studio-focus rounded font-medium"
+          >
+            Terms of Service
+          </ConfirmedLink>
+          <ConfirmedLink
+            href={GITHUB_URL}
+            className="studio-nav-link studio-focus inline-flex items-center gap-1 rounded font-medium"
+          >
+            <span>GitHub</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </ConfirmedLink>
+          <ConfirmedLink
+            href={`${DOCS_URL}features/agent`}
+            className="studio-nav-link studio-focus inline-flex items-center gap-1 rounded font-medium"
+          >
+            <span>Docs</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </ConfirmedLink>
+        </nav>
       </footer>
     </main>
   );
