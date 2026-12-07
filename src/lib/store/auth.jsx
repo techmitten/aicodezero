@@ -44,6 +44,13 @@ function ClerkAuthBridge({ children }) {
   );
 }
 
+const CLERK_APPEARANCE = {
+  elements: {
+    modalBackdrop: 'cl-centered-backdrop',
+    modalContent: 'cl-centered-modal',
+  },
+};
+
 export function StoreAuthProvider({ children }) {
   if (!PUBLISHABLE_KEY) {
     return (
@@ -53,7 +60,7 @@ export function StoreAuthProvider({ children }) {
     );
   }
   return (
-    <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+    <ClerkProvider publishableKey={PUBLISHABLE_KEY} appearance={CLERK_APPEARANCE}>
       <ClerkAuthBridge>{children}</ClerkAuthBridge>
     </ClerkProvider>
   );
