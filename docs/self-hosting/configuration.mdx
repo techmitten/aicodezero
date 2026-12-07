@@ -51,3 +51,63 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 <ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
   Older AI Code Zero versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>
+
+## Authentication (Clerk)
+
+Required if you want to enable [Live Agent](/features/agent) sign-in or App Store review moderation.
+
+<ParamField body="CLERK_PUBLISHABLE_KEY" type="string">
+  Your Clerk publishable key for browser sign-in.
+</ParamField>
+
+<ParamField body="CLERK_SECRET_KEY" type="string">
+  Your Clerk secret key for verifying user tokens on the server. (You can also provide `CLERK_JWT_KEY` for local JWT verification.)
+</ParamField>
+
+## Live Agent (Self-hosted E2B)
+
+Optional server-side settings for running [Live Agent](/features/agent) Linux sandboxes on your own E2B cluster. Requires Clerk authentication above.
+
+<ParamField body="E2B_API_KEY" type="string">
+  API key for your E2B cluster. Kept on the server and never sent to the browser.
+</ParamField>
+
+<ParamField body="E2B_API_URL" type="string">
+  Base URL of your E2B API endpoint.
+</ParamField>
+
+<ParamField body="E2B_SANDBOX_URL" type="string">
+  Base URL for connecting to running E2B sandboxes.
+</ParamField>
+
+<ParamField body="E2B_SANDBOX_DOMAIN" type="string">
+  Domain used for sandbox preview URLs.
+</ParamField>
+
+<ParamField body="E2B_TEMPLATE" type="string" default="base">
+  E2B sandbox template name.
+</ParamField>
+
+<ParamField body="E2B_SANDBOX_TIMEOUT_SECONDS" type="number" default="300">
+  How long an idle sandbox stays alive before automatic deletion (60–3600 seconds).
+</ParamField>
+
+<ParamField body="E2B_MAX_SANDBOXES" type="number" default="10">
+  Maximum total concurrent sandboxes allowed across the server.
+</ParamField>
+
+<ParamField body="E2B_MAX_SANDBOXES_PER_VISITOR" type="number" default="1">
+  Maximum concurrent sandboxes allowed per signed-in user.
+</ParamField>
+
+<ParamField body="E2B_TOKEN_SECRET" type="string">
+  Optional HMAC secret for signing sandbox IDs to bind them to their creator. Defaults to a key derived from `E2B_API_KEY`.
+</ParamField>
+
+<ParamField body="E2B_CF_ACCESS_CLIENT_ID" type="string">
+  Optional Cloudflare Access Service Token Client ID when `E2B_API_URL` is protected by Cloudflare Access.
+</ParamField>
+
+<ParamField body="E2B_CF_ACCESS_CLIENT_SECRET" type="string">
+  Optional Cloudflare Access Service Token Client Secret paired with `E2B_CF_ACCESS_CLIENT_ID`.
+</ParamField>

@@ -4,49 +4,50 @@ sidebarTitle: "Agent"
 description: "Chat with an assistant that has its own Linux computer: it runs code, installs packages and makes files for you to download."
 ---
 
-The **Agent** is a chat with an assistant that has its own private Linux computer. Ask it to do something rather than build a page: analyse a spreadsheet, convert files, write and test a script, look something up on the web, or work out an answer by running code. It runs the commands itself, checks the results, and saves what it makes for you to download.
+The **Agent** (also called **Live Agent**) is a chat with an assistant that has its own private Linux computer. Ask it to do something rather than build a page: analyse a spreadsheet, convert files, write and test a script, look something up on the web, or work out an answer by running code. It runs the commands itself, checks the results, and saves what it makes for you to download.
 
-The Agent runs on your own [Pollinations](/pollinations) account, so its replies and computer time are paid from your Pollen. It works in the browser version, the desktop app and the Android app.
+The Agent's replies run on your own AI provider from **Settings → AI** (see [Choose an AI provider](/ai-providers)), and its Linux computer runs in a private cloud sandbox. Using it requires signing in to an AI Code Zero account so your sandbox and files stay bound to you. It works in the browser version, the desktop app and the Android app.
 
 ## Start a chat
 
 <Steps>
   <Step title="Pick the Agent">
-    On the home page, click **Agent (its own computer)** (the robot icon) at the bottom of the prompt box. On a phone, tap the studio button until it shows the Agent.
+    On the home page, click **Agent (its own computer)** (the robot icon) at the bottom of the prompt box, or open `/live-agent` directly in your browser. On a phone, tap the studio button until it shows the Agent.
   </Step>
-  <Step title="Sign in with Pollinations">
-    The first time you switch to the Agent, AI Code Zero asks you to sign in. Click **Sign in with Pollinations** and approve AI Code Zero on the Pollinations page. Check **Run hosted sandboxes** there: it lets the Agent use a Linux computer. Choose the most Pollen AI Code Zero may spend and how many days the sign-in lasts.
+  <Step title="Sign in to AI Code Zero">
+    If you aren't signed in yet, Live Agent opens an overview page explaining what it does and how your sandbox is protected. Click **Sign in** or **Create account** to authenticate (if you already know how it works, you can also go straight to `/live-agent/signin`).
+  </Step>
+  <Step title="Choose your AI provider">
+    Make sure you have an AI provider and API key saved in **Settings → AI** (Anthropic, OpenAI, Gemini, xAI, DeepSeek or OpenRouter).
   </Step>
   <Step title="Ask for something">
     Describe the task and press **Enter**, for example "Make a CSV of the first 100 prime numbers and a chart of the gaps between them".
   </Step>
 </Steps>
 
-This is the same sign-in as **Settings → Extensions → Pollinations**. If you signed in there before without checking **Run hosted sandboxes**, the Agent asks you to sign in again.
-
 ## What happens in a chat
 
-- Each step shows in the chat: **Ran** for a command, **Read**, **Wrote** and **Edited** for files, **Searched** and **Read page** for the web. Click a step to see its output.
-- When the Agent writes a Python, JavaScript or JSON file, the file's syntax is checked. A step marked **syntax error** has a mistake, which the Agent is told about and fixes.
-- The header shows the computer: **Computer starts when needed**, **Computer running**, or **Computer deleted**. A question that needs no computer is answered without starting one.
+- Each step shows in the chat: **Ran** for a command, **Read**, **Wrote** and **Edited** for files, **Searched** and **Read page** for the web, and **Preview** when the Agent starts a live web server. Click a step to see its output.
+- When the Agent writes a Python, JavaScript or JSON file, the file's syntax is checked automatically. A step marked **syntax error** has a mistake, which the Agent is told about and fixes.
+- The header shows the computer status: **Computer starts when needed**, **Computer running**, or **Computer deleted**. A question that needs no computer is answered without starting one.
 - The Agent takes up to 25 steps for each message. If that isn't enough, it tells you what is done and what is left: say "continue" to carry on.
-- To stop it, click the square button in the prompt box. The work done so far is kept, so you can say "continue", or edit your message and resend it. While the Agent is working, the message box locks; after a stop there is a brief 10-second cooldown.
+- To stop it, click the square button in the prompt box. The work done so far is kept, so you can say "continue", or edit your message and resend it. While the Agent is working, the message box locks; there is a brief 10-second cooldown between new messages or starting a new computer.
 - If something goes wrong on the way (a command fails, a page can't be read, the computer was deleted), the Agent is told and works around it or explains what happened.
 - Under each answer, a small line shows what the message used: steps, time, and tokens.
 - Attach files with the paperclip, on the home page or in the chat, or paste them in: documents, PDFs, Word files, spreadsheets, images, data or code, up to 10 at once. Each file can be up to 10 MB (text and code files up to 4 MB). They are uploaded to your chat's Linux computer, where the Agent reads them. The Agent also sees the images you attach.
 
-The computer runs Debian Linux with Node.js, npm, Python, git and internet access. The Agent can install more with `sudo`.
+The computer runs Debian Linux with Node.js, npm, Python 3, git, curl, zip and internet access.
 
 ## Your files
 
-The Agent saves everything it makes for you in one folder, and the **Files** panel on the right lists it. (On a narrow screen, click **Files** in the header.) Click a file to download it. When the Agent links to one of these files in its reply, clicking the link downloads it too.
+The Agent saves everything it makes for you in one folder, and the **Files** panel on the right lists it. (On a narrow screen, click **Files** in the header.) Click a file to download it, or click **Download all as .zip** to download everything at once. When the Agent links to one of these files in its reply, clicking the link downloads it too.
 
-- Each download is limited to 1,000 KB. For anything bigger, ask the Agent to zip or split it.
+- Each individual file download is limited to 1,000 KB. For anything bigger, ask the Agent to zip or split it.
 - Only that folder is shown. Ask the Agent to copy anything else you want into it.
 - When the Agent saves a web project (an `index.html` page or static site) in your files, a **Publish** button appears in the header so you can put it online with [Publish](/features/publishing) the same way as any other project.
 
 <Warning>
-The computer and every file on it are deleted when the chat ends: when you click **New chat**, leave the Agent, or close the tab. It is also deleted after about 10 minutes without use. Download anything you want to keep. The Agent works only while the chat is open: closing the tab or the app, or turning off your computer, stops it.
+The computer and every file on it are deleted when the chat ends: when you click **New chat**, leave the Agent, or close the tab. It is also deleted after about 5 minutes without use. Download anything you want to keep. The Agent works only while the chat is open: closing the tab or the app, or turning off your computer, stops it.
 </Warning>
 
 ## Saved chats
@@ -55,16 +56,9 @@ Agent chats are saved as projects. Open **Projects** and pick the **Agent** filt
 
 ## Cost
 
-Everything the Agent does is paid from your Pollen, within the budget you set when you signed in:
-
-- **The AI's replies.** A typical task costs a fraction of a cent. A long chat with a lot of command output costs more, up to a few cents a message.
-- **The computer.** Pollinations charges for it in 10-minute blocks, so a computer costs at least 10 minutes once it starts, even for a short task. Using it keeps it running. A chat that needs no computer doesn't start one.
-- **The web.** Each web search and each page the Agent reads is charged by Pollinations (about $0.007 a search and $0.001 a page when this was written).
-
-Using Pollinations through AI Code Zero costs 20% more than using it directly. The extra supports AI Code Zero.
-
-If you see **used up its Pollen budget**, add Pollen on Pollinations, or sign in again with a bigger budget. If the Agent says your account is **running as many computers as it can**, close other Agent chats, or wait up to 10 minutes for unused computers to stop.
+- **The AI's replies & web tools:** billed by your own AI provider from **Settings → AI**, using your own API key.
+- **The Linux computer:** runs on AI Code Zero's sandbox cluster (free on [web.aicodezero.com](https://web.aicodezero.com) within fair-use limits, such as 1 active computer per account and hourly message caps). If you self-host AI Code Zero, you can connect your own E2B cluster in `.env` (see [Configuration](/self-hosting/configuration)).
 
 ## Privacy
 
-The computer belongs to your Pollinations account: no one else can reach it. AI Code Zero never sees your Pollinations password, and your sign-in is never written into a page. The Agent refuses harmful requests, and your messages are checked against AI Code Zero's Terms of Use before they are sent.
+Each computer is cryptographically bound to your signed-in AI Code Zero account, so no one else can reach your session or files. Your AI provider API key stays in your browser or OS keychain (forwarded per request for the Agent without being stored on the server). The Agent refuses harmful requests, and your messages are checked against AI Code Zero's Terms of Use before they are sent.

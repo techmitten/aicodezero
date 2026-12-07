@@ -59,7 +59,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 
 ### Agente
 - **Un asistente con su propio ordenador** — Elige **Agent** en la página de inicio para chatear con un asistente que ejecuta código, instala paquetes y trabaja con archivos en un ordenador Linux privado. Descarga lo que crea desde el panel Archivos.
-- **Funciona con tu propio Pollen** — Inicia sesión con tu cuenta de [Pollinations](https://pollinations.ai) y marca **Machines**; las respuestas del agente y el tiempo de ordenador se pagan con tu Pollen. El ordenador se elimina al terminar el chat. [Más información](https://docs.aicodezero.com/features/agent).
+- **Tu propia clave de IA, sandbox privado en la nube** — Inicia sesión con una cuenta de AI Code Zero y usa tu propio proveedor de IA desde **Settings → AI**. El ordenador se elimina al terminar el chat o tras unos 5 minutos de inactividad. [Más información](https://docs.aicodezero.com/features/agent).
 
 ### Importación, exportación y publicación
 - **Exportación flexible** — Descarga cualquier proyecto como un archivo HTML autónomo o exporta proyectos de App Studio como una base de código completa en React + Vite.
