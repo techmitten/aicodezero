@@ -4,12 +4,13 @@ import { Check, CircleAlert, CloudUpload, ExternalLink, Globe, ImagePlus, Loader
 import Modal, { ModalCloseButton } from './Modal';
 import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON, Switch } from './SettingControls';
 import {
-  MAX_HOST_LENGTH, SURGE_SUFFIX, dnsRecordsFor, isCustomHost, latestPreviewUrl, normalizeSiteHost, siteHost, siteUrl, loadFavicon, loadProtected, loadPublishedName, loadPwa, loadSearchable, saveFavicon, saveProtected, savePublishedName, savePwa, saveSearchable, suggestSurgeName,
+  MAX_HOST_LENGTH, SURGE_SUFFIX, dnsRecordsFor, isCustomHost, latestPreviewUrl, normalizeSiteHost, siteHost, siteUrl, loadFavicon, loadProtected, loadPublishedName, loadPwa, loadRemix, loadSearchable, saveFavicon, saveProtected, savePublishedName, savePwa, saveRemix, saveSearchable, suggestSurgeName,
   surgeLogin, surgePublish, surgeSignOut, surgeStatus, surgeUnpublish,
 } from '../lib/surge';
 import { addNoIndex } from '../lib/seo';
 import { inlineTailwind } from '../lib/tailwindBuild';
 import { buildPwaManifest, buildServiceWorker, defaultPwaIconBase64, injectPwaPrompt } from '../lib/pwa';
+import { REMIX_MANIFEST_PATH, buildRemixManifest, injectRemixWidget } from '../lib/remix';
 import { MIN_GATE_PASSWORD_LENGTH, checkGatePassword } from '../lib/passwordGate';
 import { shareLinks } from '../lib/share';
 import { bytesToBase64, collectSiteImages, pointAtCopies } from '../lib/siteImages';
@@ -162,7 +163,7 @@ function OptionRow({ id, icon: Icon, title, description, checked, onChange, disa
 // manage steps. The password is never saved here: Update site asks for it
 // again. The pages are encrypted before upload (lib/passwordGate.js), so the
 // password isn't in the published files and neither is the project's code.
-function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, locked, onLocked, password, onPassword, confirm, onConfirm, wasProtected, disabled }) {
+function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, remix, onRemix, locked, onLocked, password, onPassword, confirm, onConfirm, wasProtected, disabled }) {
   return (
     <div className="divide-y divide-slate-200/80">
       <SiteIconRow icon={icon} onIcon={onIcon} disabled={disabled} />
@@ -189,6 +190,19 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, lo
         checked={pwa}
         onChange={onPwa}
         disabled={disabled}
+      />
+      <OptionRow
+        id="opt-remix"
+        icon={Sparkles}
+        title="Show “Remix on AI Code Zero” widget"
+        description={locked
+          ? 'Password-protected sites don’t include the remix widget so your code stays encrypted.'
+          : remix
+            ? 'Adds a “Remix on AI Code Zero” button so visitors can open a copy of this project in AI Code Zero.'
+            : 'No remix widget is added to your published site.'}
+        checked={remix && !locked}
+        onChange={onRemix}
+        disabled={disabled || locked}
       />
       <OptionRow
         id="opt-lock"
@@ -273,6 +287,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
   const [favicon, setFavicon] = useState(() => loadFavicon(projectId));
   const [searchable, setSearchable] = useState(() => loadSearchable(projectId));
   const [pwaPrompt, setPwaPrompt] = useState(() => loadPwa(projectId));
+  const [remixWidget, setRemixWidget] = useState(() => loadRemix(projectId));
   // Never stored: only whether the site is protected is remembered.
   const [locked, setLocked] = useState(() => loadProtected(projectId));
   const wasLocked = useRef(locked).current;
@@ -363,11 +378,17 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     if (from === 'ready') setStep('publishing');
     // Swap the Tailwind CDN for the CSS it generates (lib/tailwindBuild.js).
     const pages = await inlineTailwind(await buildFiles());
+    // Snapshot clean pages before injecting noindex, PWA prompt, or Remix widget.
+    const cleanPages = { ...pages };
     if (!searchable || locked) {
       for (const name of Object.keys(pages)) if (name.endsWith('.html')) pages[name] = addNoIndex(pages[name]);
     }
     if (pwaPrompt) {
       for (const name of Object.keys(pages)) if (name.endsWith('.html')) pages[name] = injectPwaPrompt(pages[name], { projectName });
+    }
+    if (remixWidget && !locked) {
+      const targetUrl = siteUrl(clean);
+      for (const name of Object.keys(pages)) if (name.endsWith('.html')) pages[name] = injectRemixWidget(pages[name], { fallbackOrigin: targetUrl });
     }
     const { images } = await collectSiteImages(pages);
     // The user's own images (My images) are already at images/<name> in the pages.
@@ -386,6 +407,9 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     if (pwaPrompt) {
       extras['manifest.webmanifest'] = buildPwaManifest(projectName);
       extras['sw.js'] = buildServiceWorker();
+    }
+    if (remixWidget && !locked) {
+      extras[REMIX_MANIFEST_PATH] = buildRemixManifest({ projectName, studioMode, files: cleanPages });
     }
     const result = await surgePublish(
       clean,
@@ -410,6 +434,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     saveSearchable(projectId, searchable);
     saveProtected(projectId, locked);
     savePwa(projectId, pwaPrompt);
+    saveRemix(projectId, remixWidget);
     setSitePassword('');
     setSiteConfirm('');
     setPublished(stored);
@@ -431,6 +456,11 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
   const changePwaPrompt = (enabled) => {
     setPwaPrompt(enabled);
     savePwa(projectId, enabled);
+  };
+
+  const changeRemixWidget = (enabled) => {
+    setRemixWidget(enabled);
+    saveRemix(projectId, enabled);
   };
 
   const publish = (event) => {
@@ -475,6 +505,8 @@ export default function PublishDialog({ projectId, projectName, buildFiles, gall
     onSearchable: changeSearchable,
     pwa: pwaPrompt,
     onPwa: changePwaPrompt,
+    remix: remixWidget,
+    onRemix: changeRemixWidget,
     locked,
     onLocked: setLocked,
     password: sitePassword,

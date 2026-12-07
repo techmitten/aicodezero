@@ -36,6 +36,7 @@ import { createAppUnsplashApi } from '../../electron/server/unsplashApi.js';
 import { createAppModerationApi } from '../../electron/server/moderationApi.js';
 import { createAppStoreApi } from '../../electron/server/storeApi.js';
 import { handleSeoScanApi } from '../../electron/server/seoScanApi.js';
+import { createRemixApi } from '../../electron/server/remixApi.js';
 import { withSavedProvider } from '../../electron/server/savedProvider.js';
 import { logError } from './errorLog.js';
 import { bytesToBase64 as toBase64 } from './siteImages.js';
@@ -191,6 +192,7 @@ export async function installAndroidApi() {
     // App Store reviews, kept by AI Code Zero's hosted server (storeApi.js).
     ['/api/store', (request) => storeApi(request, ENV)],
     ['/api/seo/scan', (request) => handleSeoScanApi(request, ENV, { fetch: nativeFetch })],
+    ['/api/remix', (request) => createRemixApi({ fetchImpl: nativeFetch })(request)],
   ];
   const routeFor = (url) => (url.origin === window.location.origin
     ? routes.find(([path]) => url.pathname === path || url.pathname.startsWith(`${path}/`))?.[1]
@@ -242,6 +244,13 @@ const nextFrames = () => new Promise((resolve) => requestAnimationFrame(() => re
 // send the app to the background (projects are already saved).
 export async function installAndroidBackButton() {
   const { App } = await import('@capacitor/app');
+  // Forward `aicodezero://remix?url=...` deep links to the React app.
+  await App.addListener('appUrlOpen', ({ url }) => {
+    if (url) window.dispatchEvent(new CustomEvent('aicodezero:remix', { detail: url }));
+  });
+  App.getLaunchUrl().then((res) => {
+    if (res?.url) window.dispatchEvent(new CustomEvent('aicodezero:remix', { detail: res.url }));
+  }).catch(() => {});
   let busy = false;
   await App.addListener('backButton', async () => {
     if (busy) return;

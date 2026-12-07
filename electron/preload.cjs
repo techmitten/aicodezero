@@ -50,5 +50,13 @@ if (window.location.protocol === 'appblips:') {
       open: call('desktop:folder:open'),
       choose: call('desktop:folder:choose'),
     },
+    remix: {
+      takePending: call('desktop:remix:pending'),
+      onOpen: (listener) => {
+        const handler = (_event, url) => listener(url);
+        ipcRenderer.on('desktop:remix', handler);
+        return () => ipcRenderer.removeListener('desktop:remix', handler);
+      },
+    },
   });
 }

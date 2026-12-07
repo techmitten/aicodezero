@@ -190,8 +190,8 @@ const decodeImages = (images) => {
   return entries;
 };
 
-// Extra text files: SEO connector (sitemap.xml, robots.txt) and PWA (manifest, service worker).
-const EXTRA_FILE_NAMES = ['sitemap.xml', 'robots.txt', 'manifest.webmanifest', 'manifest.json', 'sw.js'];
+// Extra text files: SEO connector (sitemap.xml, robots.txt), PWA (manifest, service worker), and Remix manifest.
+const EXTRA_FILE_NAMES = ['sitemap.xml', 'robots.txt', 'manifest.webmanifest', 'manifest.json', 'sw.js', 'aicodezero-remix.json'];
 const MAX_EXTRA_BYTES = 200_000;
 
 // { name: text } -> [{ name, data }], or an error message.
@@ -200,7 +200,8 @@ const decodeExtras = (extras) => {
   if (!extras || typeof extras !== 'object' || Array.isArray(extras)) return 'This project has a file that can’t be published.';
   const entries = [];
   for (const [name, text] of Object.entries(extras)) {
-    if (!EXTRA_FILE_NAMES.includes(name) || typeof text !== 'string' || text.length > MAX_EXTRA_BYTES) return 'This project has a file that can’t be published.';
+    const limit = name === 'aicodezero-remix.json' ? MAX_FILES_BYTES + 4096 : MAX_EXTRA_BYTES;
+    if (!EXTRA_FILE_NAMES.includes(name) || typeof text !== 'string' || text.length > limit) return 'This project has a file that can’t be published.';
     entries.push({ name: `site/${name}`, data: text });
   }
   return entries;

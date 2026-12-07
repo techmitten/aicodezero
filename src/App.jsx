@@ -21,6 +21,7 @@ import SplashScreen from './components/SplashScreen';
 import UpdateNotice from './components/UpdateNotice';
 const DesktopOnboarding = lazy(() => import('./components/DesktopOnboarding'));
 import { BUNDLED_LEGAL_DATES, fetchLegalDates, loadAgreement, needsAgreement, saveAgreement } from './lib/legal';
+import { fetchRemixProject, parseRemixUrl } from './lib/remix';
 
 const loadSettingsModal = () => import('./components/SettingsModal');
 const SettingsModal = lazy(loadSettingsModal);
@@ -2925,6 +2926,104 @@ export default function App({ coldStart = false }) {
     setIsImportSiteOpen(false);
   };
 
+  // Opens a copy of a published project triggered by a "Remix on AI Code Zero"
+  // widget (`?remix=<url>` on web, or `aicodezero://remix?url=<url>` on desktop/Android).
+  const remixInFlightRef = useRef(false);
+  const myProjectsRef = useRef(myProjects);
+  myProjectsRef.current = myProjects;
+  const resetCurrentWorkspaceRef = useRef(null);
+  const handleRemixFromUrl = useCallback(async (rawInput) => {
+    const sourceUrl = parseRemixUrl(rawInput);
+    if (!sourceUrl || remixInFlightRef.current) return;
+    remixInFlightRef.current = true;
+    setIsResumingProject(true);
+    try {
+      const remixed = await fetchRemixProject(sourceUrl);
+      const baseName = `${remixed.name} (Remix)`;
+      let uniqueName = baseName;
+      for (let n = 2; isProjectNameTaken(myProjectsRef.current, uniqueName); n += 1) {
+        uniqueName = `${remixed.name} (Remix ${n})`;
+      }
+      const mode = remixed.studioMode || 'app';
+      const projectId = Date.now().toString();
+      const sessionId = newChatSessionId();
+      const pageCount = Object.keys(remixed.files).length;
+      const version = {
+        id: Date.now(),
+        prompt: `Remixed ${remixed.name}`,
+        files: remixed.files,
+        timestamp: new Date().toLocaleTimeString(),
+        editMode: 'import',
+        editSummary: 'Remixed project',
+        reply: `Opened a remix copy of **${remixed.name}** (${pageCount === 1 ? '1 page' : `${pageCount} pages`}). It’s ready to edit — describe any changes you’d like below.`,
+        chatMode: 'build',
+        sessionId,
+      };
+      flushSync(() => {
+        resetCurrentWorkspaceRef.current?.(mode);
+        setCurrentProjectId(projectId);
+        setCurrentChatSessionId(sessionId);
+        setProjectName(uniqueName);
+        setFiles(remixed.files);
+        setActivePage(LANDING_PAGE);
+        setGalleryImages([]);
+        setVersions([version]);
+        setCurrentVersionIndex(0);
+        setHasSentFirstPrompt(true);
+        setIsResumingProject(false);
+      });
+      await saveProjectRef.current({
+        versionsToSave: [version],
+        indexToSave: 0,
+        nameToSave: uniqueName,
+        idToSave: projectId,
+        chatContextStartToSave: 0,
+        sessionIdToSave: sessionId,
+        studioModeToSave: mode,
+        imagesToSave: [],
+      });
+    } catch (err) {
+      console.error('[remix] failed to open project:', err);
+      setIsResumingProject(false);
+    } finally {
+      remixInFlightRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    // 1. Web: `?remix=<encodedUrl>` query parameter.
+    if (window.location.search && parseRemixUrl(window.location.search)) {
+      const search = window.location.search;
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('remix');
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      handleRemixFromUrl(search);
+    }
+
+    // 2. Desktop (Electron): pending or live `aicodezero://remix?url=...` deep links.
+    const desktopRemix = window.aicodezeroDesktop?.remix;
+    let unsubscribeDesktop;
+    if (desktopRemix) {
+      desktopRemix.takePending?.().then((url) => {
+        if (url) handleRemixFromUrl(url);
+      }).catch(() => {});
+      unsubscribeDesktop = desktopRemix.onOpen?.((url) => {
+        if (url) handleRemixFromUrl(url);
+      });
+    }
+
+    // 3. Android (Capacitor): custom event dispatched from `appUrlOpen` / `getLaunchUrl`.
+    const onAndroidRemix = (event) => {
+      if (event?.detail) handleRemixFromUrl(event.detail);
+    };
+    window.addEventListener('aicodezero:remix', onAndroidRemix);
+
+    return () => {
+      unsubscribeDesktop?.();
+      window.removeEventListener('aicodezero:remix', onAndroidRemix);
+    };
+  }, [handleRemixFromUrl]);
+
   // The project back as a .zip, every file at its original path. The lockfile
   // is exported as imported, so if the AI changed package.json the user is
   // told to run `npm install` (not `npm ci`) first.
@@ -3215,6 +3314,7 @@ export default function App({ coldStart = false }) {
     // what suppresses the resume behavior.
     markStartFresh();
   };
+  resetCurrentWorkspaceRef.current = resetCurrentWorkspace;
 
   // Deleting the currently-open project also clears the workspace.
   const handleDeleteProject = async (project) => {

@@ -13,6 +13,7 @@ import { blobBytes, blobText, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { normalizeGallery } from '../lib/galleryImages';
 import { normalizeSeoProfile } from '../lib/seo';
 import { normalizeChatUsage } from '../lib/tokenUsage';
+import { parseRemixUrl } from '../lib/remix';
 import { logError, logWarn } from '../lib/errorLog';
 
 // Imported codebases save versions as file-hash trees with the text in the
@@ -288,8 +289,9 @@ export default function useProjects({ workspace }) {
         // project. Stays set until a project is adopted or they go back, so
         // reloads keep showing the home page for the whole new-app flow.
         const startFresh = isStartFresh();
+        const hasRemixParam = typeof window !== 'undefined' && Boolean(parseRemixUrl(window.location.search));
 
-        if (!currentProjectId && !startFresh) {
+        if (!currentProjectId && !startFresh && !hasRemixParam) {
           const lastProjectId = safeStorage('local')?.getItem('orion-current-project-id') ?? null;
           const idToLoad = (lastProjectId && projects.some((p) => p.id === lastProjectId))
             ? lastProjectId

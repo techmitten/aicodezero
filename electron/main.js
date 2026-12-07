@@ -42,6 +42,8 @@ const handleModerationApi = createAppModerationApi();
 // App Store reviews are kept by the hosted server too (storeApi.js).
 const handleStoreApi = createAppStoreApi();
 import { handleSeoScanApi } from './server/seoScanApi.js';
+import { createRemixApi } from './server/remixApi.js';
+const handleRemixApi = createRemixApi();
 import { resolveAddresses } from './server/dnsLookup.js';
 import { withSavedProvider } from './server/savedProvider.js';
 import { createUpdater } from './updater.js';
@@ -271,6 +273,8 @@ async function handleAppRequest(request) {
         return withSecurityHeaders(await handleStoreApi(request, process.env));
       case '/api/seo/scan':
         return withSecurityHeaders(await handleSeoScanApi(request, process.env, { lookup: resolveAddresses }));
+      case '/api/remix':
+        return withSecurityHeaders(await handleRemixApi(request));
       default:
         if (request.method !== 'GET' && request.method !== 'HEAD') {
           return new Response('Method not allowed', { status: 405, headers: SECURITY_HEADERS });
@@ -335,6 +339,12 @@ function registerIpc() {
     const error = await shell.openPath(target || projectStore.root);
     if (error) throw new Error(error);
   });
+  handle('desktop:remix:pending', () => {
+    const url = pendingRemixUrl;
+    pendingRemixUrl = '';
+    return url;
+  });
+
   // Returns { changed, root, moved }. The renderer reloads after a change, so
   // its in-memory copy is rebuilt from the new folder.
   handle('desktop:folder:choose', async () => {
@@ -571,7 +581,31 @@ function buildMenu() {
 process.on('uncaughtExceptionMonitor', (err, origin) => console.error(`[main] ${origin}:`, err));
 process.on('unhandledRejection', (reason) => console.error('[main] Unhandled promise rejection:', reason));
 
-app.on('second-instance', () => {
+// Pending deep-link URL (`aicodezero://remix?url=...`) received before the
+// renderer finished loading.
+let pendingRemixUrl = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith('aicodezero://')) || '';
+
+function deliverRemixUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.startsWith('aicodezero://')) return;
+  if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isLoading()) {
+    mainWindow.webContents.send('desktop:remix', rawUrl);
+  } else {
+    pendingRemixUrl = rawUrl;
+  }
+}
+
+app.on('open-url', (event, rawUrl) => {
+  event.preventDefault();
+  deliverRemixUrl(rawUrl);
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+
+app.on('second-instance', (_event, argv) => {
+  const link = Array.isArray(argv) ? argv.find((arg) => typeof arg === 'string' && arg.startsWith('aicodezero://')) : '';
+  if (link) deliverRemixUrl(link);
   if (!mainWindow) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
@@ -634,6 +668,9 @@ app.whenReady().then(() => {
   });
 
   protocol.handle(SCHEME, handleAppRequest);
+  if (app.isPackaged) {
+    app.setAsDefaultProtocolClient('aicodezero');
+  }
   registerIpc();
   buildMenu();
 

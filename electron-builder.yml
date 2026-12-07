@@ -9,6 +9,10 @@
 appId: com.appblips.desktop
 productName: AI Code Zero
 copyright: Copyright © 2026 TechMitten
+protocols:
+  - name: AI Code Zero
+    schemes:
+      - aicodezero
 directories:
   output: dist-desktop
   buildResources: build

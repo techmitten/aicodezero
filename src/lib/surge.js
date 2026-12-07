@@ -186,6 +186,33 @@ export const savePwa = (projectId, enabled) => {
   } catch { /* not remembered */ }
 };
 
+// Whether a project's published site includes the "Remix on AI Code Zero"
+// widget and remix manifest. Enabled by default.
+const REMIX_KEY = 'orion-surge-remix';
+
+const loadRemixMap = () => {
+  try {
+    const parsed = JSON.parse(safeStorage('local')?.getItem(REMIX_KEY) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+export const loadRemix = (projectId) => {
+  if (!projectId) return true;
+  const stored = loadRemixMap()[projectId];
+  return typeof stored === 'boolean' ? stored : true;
+};
+
+export const saveRemix = (projectId, enabled) => {
+  if (!projectId) return;
+  const map = { ...loadRemixMap(), [projectId]: enabled === true };
+  try {
+    safeStorage('local')?.setItem(REMIX_KEY, JSON.stringify(map));
+  } catch { /* not remembered: defaults to on next time */ }
+};
+
 // Per custom domain, what the Publish window remembers about getting its
 // certificate, so closing and reopening it doesn't start over:
 //   connectedAt    when its DNS was first seen pointing at Surge

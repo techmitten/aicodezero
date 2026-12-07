@@ -32,6 +32,8 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
+import { createRemixApi } from './electron/server/remixApi.js';
+const handleRemixApi = createRemixApi();
 import { createAppStoreApi } from './electron/server/storeApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
@@ -230,6 +232,14 @@ const server = createServer((req, res) => {
   if (req.url === '/api/seo/scan') {
     toFetchRequest(req, res)
       .then((request) => handleSeoScanApi(request, process.env, { lookup: resolveAddresses }))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
+  if (req.url === '/api/remix' || req.url.startsWith('/api/remix?')) {
+    toFetchRequest(req, res)
+      .then((request) => handleRemixApi(request))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;
