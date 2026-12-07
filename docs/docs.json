@@ -19,6 +19,7 @@
               "introduction",
               "quickstart-browser",
               "quickstart-desktop",
+              "quickstart-pinokio",
               "quickstart-source",
               "self-hosting/docker",
               "ai-providers"
