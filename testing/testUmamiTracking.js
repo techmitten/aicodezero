@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 assert.ok(html.includes('https://umami.techmitten.com/script.js'), 'contains Umami script URL');
-assert.ok(html.includes('d5b8a23c-5f0b-41ee-a4b1-508e45512d23'), 'contains Umami website ID');
+assert.ok(html.includes('1b8b95d1-0a84-4fb3-a58a-dafe3a47b598'), 'contains Umami website ID');
 assert.ok(!html.includes('clarity.ms'), 'does not contain Microsoft Clarity');
 assert.ok(!html.includes('orion-cookie-consent'), 'does not gate Umami behind cookie consent');
 
@@ -52,7 +52,7 @@ function runWithMocks(win) {
   assert.equal(appended.length, 1);
   assert.equal(appended[0].defer, true);
   assert.equal(appended[0].src, 'https://umami.techmitten.com/script.js');
-  assert.equal(appended[0].getAttribute('data-website-id'), 'd5b8a23c-5f0b-41ee-a4b1-508e45512d23');
+  assert.equal(appended[0].getAttribute('data-website-id'), '1b8b95d1-0a84-4fb3-a58a-dafe3a47b598');
 }
 
 // 2. Desktop app via window.aicodezeroDesktop: should not inject
