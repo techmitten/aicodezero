@@ -24,7 +24,7 @@
 //   npx wrangler d1 execute appblips --remote --command "UPDATE store_reviews SET status = 'approved', hidden = 0 WHERE id = <id>"
 //
 // Fetch primitives only, like the other handlers.
-import { verifyToken } from '@clerk/backend';
+import { readBearerToken, verifyClerkBearer as verifyClerkToken } from './clerkAuth.js';
 import { isForeignOrigin } from './chatProxy.js';
 import { checkTextWithKey, moderationKey } from './moderationApi.js';
 
@@ -99,37 +99,9 @@ const adminReview = (row) => ({
   updatedAt: String(row.updated_at || row.created_at || ''),
 });
 
-const readBearerToken = (request) => {
-  const auth = request.headers.get('authorization') || '';
-  return /^Bearer\s+/i.test(auth) ? auth.replace(/^Bearer\s+/i, '').trim() : '';
-};
-
 const parseList = (value) => new Set(String(value || '').split(',').map((s) => s.trim()).filter(Boolean));
 
-async function verifyClerkBearer(request, env) {
-  const rawJwtKey = String(env?.CLERK_JWT_KEY ?? '').trim().replace(/\\n/g, '\n');
-  const jwtKey = rawJwtKey.includes('-----END') ? rawJwtKey : '';
-  const secretKey = String(env?.CLERK_SECRET_KEY ?? '').trim();
-  if (!jwtKey && !secretKey) return { unconfigured: true };
-  const token = readBearerToken(request);
-  if (!token) return null;
-  try {
-    const payload = await verifyToken(token, {
-      ...(jwtKey ? { jwtKey } : {}),
-      ...(secretKey ? { secretKey } : {}),
-    });
-    if (!payload?.sub) return null;
-    return {
-      userId: String(payload.sub),
-      email: typeof payload.email === 'string' ? payload.email : '',
-      orgRole: typeof payload.org_role === 'string' ? payload.org_role : '',
-      claims: payload,
-    };
-  } catch (err) {
-    console.warn('[store] Clerk token verification failed:', err?.message || err);
-    return null;
-  }
-}
+const verifyClerkBearer = (request, env) => verifyClerkToken(request, env, { logPrefix: '[store]' });
 
 async function fetchClerkPrimaryEmail(userId, secretKey, fetchImpl) {
   if (!secretKey || !userId) return '';

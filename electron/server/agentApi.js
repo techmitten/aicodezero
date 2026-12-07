@@ -17,6 +17,7 @@
 import { isNewAgentTask } from './moderationPass.js';
 import { AGENT_MAX_STEPS, compactConversation, sanitizeMessages } from './agentContext.js';
 import { isForeignOrigin } from './chatProxy.js';
+import { verifyClerkBearer } from './clerkAuth.js';
 import { resolveUserProvider, applyProviderSettings, providerLabel, defaultBuildMaxTokens } from './providers.js';
 import { callAnthropic } from './anthropic.js';
 import { handleWebToolsApi } from './webToolsApi.js';
@@ -285,15 +286,20 @@ const retryAfterSeconds = (headers) => {
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
 };
 
-// GET /api/agent: whether Settings → AI has a provider and the server has E2B.
-const agentStatus = (userProvider, env) => {
+// GET /api/agent: whether the user is signed in with Clerk, Settings → AI has
+// a provider, and the server has E2B configured.
+const agentStatus = (userProvider, env, auth = null) => {
   const fromBrowserKey = Boolean(userProvider?.hasKey && userProvider?.id);
   const resolved = !fromBrowserKey && userProvider ? resolveUserProvider(userProvider) : null;
   const hasProvider = fromBrowserKey || Boolean(resolved && !resolved.error);
   const providerId = fromBrowserKey ? userProvider.id : (resolved && !resolved.error ? resolved.id : '');
   const hasSandbox = isE2bConfigured(env);
+  const authConfigured = !auth?.unconfigured;
+  const signedIn = Boolean(auth?.userId);
   return json({
-    ready: hasProvider && hasSandbox,
+    ready: signedIn && hasProvider && hasSandbox,
+    signedIn,
+    authConfigured,
     hasProvider,
     hasSandbox,
     providerLabel: providerId ? providerLabel(providerId) : '',
@@ -904,22 +910,32 @@ const readBodyText = async (request, limit) => {
   return new TextDecoder().decode(all);
 };
 
+const verifyAgentClerk = (request, env) => verifyClerkBearer(request, env, { logPrefix: '[agent]' });
+
 // Top-level handler for /api/agent, /api/agent/chat, /api/agent/computer.
 // `userProvider` is the active provider from Settings → AI (attached via
-// withSavedProvider or providerKeys.active()).
+// withSavedProvider or providerKeys.active()). All requests authenticate via
+// Clerk Bearer token; sandbox ownership and abuse limits are bound to the
+// authenticated Clerk user ID (`clerk:<userId>`).
 export async function handleAgentApi(request, env = {}, {
   userProvider = null, e2b = null, fetchImpl = (...args) => fetch(...args), log = console,
   allowAgent = null, sandboxLimiter = null, visitor = 'local', verifyAgentPass = null,
+  authenticate = verifyAgentClerk,
 } = {}) {
   if (isForeignOrigin(request, env)) return fail(403, 'Not allowed.');
   const path = new URL(request.url).pathname.replace(/\/+$/, '');
   if (path === '/api/agent') {
     if (request.method !== 'GET') return fail(405, 'Method not allowed.');
-    return agentStatus(userProvider, env);
+    const auth = await authenticate(request, env);
+    return agentStatus(userProvider, env, auth);
   }
   const handlers = { '/api/agent/chat': handleChat, '/api/agent/computer': handleComputer };
   if (!handlers[path]) return fail(404, 'Not found.');
   if (request.method !== 'POST') return fail(405, 'Method not allowed.');
+  const auth = await authenticate(request, env);
+  if (auth?.unconfigured) return fail(503, 'Live Agent sign-in is not configured on this server.');
+  if (!auth?.userId) return fail(401, 'Sign in to use Live Agent.', { signIn: true });
+  const authedVisitor = `clerk:${auth.userId}`;
   if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return fail(400, 'Invalid request.');
   let text;
   try { text = await readBodyText(request, MAX_AGENT_BODY_BYTES); } catch { return fail(400, 'The request could not be read.'); }
@@ -938,7 +954,7 @@ export async function handleAgentApi(request, env = {}, {
       }
     }
     if (isNewAgentTask(body.messages)) {
-      const blocked = await enforceAgentAbuse(allowAgent, visitor);
+      const blocked = await enforceAgentAbuse(allowAgent, authedVisitor);
       if (blocked) return blocked;
     }
   }
@@ -951,7 +967,7 @@ export async function handleAgentApi(request, env = {}, {
       log,
       allowAgent,
       sandboxLimiter,
-      visitor,
+      visitor: authedVisitor || visitor,
       signal: request.signal || null,
     });
   } catch (err) {

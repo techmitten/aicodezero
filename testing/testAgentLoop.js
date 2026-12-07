@@ -131,7 +131,7 @@ const world = ({ model, machine = {}, allowAgent = null, page = null } = {}) => 
         method: init.method || 'GET',
         headers: { origin: ORIGIN, ...init.headers },
         body: init.body,
-      }), ENV, { userProvider: USER_PROVIDER, e2b, fetchImpl: upstreamFetch, allowAgent, visitor: 'visitor' });
+      }), ENV, { userProvider: USER_PROVIDER, e2b, fetchImpl: upstreamFetch, allowAgent, visitor: 'visitor', authenticate: async () => ({ userId: 'visitor' }) });
     })();
     if (!init.signal) return answer;
     return new Promise((resolve, reject) => {
@@ -281,7 +281,7 @@ test('a request that never reached the host is sent again, also the first one of
     allowAgent,
     page: async (request, n) => {
       if (n !== 1) return null;
-      await allowAgent('visitor');
+      await allowAgent('clerk:visitor');
       lost += 1;
       throw new TypeError('Failed to fetch');
     },
@@ -412,7 +412,7 @@ test('a computer that is gone is the agent’s to recover from, not the end of t
     model: (body, n) => (n <= 2 ? calls(['run_command', { command: 'ls outputs' }]) : { content: 'The earlier files were lost with the old computer; I rebuilt them.' }),
     machine: { connect_sandbox: (args) => (args.sandboxId === 'sb-old' ? Object.assign(new Error('Sandbox sb-old not found'), { status: 404 }) : null) },
   });
-  const oldSigned = await signSandboxId('sb-old', 'visitor', ENV.E2B_TOKEN_SECRET);
+  const oldSigned = await signSandboxId('sb-old', 'clerk:visitor', ENV.E2B_TOKEN_SECRET);
   const { result, computer, events } = run({ computer: { sandboxId: oldSigned } });
   const convo = await result;
   assert.match(convo[2].content, /^Error: Your computer was deleted[^]*A new, empty computer starts with your next tool call/);

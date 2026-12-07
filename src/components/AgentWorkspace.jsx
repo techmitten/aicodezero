@@ -25,6 +25,7 @@ import { loadPublishedName } from '../lib/surge';
 import { buildAgentPublishBundle, findAgentPublishPlan } from '../lib/agentPublish';
 import { crawlExtraFiles } from '../lib/seo';
 import { pageNames } from '../lib/pages';
+import { useStoreAuth } from '../lib/store/authContext';
 
 const PublishDialog = lazy(() => import('./PublishDialog'));
 
@@ -333,6 +334,7 @@ const settleSteps = (list) => list
     : item));
 
 export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, projectName = '', onSave = null, onNewChat = null, onOpenSettings = null }) {
+  const auth = useStoreAuth();
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
@@ -769,11 +771,14 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     try {
       const status = await agentStatus({ cached: true });
       if (!mine()) return;
-      if (!status.hasProvider || !status.hasSandbox) {
+      if (status.signedIn === false || !status.hasProvider || !status.hasSandbox) {
         cooldownUntilRef.current = 0;
         setCooldownSeconds(0);
         waitingRef.current = { text, attached, keptAttachment: activeAttachment };
-        setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: true });
+        setSetupNotice({
+          kind: status.signedIn === false ? 'auth' : (!status.hasProvider ? 'provider' : 'sandbox'),
+          waiting: true,
+        });
         return;
       }
       waitingRef.current = null;
@@ -890,7 +895,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
           setRightTab('files');
         }
         addItem({ kind: 'error', text: err?.message || 'Something went wrong.' });
-        if (err instanceof AgentError && err.needsProvider) setSetupNotice({ kind: 'provider', waiting: false });
+        if (err instanceof AgentError && err.signIn) setSetupNotice({ kind: 'auth', waiting: false });
+        else if (err instanceof AgentError && err.needsProvider) setSetupNotice({ kind: 'provider', waiting: false });
         if (err instanceof AgentError && err.cooldown && err.retryAfterSeconds > 0) startCooldown(err.retryAfterSeconds * 1000);
       }
       repairMessages();
@@ -937,19 +943,25 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     let active = true;
     agentStatus().then((status) => {
       if (!active) return;
-      if (!status.hasProvider || !status.hasSandbox) {
-        setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: false });
+      if (status.signedIn === false || !status.hasProvider || !status.hasSandbox) {
+        setSetupNotice({
+          kind: status.signedIn === false ? 'auth' : (!status.hasProvider ? 'provider' : 'sandbox'),
+          waiting: false,
+        });
       }
     });
     return () => { active = false; };
   }, [initialPrompt, initialAttachments]);
 
-  // Retry after configuring Settings → AI: a held message goes out.
+  // Retry after signing in or configuring Settings → AI: a held message goes out.
   const onRetrySetup = async () => {
     forgetAgentStatus();
     const status = await agentStatus();
-    if (!status.hasProvider || !status.hasSandbox) {
-      setSetupNotice({ kind: !status.hasProvider ? 'provider' : 'sandbox', waiting: Boolean(waitingRef.current) });
+    if (status.signedIn === false || !status.hasProvider || !status.hasSandbox) {
+      setSetupNotice({
+        kind: status.signedIn === false ? 'auth' : (!status.hasProvider ? 'provider' : 'sandbox'),
+        waiting: Boolean(waitingRef.current),
+      });
       return;
     }
     setSetupNotice(null);
@@ -1216,18 +1228,31 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                 <LockKeyhole size={16} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-semibold">
-                    {setupNotice.kind === 'provider'
-                      ? 'Configure an AI provider in Settings → AI'
-                      : 'Live Agent sandbox is not configured'}
+                    {setupNotice.kind === 'auth'
+                      ? 'Sign in to use Live Agent'
+                      : setupNotice.kind === 'provider'
+                        ? 'Configure an AI provider in Settings → AI'
+                        : 'Live Agent sandbox is not configured'}
                   </p>
                   <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                    {setupNotice.kind === 'provider'
-                      ? 'The Live Agent uses the AI provider and API key from Settings → AI. Add a provider, then click Retry.'
-                      : 'This server does not have E2B_API_KEY configured for Live Agent sandboxes.'}
+                    {setupNotice.kind === 'auth'
+                      ? 'Your session has ended or requires authentication. Sign in with your account to continue using Live Agent.'
+                      : setupNotice.kind === 'provider'
+                        ? 'The Live Agent uses the AI provider and API key from Settings → AI. Add a provider, then click Retry.'
+                        : 'This server does not have E2B_API_KEY configured for Live Agent sandboxes.'}
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {setupNotice.kind === 'auth' && auth.enabled && (
+                  <button
+                    type="button"
+                    onClick={auth.openSignIn}
+                    className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-slate-900 px-3 text-xs font-medium text-white hover:bg-slate-800 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"
+                  >
+                    Sign in
+                  </button>
+                )}
                 {setupNotice.kind === 'provider' && onOpenSettings && (
                   <button
                     type="button"

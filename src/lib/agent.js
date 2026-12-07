@@ -19,26 +19,51 @@ const COMPUTER = '/api/agent/computer';
 
 export const createComputer = () => ({ sandboxId: '' });
 
+// Clerk Bearer token provider, wired by StoreAuthProvider (src/lib/store/auth.jsx).
+// `lastAuthToken` lets keepalive cleanup (endComputer on pagehide/beforeunload)
+// attach the Bearer token synchronously.
+let agentTokenGetter = null;
+let lastAuthToken = '';
+export const setAgentAuthProvider = (getter) => {
+  agentTokenGetter = typeof getter === 'function' ? getter : null;
+  if (!agentTokenGetter) lastAuthToken = '';
+};
+
+const readAuthHeaders = async (base = {}) => {
+  if (!agentTokenGetter) return base;
+  try {
+    const token = await agentTokenGetter();
+    if (token) {
+      lastAuthToken = token;
+      return { ...base, authorization: `Bearer ${token}` };
+    }
+  } catch { /* fall through unauthenticated */ }
+  lastAuthToken = '';
+  return base;
+};
+
 // A status that says the Agent can run is remembered for a minute, so a
 // message doesn't start with a round trip each time.
 const STATUS_TTL_MS = 60_000;
 let knownStatus = null;
 export const forgetAgentStatus = () => { knownStatus = null; };
 
-// Whether Settings → AI has a provider and the server has E2B configured:
-// { ready, hasProvider, hasSandbox, providerLabel }.
+// Whether the user is signed in with Clerk, Settings → AI has a provider, and
+// the server has E2B configured:
+// { ready, signedIn, authConfigured, hasProvider, hasSandbox, providerLabel }.
 // `cached` accepts a recent "yes" instead of asking again.
 export const agentStatus = async ({ cached = false } = {}) => {
   if (cached && knownStatus && Date.now() - knownStatus.at < STATUS_TTL_MS) return knownStatus.status;
   knownStatus = null;
   try {
-    const res = await fetch('/api/agent', { headers: { accept: 'application/json' } });
+    const headers = await readAuthHeaders({ accept: 'application/json' });
+    const res = await fetch('/api/agent', { headers });
     const data = await res.json();
-    if (!res.ok) return { ready: false, hasProvider: false, hasSandbox: false, error: data?.error };
+    if (!res.ok) return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: data?.error };
     if (data?.ready) knownStatus = { at: Date.now(), status: data };
     return data;
   } catch {
-    return { ready: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach AI Code Zero’s Agent service. Try again.' };
+    return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach AI Code Zero’s Agent service. Try again.' };
   }
 };
 
@@ -128,9 +153,10 @@ const withProvider = (body) => {
 const post = async (path, body, signal) => {
   let res;
   try {
+    const headers = await readAuthHeaders({ 'content-type': 'application/json' });
     res = await fetch(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers,
       body: JSON.stringify(withProvider(body)),
       signal,
     });
@@ -391,9 +417,11 @@ export function endComputer(computer) {
   const sandboxId = computer?.sandboxId;
   if (!sandboxId) return Promise.resolve();
   computer.sandboxId = '';
+  const headers = { 'content-type': 'application/json' };
+  if (lastAuthToken) headers.authorization = `Bearer ${lastAuthToken}`;
   return fetch(COMPUTER, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers,
     body: JSON.stringify({ action: 'end', sandboxId }),
     keepalive: true,
   }).catch(() => {});

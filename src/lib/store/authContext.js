@@ -8,6 +8,7 @@ export const FALLBACK_AUTH = {
   userName: '',
   getToken: async () => null,
   openSignIn: () => {},
+  openSignUp: () => {},
   signOut: async () => {},
 };
 

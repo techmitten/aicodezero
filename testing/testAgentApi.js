@@ -84,25 +84,32 @@ const fakeFetch = (chatHandler) => async (url, init = {}) => {
   });
 };
 
-const setup = ({ env = BASE_ENV, userProvider = USER_PROVIDER, e2b = fakeE2b(), fetchImpl = fakeFetch(), allowAgent = null, sandboxLimiter = null, visitor = 'visitor-a', verifyAgentPass = null } = {}) => {
+const setup = ({ env = BASE_ENV, userProvider = USER_PROVIDER, e2b = fakeE2b(), fetchImpl = fakeFetch(), allowAgent = null, sandboxLimiter = null, visitor = 'visitor-a', verifyAgentPass = null, authenticate = null } = {}) => {
   resetAgentLeases();
-  const send = (path, init = {}, overrides = {}) => handleAgentApi(
-    new Request(`${ORIGIN}${path}`, {
-      method: init.method || 'POST',
-      headers: { origin: ORIGIN, 'content-type': 'application/json', ...init.headers },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-    }),
-    overrides.env ?? env,
-    {
-      userProvider: overrides.userProvider !== undefined ? overrides.userProvider : userProvider,
-      e2b: overrides.e2b ?? e2b,
-      fetchImpl: overrides.fetchImpl ?? fetchImpl,
-      allowAgent: overrides.allowAgent !== undefined ? overrides.allowAgent : allowAgent,
-      sandboxLimiter: overrides.sandboxLimiter !== undefined ? overrides.sandboxLimiter : sandboxLimiter,
-      visitor: overrides.visitor ?? visitor,
-      verifyAgentPass: overrides.verifyAgentPass !== undefined ? overrides.verifyAgentPass : verifyAgentPass,
-    },
-  );
+  const send = (path, init = {}, overrides = {}) => {
+    const activeVisitor = overrides.visitor ?? visitor;
+    const authImpl = overrides.authenticate !== undefined
+      ? overrides.authenticate
+      : (authenticate || (async () => ({ userId: activeVisitor })));
+    return handleAgentApi(
+      new Request(`${ORIGIN}${path}`, {
+        method: init.method || 'POST',
+        headers: { origin: ORIGIN, 'content-type': 'application/json', ...init.headers },
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      }),
+      overrides.env ?? env,
+      {
+        userProvider: overrides.userProvider !== undefined ? overrides.userProvider : userProvider,
+        e2b: overrides.e2b ?? e2b,
+        fetchImpl: overrides.fetchImpl ?? fetchImpl,
+        allowAgent: overrides.allowAgent !== undefined ? overrides.allowAgent : allowAgent,
+        sandboxLimiter: overrides.sandboxLimiter !== undefined ? overrides.sandboxLimiter : sandboxLimiter,
+        visitor: activeVisitor,
+        verifyAgentPass: overrides.verifyAgentPass !== undefined ? overrides.verifyAgentPass : verifyAgentPass,
+        authenticate: authImpl,
+      },
+    );
+  };
   return { send, e2b };
 };
 
@@ -125,6 +132,39 @@ test('GET /api/agent reports provider and E2B readiness', async () => {
   const noSbxBody = await noSbx.json();
   assert.equal(noSbxBody.ready, false);
   assert.equal(noSbxBody.hasSandbox, false);
+
+  const signedOut = await send('/api/agent', { method: 'GET' }, { authenticate: async () => null });
+  const signedOutBody = await signedOut.json();
+  assert.equal(signedOutBody.ready, false);
+  assert.equal(signedOutBody.signedIn, false);
+  assert.equal(signedOutBody.authConfigured, true);
+
+  const unconfigured = await send('/api/agent', { method: 'GET' }, { authenticate: async () => ({ unconfigured: true }) });
+  const unconfiguredBody = await unconfigured.json();
+  assert.equal(unconfiguredBody.ready, false);
+  assert.equal(unconfiguredBody.signedIn, false);
+  assert.equal(unconfiguredBody.authConfigured, false);
+});
+
+test('POST /api/agent/chat and /api/agent/computer require Clerk authentication', async () => {
+  const { send } = setup({ authenticate: async () => null });
+
+  const chatRes = await send('/api/agent/chat', { body: { messages: [{ role: 'user', content: 'hi' }] } });
+  assert.equal(chatRes.status, 401);
+  const chatBody = await chatRes.json();
+  assert.equal(chatBody.signIn, true);
+
+  const compRes = await send('/api/agent/computer', { body: { action: 'run', command: 'echo hi' } });
+  assert.equal(compRes.status, 401);
+  const compBody = await compRes.json();
+  assert.equal(compBody.signIn, true);
+
+  const uncfgRes = await send(
+    '/api/agent/chat',
+    { body: { messages: [{ role: 'user', content: 'hi' }] } },
+    { authenticate: async () => ({ unconfigured: true }) },
+  );
+  assert.equal(uncfgRes.status, 503);
 });
 
 test('POST /api/agent/chat uses Settings > AI provider and rejects missing/invalid keys', async () => {

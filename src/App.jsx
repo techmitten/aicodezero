@@ -13,6 +13,8 @@ import { getTourState, hasBuildToTour } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
+const LiveAgentAuthPage = lazy(() => import('./components/LiveAgentAuthPage'));
+import { useStoreAuth } from './lib/store/authContext';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
@@ -240,19 +242,76 @@ export default function App({ coldStart = false }) {
   // `assets` (path -> blob hash) its images and fonts. `codebaseMeta` is what
   // the import found (entry file, Tailwind version, ...), saved with the project.
   const isCodebase = studioMode === 'codebase';
-  // The Agent studio (components/AgentWorkspace.jsx), on the user's own
-  // Pollinations sign-in, so it is offered everywhere. A chat starts from the home
-  // composer, or reopens from saved projects, and lives in its own workspace
-  // outside the build pipeline: { key, prompt?, projectId?, saved? } while
-  // one is open. It saves itself as a project (useProjects saveAgentChat).
+  // The Agent studio (components/AgentWorkspace.jsx) requires Clerk auth
+  // (StoreAuthContext). A chat starts from the home composer, or reopens from
+  // saved projects, and lives in its own workspace outside the build pipeline:
+  // { key, prompt?, projectId?, saved? } while one is open. It saves itself as
+  // a project (useProjects saveAgentChat).
+  const storeAuth = useStoreAuth();
+  const storeAuthRef = useRef(storeAuth);
+  storeAuthRef.current = storeAuth;
+  const needsAgentAuth = studioMode === 'agent' && !storeAuth.isSignedIn;
   const [agentSession, setAgentSession] = useState(null);
   const promptAgentSignInIfNeeded = useCallback(async () => {
+    // Never pop open Settings or a Clerk modal while unauthenticated; the
+    // LiveAgentAuthPage explains auth and offers sign-in cleanly.
+    if (!storeAuthRef.current.isSignedIn) return;
     const status = await agentStatus();
-    if (studioModeRef.current !== 'agent') return;
+    if (studioModeRef.current !== 'agent' || !storeAuthRef.current.isSignedIn) return;
     if (!status.hasProvider) {
       setIsSettingsOpen(true);
     }
   }, []);
+
+  // Direct URL routes for Live Agent:
+  //   /live-agent or /agent        -> opens Live Agent (shows explanation page if signed out)
+  //   /live-agent/signin           -> opens Live Agent and launches Clerk sign-in for users who already know
+  const initialAgentRouteRef = useRef(null);
+  if (initialAgentRouteRef.current === null && typeof window !== 'undefined') {
+    const isWeb = !isDesktop && !window.Capacitor?.getPlatform?.() && /^https?:$/i.test(window.location.protocol);
+    const cleanPath = isWeb ? window.location.pathname.replace(/\/+$/, '').toLowerCase() : '';
+    initialAgentRouteRef.current = (cleanPath === '/live-agent/signin' || cleanPath === '/agent/signin')
+      ? 'signin'
+      : (cleanPath === '/live-agent' || cleanPath === '/agent')
+        ? 'agent'
+        : '';
+  }
+  const autoOpenAgentSignInRef = useRef(initialAgentRouteRef.current === 'signin');
+  useEffect(() => {
+    if (!autoOpenAgentSignInRef.current || !storeAuth.isLoaded) return;
+    autoOpenAgentSignInRef.current = false;
+    if (!storeAuth.isSignedIn && storeAuth.enabled) {
+      storeAuthRef.current.openSignIn();
+    }
+    if (typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)) {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (cleanPath === '/live-agent/signin' || cleanPath === '/agent/signin') {
+        window.history.replaceState(null, '', `/live-agent${window.location.search}${window.location.hash}`);
+      }
+    }
+  }, [storeAuth.isLoaded, storeAuth.isSignedIn, storeAuth.enabled]);
+
+  // Keep /live-agent in sync on web hosts and check AI provider readiness once signed in.
+  const prevAgentSignedInRef = useRef(storeAuth.isSignedIn);
+  useEffect(() => {
+    const justSignedIn = !prevAgentSignedInRef.current && storeAuth.isSignedIn;
+    prevAgentSignedInRef.current = storeAuth.isSignedIn;
+    if (justSignedIn && studioMode === 'agent') {
+      promptAgentSignInIfNeeded();
+    }
+  }, [storeAuth.isSignedIn, studioMode, promptAgentSignInIfNeeded]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isDesktop || window.Capacitor?.getPlatform?.()) return;
+    if (!/^https?:$/i.test(window.location.protocol) || !studioMode) return;
+    const cleanPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+    const isAgentPath = cleanPath === '/live-agent' || cleanPath === '/agent' || cleanPath === '/live-agent/signin' || cleanPath === '/agent/signin';
+    if (studioMode === 'agent' && !isAgentPath && cleanPath === '') {
+      window.history.replaceState(null, '', `/live-agent${window.location.search}${window.location.hash}`);
+    } else if (studioMode !== 'agent' && isAgentPath) {
+      window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`);
+    }
+  }, [studioMode]);
   const [codebaseMeta, setCodebaseMeta] = useState(null);
   // "My images" (lib/galleryImages.js): the project's uploaded images,
   // [{ hash, name, type, width, height, size, note }], saved with the project
@@ -2065,8 +2124,10 @@ export default function App({ coldStart = false }) {
     // studio ('auto'), unless a pending build below pins another one.
     const openHome = () => {
       if (studioModeRef.current) return;
-      setStudioMode('auto');
+      const initialStudio = initialAgentRouteRef.current ? 'agent' : 'auto';
+      setStudioMode(initialStudio);
       setPreviewMode(STUDIO_MODES.app.defaultPreviewMode);
+      if (initialStudio === 'agent') promptAgentSignInIfNeeded();
     };
     // Cold launches always start on the home page. Keep interrupted work
     // saved until its project is explicitly opened from the library.
@@ -2136,6 +2197,7 @@ export default function App({ coldStart = false }) {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
     if (studioMode === 'agent') {
+      if (!storeAuthRef.current.isSignedIn) return;
       // The Agent has its own loop and workspace; it takes the message (and
       // the files attached to it) from here.
       const attachments = agentFilesRef.current.items;
@@ -3807,12 +3869,22 @@ export default function App({ coldStart = false }) {
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}
-        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
+        onToggleBuildPane={!agentSession && !needsAgentAuth && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        workspace={agentSession ? (
+        workspace={needsAgentAuth ? (
+          <div className="studio-choice flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden chat-scrollbar animate-fade-in">
+            <LiveAgentAuthPage
+              authEnabled={storeAuth.enabled}
+              authLoaded={storeAuth.isLoaded}
+              onSignIn={storeAuth.openSignIn}
+              onSignUp={storeAuth.openSignUp}
+              onBack={() => requestLeave('auto')}
+            />
+          </div>
+        ) : agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace
               key={agentSession.key}
