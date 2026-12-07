@@ -125,7 +125,8 @@ export default function HeroSidebar({
   const auth = useStoreAuth();
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
-  const groups = workspaceActive ? historyGroups(versions, chatSessions) : [];
+  const showHistory = workspaceActive && studioMode !== 'agent';
+  const groups = showHistory ? historyGroups(versions, chatSessions) : [];
   const showGroupLabels = groups.length > 1;
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
 
@@ -357,7 +358,7 @@ export default function HeroSidebar({
           onClick={onOpenApps}
           ariaHaspopup="dialog"
         />
-        {workspaceActive && (
+        {showHistory && (
           <div className="flex flex-col items-stretch" data-tour="history">
             <RailItem
               ref={historyRef}
@@ -639,7 +640,7 @@ export default function HeroSidebar({
               )}
             </>
           )}
-          {workspaceActive && ((canNewChat && onNewChat) || versions.length > 0) && (
+          {workspaceActive && ((canNewChat && onNewChat) || (showHistory && versions.length > 0)) && (
             <>
               <div className="studio-menu-sep" role="separator" />
               <p className="studio-menu-heading">This project</p>
@@ -648,7 +649,7 @@ export default function HeroSidebar({
                   <MessageSquarePlus size={18} aria-hidden="true" /> New chat
                 </button>
               )}
-              {versions.length > 0 && (
+              {showHistory && versions.length > 0 && (
                 <>
                   <span className="studio-menu-subheading" id="hero-menu-history">History</span>
                   <ul className="flex flex-col" aria-labelledby="hero-menu-history">

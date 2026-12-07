@@ -102,6 +102,16 @@ export default function VercelPublishDialog({
   }, []);
 
   useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape' || busy) return;
+      event.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, busy]);
+
+  useEffect(() => {
     let active = true;
     vercelStatus().then((res) => {
       if (!active) return;
@@ -309,9 +319,7 @@ export default function VercelPublishDialog({
 
   return (
     <Modal
-      onClose={busy ? undefined : onClose}
-      labelledBy="vercel-publish-title"
-      maxWidth="max-w-lg"
+      cardProps={{ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vercel-publish-title' }}
     >
       <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -327,7 +335,7 @@ export default function VercelPublishDialog({
             </p>
           </div>
         </div>
-        <ModalCloseButton onClose={onClose} disabled={busy} />
+        <ModalCloseButton onClick={onClose} disabled={busy} />
       </div>
 
       <div className="space-y-4 px-5 py-4">
