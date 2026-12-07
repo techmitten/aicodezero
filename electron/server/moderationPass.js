@@ -11,7 +11,13 @@ export const AGENT_PASS_TTL_MS = 60 * 60 * 1000;
 // added (a mismatch here rejects every such message's moderation pass).
 export const AGENT_REOPENED_NOTE = '(This chat was reopened later. Your earlier computer and every file on it were deleted when the chat ended, so a new, empty computer is used from now on.)';
 const REOPENED_NOTE = AGENT_REOPENED_NOTE;
-const ATTACHED_BLOCK_RE = /\n\nAttached file saved on your computer at `\/home\/user\/uploads\/[^`\n]+` \([^)\n]+\)\. Use `read_file` or `run_command` to inspect it\.$/;
+// The note AgentWorkspace.jsx adds to a message for each file attached to it,
+// after what the user typed. Shared so the pass check strips exactly what the
+// page added. `name` is shown as the user's file was called.
+export const agentAttachedNote = (path, name, size) => `Attached file saved on your computer at \`${path}\` (${String(name || '').replace(/[\n\r]+/g, ' ').slice(0, 200)}, ${size}). Use \`read_file\` or \`run_command\` to inspect it.`;
+const ATTACHED_NOTE = 'Attached file saved on your computer at `/home/user/uploads/[^`\\n]{1,200}` \\([^\\n]{1,250}\\)\\. Use `read_file` or `run_command` to inspect it\\.';
+const ONLY_NOTES_RE = new RegExp(`^${ATTACHED_NOTE}(?:\\n\\n${ATTACHED_NOTE})*$`);
+const TRAILING_NOTES_RE = new RegExp(`(?:\\n\\n${ATTACHED_NOTE})+$`);
 
 const b64urlEncode = (bytes) => {
   let binary = '';
@@ -119,7 +125,7 @@ export async function verifyModerationPass(token, {
 
 // Extracts the user prompt text checked by AgentWorkspace.jsx from the last
 // user message in `messages` (stripping only the exact REOPENED_NOTE prefix and
-// exact sandbox upload notice suffix).
+// the attached-file notes after the text, agentAttachedNote).
 export function extractAgentUserPrompt(messages) {
   if (!Array.isArray(messages) || !messages.length) return null;
   const lastUser = messages.findLast((m) => m?.role === 'user');
@@ -127,12 +133,7 @@ export function extractAgentUserPrompt(messages) {
   let text = lastUser.content;
   if (text === REOPENED_NOTE) text = '';
   else if (text.startsWith(`${REOPENED_NOTE}\n\n`)) text = text.slice(`${REOPENED_NOTE}\n\n`.length);
-  const attachOnlyPrefix = 'Attached file saved on your computer at `/home/user/uploads/';
-  if (text.startsWith(attachOnlyPrefix) && ATTACHED_BLOCK_RE.test(`\n\n${text}`)) {
-    text = '';
-  } else {
-    text = text.replace(ATTACHED_BLOCK_RE, '');
-  }
+  text = ONLY_NOTES_RE.test(text) ? '' : text.replace(TRAILING_NOTES_RE, '');
   return text.trim();
 }
 

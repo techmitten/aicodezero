@@ -2,8 +2,9 @@
 // check faked at the network (no sign-in, nothing is spent): Stop keeps the
 // work done and "continue" carries on from it, edit-and-resend cuts at the
 // right message, a deleted computer is the agent's to recover from,
-// reopening a chat with a running computer settles instead of looping, and a
-// link in a reply to a saved file downloads it.
+// reopening a chat with a running computer settles instead of looping, a
+// link in a reply to a saved file downloads it, and files of any kind can be
+// attached, several at once, in the chat and on the home page.
 //
 // Run against a running app (the Vite dev server, or `npm start`):
 //   AGENT_UI_URL=http://127.0.0.1:5175 node testing/testAgentWorkspace.mjs
@@ -34,12 +35,15 @@ try {
   });
 
   // The fake host. `model` answers each model call; `computer` each action.
-  const seen = { chat: [], computer: [], held: [] };
+  const seen = { chat: [], computer: [], held: [], moderation: [] };
   let model = () => says('ok');
   let computer = (body) => ({ sandboxId: 'sb1', started: false, exitCode: 0, stdout: `ran ${body.command}`, stderr: '' });
   let outputs = [];
   await page.route('**/api/pollinations/agent', (route) => route.fulfill(json({ signedIn: true, username: 'tester', machines: true })));
-  await page.route('**/api/moderation', (route) => route.fulfill(json({ allowed: true })));
+  await page.route('**/api/moderation', (route) => {
+    seen.moderation.push(route.request().postDataJSON());
+    return route.fulfill(json({ allowed: true }));
+  });
   await page.route('**/api/pollinations/agent/chat', (route) => {
     const body = route.request().postDataJSON();
     seen.chat.push(body);
@@ -218,6 +222,82 @@ try {
   assert.equal(download.suggestedFilename(), 'report.md');
   assert.equal(await answers.last().getByRole('button').count(), 1, 'a link to a file that is not there is not clickable');
   assert.match(await answers.last().innerText(), /my notes/);
+
+  // 9. Several files of any kind in one message: each arrives on the
+  // computer byte for byte, the model is told where, and sees the image.
+  await page.unroute('**/api/pollinations/agent/chat');
+  await page.route('**/api/pollinations/agent/chat', (route) => {
+    seen.chat.push(route.request().postDataJSON());
+    return route.fulfill(json({ message: says('Read them all.'), finishReason: 'stop', usage: null, ms: 1 }));
+  });
+  // The computer keeps what is written, and runs an upload's join and decode.
+  const disk = new Map();
+  computer = (body) => {
+    if (body.action === 'write') disk.set(body.path, body.content);
+    if (body.action === 'run') {
+      const decode = /base64 -d '([^']+)' > '([^']+)'/.exec(body.command);
+      if (decode) disk.set(`/home/user/uploads/${decode[2]}`, Buffer.from(disk.get(`/home/user/uploads/${decode[1]}`), 'base64'));
+    }
+    return { sandboxId: 'sb3', started: false, exitCode: 0, stdout: '', stderr: '' };
+  };
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.from([0, 1, 2, 0xe2, 0xff, 0xfe]), Buffer.from('\n%%EOF')]);
+  const picked = [
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('meeting at 10 — café') },
+    { name: 'report (1).pdf', mimeType: 'application/pdf', buffer: PDF },
+    { name: 'photo.png', mimeType: 'image/png', buffer: PNG },
+  ];
+  await cooledDown();
+  await page.locator('input[type="file"][multiple]').setInputFiles(picked);
+  const chips = page.locator('button[aria-label^="Remove "]');
+  await chips.nth(2).waitFor({ timeout: 10_000 });
+  assert.deepEqual(await chips.evaluateAll((list) => list.map((b) => b.getAttribute('aria-label'))), ['Remove notes.txt', 'Remove report (1).pdf', 'Remove photo.png']);
+  const checksBefore = seen.moderation.length;
+  await send('summarise these');
+  await finished();
+  assert.equal(disk.get('/home/user/uploads/notes.txt'), 'meeting at 10 — café');
+  assert.equal(Buffer.compare(disk.get('/home/user/uploads/report__1_.pdf'), PDF), 0, 'the PDF arrives byte for byte');
+  assert.equal(Buffer.compare(disk.get('/home/user/uploads/photo.png'), PNG), 0, 'the image arrives byte for byte');
+  const sentMessage = seen.chat.at(-1).messages.at(-1);
+  assert.match(sentMessage.content, /^summarise these\n\nAttached file saved on your computer at `\/home\/user\/uploads\/notes\.txt` \(notes\.txt, 2\d B\)\./);
+  assert.match(sentMessage.content, /`\/home\/user\/uploads\/report__1_\.pdf` \(report \(1\)\.pdf, \d+ B\)/);
+  assert.match(sentMessage.content, /`\/home\/user\/uploads\/photo\.png` \(photo\.png, \d+ B\)\. Use `read_file` or `run_command` to inspect it\.$/);
+  assert.equal(sentMessage.images?.length, 1, 'the model sees the image');
+  assert.match(sentMessage.images[0], /^data:image\/jpeg;base64,/);
+  const checks = seen.moderation.slice(checksBefore);
+  assert.match(checks[0].text, /^summarise these\n\nnotes\.txt\nmeeting at 10 — café\n\nreport \(1\)\.pdf\n\nphoto\.png$/);
+  assert.equal(checks[0].splitAt, 'summarise these'.length);
+  assert.equal(checks[1].images.length, 1, 'the image is checked too');
+  assert.equal((await bubbles.allInnerTexts()).at(-1), 'summarise these\n\n[Attached: notes.txt, report (1).pdf, photo.png]');
+  assert.equal(await chips.count(), 0, 'the files went with the message');
+
+  // The next message does not send the image again.
+  await send('thanks');
+  await finished();
+  assert.equal(seen.chat.at(-1).messages.some((m) => m.images), false);
+
+  // 10. On the home page, with the Agent selected, files of any kind can be
+  // attached too, and go with the first message.
+  await page.getByRole('button', { name: 'New chat' }).first().click();
+  await page.getByRole('button', { name: 'New chat' }).last().click();
+  await page.waitForTimeout(500);
+  if (await page.getByRole('button', { name: 'Agent (its own computer)', exact: true }).count() === 0) {
+    await page.goto(url);
+  }
+  await page.getByRole('button', { name: 'Agent (its own computer)', exact: true }).click();
+  await page.locator('.hero-composer input[type="file"]').setInputFiles([picked[1], picked[2]]);
+  await page.locator('.hero-composer button[aria-label="Remove photo.png"]').waitFor({ timeout: 10_000 });
+  disk.clear();
+  await page.locator('#prompt').fill('what are these?');
+  await page.locator('#prompt').press('Enter');
+  await finished();
+  assert.equal(Buffer.compare(disk.get('/home/user/uploads/report__1_.pdf'), PDF), 0);
+  assert.equal(Buffer.compare(disk.get('/home/user/uploads/photo.png'), PNG), 0);
+  const first = seen.chat.at(-1).messages;
+  assert.equal(first.length, 1, 'a new chat');
+  assert.match(first[0].content, /^what are these\?\n\nAttached file saved[^]*report__1_\.pdf[^]*photo\.png/);
+  assert.equal(first[0].images?.length, 1);
+  assert.equal((await bubbles.allInnerTexts()).at(-1), 'what are these?\n\n[Attached: report (1).pdf, photo.png]');
 
   console.log('Agent workspace UI: all checks passed.');
 } finally {

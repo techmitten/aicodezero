@@ -11,7 +11,10 @@
 // with assistant `tool_calls` and tool `tool_call_id`. A "task" is a user
 // message and everything up to the next one. The page's user messages also
 // carry a `uid` (matched to the chat bubble for edit-and-resend); it never
-// reaches the model.
+// reaches the model. A user message can carry `images`: data URLs of images
+// the user attached, which the model sees with that message while it is the
+// one being answered (withoutOldImages). They are not counted in the size
+// budget, which MAX_MESSAGE_IMAGES and MAX_IMAGE_CHARS bound instead.
 
 // Model calls the agent may make for one user message. The server tells the
 // model its budget; the page counts them and marks the last one `final`.
@@ -22,6 +25,30 @@ export const AGENT_MAX_STEPS = 25;
 export const AUTO_LINT_PREFIX = '[Auto-lint]';
 export const isAutoLintMessage = (m) => m?.role === 'user' && String(m.content ?? '').startsWith(AUTO_LINT_PREFIX);
 const isRealUser = (m) => m?.role === 'user' && !isAutoLintMessage(m);
+
+export const MAX_MESSAGE_IMAGES = 4;
+export const MAX_IMAGE_CHARS = 300_000;
+const IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+const cleanImages = (value) => (Array.isArray(value)
+  ? value.filter((url) => typeof url === 'string' && url.length <= MAX_IMAGE_CHARS && IMAGE_DATA_URL_RE.test(url)).slice(0, MAX_MESSAGE_IMAGES)
+  : []);
+
+// The conversation with images only on the last user message: older ones
+// were seen when they were asked about, and resending them every turn would
+// cost tokens and bytes. -> the same list when nothing changed.
+export const withoutOldImages = (messages, { keepLast = true } = {}) => {
+  if (!Array.isArray(messages)) return messages;
+  const last = keepLast ? messages.findLastIndex(isRealUser) : -1;
+  let changed = false;
+  const out = messages.map((m, i) => {
+    if (i === last || m?.role !== 'user' || !('images' in m)) return m;
+    changed = true;
+    const rest = { ...m };
+    delete rest.images;
+    return rest;
+  });
+  return changed ? out : messages;
+};
 
 // Compaction starts above MAX and goes down to TARGET, so the turns after it
 // send an unchanged beginning (which the provider bills at its cached rate)
@@ -42,7 +69,8 @@ export const messageBytes = (m) => bytes(m?.content) + callsBytes(m);
 export const conversationBytes = (messages) => messages.reduce((n, m) => n + messageBytes(m), 0);
 
 // Only plain chat turns pass: roles user/assistant/tool with string content,
-// assistant tool calls and tool results, from the first user message on.
+// assistant tool calls and tool results, from the first user message on, and
+// valid images on the last user message.
 // -> the clean list, or null if it can't be read. The system prompt is
 // always the server's.
 export const sanitizeMessages = (input) => {
@@ -52,7 +80,10 @@ export const sanitizeMessages = (input) => {
     if (!m || typeof m !== 'object') return null;
     const content = typeof m.content === 'string' ? m.content : (m.content == null ? '' : null);
     if (content === null) return null;
-    if (m.role === 'user') out.push({ role: 'user', content });
+    if (m.role === 'user') {
+      const images = cleanImages(m.images);
+      out.push(images.length ? { role: 'user', content, images } : { role: 'user', content });
+    }
     else if (m.role === 'assistant') {
       const turn = { role: 'assistant', content };
       if (Array.isArray(m.tool_calls) && m.tool_calls.length) {
@@ -67,7 +98,7 @@ export const sanitizeMessages = (input) => {
     else return null;
   }
   const firstUser = out.findIndex((m) => m.role === 'user');
-  return firstUser === -1 ? null : out.slice(firstUser);
+  return firstUser === -1 ? null : withoutOldImages(out.slice(firstUser));
 };
 
 const callArgs = (call) => {

@@ -267,3 +267,19 @@ test('agent pass matches a message the page prefixed with the reopened-chat note
   const verdict = await verifyModerationPass(token, { secret, expectedText: extractAgentUserPrompt(messages) });
   assert.equal(verdict.ok, true);
 });
+
+test('agent pass matches a message with several attached files, names with parentheses included', async () => {
+  const { agentAttachedNote, extractAgentUserPrompt } = await import('../electron/server/moderationPass.js');
+  const notes = [
+    agentAttachedNote('/home/user/uploads/report__1_.pdf', 'report (1).pdf', '1.2 MB'),
+    agentAttachedNote('/home/user/uploads/photo.png', 'photo.png', '300 KB'),
+    agentAttachedNote('/home/user/uploads/notes.docx', 'notes\nline.docx', '12 KB'),
+  ];
+  const last = (content) => extractAgentUserPrompt([{ role: 'user', content }]);
+  assert.equal(last(`summarise these\n\n${notes.join('\n\n')}`), 'summarise these');
+  assert.equal(last(notes.join('\n\n')), '', 'files with nothing typed');
+  assert.equal(last(notes[0]), '');
+  // Text between notes is the user's, never taken for a note.
+  assert.equal(last(`${notes[0]}\n\nunchecked words\n\n${notes[1]}`), `${notes[0]}\n\nunchecked words`);
+  assert.equal(last(`ask\n\n${notes[0]} and more`), `ask\n\n${notes[0]} and more`);
+});

@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  compactConversation, conversationBytes, MAX_CONTEXT_BYTES, repairConversation, sanitizeMessages, TARGET_CONTEXT_BYTES,
+  compactConversation, conversationBytes, MAX_CONTEXT_BYTES, MAX_IMAGE_CHARS, MAX_MESSAGE_IMAGES, repairConversation, sanitizeMessages,
+  TARGET_CONTEXT_BYTES, withoutOldImages,
 } from '../electron/server/agentContext.js';
 import { cleanMessages } from '../electron/server/agentApi.js';
 import { AGENT_REOPENED_NOTE, signModerationPass, verifyAgentModerationPass } from '../electron/server/moderationPass.js';
@@ -199,6 +200,28 @@ test('only plain chat turns reach the model', () => {
     { role: 'user', content: 'hi' },
     { role: 'tool', tool_call_id: '', content: 'x' },
   ]);
+});
+
+test('images reach the model with the message being answered, and only valid ones', () => {
+  const png = `data:image/png;base64,${Buffer.from('png').toString('base64')}`;
+  const jpeg = `data:image/jpeg;base64,${Buffer.from('jpeg').toString('base64')}`;
+  const huge = `data:image/jpeg;base64,${'A'.repeat(MAX_IMAGE_CHARS)}`;
+  const clean = sanitizeMessages([
+    { role: 'user', content: 'first', images: [png] },
+    answer('saw it'),
+    { role: 'user', content: 'second', images: [jpeg, 'https://evil.example/x.png', 'data:text/html;base64,PGI+', huge, png, png, png, png] },
+  ]);
+  assert.deepEqual(clean[0], { role: 'user', content: 'first' }, 'an earlier message’s images are not sent again');
+  assert.deepEqual(clean[2].images, [jpeg, png, png, png].slice(0, MAX_MESSAGE_IMAGES));
+  assert.deepEqual(sanitizeMessages([{ role: 'user', content: 'x', images: 'nope' }]), [{ role: 'user', content: 'x' }]);
+
+  const convo = [{ role: 'user', content: 'a', images: [png], uid: 'u1' }, answer('ok'), { role: 'user', content: 'b', images: [jpeg], uid: 'u2' }];
+  assert.deepEqual(withoutOldImages(convo).map((m) => m.images), [undefined, undefined, [jpeg]]);
+  assert.deepEqual(withoutOldImages(convo, { keepLast: false }).map((m) => m.images), [undefined, undefined, undefined]);
+  const once = withoutOldImages(convo);
+  assert.equal(withoutOldImages(once), once, 'nothing to drop: the same list');
+  const plain = [user('a', 'u1')];
+  assert.equal(withoutOldImages(plain), plain);
 });
 
 test('a stopped run keeps its work and can be continued', () => {

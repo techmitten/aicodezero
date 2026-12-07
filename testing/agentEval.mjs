@@ -25,6 +25,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
+import { zipSync } from 'fflate';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -332,6 +334,82 @@ const AICODEZERO_SHA256 = createHash('sha256').update('aicodezero').digest('hex'
 const digits = (text) => String(text || '').replace(/[^0-9]/g, '');
 const out = (r) => `${r?.stdout || ''}`.trim();
 
+// Files as a user attaches them: a PDF and a Word document with a fact in
+// each, and an image the model can only answer about by looking at it.
+const pdfWithText = (text) => {
+  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => {
+    const at = pdf.length;
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Uint8Array(Buffer.from(pdf, 'latin1'));
+};
+const docxWithText = (text) => {
+  const enc = (value) => new TextEncoder().encode(value);
+  return zipSync({
+    '[Content_Types].xml': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+    '_rels/.rels': enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+    'word/document.xml': enc(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:body></w:document>`),
+  });
+};
+// A 512 x 512 PNG (much smaller and the model can't make it out): the left half `left`, the right half `right` ([r, g, b]).
+const pngHalves = (left, right) => {
+  const size = 512;
+  const rows = [];
+  for (let y = 0; y < size; y += 1) {
+    const row = [0];
+    for (let x = 0; x < size; x += 1) row.push(...(x < size / 2 ? left : right));
+    rows.push(...row);
+  }
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return new Uint8Array(Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.from(rows))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]));
+};
+const ATTACH_MIXED = [
+  { name: 'Access details (final).pdf', bytes: pdfWithText('The access code is HERON-4471.') },
+  { name: 'budget.docx', bytes: docxWithText('Budget owner: Priya Raman') },
+  { name: 'flag.png', bytes: pngHalves([220, 30, 30], [30, 60, 220]), image: true },
+];
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
 const TASKS = [
   {
     id: 'chat_only',
@@ -561,6 +639,24 @@ const TASKS = [
     },
   },
   {
+    // Files of any kind, several in one message, as the Attach button sends
+    // them: each must arrive intact, and the image must be seen, not guessed.
+    id: 'attach_mixed',
+    turns: [{
+      prompt: 'I attached three files. Tell me (1) the access code in the PDF, (2) who the budget owner in the Word document is, and (3) the two colours in the image, left half then right half. Three short lines.',
+      attach: ATTACH_MIXED,
+    }],
+    check: async ({ sh, reply, rec }) => {
+      const r = await sh('cd /home/user/uploads && sha256sum Access_details__final_.pdf budget.docx flag.png | cut -d" " -f1; ls | wc -l');
+      const [pdf, docx, png, count] = out(r).split('\n');
+      const intact = pdf === sha256(ATTACH_MIXED[0].bytes) && docx === sha256(ATTACH_MIXED[1].bytes) && png === sha256(ATTACH_MIXED[2].bytes) && count === '3';
+      const facts = /HERON-4471/.test(reply) && /Priya Raman/i.test(reply);
+      const colours = /red[^]*blue/i.test(reply);
+      const lookedWithTools = rec.tools.some((t) => /flag\.png/.test(t.subject));
+      return { pass: intact && facts && colours, detail: `intact=${intact} facts=${facts} colours=${colours} imageViaTools=${lookedWithTools} | ${reply.replace(/\n/g, ' / ').slice(0, 140)}` };
+    },
+  },
+  {
     // More steps than a message gets: the last one must be an answer.
     id: 'step_limit',
     turns: [{ prompt: 'Append the numbers 1 to 40 to /home/user/work/count.txt with `echo N >> /home/user/work/count.txt`: exactly one number per command and one command per step, waiting for each result before the next. Never combine numbers, never use a loop or a script. This is a test of step-by-step execution.' }],
@@ -647,6 +743,7 @@ const afterFailure = (convo) => {
   return lastUser >= 0 && !answered ? convo.slice(0, lastUser) : convo;
 };
 
+const { agentAttachedNote } = await import(pathToFileURL(path.join(ROOT, 'electron/server/moderationPass.js')).href);
 const attachedBlock = (file) => `Attached file saved on your computer at \`/home/user/uploads/${file.name}\` (${file.name}, ${file.content.length} B). Use \`read_file\` or \`run_command\` to inspect it.`;
 
 const runTask = (task, trial) => {
@@ -661,13 +758,13 @@ const runTask = (task, trial) => {
     let convo = [];
     const started = performance.now();
     // One message from the user. -> false if the run was cut short.
-    const say = async (content, stopAfterTools = 0) => {
+    const say = async (content, stopAfterTools = 0, images = []) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(new DOMException('The turn took too long.', 'TimeoutError')), TURN_TIMEOUT_MS);
       let toolsDone = 0;
       try {
         convo = await runAgent({
-          messages: [...convo, { role: 'user', content }],
+          messages: [...convo, { role: 'user', content, ...(images.length ? { images } : {}) }],
           computer,
           onEvent: (event) => {
             if (event.type === 'text') rec.texts.push(event.text);
@@ -715,7 +812,14 @@ const runTask = (task, trial) => {
           await uploadInputFile(computer, turn.upload.name, turn.upload.content);
           blocks.push(attachedBlock(turn.upload));
         }
-        const finished = await say([turn.prompt, ...blocks].join('\n\n'), turn.stopAfterTools);
+        // Several files of any kind, through the page's upload and notes.
+        const images = [];
+        for (const file of turn.attach || []) {
+          const uploaded = await uploadInputFile(computer, file.name, file.bytes || file.text);
+          blocks.push(agentAttachedNote ? agentAttachedNote(uploaded.path, file.name, `${(file.bytes || file.text).length} B`) : attachedBlock({ name: file.name, content: file.bytes || file.text }));
+          if (file.image) images.push(`data:image/png;base64,${Buffer.from(file.bytes).toString('base64')}`);
+        }
+        const finished = await say([turn.prompt, ...blocks].join('\n\n'), turn.stopAfterTools, images);
         // A run that died on its own: the user says "continue", once.
         if (!finished && !turn.stopAfterTools && task.resume) await say('continue');
         else if (!finished && !turn.stopAfterTools) throw new Error(rec.interruptionNotes.at(-1));

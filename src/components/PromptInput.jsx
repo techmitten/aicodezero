@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, X, Paperclip, Camera, Send, Mic, Globe } from 'lucide-react';
+import { Loader2, X, Paperclip, Camera, Send, Mic, Globe, FileText } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
 import useSpeechRecognition from '../hooks/useSpeechRecognition';
 import ConfirmModal from './ConfirmModal';
@@ -67,6 +67,10 @@ export default function PromptInput({
   // Extra keys at the end of the footer's left group (the home page puts its
   // studio switch here). Omitted everywhere else.
   footerExtra = null,
+  // Files of any kind instead of one image (the Agent, which gets them on its
+  // computer): { items: [{ name, size, image }], error, onAdd(files),
+  // onRemove(index), max }. Replaces attachment/onAttachFile when given.
+  fileAttachments = null,
 }) {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -82,7 +86,7 @@ export default function PromptInput({
     onTranscript: (text) => onPromptChange(voiceBaseRef.current + text.trim()),
   });
   // Sending mid-transcription would drop what the user just said.
-  const canSubmit = !isGenerating && !transcribing && prompt.trim().length > 0;
+  const canSubmit = !isGenerating && !transcribing && (prompt.trim().length > 0 || Boolean(fileAttachments?.items.length));
   const showVoice = voiceInput && voiceSupported && !isGenerating;
   const toggleVoice = () => {
     if (listening) {
@@ -179,14 +183,25 @@ export default function PromptInput({
   };
 
   const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+    const picked = [...(e.target.files || [])];
     e.target.value = ''; // allow re-picking the same file
-    if (file) onAttachFile?.(file);
+    if (fileAttachments) {
+      if (picked.length) fileAttachments.onAdd(picked);
+      return;
+    }
+    if (picked[0]) onAttachFile?.(picked[0]);
   };
 
   // Ctrl/Cmd+V of a screenshot or copied image attaches it like the paperclip.
   // Plain text pastes fall through to the textarea untouched.
   const handlePaste = (e) => {
+    if (fileAttachments) {
+      const pasted = [...(e.clipboardData?.items || [])].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter(Boolean);
+      if (!pasted.length) return;
+      e.preventDefault();
+      fileAttachments.onAdd(pasted);
+      return;
+    }
     if (!onAttachFile) return;
     const item = [...(e.clipboardData?.items || [])].find((i) => i.kind === 'file' && i.type.startsWith('image/'));
     const file = item?.getAsFile();
@@ -205,7 +220,11 @@ export default function PromptInput({
     ? 'Web search is on: the AI searches the web when a request needs real facts. Click to turn it off.'
     : `Let the AI search the web for real facts. Each search has a small cost on your ${WEB_SEARCH_PROVIDERS[webSearchProvider] || 'AI provider'} key, usually about a cent or less.`;
 
-  const showAttach = Boolean(onAttachFile);
+  const showAttach = Boolean(fileAttachments || onAttachFile);
+  const attachFull = Boolean(fileAttachments && fileAttachments.items.length >= fileAttachments.max);
+  const attachTitle = fileAttachments
+    ? `Attach files: documents, PDFs, images, data or code (up to ${fileAttachments.max})`
+    : 'Attach an image from your device';
   const showScreenshot = Boolean(hasCode && onAttachScreenshot);
 
   const isWebsite = studioMode === 'website';
@@ -217,7 +236,34 @@ export default function PromptInput({
 
   return (
     <div data-tour="prompt" className={`prompt-input-dock${isGenerating && chatMode !== 'ask' ? ' is-building' : ''} relative bg-white dark:bg-[#161824] rounded-2xl border-2 border-slate-400 dark:border-white/20 overflow-hidden transition-all shadow-md flex flex-col`}>
-      {attachment && (
+      {fileAttachments?.items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4 pt-3">
+          {fileAttachments.items.map((file, index) => (
+            <span
+              key={`${file.name}-${index}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-white/20 px-2 py-1 text-xs font-semibold text-slate-700 dark:text-white/80"
+            >
+              {file.image
+                ? <img src={file.image} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
+                : <FileText size={13} className="shrink-0 text-slate-500 dark:text-white/50" aria-hidden="true" />}
+              <span className="max-w-48 truncate">{file.name}</span>
+              <button
+                type="button"
+                onClick={() => fileAttachments.onRemove(index)}
+                aria-label={`Remove ${file.name}`}
+                title={`Remove ${file.name}`}
+                className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-white/60 dark:hover:bg-white/15"
+              >
+                <X size={11} strokeWidth={3} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      {fileAttachments?.error && (
+        <p role="alert" className="px-3 sm:px-4 pt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{fileAttachments.error}</p>
+      )}
+      {attachment && !fileAttachments && (
         <div className="flex items-center gap-2 px-3 sm:px-4 pt-3">
           <div className="relative shrink-0">
             <button
@@ -248,14 +294,14 @@ export default function PromptInput({
           </span>
         </div>
       )}
-      {attachment && isAttachmentOpen && (
+      {attachment && !fileAttachments && isAttachmentOpen && (
         <ImageLightbox
           src={attachment.dataUrl}
           alt={attachment.name || 'Attached image'}
           onClose={() => setIsAttachmentOpen(false)}
         />
       )}
-      {attachmentError && (
+      {attachmentError && !fileAttachments && (
         <p className="px-3 sm:px-4 pt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">{attachmentError}</p>
       )}
       {voiceError && (
@@ -319,11 +365,12 @@ export default function PromptInput({
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
           {(onChatModeChange || (!isGenerating && (showAttach || showScreenshot || showWebSearch))) && (
             <div className="prompt-input-mode">
-              {!isGenerating && onAttachFile && (
+              {!isGenerating && showAttach && (
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept={fileAttachments ? undefined : 'image/*'}
+                multiple={Boolean(fileAttachments)}
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -332,9 +379,10 @@ export default function PromptInput({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                aria-label="Attach an image from your device"
-                title="Attach an image from your device"
-                className="chat-mode-option min-w-(--composer-key-size)! p-0!"
+                disabled={attachFull}
+                aria-label={attachTitle}
+                title={attachTitle}
+                className="chat-mode-option min-w-(--composer-key-size)! p-0! disabled:opacity-40"
               >
                 <Paperclip size={18} aria-hidden="true" />
               </button>

@@ -422,33 +422,59 @@ const nextSlice = (text, offset) => {
 
 const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`;
 
-// Uploads a user-attached text file to /home/user/uploads on the chat's
-// computer. -> { path, started }. The first piece creates the file; each
-// later one is written beside it and appended on the computer, so no piece
-// has to fit in a shell command.
-export async function uploadInputFile(computer, name, content, signal = null) {
+const UPLOADS_DIR = '/home/user/uploads';
+
+// The name an attached file gets in /home/user/uploads.
+export const safeUploadName = (name) => {
   const base = String(name || '').split(/[\\/]/).pop() || '';
-  const safeName = base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'attachment.txt';
-  const path = `/home/user/uploads/${safeName}`;
-  const text = String(content ?? '');
+  return base.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'attachment';
+};
+
+const bytesToBase64 = (bytes) => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
+
+// Uploads a user-attached file to /home/user/uploads on the chat's computer.
+// `content` is the text of a text file, or the bytes (Uint8Array) of any
+// other file (a PDF, a Word document, an image), which go up as base64 and
+// are decoded on the computer. -> { path, started }.
+// The first piece creates the file; the others are written beside it and
+// joined on the computer in one command, so no piece has to fit in a shell
+// command.
+export async function uploadInputFile(computer, name, content, signal = null) {
+  const safeName = safeUploadName(name);
+  const path = `${UPLOADS_DIR}/${safeName}`;
+  const binary = content instanceof Uint8Array;
+  const text = binary ? bytesToBase64(content) : String(content ?? '');
+  // A binary file's base64 is decoded into `path` at the end.
+  const target = binary ? `${safeName}.b64` : safeName;
   const failed = (res) => new AgentError(res?.error || `Could not upload ${safeName}.`);
 
   const first = nextSlice(text, 0);
-  const res = await callComputer(computer, { action: 'write', path, content: first, check: false }, signal);
+  const res = await callComputer(computer, { action: 'write', path: `${UPLOADS_DIR}/${target}`, content: first, check: false }, signal);
   if (res?.error) throw failed(res);
   const started = Boolean(res?.started);
 
-  const part = `${path}.part`;
+  // Named for this upload only, so pieces an interrupted upload left behind
+  // are never joined in.
+  const parts = `${target}.${Math.random().toString(36).slice(2, 8)}.part`;
+  let count = 0;
   for (let offset = first.length; offset < text.length;) {
     const slice = nextSlice(text, offset);
-    const written = await callComputer(computer, { action: 'write', path: part, content: slice, check: false }, signal);
+    count += 1;
+    const piece = `${UPLOADS_DIR}/${parts}${String(count).padStart(4, '0')}`;
+    const written = await callComputer(computer, { action: 'write', path: piece, content: slice, check: false }, signal);
     if (written?.error) throw failed(written);
-    const appended = await callComputer(computer, {
-      action: 'run',
-      command: `cat ${shellQuote(part)} >> ${shellQuote(path)} && rm -f ${shellQuote(part)}`,
-    }, signal);
-    if (appended?.error || appended?.exitCode !== 0) throw failed(appended);
     offset += slice.length;
+  }
+  const steps = [];
+  if (count) steps.push(`cat ${shellQuote(parts)}* >> ${shellQuote(target)}`, `rm -f ${shellQuote(parts)}*`);
+  if (binary) steps.push(`base64 -d ${shellQuote(target)} > ${shellQuote(safeName)}`, `rm -f ${shellQuote(target)}`);
+  if (steps.length) {
+    const joined = await callComputer(computer, { action: 'run', command: `cd ${UPLOADS_DIR} && ${steps.join(' && ')}` }, signal);
+    if (joined?.error || joined?.exitCode !== 0) throw failed(joined);
   }
   return { path, started };
 }

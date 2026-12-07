@@ -80,11 +80,22 @@ const world = ({ model, machine = {}, allowAgent = null, page = null } = {}) => 
       return seen.files.has(args.path) ? toolText(seen.files.get(args.path)) : toolError(`path '${args.path}' does not exist`);
     }
     if (name === 'run_command') {
-      // The upload's append: cat '<part>' >> '<path>' && rm -f '<part>'
-      const append = /^cat '([^']+)' >> '([^']+)' && rm -f '\1'$/.exec(args.command);
-      if (append) {
-        seen.files.set(append[2], (seen.files.get(append[2]) || '') + seen.files.get(append[1]));
-        seen.files.delete(append[1]);
+      // An upload's last step: cd <dir> && cat '<parts>'* >> '<file>' &&
+      // rm -f '<parts>'* [&& base64 -d '<file>.b64' > '<file>' && rm -f '<file>.b64']
+      const joined = /^cd (\/home\/user\/uploads) && (.+)$/.exec(args.command);
+      for (const part of joined ? joined[2].split(' && ') : []) {
+        const at = (file) => `${joined[1]}/${file}`;
+        let m = /^cat '([^']+)'\* >> '([^']+)'$/.exec(part);
+        if (m) {
+          const pieces = [...seen.files.keys()].filter((k) => k.startsWith(at(m[1]))).sort();
+          seen.files.set(at(m[2]), (seen.files.get(at(m[2])) || '') + pieces.map((k) => seen.files.get(k)).join(''));
+        } else if ((m = /^rm -f '([^']+)'(\*?)$/.exec(part))) {
+          for (const k of [...seen.files.keys()]) if (m[2] ? k.startsWith(at(m[1])) : k === at(m[1])) seen.files.delete(k);
+        } else if ((m = /^base64 -d '([^']+)' > '([^']+)'$/.exec(part))) {
+          seen.files.set(at(m[2]), Buffer.from(seen.files.get(at(m[1])), 'base64'));
+        } else {
+          assert.fail(`unexpected upload step ${part}`);
+        }
       }
       return toolText({ exitCode: 0, stdout: `ran: ${args.command}`, stderr: '' });
     }
@@ -470,8 +481,53 @@ test('an attached file of any size and script arrives byte for byte', async () =
   await uploadInputFile(createComputer(), 'notes.txt', 'hello');
   assert.deepEqual(small.tools.map((t) => t.name), ['run_command', 'write_file']);
   // A failed piece fails the upload.
-  world({ model: () => ({ content: 'ok' }), machine: { write_file: (args) => (args.path.endsWith('.part') ? new Response('nope', { status: 500 }) : null) } });
+  world({ model: () => ({ content: 'ok' }), machine: { write_file: (args) => (/\.part\d+$/.test(args.path) ? new Response('nope', { status: 500 }) : null) } });
   await assert.rejects(uploadInputFile(createComputer(), 'big.txt', text), AgentError);
+});
+
+test('a PDF, a Word document or an image arrives byte for byte', async () => {
+  // 1.5 MB of every byte value: several pieces of base64.
+  const bytes = new Uint8Array(1_500_000);
+  for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 7919) % 256;
+  const seen = world({ model: () => ({ content: 'ok' }) });
+  const uploaded = await uploadInputFile(createComputer(), 'Quarterly report (final).pdf', bytes);
+  assert.equal(uploaded.path, '/home/user/uploads/Quarterly_report__final_.pdf');
+  assert.equal(Buffer.compare(seen.files.get(uploaded.path), Buffer.from(bytes)), 0, 'the same bytes');
+  assert.deepEqual([...seen.files.keys()], [uploaded.path], 'no base64 or pieces left behind');
+  assert.ok(seen.bodyBytes <= MAX_AGENT_BODY_BYTES, `largest request ${seen.bodyBytes} bytes`);
+  assert.equal(seen.tools.filter((t) => t.name === 'run_command').length, 2, 'one command (after the folder is made) joins and decodes');
+  for (const t of seen.tools.filter((x) => x.name === 'run_command')) assert.ok(t.args.command.length < 300, 'no file content in a shell command');
+
+  // A small one: one write and one decode.
+  const small = world({ model: () => ({ content: 'ok' }) });
+  const doc = Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0, 0xff, 10, 13]);
+  const docx = await uploadInputFile(createComputer(), 'notes.docx', doc);
+  assert.equal(Buffer.compare(small.files.get(docx.path), Buffer.from(doc)), 0);
+  assert.deepEqual(small.tools.map((t) => t.name), ['run_command', 'write_file', 'run_command']);
+  assert.equal(small.files.size, 1);
+});
+
+test('images attached to the message being answered reach the model; earlier ones are not sent again', async () => {
+  const png = `data:image/png;base64,${Buffer.from('a picture').toString('base64')}`;
+  const jpeg = `data:image/jpeg;base64,${Buffer.from('another').toString('base64')}`;
+  const seen = world({ model: () => ({ content: 'A cat.' }) });
+  await runAgent({
+    messages: [
+      { role: 'user', content: 'what is this?', images: [png], uid: 'u1' },
+      { role: 'assistant', content: 'A dog.' },
+      { role: 'user', content: 'and these?', images: [jpeg, png], uid: 'u2' },
+    ],
+    computer: createComputer(),
+    onEvent: () => {},
+  });
+  const sent = seen.chat[0].messages;
+  assert.equal(sent[1].content, 'what is this?', 'the earlier message goes as text');
+  assert.deepEqual(sent[3].content, [
+    { type: 'text', text: 'and these?' },
+    { type: 'image_url', image_url: { url: jpeg } },
+    { type: 'image_url', image_url: { url: png } },
+  ]);
+  assert.equal(seen.sandboxes, 0, 'looking at an image needs no computer');
 });
 
 test('a “yes, the Agent can run” is remembered for a minute, a “no” never', async () => {

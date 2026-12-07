@@ -10,13 +10,16 @@ import { ConfirmedLink } from './ExternalLinkConfirm';
 import PollinationsSignIn from './PollinationsSignIn';
 import {
   AgentError, agentStatus, createComputer, downloadOutputFile, endComputer, listOutputFiles, runAgent,
-  truncateAgentHistory, uploadInputFile,
+  safeUploadName, truncateAgentHistory, uploadInputFile,
 } from '../lib/agent';
+import {
+  addAgentAttachments, formatFileSize as formatSize, MAX_AGENT_ATTACHMENTS, MAX_MESSAGE_IMAGES,
+} from '../lib/agentAttachments';
 import { blobBytes, cacheBlobs, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { sha256Hex } from '../lib/codebase/hash';
 import { checkContent } from '../lib/moderation';
-import { AGENT_REOPENED_NOTE as REOPENED_NOTE } from '../../electron/server/moderationPass.js';
-import { repairConversation } from '../../electron/server/agentContext.js';
+import { AGENT_REOPENED_NOTE as REOPENED_NOTE, agentAttachedNote } from '../../electron/server/moderationPass.js';
+import { repairConversation, withoutOldImages } from '../../electron/server/agentContext.js';
 import ErrorText from './ErrorText';
 import { saveFile } from '../lib/saveFile';
 
@@ -57,9 +60,22 @@ const usageLine = ({ steps = 0, seconds = 0, promptTokens = 0, cachedTokens = 0,
   return parts.join(' · ');
 };
 
-const MAX_ATTACH_BYTES = 4 * 1024 * 1024;
 const AGENT_COOLDOWN_MS = 10_000;
-const formatSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
+
+// Names for a message's attached files on the computer, none the same:
+// "notes.txt" twice becomes notes.txt and notes-2.txt.
+const uploadNames = (attachments) => {
+  const used = new Set();
+  return attachments.map((a) => {
+    const name = safeUploadName(a.name);
+    const dot = name.lastIndexOf('.');
+    const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+    let candidate = name;
+    for (let n = 2; used.has(candidate); n += 1) candidate = `${stem}-${n}${ext}`;
+    used.add(candidate);
+    return candidate;
+  });
+};
 // The server's download limit (MAX_DOWNLOAD_BYTES in agentApi.js).
 const MAX_DOWNLOAD_BYTES = 1_000_000;
 const isFileDownloadable = (file, computer) => Boolean(file.hash) || (computer === 'on' && file.size <= MAX_DOWNLOAD_BYTES);
@@ -310,7 +326,7 @@ const settleSteps = (list) => list
     ? { ...item, status: 'done', result: item.result || { error: 'Stopped before it finished.' } }
     : item));
 
-export default function AgentWorkspace({ initialPrompt = '', saved = null, projectId = null, onSave = null, onNewChat = null }) {
+export default function AgentWorkspace({ initialPrompt = '', initialAttachments = null, saved = null, projectId = null, onSave = null, onNewChat = null }) {
   // This chat's computer ({ sandboxId }); restored from saved chat if still alive.
   const computerRef = useRef(null);
   computerRef.current ??= saved?.sandboxId ? { sandboxId: saved.sandboxId } : createComputer();
@@ -321,8 +337,14 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     ? [...saved.items, { kind: 'note', text: 'Reopened. The earlier computer and its files were deleted when this chat ended; a new computer starts when needed.' }]
     : Array.isArray(saved?.items) ? saved.items : []));
   const [input, setInput] = useState('');
-  const [attachment, setAttachment] = useState(null);
+  // Read files (agentAttachments.js) for the next message.
+  const [attachments, setAttachments] = useState([]);
+  const attachmentsRef = useRef(attachments);
+  attachmentsRef.current = attachments;
   const [attachError, setAttachError] = useState('');
+  // The images each message showed the model, by its uid, so an edited
+  // message is sent with them again. Not saved.
+  const imagesByUidRef = useRef(new Map());
   const fileInputRef = useRef(null);
   const [running, setRunning] = useState(false);
   const [computer, setComputer] = useState(() => {
@@ -415,7 +437,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     if (!onSaveRef.current || !toSave.some((item) => item.kind === 'user')) return;
     const savedId = onSaveRef.current(projectIdRef.current, {
       items: toSave,
-      messages: messagesRef.current,
+      // Saved without images: they were seen when asked about, and would make
+      // every save large.
+      messages: withoutOldImages(messagesRef.current, { keepLast: false }),
       sandboxId: computerRef.current?.sandboxId || '',
       files: nextFiles,
       preview: previewRef.current || null,
@@ -607,25 +631,31 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
 
   const addItem = (item) => setItems((list) => [...list, item]);
 
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const attachFiles = async (picked) => {
+    if (!picked.length) return;
     setAttachError('');
-    if (file.size > MAX_ATTACH_BYTES) {
-      setAttachError(`${file.name} is too large (limit ${formatSize(MAX_ATTACH_BYTES)}).`);
-      return;
-    }
-    try {
-      const content = await file.text();
-      if (content.includes('\0')) {
-        setAttachError(`${file.name} appears to be a binary file. Only text and code files can be attached.`);
-        return;
-      }
-      setAttachment({ name: file.name, size: file.size, content });
-    } catch {
-      setAttachError(`Could not read ${file.name}.`);
-    }
+    const { attachments: next, error } = await addAgentAttachments(attachmentsRef.current, picked);
+    if (!mountedRef.current) return;
+    setAttachments(next);
+    setAttachError(error);
+  };
+
+  const handleFileChange = (e) => {
+    const picked = [...(e.target.files || [])];
+    e.target.value = '';
+    attachFiles(picked);
+  };
+
+  // A pasted file (a screenshot, a file copied in the file manager) is
+  // attached like a picked one. Pasted text goes in the message as usual.
+  const handlePaste = (e) => {
+    const pasted = [...(e.clipboardData?.items || [])]
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile())
+      .filter(Boolean);
+    if (!pasted.length) return;
+    e.preventDefault();
+    attachFiles(pasted);
   };
 
   // One step of the running agent (runAgent's onEvent).
@@ -670,11 +700,15 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     }
   }, [editingIndex]);
 
-  const send = useCallback(async (raw, attached = null, keptAttachment = null) => {
+  // `attachedList`: files read for this message (agentAttachments.js).
+  // `keptAttachment`: { name, block, images } of an edited message whose files
+  // are still on the computer.
+  const send = useCallback(async (raw, attachedList = [], keptAttachment = null) => {
     const text = String(raw || '').trim();
     const chat = computerRef.current;
+    const attached = Array.isArray(attachedList) ? attachedList : [];
     const activeAttachment = keptAttachment?.name && keptAttachment?.block && chat?.sandboxId ? keptAttachment : null;
-    if ((!text && !attached && !activeAttachment) || busyRef.current || Date.now() < cooldownUntilRef.current) return;
+    if ((!text && !attached.length && !activeAttachment) || busyRef.current || Date.now() < cooldownUntilRef.current) return;
     busyRef.current = true;
     const run = {};
     runRef.current = run;
@@ -683,7 +717,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     setEditingIndex(null);
     setEditDraft('');
     setInput('');
-    setAttachment(null);
+    setAttachments([]);
     setAttachError('');
     setRunning(true);
     const controller = new AbortController();
@@ -704,46 +738,60 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       waitingRef.current = null;
       setSignIn(null);
       const uid = newUid();
-      const attachmentName = attached?.name || activeAttachment?.name || '';
+      const attachmentName = attached.length ? attached.map((a) => a.name).join(', ') : (activeAttachment?.name || '');
       const displayText = attachmentName
         ? (text ? `${text}\n\n[Attached: ${attachmentName}]` : `[Attached: ${attachmentName}]`)
         : text;
-      const checkText = [text, attached ? `${attached.name}\n${attached.content}` : (text ? '' : activeAttachment?.name || '')].filter(Boolean).join('\n\n');
+      // What is checked: the typed text, then each text file's name and
+      // content, and other files' names (their content can't be read here).
+      const checkText = [
+        text,
+        ...attached.map((a) => (typeof a.text === 'string' ? `${a.name}\n${a.text}` : a.name)),
+        ...(!attached.length && !text && activeAttachment ? [activeAttachment.name] : []),
+      ].filter(Boolean).join('\n\n');
+      // The images the model sees with this message (the rest only go to the
+      // computer), each checked too.
+      const images = (attached.length ? attached.map((a) => a.image).filter(Boolean) : activeAttachment?.images || [])
+        .slice(0, MAX_MESSAGE_IMAGES);
       let moderationPass = '';
       if (checkText) {
-        const needsSplit = Boolean(attached) || (!text && Boolean(activeAttachment));
+        const needsSplit = attached.length > 0 || (!text && Boolean(activeAttachment));
         const check = await checkContent({
           text: checkText,
           ...(needsSplit ? { splitAt: text.length } : {}),
           signal: controller.signal,
         });
         if (!mine()) return;
-        if (!check.allowed) {
+        const imageCheck = check.allowed && images.length
+          ? await checkContent({ images, signal: controller.signal })
+          : check;
+        if (!mine()) return;
+        if (!imageCheck.allowed) {
           addItem({ kind: 'user', uid, text: displayText, promptText: text });
-          addItem({ kind: 'error', text: check.message });
+          addItem({ kind: 'error', text: imageCheck.message });
           return;
         }
         moderationPass = check.passToken || '';
       }
-      let uploadedPath = '';
       let attachedBlock = activeAttachment?.block || '';
-      if (attached) {
+      if (attached.length) {
         addItem({ kind: 'user', uid, text: displayText, promptText: text });
         addItem({ kind: 'thinking' });
-        const uploaded = await uploadInputFile(chat, attached.name, attached.content, controller.signal);
-        if (!mine()) return;
-        if (uploaded.started) setComputer('on');
-        uploadedPath = uploaded.path;
-        attachedBlock = uploadedPath
-          ? `Attached file saved on your computer at \`${uploadedPath}\` (${attached.name}, ${formatSize(attached.size)}). Use \`read_file\` or \`run_command\` to inspect it.`
-          : '';
-        // Store the attachment block on the newly added user item so editing it
-        // later preserves the uploaded file reference while the sandbox lives.
-        if (attachedBlock) {
-          setItems((list) => list.map((item) => (item.kind === 'user' && item.uid === uid
-            ? { ...item, attachedName: attached.name, attachedBlock }
-            : item)));
+        const names = uploadNames(attached);
+        const notes = [];
+        for (let i = 0; i < attached.length; i += 1) {
+          const a = attached[i];
+          const uploaded = await uploadInputFile(chat, names[i], a.bytes || a.text, controller.signal);
+          if (!mine()) return;
+          if (uploaded.started) setComputer('on');
+          notes.push(agentAttachedNote(uploaded.path, a.name, formatSize(a.size)));
         }
+        attachedBlock = notes.join('\n\n');
+        // Kept on the user's bubble, so the message edited and sent again
+        // still points at its files while the computer lives.
+        setItems((list) => list.map((item) => (item.kind === 'user' && item.uid === uid
+          ? { ...item, attachedName: attachmentName, attachedBlock }
+          : item)));
       } else {
         addItem({
           kind: 'user',
@@ -759,7 +807,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       repairMessages();
       const userBody = [text, attachedBlock].filter(Boolean).join('\n\n');
       const content = reopenedRef.current ? `${REOPENED_NOTE}\n\n${userBody}` : userBody;
-      const conversation = [...messagesRef.current, { role: 'user', content, uid }];
+      if (images.length) imagesByUidRef.current.set(uid, images);
+      const conversation = withoutOldImages([...messagesRef.current, { role: 'user', content, uid, ...(images.length ? { images } : {}) }]);
       messagesRef.current = conversation;
       reopenedRef.current = false;
 
@@ -832,18 +881,18 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
   // cycle doesn't abort the first request before it can run.
   const sentInitial = useRef(false);
   useEffect(() => {
-    if (sentInitial.current || !initialPrompt) return undefined;
+    if (sentInitial.current || (!initialPrompt && !initialAttachments?.length)) return undefined;
     const id = setTimeout(() => {
       if (sentInitial.current) return;
       sentInitial.current = true;
-      send(initialPrompt);
+      send(initialPrompt, initialAttachments || []);
     }, 0);
     return () => clearTimeout(id);
-  }, [initialPrompt, send]);
+  }, [initialPrompt, initialAttachments, send]);
 
   // Prompt to sign in immediately if the workspace opens without a pending prompt.
   useEffect(() => {
-    if (initialPrompt) return undefined;
+    if (initialPrompt || initialAttachments?.length) return undefined;
     let active = true;
     agentStatus().then((status) => {
       if (!active) return;
@@ -852,14 +901,14 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
       }
     });
     return () => { active = false; };
-  }, [initialPrompt]);
+  }, [initialPrompt, initialAttachments]);
 
   // Signed in from the panel: a held message goes out.
   const onSignedIn = () => {
     setSignIn(null);
     const held = waitingRef.current;
     waitingRef.current = null;
-    if (held && (held.text || held.attached || held.keptAttachment)) send(held.text, held.attached, held.keptAttachment || null);
+    if (held && (held.text || held.attached?.length || held.keptAttachment)) send(held.text, held.attached || [], held.keptAttachment || null);
   };
 
   const startEditingItem = (index) => {
@@ -881,7 +930,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     if (!target || target.kind !== 'user') return;
     const trimmed = editDraft.trim();
     const keptAttachment = target.attachedName && target.attachedBlock && computerRef.current?.sandboxId
-      ? { name: target.attachedName, block: target.attachedBlock }
+      ? { name: target.attachedName, block: target.attachedBlock, images: imagesByUidRef.current.get(target.uid) || [] }
       : null;
     if (!trimmed && !keptAttachment) return;
 
@@ -892,7 +941,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     if (truncated.cutMsgIndex === 0) reopenedRef.current = false;
     else if (!computerRef.current?.sandboxId && truncated.items.some((item) => item.kind === 'tool')) reopenedRef.current = true;
     setSignIn(null);
-    send(trimmed, null, keptAttachment);
+    send(trimmed, [], keptAttachment);
   };
 
   const stopCurrentRun = () => {
@@ -915,7 +964,8 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
     computerRef.current = createComputer();
     messagesRef.current = [];
     setItems([]);
-    setAttachment(null);
+    imagesByUidRef.current.clear();
+    setAttachments([]);
     setAttachError('');
     setComputer('off');
     clearTimeout(refreshTimerRef.current);
@@ -1100,25 +1150,30 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           (+) on the left, attach and send on the right. */}
       <form
         className="px-4 pb-3 pt-2"
-        onSubmit={(e) => { e.preventDefault(); send(input, attachment); }}
+        onSubmit={(e) => { e.preventDefault(); send(input, attachments); }}
       >
-        {(attachment || attachError || (!running && cooldownSeconds > 0)) && (
+        {(attachments.length > 0 || attachError || (!running && cooldownSeconds > 0)) && (
           <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-2 px-2">
-            {attachment && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10">
-                <FileText size={13} className="shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+            {attachments.map((attachment, index) => (
+              <span
+                key={`${attachment.name}-${index}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300/80 bg-surface px-2.5 py-1 text-xs font-medium text-slate-800 shadow-xs dark:border-white/15 dark:bg-white/10"
+              >
+                {attachment.image
+                  ? <img src={attachment.image} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
+                  : <FileText size={13} className="shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />}
                 <span className="max-w-56 truncate">{attachment.name}</span>
                 <span className="text-slate-500 dark:text-slate-400">({formatSize(attachment.size)})</span>
                 <button
                   type="button"
-                  onClick={() => setAttachment(null)}
+                  onClick={() => setAttachments((list) => list.filter((_, i) => i !== index))}
                   aria-label={`Remove ${attachment.name}`}
                   className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/15"
                 >
                   <X size={12} aria-hidden="true" />
                 </button>
               </span>
-            )}
+            ))}
             {attachError && (
               <span role="alert" className="text-xs text-red-600 dark:text-red-400">{attachError}</span>
             )}
@@ -1132,6 +1187,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           onChange={handleFileChange}
           className="hidden"
           aria-hidden="true"
@@ -1153,10 +1209,11 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
             value={input}
             disabled={running}
             onChange={(e) => setInput(e.target.value)}
+            onPaste={handlePaste}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                if (!running && cooldownSeconds === 0) send(input, attachment);
+                if (!running && cooldownSeconds === 0) send(input, attachments);
               }
             }}
             rows={1}
@@ -1167,9 +1224,9 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={running}
-            aria-label="Attach a file"
-            title="Attach a file"
+            disabled={running || attachments.length >= MAX_AGENT_ATTACHMENTS}
+            aria-label="Attach files"
+            title={`Attach files: documents, PDFs, images, data or code (up to ${MAX_AGENT_ATTACHMENTS})`}
             className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-800 transition-colors hover:bg-slate-100 disabled:cursor-default disabled:opacity-40 dark:hover:bg-white/10"
           >
             <Paperclip size={20} strokeWidth={2} aria-hidden="true" />
@@ -1187,7 +1244,7 @@ export default function AgentWorkspace({ initialPrompt = '', saved = null, proje
           ) : (
             <button
               type="submit"
-              disabled={(!input.trim() && !attachment) || cooldownSeconds > 0}
+              disabled={(!input.trim() && !attachments.length) || cooldownSeconds > 0}
               aria-label="Send"
               title={cooldownSeconds > 0 ? `Wait ${cooldownSeconds}s before sending again` : 'Send'}
               className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0f1b33] text-white transition-colors hover:bg-[#1c2b4a] disabled:cursor-default disabled:opacity-40 dark:bg-white dark:text-slate-50 dark:hover:bg-slate-800"

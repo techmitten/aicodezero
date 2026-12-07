@@ -136,7 +136,9 @@ export const MAX_DOWNLOAD_BYTES = 1_000_000;
 export const OUTPUTS_DIR = '/home/user/outputs';
 export const UPLOADS_DIR = '/home/user/uploads';
 const MAX_LISTED_FILES = 300;
-export const MAX_AGENT_BODY_BYTES = 1024 * 1024;
+// Room for a long conversation and the images of one message
+// (MAX_MESSAGE_IMAGES of MAX_IMAGE_CHARS in agentContext.js).
+export const MAX_AGENT_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_WRITE_CHARS = 500_000;
 const MAX_SEARCH_RESULTS = 8;
 
@@ -155,7 +157,7 @@ How to work
 - For current facts, or anything you are not sure of, use web_search, then web_fetch to read a page. Don't guess facts or URLs.
 
 Files
-- Work in /home/user. Files the user attached are in ${UPLOADS_DIR}.
+- Work in /home/user. Files the user attached are in ${UPLOADS_DIR}. Images they attach are also shown to you with their message: look at them directly, and use code on an image only to measure or change it. read_file reads text only: get the text of a PDF, Word document, spreadsheet or other binary file with a command (for example pdftotext, or Python with pypdf, python-docx or openpyxl; install what is missing).
 - The user's files are the folder ${OUTPUTS_DIR}: it is what they mean by "my files", and the only folder they can see and download from (their Files panel). ALWAYS put everything they should get there (reports, data, scripts, a file you fixed or converted, images, archives), also when you made it somewhere else. Anything outside it is lost when the chat ends. Keep scratch work (clones, installs, temporary files) outside it.
 - Short answers go in your reply. Long or structured results (data, code, tables of more than about 15 lines) go in a clearly named file there, with a short summary in your reply.
 - Downloads are limited to ${Math.floor(MAX_DOWNLOAD_BYTES / 1000)} KB per file: zip or split anything larger.
@@ -242,6 +244,11 @@ export const cleanMessages = (input) => {
   const clean = sanitizeMessages(input);
   return clean && compactConversation(clean);
 };
+
+// A user message with images as the model takes it: text and image parts.
+const forModel = (m) => (m.role === 'user' && m.images?.length
+  ? { role: 'user', content: [{ type: 'text', text: m.content || '(images attached)' }, ...m.images.map((url) => ({ type: 'image_url', image_url: { url } }))] }
+  : m);
 
 // A path inside OUTPUTS_DIR as the Files panel names it ("report.csv",
 // "charts/a.png"), or '' if it is absolute, empty or climbs out.
@@ -453,7 +460,7 @@ export async function requestAgentChat(rawMessages, {
     model: AGENT_MODEL,
     messages: [
       { role: 'system', content: systemPrompt(started) },
-      ...messages,
+      ...messages.map(forModel),
       ...(final ? [{ role: 'system', content: FINAL_STEP_NOTE }] : []),
     ],
     tools: TOOLS,

@@ -31,6 +31,7 @@ const PublishDialog = lazy(() => import('./components/PublishDialog'));
 import { loadPublishedName, surgeSignOut } from './lib/surge';
 import { pollinationsSignOut } from './lib/pollinations';
 import { agentStatus } from './lib/agent';
+import { addAgentAttachments, MAX_AGENT_ATTACHMENTS } from './lib/agentAttachments';
 import { PollinationsSignInModal } from './components/PollinationsSignIn';
 import { forgetPixabayKey } from './lib/pixabay';
 import { forgetTavilyKey } from './lib/tavily';
@@ -344,6 +345,19 @@ export default function App({ coldStart = false }) {
     setTimeout(resolve, PREVIEW_SHUTTER_MS);
   }), []);
   const [attachmentError, setAttachmentError] = useState(null);
+  // Files for the Agent's first message, attached on the home page while the
+  // Agent is selected (lib/agentAttachments.js): any kind, several at once.
+  // Handed to its workspace with the message.
+  const [agentFiles, setAgentFiles] = useState({ items: [], error: '' });
+  const agentFilesRef = useRef(agentFiles);
+  agentFilesRef.current = agentFiles;
+  const addAgentFiles = useCallback(async (picked) => {
+    const { attachments, error } = await addAgentAttachments(agentFilesRef.current.items, picked);
+    setAgentFiles({ items: attachments, error });
+  }, []);
+  const removeAgentFile = useCallback((index) => {
+    setAgentFiles((files) => ({ items: files.items.filter((_, i) => i !== index), error: '' }));
+  }, []);
   // Mirrors `attachment` for the duration of one in-flight request, purely so
   // the pending/"sending..." chat bubble can show the thumbnail -- see the
   // attachmentForRequest capture in handleGenerate.
@@ -2122,13 +2136,17 @@ export default function App({ coldStart = false }) {
   const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null, typed = null } = {}) => {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
-    if (!currentPrompt.trim()) return;
     if (studioMode === 'agent') {
-      // The Agent has its own loop and workspace; it takes the message from here.
-      setAgentSession({ key: Date.now(), prompt: currentPrompt });
+      // The Agent has its own loop and workspace; it takes the message (and
+      // the files attached to it) from here.
+      const attachments = agentFilesRef.current.items;
+      if (!currentPrompt.trim() && !attachments.length) return;
+      setAgentSession({ key: Date.now(), prompt: currentPrompt, attachments });
+      setAgentFiles({ items: [], error: '' });
       setPrompt('');
       return;
     }
+    if (!currentPrompt.trim()) return;
     if (!isAutoFix) {
       // Every request this prompt causes shares one message id (prompt caching).
       startUserMessage();
@@ -3666,6 +3684,7 @@ export default function App({ coldStart = false }) {
         onAttachScreenshot={handleAttachScreenshot}
         onAttachFile={handleAttachFile}
         onRemoveAttachment={handleRemoveAttachment}
+        agentAttachments={{ ...agentFiles, onAdd: addAgentFiles, onRemove: removeAgentFile, max: MAX_AGENT_ATTACHMENTS }}
         webSearchAvailable={providerWeb.available && providerWeb.extensionOn}
         webSearchProvider={providerWeb.provider}
         webSearch={webSearchOn}
@@ -3711,6 +3730,7 @@ export default function App({ coldStart = false }) {
             <AgentWorkspace
               key={agentSession.key}
               initialPrompt={agentSession.prompt}
+              initialAttachments={agentSession.attachments || null}
               saved={agentSession.saved}
               projectId={agentSession.projectId || null}
               onSave={handleSaveAgentChat}

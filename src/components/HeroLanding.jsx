@@ -180,6 +180,8 @@ export default function HeroLanding({
   onAttachScreenshot,
   onAttachFile,
   onRemoveAttachment,
+  // The Agent's files (PromptInput's fileAttachments), while it is selected.
+  agentAttachments = null,
   webSearchAvailable = false,
   webSearchProvider = '',
   webSearch = false,
@@ -320,6 +322,7 @@ export default function HeroLanding({
                   onAttachScreenshot={onAttachScreenshot}
                   onAttachFile={onAttachFile}
                   onRemoveAttachment={onRemoveAttachment}
+                  fileAttachments={studioMode === 'agent' ? agentAttachments : null}
                   webSearchAvailable={webSearchAvailable}
                   webSearchProvider={webSearchProvider}
                   webSearch={webSearch}
