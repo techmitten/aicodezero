@@ -246,13 +246,12 @@
 }
 
 /* What's New, laid over the studio stage (HeroLanding.jsx) so the workspace
-   under it stays mounted. Unlayered like .hero-stage, whose position and
-   overflow it overrides. */
+   under it stays mounted. Unlayered like .hero-stage, whose position it
+   overrides while keeping overflow: hidden so .hero-stage::after stays pinned
+   to the frame rather than scrolling with the cards. */
 .hero-stage.hero-whats-new {
   position: absolute;
   z-index: 35;
-  overflow-x: hidden;
-  overflow-y: auto;
   background: var(--sc-bg);
   color: var(--sc-text-strong);
 }

@@ -266,13 +266,15 @@ export default function HeroLanding({
         {activeOverlay && (
           <div
             ref={overlayRef}
-            className="hero-stage studio-choice hero-whats-new top-0 right-1.5 bottom-1.5 left-1.5 lg:left-0 lg:top-1.5 chat-scrollbar animate-fade-in"
+            className="hero-stage studio-choice hero-whats-new top-0 right-1.5 bottom-1.5 left-1.5 lg:left-0 lg:top-1.5 animate-fade-in"
           >
-            {showWhatsNew ? (
-              <WhatsNew onBack={() => setActiveOverlay(null)} />
-            ) : (
-              <ContactPage onBack={() => setActiveOverlay(null)} />
-            )}
+            <div className="h-full overflow-y-auto overflow-x-hidden chat-scrollbar">
+              {showWhatsNew ? (
+                <WhatsNew onBack={() => setActiveOverlay(null)} />
+              ) : (
+                <ContactPage onBack={() => setActiveOverlay(null)} />
+              )}
+            </div>
           </div>
         )}
         {workspaceActive ? (
