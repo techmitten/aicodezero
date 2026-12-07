@@ -105,18 +105,27 @@ const installScript = (name) => `(() => {
   let closed = false;
   let escapeBound = false;
   const whenReady = (fn) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn());
+  const reveal = () => {
+    if (curtain) { curtain.remove(); curtain = null; }
+    if (host) host.remove();
+    host = null;
+  };
   const close = (remember) => {
     closed = true;
     if (remember) {
       try { sessionStorage.setItem('acz-install-dismissed', '1'); } catch {}
       // Dismissed from the App Store (?install=1): that window was only opened
-      // for the dialog, so close it. A link opened by hand can't be closed by
-      // script; it falls through and shows the app instead of a blank page.
-      if (asked) { try { window.close(); } catch {} }
+      // for the dialog, so close it. window.close() is asynchronous, so keep
+      // the curtain and backdrop up until the window closes (falling back to
+      // showing the app if the browser blocked closing).
+      if (asked) {
+        if (host && host.shadowRoot) host.shadowRoot.innerHTML = '';
+        try { window.close(); } catch {}
+        setTimeout(() => { if (!window.closed) reveal(); }, 500);
+        return;
+      }
     }
-    if (curtain) { curtain.remove(); curtain = null; }
-    if (host) host.remove();
-    host = null;
+    reveal();
   };
   const install = async () => {
     if (!deferred) return;

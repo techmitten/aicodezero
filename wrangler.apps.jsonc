@@ -39,6 +39,7 @@
     { "pattern": "paperglide.apps.aicodezero.com", "custom_domain": true },
     { "pattern": "operation.apps.aicodezero.com", "custom_domain": true },
     { "pattern": "shooter.apps.aicodezero.com", "custom_domain": true },
+    { "pattern": "retro-tape-deck.apps.aicodezero.com", "custom_domain": true },
     // store:add inserts app domains above this line
   ],
   "workers_dev": false,

@@ -39,6 +39,7 @@ try {
   let model = () => says('ok');
   let computer = (body) => ({ sandboxId: 'sb1', started: false, exitCode: 0, stdout: `ran ${body.command}`, stderr: '' });
   let outputs = [];
+  let sandboxRunning = true;
   await page.route('**/api/pollinations/agent', (route) => route.fulfill(json({ signedIn: true, username: 'tester', machines: true })));
   await page.route('**/api/moderation', (route) => {
     seen.moderation.push(route.request().postDataJSON());
@@ -53,7 +54,7 @@ try {
   await page.route('**/api/pollinations/agent/computer', (route) => {
     const body = route.request().postDataJSON();
     seen.computer.push(body);
-    if (body.action === 'list') return route.fulfill(json({ running: true, files: outputs }));
+    if (body.action === 'list') return route.fulfill(json({ running: sandboxRunning, files: sandboxRunning ? outputs : [] }));
     if (body.action === 'download') return route.fulfill(json({ name: body.path, base64: Buffer.from('hello').toString('base64') }));
     if (body.action === 'end') return route.fulfill(json({ ended: true }));
     const answer = computer(body, route);
@@ -276,7 +277,17 @@ try {
   await finished();
   assert.equal(seen.chat.at(-1).messages.some((m) => m.images), false);
 
-  // 10. On the home page, with the Agent selected, files of any kind can be
+  // 10. When an active computer is deleted while idle, the status updates
+  // without a page refresh.
+  await page.getByText('Computer running').waitFor({ timeout: 5000 });
+  sandboxRunning = false;
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.getByText('Computer deleted').waitFor({ timeout: 5000 });
+  sandboxRunning = true;
+
+  // 11. On the home page, with the Agent selected, files of any kind can be
   // attached too, and go with the first message.
   await page.getByRole('button', { name: 'New chat' }).first().click();
   await page.getByRole('button', { name: 'New chat' }).last().click();

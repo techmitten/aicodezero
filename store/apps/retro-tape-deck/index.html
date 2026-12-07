@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>window.__orion_loop_check = function(id) { var s = window.__orion_loop_state = window.__orion_loop_state || {}; var n = Date.now(); var e = s[id]; if (!e) { s[id] = { start: n }; setTimeout(function () { delete s[id]; }, 0); return; } if (n - e.start > 1500) throw new Error("Infinite loop detected! Script halted to protect your browser."); };</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retro Tape Deck</title>
+<meta name="description" content="A cassette-style MP3 player with spinning reels and tape progress for your local audio files.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script type="importmap">{"imports":{
+"react":"https://esm.sh/react@19.2.0",
+"react/jsx-runtime":"https://esm.sh/react@19.2.0/jsx-runtime",
+"react-dom/client":"https://esm.sh/react-dom@19.2.0/client?external=react",
+"lucide-react":"https://esm.sh/lucide-react@0.468.0?external=react"
+}}</script>
+<style>
+  body{background:#1c1713;font-family:ui-monospace,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .reel{transform-box:fill-box;transform-origin:center;animation:spin 2.2s linear infinite;animation-play-state:paused}
+  .reel.on{animation-play-state:running}
+  .reel.fast{animation-duration:.5s}
+  .reel.rev{animation-direction:reverse}
+  .key{background:linear-gradient(#4a4540,#2b2825);box-shadow:0 4px 0 #111,inset 0 1px 0 #6a645d;transition:transform .08s,box-shadow .08s}
+  .key:active,.key.down{transform:translateY(3px);box-shadow:0 1px 0 #111,inset 0 1px 0 #6a645d}
+  .key.down{background:linear-gradient(#3a3631,#24211e)}
+  input[type=range]{accent-color:#e8a33d}
+  .sheet{animation:up .25s ease-out}
+  @media (orientation:landscape) and (max-height:600px){
+    header{display:none!important}
+    main{display:block!important;padding:0 !important;max-width:none!important}
+    main[data-tab=list]{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(64px + env(safe-area-inset-bottom))!important}
+    nav{background:rgba(20,16,13,.8)!important}
+    nav button{height:44px!important;flex-direction:row!important;gap:8px!important}
+    nav{display:flex!important}
+    main[data-tab=deck] .list-sec{display:none!important}
+    main[data-tab=list] .deck-sec{display:none!important}
+    .deck-sec{display:block!important}
+    .list-sec{display:block}
+    .deck-wrap{display:block!important;position:relative;height:100dvh;width:100%;overflow:hidden}
+    .deck-cass{width:max(100%,calc(100dvh*1.54))!important;max-width:none!important;margin:0!important;position:absolute!important;top:0;left:50%;transform:translateX(-50%)}
+    .deck-ctrl{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));z-index:5;background:rgba(20,16,13,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:8px 10px;flex-direction:row!important;align-items:center;flex-wrap:nowrap;width:auto;max-width:none!important;margin:0!important;gap:10px!important}
+    .deck-ctrl>*{min-width:0}
+    .deck-ctrl>div:nth-child(1){flex:none}
+    .deck-ctrl>div:nth-child(1)>div:last-child{display:none}
+    .deck-ctrl>div:nth-child(2){flex:1 1 0}
+    .deck-ctrl>div:nth-child(3){flex:2.2 1 0;gap:4px!important}
+    .deck-ctrl>div:nth-child(4){flex:1.8 1 0;gap:4px!important}
+    .deck-ctrl>div:nth-child(5){flex:.8 1 0}
+    .deck-ctrl>div:nth-child(5) svg{display:none}
+    .deck-ctrl .key{height:40px!important;min-width:0}
+    .deck-ctrl input[type=range]{height:22px!important}
+  }
+  @keyframes up{from{transform:translateY(30px);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">import {jsxs as _jsxs, jsx as _jsx} from "react/jsx-runtime"; function _nullishCoalesce(lhs, rhsFn) { if (lhs != null) { return lhs; } else { return rhsFn(); } }
+import { useState, useEffect, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Play, Pause, Square, SkipBack, SkipForward, Rewind, FastForward, ListMusic, Disc3, Shuffle, Repeat, Repeat1, Volume2, Plus, Trash2, Music, Upload } from 'lucide-react';
+
+// @section: helpers
+const KEY = 'retro-tape-deck-v1';
+const loadSettings = () => { try { return _nullishCoalesce(JSON.parse(localStorage.getItem(KEY)), () => ( {})); } catch (e2) { return {}; } };
+const fmt = (s) => { if (!isFinite(s)) return '0:00'; s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const clean = (n) => n.replace(/\.[^.]+$/, '').replace(/[_]+/g,' ');
+
+// @section: cassette
+function Cassette({ title, progress, mode, playing }) {
+  const spin = playing || mode === 'ff' || mode === 'rw';
+  const cls = 'reel' + (spin ? ' on' : '') + (mode !== 'play' && spin ? ' fast' : '') + (mode === 'rw' ? ' rev' : '');
+  const rl = 15 + (1 - progress) * 13, rr = 15 + progress * 13;
+  const Reel = ({ cx, r }) => (
+    _jsxs('g', { children: [
+      _jsx('circle', { cx: cx, cy: "165", r: r, fill: "#3b2619",} )
+      , _jsxs('g', { className: cls, children: [
+        _jsx('circle', { cx: cx, cy: "165", r: "12", fill: "#f1ece0",} )
+        , [0,60,120,180,240,300].map(a => _jsx('rect', { x: cx-1.5, y: "153", width: "3", height: "7", fill: "#3b2619", transform: `rotate(${a} ${cx} 165)`,}, a ))
+        , _jsx('circle', { cx: cx, cy: "165", r: "4", fill: "#3b2619",} )
+      ]})
+    ]})
+  );
+  return (
+    _jsxs('div', { className: "deck-cass relative w-full md:max-w-3xl mx-auto"    , style: {aspectRatio:'400/260'}, children: [
+      _jsxs('svg', { viewBox: "0 0 400 260"   , className: "absolute inset-0 w-full h-full drop-shadow-2xl"    , children: [
+        _jsx('rect', { x: "2", y: "2", width: "396", height: "256", rx: "18", fill: "#2e2a27", stroke: "#13100e", strokeWidth: "2",})
+        , _jsx('rect', { x: "8", y: "8", width: "384", height: "244", rx: "14", fill: "#d9573a",})
+        , _jsx('rect', { x: "8", y: "8", width: "384", height: "244", rx: "14", fill: "url(#g)", opacity: ".25",})
+        , _jsx('defs', { children: _jsxs('linearGradient', { id: "g", x1: "0", y1: "0", x2: "0", y2: "1", children: [_jsx('stop', { offset: "0", stopColor: "#fff",}), _jsx('stop', { offset: "1", stopColor: "#000",})]})})
+        , [[20,20],[380,20],[20,240],[380,240]].map(([x,y],i)=>_jsxs('g', { children: [_jsx('circle', { cx: x, cy: y, r: "5", fill: "#bbb",}), _jsx('path', { d: `M${x-3} ${y}h6`, stroke: "#555", strokeWidth: "1.2", transform: `rotate(${i*40} ${x} ${y})`,})]}, i))
+        , _jsx('rect', { x: "26", y: "22", width: "348", height: "104", rx: "8", fill: "#f4ead2",})
+        , _jsx('rect', { x: "26", y: "22", width: "348", height: "22", rx: "8", fill: "#2a4a6b",})
+        , _jsx('rect', { x: "26", y: "34", width: "348", height: "10", fill: "#2a4a6b",})
+        , _jsx('rect', { x: "90", y: "132", width: "220", height: "68", rx: "34", fill: "#17120f",})
+        , _jsx('rect', { x: "104", y: "136", width: "192", height: "58", rx: "29", fill: "#cfc7b6", opacity: ".18",})
+        , _jsx(Reel, { cx: 140, r: rl,}), _jsx(Reel, { cx: 260, r: rr,})
+        , _jsx('path', { d: "M60 258 L80 212 H320 L340 258Z"      , fill: "#26211e",})
+        , [120,160,240,280].map(x=>_jsx('circle', { cx: x, cy: "235", r: "5", fill: "#0d0a09",}, x))
+        , _jsx('rect', { x: "180", y: "226", width: "40", height: "18", rx: "4", fill: "#0d0a09",})
+      ]})
+      , _jsxs('div', { className: "absolute flex flex-col justify-center px-2"    , style: {left:'8%',top:'16.5%',width:'84%',height:'31%'}, children: [
+        _jsx('div', { className: "text-[9px] md:text-xs tracking-widest font-bold text-white absolute -top-[1px] left-1"       , style: {top:'0'}, children: "SIDE A · RETRO TAPE DECK"     })
+        , _jsx('div', { className: "mt-[18%] md:mt-8 font-bold text-[#2a2a2a] text-sm md:text-xl truncate"      , style: {fontFamily:'"Brush Script MT","Segoe Script",cursive'}, children: title || 'Insert a tape…'})
+        , _jsx('div', { className: "mt-1 border-b border-[#2a4a6b]/40"  ,}), _jsx('div', { className: "mt-2 border-b border-[#2a4a6b]/40"  ,})
+      ]})
+    ]})
+  );
+}
+
+// @section: deck
+function Deck({ s }) {
+  const { tracks, cur, playing, mode, time, dur, volume, shuffle, repeat } = s;
+  const t = tracks[cur];
+  const p = dur ? time / dur : 0;
+  const counter = String(Math.floor(time)).padStart(4, '0').slice(-4);
+  const Key = ({ children, onClick, down, label, onDown, onUp, wide }) => (
+    _jsx('button', { 'aria-label': label, onClick: onClick, onPointerDown: onDown, onPointerUp: onUp, onPointerLeave: onUp, onPointerCancel: onUp,
+      className: `key ${down?'down':''} rounded-lg h-14 md:h-16 flex-1 flex items-center justify-center text-stone-200 select-none touch-none ${wide?'flex-[1.3]':''}`, children: 
+      children
+    })
+  );
+  return (
+    _jsxs('div', { className: "deck-wrap flex flex-col gap-5 w-full"    , children: [
+      _jsx(Cassette, { title: t ? clean(t.name) : '', progress: p, mode: mode, playing: playing,} )
+      , _jsxs('div', { className: "deck-ctrl max-w-md md:max-w-xl w-full mx-auto flex flex-col gap-4"       , children: [
+        _jsxs('div', { className: "flex items-center gap-3"  , children: [
+          _jsxs('div', { className: "bg-black rounded-md px-3 py-2 border border-stone-700 shadow-inner"      , children: [
+            _jsx('div', { className: "text-[9px] text-amber-600 tracking-widest"  , children: "COUNTER"})
+            , _jsx('div', { className: "text-2xl text-amber-400 tracking-[.2em] leading-none"   , children: counter})
+          ]})
+          , _jsxs('div', { className: "flex-1 min-w-0 bg-black rounded-md px-3 py-2 border border-stone-700"       , children: [
+            _jsxs('div', { className: "text-[9px] text-amber-600 tracking-widest"  , children: ["TRACK " , tracks.length ? cur+1 : 0, "/", tracks.length]})
+            , _jsx('div', { className: "text-amber-400 truncate text-sm"  , children: t ? clean(t.name) : 'NO TAPE'})
+          ]})
+        ]})
+        , _jsxs('div', { children: [
+          _jsx('input', { type: "range", min: "0", max: dur || 0, step: "0.1", value: time, onChange: e=>s.seek(+e.target.value), disabled: !t, className: "w-full h-8" , 'aria-label': "Seek",})
+          , _jsxs('div', { className: "flex justify-between text-xs text-stone-400 -mt-1"    , children: [_jsx('span', { children: fmt(time)}), _jsxs('span', { children: ["-", fmt(dur - time)]})]})
+        ]})
+        , _jsxs('div', { className: "flex gap-2" , children: [
+          _jsx(Key, { label: "Rewind", down: mode==='rw', onDown: ()=>s.hold(-1), onUp: s.release, children: _jsx(Rewind, { size: 22,})})
+          , _jsx(Key, { label: "Previous", onClick: s.prev, children: _jsx(SkipBack, { size: 22,})})
+          , _jsx(Key, { label: playing?'Pause':'Play', down: playing, onClick: s.toggle, wide: true, children: playing ? _jsx(Pause, { size: 26,}) : _jsx(Play, { size: 26,})})
+          , _jsx(Key, { label: "Next", onClick: s.next, children: _jsx(SkipForward, { size: 22,})})
+          , _jsx(Key, { label: "Fast forward" , down: mode==='ff', onDown: ()=>s.hold(1), onUp: s.release, children: _jsx(FastForward, { size: 22,})})
+        ]})
+        , _jsxs('div', { className: "flex gap-2" , children: [
+          _jsx(Key, { label: "Stop", onClick: s.stop, children: _jsx(Square, { size: 20,})})
+          , _jsx(Key, { label: "Shuffle", down: shuffle, onClick: s.toggleShuffle, children: _jsx(Shuffle, { size: 20, className: shuffle?'text-amber-400':'',})})
+          , _jsx(Key, { label: "Repeat", down: repeat>0, onClick: s.cycleRepeat, children: repeat===2 ? _jsx(Repeat1, { size: 20, className: "text-amber-400",}) : _jsx(Repeat, { size: 20, className: repeat?'text-amber-400':'',})})
+          , _jsx(Key, { label: "Add tapes" , onClick: s.pick, children: _jsx(Upload, { size: 20,})})
+        ]})
+        , _jsxs('div', { className: "flex items-center gap-3 text-stone-400"   , children: [
+          _jsx(Volume2, { size: 20,})
+          , _jsx('input', { type: "range", min: "0", max: "1", step: "0.01", value: volume, onChange: e=>s.setVolume(+e.target.value), className: "flex-1 h-8" , 'aria-label': "Volume",})
+        ]})
+      ]})
+    ]})
+  );
+}
+
+// @section: playlist
+function Playlist({ s }) {
+  const { tracks, cur, playing } = s;
+  return (
+    _jsxs('div', { className: "flex flex-col gap-3 w-full"   , children: [
+      _jsxs('div', { className: "flex items-center justify-between"  , children: [
+        _jsx('h2', { className: "text-lg font-bold text-amber-200 tracking-wide"   , children: "TAPE LIBRARY" })
+        , _jsxs('button', { onClick: s.pick, className: "flex items-center gap-2 bg-amber-500 text-stone-900 font-bold rounded-full px-4 h-11 active:scale-95 transition"          , children: [_jsx(Plus, { size: 18,}), "Add MP3" ]})
+      ]})
+      , s.lastName && !tracks.length && _jsxs('div', { className: "text-xs text-stone-400 bg-stone-800/60 rounded-xl p-3"    , children: ["Last played: "  , _jsx('span', { className: "text-amber-300", children: s.lastName}), ". Re-add your files to continue."     ]})
+      , !tracks.length ? (
+        _jsxs('button', { onClick: s.pick, className: "border-2 border-dashed border-stone-600 rounded-2xl p-10 flex flex-col items-center gap-3 text-stone-400 active:bg-stone-800"          , children: [
+          _jsx(Music, { size: 36,}), _jsxs('span', { className: "text-center text-sm" , children: ["No tapes yet."  , _jsx('br', {}), "Tap to choose MP3 files from your device, or drop them here."           ]})
+        ]})
+      ) : (
+        _jsx('ul', { className: "flex flex-col gap-2"  , children: 
+          tracks.map((t, i) => (
+            _jsxs('li', { className: `flex items-center gap-3 rounded-2xl pl-3 pr-1 min-h-[60px] border transition ${i===cur?'bg-stone-800 border-amber-500/60':'bg-stone-800/50 border-stone-700/50'}`, children: [
+              _jsxs('button', { onClick: ()=>s.playIndex(i), className: "flex-1 min-w-0 flex items-center gap-3 text-left py-2"      , children: [
+                _jsx('div', { className: `w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${i===cur?'bg-amber-500 text-stone-900':'bg-stone-700 text-stone-300'}`, children: 
+                  i===cur && playing ? _jsx(Disc3, { size: 22, className: "animate-spin",}) : _jsx(Play, { size: 18,})
+                })
+                , _jsxs('div', { className: "min-w-0", children: [
+                  _jsx('div', { className: "truncate text-stone-100 text-sm break-words"   , children: clean(t.name)})
+                  , _jsxs('div', { className: "text-xs text-stone-500" , children: ["Side A" , t.dur ? ' · ' + fmt(t.dur) : '']})
+                ]})
+              ]})
+              , _jsx('button', { 'aria-label': "Remove", onClick: ()=>s.remove(i), className: "w-11 h-11 flex items-center justify-center text-stone-500 active:text-red-400"      , children: _jsx(Trash2, { size: 18,})})
+            ]}, t.id)
+          ))
+        })
+      )
+    ]})
+  );
+}
+
+// @section: app
+function App() {
+  const saved = useRef(loadSettings()).current;
+  const [tracks, setTracks] = useState([]);
+  const [cur, setCur] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [mode, setMode] = useState('stop');
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [volume, setVolumeS] = useState(_nullishCoalesce(saved.volume, () => ( 0.8)));
+  const [shuffle, setShuffle] = useState(_nullishCoalesce(saved.shuffle, () => ( false)));
+  const [repeat, setRepeat] = useState(_nullishCoalesce(saved.repeat, () => ( 0)));
+  const [tab, setTab] = useState('deck');
+  const [lastName, setLastName] = useState(_nullishCoalesce(saved.lastName, () => ( '')));
+  const [drag, setDrag] = useState(false);
+  const audio = useRef(null);
+  const fileRef = useRef(null);
+  const holdRef = useRef(null);
+  const st = useRef({});
+  st.current = { tracks, cur, shuffle, repeat };
+
+  useEffect(() => {
+    try { localStorage.setItem(KEY, JSON.stringify({ volume, shuffle, repeat, lastName })); } catch (e3) {}
+  }, [volume, shuffle, repeat, lastName]);
+
+  useEffect(() => {
+    const a = new Audio(); audio.current = a; a.volume = volume;
+    a.addEventListener('timeupdate', () => setTime(a.currentTime));
+    a.addEventListener('loadedmetadata', () => {
+      setDur(a.duration);
+      setTracks(ts => ts.map((t, i) => i === st.current.cur ? { ...t, dur: a.duration } : t));
+    });
+    a.addEventListener('play', () => { setPlaying(true); setMode('play'); });
+    a.addEventListener('pause', () => setPlaying(false));
+    a.addEventListener('ended', () => advance(true));
+    return () => { a.pause(); };
+  }, []);
+
+  const load = (i, auto) => {
+    const t = st.current.tracks[i]; if (!t) return;
+    const a = audio.current; a.src = t.url; setCur(i); setTime(0); setDur(t.dur || 0); setLastName(t.name);
+    if (auto) a.play().catch(()=>{}); else { setMode('stop'); }
+  };
+  const advance = (fromEnd) => {
+    const { tracks, cur, shuffle, repeat } = st.current;
+    if (!tracks.length) return;
+    if (fromEnd && repeat === 2) { audio.current.currentTime = 0; audio.current.play(); return; }
+    let n;
+    if (shuffle && tracks.length > 1) { do {window.__orion_loop_check(1); n = Math.floor(Math.random()*tracks.length); } while (n === cur); }
+    else n = cur + 1;
+    if (n >= tracks.length) {
+      if (fromEnd && repeat === 0) { audio.current.pause(); setMode('stop'); load(0, false); return; }
+      n = 0;
+    }
+    load(n, true);
+  };
+  const addFiles = (list) => {
+    const files = [...list].filter(f => f.type.startsWith('audio') || /\.mp3$/i.test(f.name));
+    if (!files.length) return;
+    const nt = files.map(f => ({ id: crypto.randomUUID(), name: f.name, url: URL.createObjectURL(f), dur: 0 }));
+    const wasEmpty = st.current.tracks.length === 0;
+    st.current.tracks = [...st.current.tracks, ...nt];
+    setTracks(st.current.tracks);
+    if (wasEmpty) load(0, false);
+  };
+
+  const s = {
+    tracks, cur, playing, mode, time, dur, volume, shuffle, repeat, lastName,
+    pick: () => fileRef.current.click(),
+    toggle: () => { const a = audio.current; if (!tracks.length) return fileRef.current.click(); if (a.paused) a.play().catch(()=>{}); else a.pause(); },
+    stop: () => { const a = audio.current; a.pause(); a.currentTime = 0; setTime(0); setMode('stop'); },
+    next: () => advance(false),
+    prev: () => { const a = audio.current; if (a.currentTime > 3 || !tracks.length) { a.currentTime = 0; return; } load((cur - 1 + tracks.length) % tracks.length, !a.paused); },
+    seek: (v) => { audio.current.currentTime = v; setTime(v); },
+    hold: (dir) => {
+      if (!tracks.length) return;
+      setMode(dir > 0 ? 'ff' : 'rw');
+      clearInterval(holdRef.current);
+      holdRef.current = setInterval(() => { const a = audio.current; a.currentTime = Math.min(Math.max(0, a.currentTime + dir * 4), a.duration || 0); }, 150);
+    },
+    release: () => { if (!holdRef.current) return; clearInterval(holdRef.current); holdRef.current = null; setMode(audio.current.paused ? 'stop' : 'play'); },
+    setVolume: (v) => { setVolumeS(v); audio.current.volume = v; },
+    toggleShuffle: () => setShuffle(x => !x),
+    cycleRepeat: () => setRepeat(r => (r + 1) % 3),
+    playIndex: (i) => { if (i === cur && !audio.current.paused) { audio.current.pause(); } else if (i === cur) audio.current.play(); else load(i, true); },
+    remove: (i) => {
+      const nt = tracks.filter((_, k) => k !== i);
+      URL.revokeObjectURL(tracks[i].url);
+      st.current.tracks = nt; setTracks(nt);
+      if (i === cur) { audio.current.pause(); if (nt.length) { st.current.cur = Math.min(i, nt.length-1); load(Math.min(i, nt.length-1), false); } else { audio.current.removeAttribute('src'); setTime(0); setDur(0); setCur(0); setMode('stop'); } }
+      else if (i < cur) setCur(cur - 1);
+    },
+  };
+
+  const Tab = ({ id, icon: Icon, label }) => (
+    _jsxs('button', { onClick: () => setTab(id), className: `flex-1 flex flex-col items-center justify-center gap-0.5 h-14 text-[11px] ${tab===id?'text-amber-400':'text-stone-500'}`, children: [
+      _jsx(Icon, { size: 22,}), label
+    ]})
+  );
+
+  return (
+    _jsxs('div', { className: "min-h-[100dvh] text-stone-200 flex flex-col"   ,
+      style: {paddingLeft:'env(safe-area-inset-left)',paddingRight:'env(safe-area-inset-right)'},
+      onDragOver: e=>{e.preventDefault();setDrag(true)}, onDragLeave: ()=>setDrag(false),
+      onDrop: e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files)}, children: [
+      _jsx('input', { ref: fileRef, type: "file", accept: "audio/*,.mp3", multiple: true, className: "hidden", onChange: e=>{addFiles(e.target.files);e.target.value=''},})
+      /* @section: app-bar */
+      , _jsxs('header', { className: "flex items-center gap-2 px-4 pb-2 md:px-8 md:pb-4"      , style: {paddingTop:'calc(env(safe-area-inset-top) + 12px)'}, children: [
+        _jsx(Disc3, { className: "text-amber-400", size: 24,})
+        , _jsx('h1', { className: "font-bold tracking-widest text-amber-200 text-base md:text-xl"    , children: "RETRO TAPE DECK"  })
+      ]})
+      /* @section: main */
+      , _jsxs('main', { 'data-tab': tab, className: "flex-1 px-4 md:px-8 pb-24 md:pb-8 md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-10 md:items-start max-w-7xl w-full mx-auto"           , children: [
+        _jsx('section', { className: `deck-sec ${tab==='deck'?'block':'hidden'} md:block`, children: _jsx(Deck, { s: s,})})
+        , _jsx('section', { className: `list-sec sheet ${tab==='list'?'block':'hidden'} md:block md:bg-stone-900/60 md:rounded-3xl md:p-6 md:max-h-[80vh] md:overflow-y-auto`, children: _jsx(Playlist, { s: s,})})
+      ]})
+      /* @section: tab-bar */
+      , _jsxs('nav', { className: "md:hidden fixed bottom-0 inset-x-0 bg-stone-900/95 backdrop-blur border-t border-stone-800 flex"        , style: {paddingBottom:'env(safe-area-inset-bottom)',paddingLeft:'env(safe-area-inset-left)',paddingRight:'env(safe-area-inset-right)'}, children: [
+        _jsx(Tab, { id: "deck", icon: Disc3, label: "Deck",})
+        , _jsx(Tab, { id: "list", icon: ListMusic, label: `Library${tracks.length?' ('+tracks.length+')':''}`,})
+      ]})
+      , drag && _jsx('div', { className: "fixed inset-0 bg-black/70 flex items-center justify-center text-amber-300 text-xl z-50 pointer-events-none"         , children: "Drop MP3s to load tapes"    })
+    ]})
+  );
+}
+
+createRoot(document.getElementById('app')).render(_jsx(App, {} ));
+</script>
+</body>
+</html>

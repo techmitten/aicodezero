@@ -61,6 +61,7 @@ const usageLine = ({ steps = 0, seconds = 0, promptTokens = 0, cachedTokens = 0,
 };
 
 const AGENT_COOLDOWN_MS = 10_000;
+const COMPUTER_STATUS_POLL_MS = 30_000;
 
 // Names for a message's attached files on the computer, none the same:
 // "notes.txt" twice becomes notes.txt and notes-2.txt.
@@ -459,7 +460,8 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
   saveChatRef.current = saveChat;
 
   // Reads the outputs folder. Free: it never starts the computer or adds time.
-  const refreshFiles = useCallback(async () => {
+  const refreshFiles = useCallback(async (options = null) => {
+    const quiet = Boolean(options?.quiet);
     // One at a time: a refresh downloads the files that changed, and the
     // agent's steps ask for one faster than that can take.
     if (refreshingRef.current) {
@@ -468,7 +470,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     }
     refreshingRef.current = true;
     const chat = computerRef.current;
-    setFilesLoading(true);
+    if (!quiet) setFilesLoading(true);
     try {
       const result = await listOutputFiles(chat);
       if (computerRef.current !== chat) return;
@@ -479,12 +481,19 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
         // new, empty one in the middle of the task.
         if (busyRef.current) return;
         setComputer((state) => (state === 'on' ? 'ended' : state));
-        if (chat?.sandboxId) {
+        const hadSandbox = Boolean(chat?.sandboxId);
+        if (hadSandbox) {
           chat.sandboxId = '';
           reopenedRef.current = true;
         }
+        if (previewRef.current) {
+          setPreview(null);
+          previewRef.current = null;
+          setRightTab('files');
+        }
         // Keep locally persisted files so they remain accessible after reopen/expiry.
         setFilesError('');
+        if (hadSandbox) saveChat();
         return;
       }
       const prevByPath = new Map(filesRef.current.map((f) => [f.path, f]));
@@ -520,10 +529,10 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       setFilesError(result.more ? 'Only the first 300 files are shown.' : '');
       saveChat(nextFiles);
     } catch (err) {
-      if (computerRef.current === chat) setFilesError(err.message);
+      if (!quiet && computerRef.current === chat) setFilesError(err.message);
     } finally {
       refreshingRef.current = false;
-      setFilesLoading(false);
+      if (!quiet) setFilesLoading(false);
       if (refreshAgainRef.current) {
         refreshAgainRef.current = false;
         if (mountedRef.current && computerRef.current === chat) scheduleRefreshRef.current?.();
@@ -624,6 +633,25 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
     if (projectId && hashes.length) ensureBlobs(projectId, hashes).catch(() => {});
     if (saved?.sandboxId) refreshFiles();
   }, [projectId, saved?.files, saved?.sandboxId, refreshFiles]);
+
+  // Poll whether an active computer is still alive so the status badge
+  // updates to "Computer deleted" without requiring a page refresh.
+  useEffect(() => {
+    if (computer !== 'on' || running) return undefined;
+    const check = () => {
+      if (document.visibilityState === 'hidden' || busyRef.current || refreshingRef.current) return;
+      refreshFiles({ quiet: true });
+    };
+    const id = setInterval(check, COMPUTER_STATUS_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [computer, running, refreshFiles]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });

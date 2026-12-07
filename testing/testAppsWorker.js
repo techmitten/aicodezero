@@ -70,6 +70,7 @@ test('each app on its own subdomain, with the PWA parts', async () => {
   assert.match(html, /Install this app on your device/);
   assert.match(html, /acz-install-curtain/);
   assert.match(html, /body\{visibility:hidden\}/);
+  assert.match(html, /if\s*\(!window\.closed\)\s*reveal\(\)/);
   assert.ok(html.indexOf('rel="manifest"') < html.indexOf('</head>'));
 
   response = await fetchAt('https://pinball-hero.apps.aicodezero.com/manifest.webmanifest');

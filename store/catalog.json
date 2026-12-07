@@ -87,5 +87,29 @@
     "themeColor": "#05070f",
     "version": "1.0",
     "updatedAt": "2026-10-24"
+  },
+  {
+    "slug": "retro-tape-deck",
+    "status": "approved",
+    "name": "Retro Tape Deck",
+    "author": "AI Code Zero",
+    "kind": "app",
+    "category": "Music player",
+    "description": "A cassette-style MP3 player with spinning reels and tape progress for your local audio files.",
+    "longDescription": "Load your own MP3 and audio files into a tactile retro cassette deck. Watch the reels spin as your music plays, scrub through tracks with the tape counter, use fast-forward and rewind keys, and organize your playlist with shuffle and repeat modes.",
+    "features": [
+      "Animated spinning cassette reels",
+      "Tactile play, pause, stop, rewind and fast-forward keys",
+      "Shuffle and repeat modes",
+      "Drag-and-drop or file picker local MP3 library",
+      "Responsive desktop and mobile layout"
+    ],
+    "screenshots": [
+      "screenshot-1.png"
+    ],
+    "background": "#1c1713",
+    "themeColor": "#1c1713",
+    "version": "1.0",
+    "updatedAt": "2026-12-07"
   }
 ]
