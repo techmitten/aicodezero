@@ -1353,13 +1353,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               starSpeed={0.45}
               rotationSpeed={0.06}
               starColors={resolvedTheme === 'light'
-                ? ['#d9472f', '#3b82f6', '#7c3aed', '#0f172a']
+                ? ['#d9472f', '#2563eb', '#7c3aed', '#1e293b']
                 : ['#ffffff', '#ffd7cf', '#c4b5fd', '#bae6fd']}
               mouseRepulsion
               clickWarp
               layers={3}
               lightMode={resolvedTheme === 'light'}
-              opacity={resolvedTheme === 'light' ? 0.34 : 0.88}
+              opacity={resolvedTheme === 'light' ? 0.28 : 0.88}
             />
           </div>
         )}
