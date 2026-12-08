@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Gamepad2, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Smartphone, Sparkles, Star, Sun, Terminal, Trash2, UserRound, X,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CornerDownLeft, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
+  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -23,7 +23,6 @@ import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
 import { safeStorage } from '../lib/config';
 import Galaxy from './reactbits/Galaxy';
 import RotatingText from './reactbits/RotatingText';
-import BorderGlow from './reactbits/BorderGlow';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -354,9 +353,9 @@ function VercelMark() {
 
 // Browser version only, after the profile. Where both Google Drive backup
 // (lib/googleDrive) and AI Code Zero accounts (Clerk) are set up, one
-// "Continue with Google" does both: Clerk's Google sign-in, then (on its own,
-// back on this slide) Google's screen to allow drive.file for that same
-// account, and Drive sync takes its token from the account
+// "Continue with Google" does both: Clerk's Google sign-in asks for drive.file
+// too (the scope is set on the Clerk Google connection), so Google shows one
+// screen, and Drive sync takes its token from the account
 // (/api/drive/token). The two rows say plainly what that one sign-in does,
 // and each turns green once it's done.
 // Where only one of the two is set up, its own card shows.
@@ -437,14 +436,14 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
       }}
     >
       <span className="onboarding-info-icon"><CircleAlert size={22} /></span>
-      <h2 id="onboarding-skip-title">{missingDrive ? 'Continue without a backup?' : 'Continue without an account?'}</h2>
+      <h2 id="onboarding-skip-title">{missingDrive ? 'Continue without Google Drive?' : 'Continue without an account?'}</h2>
       <p id="onboarding-skip-text">{(offerGitHub || offerVercel || offerEmail) ? 'Without signing in:' : 'Without signing in with Google:'}</p>
       <ul className="onboarding-skip-cons">
         {cons.map(({ icon: Icon, text }) => (
           <li key={text}><Icon size={16} aria-hidden="true" /> <span>{text}</span></li>
         ))}
       </ul>
-      <p className="onboarding-skip-later">You can sign in or turn on Drive backup later in Settings.</p>
+      <p className="onboarding-skip-later">You can sign in or start saving to Google Drive later in Settings.</p>
       {error && <p className="onboarding-key-help is-error" role="alert">{error}</p>}
       <div className="onboarding-skip-actions">
         <button type="button" className="onboarding-skip" onClick={onSkip} disabled={Boolean(busy)}>Continue without</button>
@@ -507,8 +506,9 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
   // The account alone (email, GitHub, Vercel, etc.) via Clerk's auth modal.
   const continueWithOtherWays = () => run('clerk', () => startEmailSignIn(auth), 'Could not open sign-in.');
 
-  // Signed in with Google but Drive not allowed yet: ask Google for Drive on
-  // that same account. 'asked' marks the trip so a refusal doesn't loop.
+  // Signed in with Google but Drive not allowed yet: when the user clicks,
+  // ask Google for Drive on that same account. 'asked' marks the trip so a
+  // refusal doesn't loop.
   // Clerk can refuse to ask at all (its shared development credentials
   // can't add scopes): that isn't the user's problem, so no error is shown,
   // and the button falls back to Google's own popup for Drive.
@@ -533,39 +533,73 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
   const turnOnBackup = () => run('drive', async () => {
     await driveSync.connectWithAccount();
     onDone();
-  }, 'Could not turn on Google Drive backup.');
+  }, 'Could not start saving to Google Drive.');
 
-  // Back from "Continue with Google": first ask Google to allow Drive for
-  // that account (no account picker this time), then, back again, turn the
-  // backup on. Both happen by themselves, so the user signs in only once.
+  // Guards against duplicate runs (e.g. React StrictMode or intermediate
+  // re-renders while an async Drive step is in flight).
+  const autoStepRef = useRef(null);
+
+  // Back from "Continue with Google": the Clerk Google connection asks for
+  // drive.file in that same sign-in, so turn backup on right away. Without it,
+  // don't send the user back to Google on their own: the button offers Drive.
   const pending = showDrive && auth.isSignedIn && auth.userLoaded ? safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY) : null;
   useEffect(() => {
     if (!pending) return undefined;
     const session = safeStorage('session');
     if (driveConnected) {
       session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
+      autoStepRef.current = null;
       onDone();
       return undefined;
     }
     if (auth.googleDrive) {
-      session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-      // Wait for the account's Drive token getter (lib/store/auth.jsx) to be set.
-      const timer = window.setTimeout(turnOnBackup, 0);
-      return () => window.clearTimeout(timer);
-    }
-    if (pending === '1' && auth.signedInWithGoogle && !accountDriveRefused) {
-      allowDrive();
+      if (autoStepRef.current === 'connect') return undefined;
+      autoStepRef.current = 'connect';
+      // Clear the handoff flag only once connectWithAccount finishes, so an
+      // intermediate re-render (or StrictMode double-effect) cannot cancel it
+      // and leave the user on this slide being asked to sign in again.
+      run('drive', async () => {
+        try {
+          await driveSync.connectWithAccount();
+          session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
+          onDone();
+        } catch (err) {
+          session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
+          throw err;
+        } finally {
+          autoStepRef.current = null;
+        }
+      }, 'Could not start saving to Google Drive.');
       return undefined;
     }
-    // Back from asking for Drive without it showing yet: Clerk may not have
-    // refreshed the account, so reload it once before deciding. Still no
-    // Drive (declined, or Clerk dropped the scope): no error, the button
-    // falls back to Google's popup.
-    if (pending === 'asked') {
-      session?.setItem(DRIVE_AFTER_SIGN_IN_KEY, 'reloaded');
-      auth.reloadUser().catch((err) => logWarn('Could not refresh the account', err));
+    // Back from Google (the sign-in itself, or asking for Drive) without Drive
+    // showing yet: Clerk may not have refreshed the account, so reload it once
+    // before deciding. Still no Drive (unticked on Google's screen, or the
+    // Clerk Google connection doesn't ask for drive.file): no error and no
+    // second trip to Google; the button falls back to Google's popup.
+    if (pending === 'asked' || (pending === '1' && auth.signedInWithGoogle)) {
+      if (autoStepRef.current === 'reload') return undefined;
+      autoStepRef.current = 'reload';
+      (async () => {
+        try {
+          const granted = await auth.reloadUser();
+          if (granted) {
+            // auth.googleDrive will flip to true and re-trigger this effect.
+            session?.setItem(DRIVE_AFTER_SIGN_IN_KEY, 'reloaded');
+            return;
+          }
+        } catch (err) {
+          logWarn('Could not refresh the account', err);
+        } finally {
+          autoStepRef.current = null;
+        }
+        session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
+        session?.setItem(ACCOUNT_DRIVE_REFUSED_KEY, '1');
+        setAccountDriveRefused(true);
+      })();
       return undefined;
     }
+    if (autoStepRef.current) return undefined;
     session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
     if (pending === 'reloaded') {
       session?.setItem(ACCOUNT_DRIVE_REFUSED_KEY, '1');
@@ -598,13 +632,40 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
       }
     };
 
-    const isDisabled = Boolean(busy) || (auth.enabled && !auth.isSignedIn && !auth.isLoaded);
+    // Back from Google's sign-in, the slide must say so: otherwise it looks
+    // exactly like it did before, as if the sign-in didn't work.
+    const signedIn = auth.enabled && auth.isSignedIn;
+    // Still finishing on its own after the sign-in (asking for Drive, then
+    // turning the backup on): show that work instead of a fresh "Sign in".
+    const hasPendingDrive = Boolean(safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY));
+    const finishing = signedIn && !driveConnected && (Boolean(busy) || hasPendingDrive);
+    const isDisabled = Boolean(busy) || finishing || (auth.enabled && !auth.isSignedIn && !auth.isLoaded);
+    const yesLabel = driveConnected
+      ? 'Continue'
+      : finishing
+        ? 'Connecting Drive…'
+        : signedIn
+          ? (accountDriveRefused ? 'Connect Google Drive' : 'Yes, save to Drive')
+          : 'Sign in';
 
     return (
       <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onNo(); }}>
+        {signedIn && (
+          <p className="onboarding-account-note is-success" role="status">
+            <Check size={16} aria-hidden="true" />
+            <span>
+              <strong>You’re signed in</strong>{(auth.userEmail || auth.userName) ? <> as {auth.userEmail || auth.userName}</> : null}.
+              {' '}{driveConnected
+                ? 'Your projects now save to Google Drive.'
+                : accountDriveRefused
+                  ? 'Click Connect Google Drive below to finish setting up your backup.'
+                  : 'One last step: allow saving to Google Drive.'}
+            </span>
+          </p>
+        )}
         <div className="onboarding-drive-choice">
           <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={isDisabled}>
-            {busy ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Sign in
+            {busy || finishing ? <Loader2 className="animate-spin" size={18} /> : signedIn ? <Check size={18} aria-hidden="true" /> : <GoogleMark />} {yesLabel}
           </button>
           <button type="button" className="onboarding-drive-option" onClick={onNo} disabled={Boolean(busy)}>
             No
@@ -613,7 +674,7 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
         <p className="onboarding-account-note is-info" role="note">
           <Info size={16} aria-hidden="true" />
           <span>
-            <strong>Sign in</strong> backs up your projects to a private “AI Code Zero” folder in Google Drive (we only see files the app creates) so you won’t lose them if browser data is cleared. <strong>No</strong> keeps projects in this browser only—you can always connect Drive later in <strong>Settings</strong>.
+            <strong>{signedIn ? 'Yes, save to Drive' : 'Sign in'}</strong> saves your projects to a private “AI Code Zero” folder in Google Drive (we only see files the app creates) so you won’t lose them if browser data is cleared. <strong>No</strong> keeps projects in this browser only—you can always connect Drive later in <strong>Settings</strong>.
           </span>
         </p>
         {errorNote}
@@ -705,133 +766,83 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
 // and Galaxy sky: focal brand mark, a kinetic headline synchronized with an
-// interactive capability deck, and a trust strip.
+// a minimal index of what it builds, and a trust strip.
 const WELCOME_PILLARS = [
-  {
-    id: 'app',
-    noun: 'interactive apps.',
-    label: 'Apps',
-    icon: Smartphone,
-    accent: '#34d399',
-    glowHsl: '158 72 62',
-    colors: ['#34d399', '#10b981', '#5eead4'],
-    prompt: '“Build a habit tracker with weekly streaks & reminders”',
-    caption: 'Interactive state, click-to-edit visual canvas & instant shareable links.',
-    tag: 'Live preview',
-  },
-  {
-    id: 'website',
-    noun: 'custom websites.',
-    label: 'Websites',
-    icon: Globe,
-    accent: '#ec6452',
-    glowHsl: '9 81 62',
-    colors: ['#ec6452', '#fb923c', '#f472b6'],
-    prompt: '“Design a neighborhood bakery site with menu & booking”',
-    caption: 'Responsive layouts, SEO tools, custom domains & one-click publishing.',
-    tag: 'One-click publish',
-  },
-  {
-    id: 'game',
-    noun: 'browser games.',
-    label: 'Games',
-    icon: Gamepad2,
-    accent: '#a78bfa',
-    glowHsl: '258 90 76',
-    colors: ['#a78bfa', '#f472b6', '#38bdf8'],
-    prompt: '“Create a neon space shooter with combo multipliers”',
-    caption: '2D & 3D engines, smooth 60 FPS canvas physics & touch/keyboard controls.',
-    tag: '60 FPS canvas',
-  },
-  {
-    id: 'agent',
-    noun: 'cloud workflows.',
-    label: 'Live Agent',
-    icon: Terminal,
-    accent: '#38bdf8',
-    glowHsl: '199 92 64',
-    colors: ['#38bdf8', '#22d3ee', '#34d399'],
-    prompt: '“Analyze sales.csv in Python and export a PDF report”',
-    caption: 'An autonomous AI assistant with its own private Linux sandbox.',
-    tag: 'Linux VM',
-  },
+  { id: 'app', noun: 'interactive apps.', label: 'Apps', accent: '#34d399', prompt: 'Build an AI that can help me with my privacy lawsuit.' },
+  { id: 'website', noun: 'custom websites.', label: 'Websites', accent: '#ec6452', prompt: 'Design a neighborhood bakery site with menu & booking' },
+  { id: 'game', noun: 'browser games.', label: 'Games', accent: '#a78bfa', prompt: 'Create a 3D first-person shooter with dynamic lighting' },
+  { id: 'agent', noun: 'cloud workflows.', label: 'Live Agent', accent: '#38bdf8', prompt: 'Monitor the web for new posts about my business.' },
 ];
 
 const WELCOME_PILLAR_NOUNS = WELCOME_PILLARS.map((item) => item.noun);
 
-function WelcomePillarArt({ id }) {
-  if (id === 'website') {
-    return (
-      <div className="welcome-art welcome-art-site" aria-hidden="true">
-        <span className="welcome-art-nav"><i /><i /><b /></span>
-        <div className="welcome-art-hero">
-          <span><b>Fresh Sourdough</b><small>Baked at dawn · Crumb &amp; Co.</small></span>
-          <em>Menu</em>
-        </div>
-        <div className="welcome-art-swatches"><i /><i /><i /></div>
-      </div>
-    );
-  }
-  if (id === 'game') {
-    return (
-      <div className="welcome-art welcome-art-game" aria-hidden="true">
-        <div className="welcome-art-hud"><span>04,820</span><em>x4</em></div>
-        <div className="welcome-art-arena">
-          <i className="foe" /><i className="foe" /><i className="foe" />
-          <i className="orb" />
-          <i className="laser" />
-          <i className="ship" />
-        </div>
-      </div>
-    );
-  }
-  if (id === 'agent') {
-    return (
-      <div className="welcome-art welcome-art-agent" aria-hidden="true">
-        <span className="welcome-art-line"><b>$</b> python3 report.py</span>
-        <span className="welcome-art-ok">✓ 14,200 rows · report.pdf</span>
-        <div className="welcome-art-spark">
-          <i style={{ height: '38%' }} />
-          <i style={{ height: '56%' }} />
-          <i style={{ height: '48%' }} />
-          <i style={{ height: '76%' }} />
-          <i style={{ height: '100%' }} />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="welcome-art welcome-art-app" aria-hidden="true">
-      <div className="welcome-art-app-top">
-        <strong>Habit Flow</strong>
-        <span>12d streak</span>
-      </div>
-      <div className="welcome-art-check">
-        <span>Morning run</span>
-        <b><i className="on" /><i className="on" /><i className="on" /><i className="on" /><i /></b>
-      </div>
-      <div className="welcome-art-meter"><i /></div>
-    </div>
-  );
-}
+const PROMPT_TYPE_MS = 32;
+const PROMPT_SEND_MS = 320;
+const PROMPT_HOLD_MS = 2600;
+const PROMPT_HOLD_REDUCED_MS = 4200;
 
-function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar, onSelectPillar }) {
+const prefersReducedMotion = () => typeof window !== 'undefined'
+  && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar }) {
   const rotateRef = useRef(null);
   const [paused, setPaused] = useState(false);
-  const pillar = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
-  const isLight = resolvedTheme === 'light';
+  const [reducedMotion] = useState(prefersReducedMotion);
+  // The example prompt types itself into the line, "sends" (the return mark
+  // lights), and only then does the headline (and the horizon's colour, via
+  // onSelectPillar) change to what it built. `mode` is the line's pillar and
+  // runs one step ahead of `activePillar`, the headline's. The underline fills
+  // as the prompt types, so the line doubles as the timer.
+  const [mode, setMode] = useState(activePillar);
+  const pillar = WELCOME_PILLARS[mode] || WELCOME_PILLARS[0];
+  const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
+  const freshLine = (id) => ({ id, typed: reducedMotion ? Infinity : 0, sent: false });
+  const [line, setLine] = useState(() => freshLine(pillar.id));
+  if (line.id !== pillar.id) setLine(freshLine(pillar.id));
+  const typed = Math.min(line.id === pillar.id ? line.typed : 0, pillar.prompt.length);
+  const sent = line.id === pillar.id && line.sent;
 
-  const pickPillar = (index) => {
-    onSelectPillar(index);
-    rotateRef.current?.jumpTo(index);
+  useEffect(() => {
+    if (line.id !== pillar.id) return undefined;
+    let timer;
+    if (typed < pillar.prompt.length) {
+      // Advance by the time that actually passed, so a busy frame skips a
+      // character instead of slowing the whole line. A beat longer after a
+      // space reads as typing, not a ticker.
+      const delay = pillar.prompt[typed - 1] === ' ' ? PROMPT_TYPE_MS * 2.2 : PROMPT_TYPE_MS;
+      const scheduledAt = performance.now();
+      timer = setTimeout(() => {
+        const steps = Math.max(1, Math.floor((performance.now() - scheduledAt) / delay));
+        setLine((current) => ({ ...current, typed: Math.min(current.typed + steps, pillar.prompt.length) }));
+      }, delay);
+    } else if (!sent) {
+      timer = setTimeout(() => {
+        setLine((current) => ({ ...current, sent: true }));
+        rotateRef.current?.jumpTo(mode);
+        onSelectPillar(mode);
+      }, PROMPT_SEND_MS);
+    } else if (!paused) {
+      // Hovering or focusing the line holds a finished prompt in place; it
+      // never freezes one half-typed.
+      timer = setTimeout(
+        () => setMode((mode + 1) % WELCOME_PILLARS.length),
+        reducedMotion ? PROMPT_HOLD_REDUCED_MS : PROMPT_HOLD_MS,
+      );
+    }
+    return () => clearTimeout(timer);
+  }, [paused, line.id, pillar, typed, sent, mode, onSelectPillar, reducedMotion]);
+
+  const pickMode = (index) => {
+    setLine(freshLine(WELCOME_PILLARS[index].id));
+    setMode(index);
   };
 
   return (
     <form
       ref={formRef}
       className="welcome-hero"
-      data-pillar={pillar.id}
-      style={{ '--pillar-accent': pillar.accent }}
+      data-pillar={shown.id}
+      style={{ '--pillar-accent': shown.accent }}
       noValidate
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
     >
@@ -846,7 +857,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar,
       </div>
 
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
-        <span className="welcome-headline-lead">Plain English into</span>{' '}
+        <span className="welcome-headline-lead">Natural Language into</span>{' '}
         <span className="welcome-headline-rotor">
           <span className="welcome-headline-sizer" aria-hidden="true">
             {WELCOME_PILLAR_NOUNS.map((noun) => <span key={noun}>{noun}</span>)}
@@ -859,9 +870,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar,
             blur={3}
             splitBy="words"
             staggerDuration={0.035}
-            rotationInterval={4200}
-            auto={!paused}
-            onNext={onSelectPillar}
+            auto={false}
             mainClassName="welcome-rotating-noun"
           />
         </span>
@@ -872,7 +881,8 @@ function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar,
       </p>
 
       <div
-        className="welcome-deck-wrap"
+        className={`welcome-prompt${paused ? ' is-paused' : ''}${sent ? ' is-sent' : ''}`}
+        style={{ '--prompt-accent': pillar.accent, '--prompt-progress': typed / pillar.prompt.length }}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -880,59 +890,34 @@ function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar,
           if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
         }}
       >
-        <BorderGlow
-          className="welcome-showcase-glow"
-          backgroundColor={isLight ? '#ffffff' : '#111114'}
-          borderRadius={20}
-          glowRadius={28}
-          glowColor={pillar.glowHsl}
-          glowIntensity={isLight ? 0.75 : 0.95}
-          colors={pillar.colors}
-          fillOpacity={isLight ? 0.22 : 0.38}
-          edgeSensitivity={22}
-        >
-          <div className="welcome-deck">
-            <div className="welcome-deck-tabs" role="tablist" aria-label="What you can build">
-              {WELCOME_PILLARS.map((item, index) => {
-                const Icon = item.icon;
-                const selected = index === activePillar;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    aria-controls={`welcome-panel-${item.id}`}
-                    id={`welcome-tab-${item.id}`}
-                    className={`welcome-deck-tab${selected ? ' is-active' : ''}`}
-                    style={{ '--tab-accent': item.accent }}
-                    onClick={() => pickPillar(index)}
-                  >
-                    <Icon size={14} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div
-              key={pillar.id}
-              id={`welcome-panel-${pillar.id}`}
-              role="tabpanel"
-              aria-labelledby={`welcome-tab-${pillar.id}`}
-              className="welcome-deck-stage"
-            >
-              <div className="welcome-deck-copy">
-                <span className="welcome-deck-badge">
-                  <i aria-hidden="true" /> {pillar.tag}
-                </span>
-                <p className="welcome-deck-prompt">{pillar.prompt}</p>
-                <p className="welcome-deck-caption">{pillar.caption}</p>
-              </div>
-              <WelcomePillarArt id={pillar.id} />
-            </div>
-          </div>
-        </BorderGlow>
+        <div className="welcome-prompt-modes" role="tablist" aria-label="What you can build">
+          {WELCOME_PILLARS.map((item, index) => {
+            const selected = index === mode;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls="welcome-prompt-line"
+                className={`welcome-prompt-mode${selected ? ' is-active' : ''}`}
+                onClick={() => pickMode(index)}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <div key={pillar.id} id="welcome-prompt-line" role="tabpanel" aria-label={`Example: ${pillar.prompt}`} className="welcome-prompt-line">
+          <span className="welcome-prompt-text" aria-hidden="true">
+            <span className="welcome-prompt-ghost">{pillar.prompt}</span>
+            <span className="welcome-prompt-typed">
+              {pillar.prompt.slice(0, typed)}
+              <i className="welcome-prompt-caret" />
+            </span>
+          </span>
+          <CornerDownLeft size={17} className="welcome-prompt-send" aria-hidden="true" />
+        </div>
       </div>
 
       <div className="welcome-foot">
@@ -1356,18 +1341,19 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             <Galaxy
               className="onboarding-galaxy"
               focal={[0.5, 0.72]}
-              density={1.05}
+              density={0.35}
               glowIntensity={0.32}
               flareIntensity={1}
               twinkleIntensity={0.42}
-              starSpeed={0.45}
-              rotationSpeed={0.06}
+              starSpeed={0.08}
+              speed={0.35}
+              rotationSpeed={0.015}
               starColors={resolvedTheme === 'light'
                 ? ['#d9472f', '#2563eb', '#7c3aed', '#1e293b']
                 : ['#ffffff', '#ffd7cf', '#c4b5fd', '#bae6fd']}
               mouseRepulsion
               clickWarp
-              layers={3}
+              layers={2}
               lightMode={resolvedTheme === 'light'}
               opacity={resolvedTheme === 'light' ? 0.28 : 0.88}
             />
@@ -1398,7 +1384,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               formRef={formRef}
               titleRef={titleRef}
               onSubmit={() => setStep('terms')}
-              resolvedTheme={resolvedTheme}
               activePillar={welcomePillar}
               onSelectPillar={setWelcomePillar}
             />
@@ -1426,7 +1411,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isAccounts ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 {showDrive
-                  ? <>Do you want to save your projects to <span className="onboarding-title-accent">Google Drive?</span></>
+                  ? (auth.enabled && auth.isSignedIn
+                    ? (safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY)
+                      ? <>Connecting <span className="onboarding-title-accent">Google Drive…</span></>
+                      : <>One last step: <span className="onboarding-title-accent">connect Google Drive.</span></>)
+                    : <>Do you want to save your projects to <span className="onboarding-title-accent">Google Drive?</span></>)
                   : <>Unlock more with <span className="onboarding-title-accent">Google.</span></>}
               </h1>
             ) : (

@@ -78,9 +78,9 @@ Optional. Lets people using your server sync their projects with their own Googl
   3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open AI Code Zero at, for example `http://localhost:3000`.
 </ParamField>
 
-To let one Google sign-in create the AI Code Zero account and connect Drive together (the **Continue with Google** button in setup), also set up Clerk (above) with Google sign-in on **your own Google OAuth credentials** (Clerk Dashboard → **SSO connections → Google** → **Use custom credentials**), using an OAuth client from the same Google Cloud project as `GOOGLE_CLIENT_ID`. Add `https://<your Clerk frontend API>/v1/oauth_callback` to that client's **Authorized redirect URIs**. Clerk's shared development credentials can't ask for Drive access.
+To let one Google sign-in create the AI Code Zero account and connect Drive together (the **Continue with Google** button in setup), also set up Clerk (above) with Google sign-in on **your own Google OAuth credentials** (Clerk Dashboard → **SSO connections → Google** → **Use custom credentials**), using an OAuth client from the same Google Cloud project as `GOOGLE_CLIENT_ID`. Add `https://<your Clerk frontend API>/v1/oauth_callback` to that client's **Authorized redirect URIs**, and add `https://www.googleapis.com/auth/drive.file` under **Scopes** in the same Clerk Google connection. Clerk's shared development credentials can't ask for Drive access.
 
-After someone signs in with Google, AI Code Zero asks Google for Drive access on that same account, and the server hands the page a Google token for Drive from the account (`/api/drive/token`, which needs `CLERK_SECRET_KEY`). Without this, people can still sign in with Google and connect Drive separately.
+Google then shows a single screen that covers both the account and Drive access, and the server hands the page a Google token for Drive from the account (`/api/drive/token`, which needs `CLERK_SECRET_KEY`). If the scope isn't set, or someone unticks Drive on Google's screen, they're signed in without it and can connect Drive with a separate step. Without any of this, people can still sign in with Google and connect Drive separately.
 
 ## Live Agent (Self-hosted E2B)
 

@@ -65,11 +65,11 @@ export const FIND_PHOTOS_TOOL = {
   type: 'function',
   function: {
     name: FIND_PHOTOS_TOOL_NAME,
-    description: 'Searches the built-in photo library (Unsplash) and returns up to 6 real photos, each with a ready-to-use url, its size, a description and the photographer to credit. Use it for every photograph the page shows. Search with a few plain English words describing the picture, like "bakery counter with bread" or "team meeting in bright office".',
+    description: 'Searches the built-in photo library (Unsplash) and returns up to 6 real photos, each with a ready-to-use url, its size, a description and the photographer to credit. Use it for every photograph the page shows. Search with a few Natural Language words describing the picture, like "bakery counter with bread" or "team meeting in bright office".',
     parameters: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'What the photo should show, in a few plain English words.' },
+        query: { type: 'string', description: 'What the photo should show, in a few Natural Language words.' },
         orientation: { type: ['string', 'null'], enum: ['landscape', 'portrait', 'squarish', null], description: 'The shape the spot needs: landscape for heroes and banners, portrait for tall cards, squarish for avatars and tiles. Null for any.' },
       },
       required: ['query', 'orientation'],

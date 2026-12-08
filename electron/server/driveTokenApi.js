@@ -2,10 +2,10 @@
 // who signed in to their AI Code Zero account with Google. One Google sign-in
 // (through Clerk) then covers both the account and the Drive backup.
 //
-// The page asks Google for drive.file on the account's Google sign-in
-// (externalAccount.reauthorize, lib/store/auth.jsx); that needs the Clerk
-// instance to use the app's own Google OAuth client, in a Google Cloud
-// project with the Drive API on. Clerk keeps Google's refresh token and hands out
+// The Clerk Google connection asks for drive.file in the sign-in itself
+// (falling back to externalAccount.reauthorize, lib/store/auth.jsx); that
+// needs the Clerk instance to use the app's own Google OAuth client, in a
+// Google Cloud project with the Drive API on. Clerk keeps Google's refresh token and hands out
 // a fresh access token on each call, so sync doesn't pause every hour the way
 // the popup sign-in (src/lib/googleDrive/auth.js) does.
 //

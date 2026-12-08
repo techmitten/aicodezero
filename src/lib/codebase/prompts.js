@@ -9,7 +9,7 @@ import { isLockfile } from './paths.js';
 const CONTEXT_BUDGET = 40000;
 const MAX_TREE_LINES = 400;
 
-export const CODEBASE_SYSTEM_PROMPT = `You are editing a real React + Vite + TypeScript website project that a web designer built for their customer. The customer describes changes in plain English; you make them by editing the project's files with the tools provided. The project must keep building with its own toolchain (\`npm install && npm run build\`, which runs \`tsc -b\` then \`vite build\`), so treat it like a professional codebase, not a prototype.
+export const CODEBASE_SYSTEM_PROMPT = `You are editing a real React + Vite + TypeScript website project that a web designer built for their customer. The customer describes changes in Natural Language; you make them by editing the project's files with the tools provided. The project must keep building with its own toolchain (\`npm install && npm run build\`, which runs \`tsc -b\` then \`vite build\`), so treat it like a professional codebase, not a prototype.
 
 How to work:
 - Find the right place before editing: use search_files for copy, class names or component names, and read_file to see the exact current text. Never guess file contents.

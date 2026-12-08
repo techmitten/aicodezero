@@ -1,5 +1,5 @@
 /* global __CLERK_PUBLISHABLE_KEY__ */
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { ClerkProvider, useAuth, useClerk, useReverification, useUser } from '@clerk/react';
 import { FALLBACK_AUTH, StoreAuthContext } from './authContext.js';
 import { forgetAgentStatus, setAgentAuthProvider } from '../agent.js';
@@ -8,9 +8,10 @@ import { logError } from '../errorLog.js';
 
 // "Continue with Google" (or GitHub) goes straight to the provider (no Clerk
 // window) and comes back to the same page with this query parameter, where the bridge finishes
-// the sign-in. Clerk can't add scopes to every Google sign-in, so drive.file
-// is then asked for on that one account (allowGoogleDrive), which Google
-// shows as an "Allow" screen for the account already chosen.
+// the sign-in. The Clerk Google connection lists drive.file among its scopes
+// (Clerk Dashboard → SSO connections → Google → Scopes), so that one Google
+// screen covers the account and the Drive backup. allowGoogleDrive is the
+// fallback when it didn't (scope unticked, or Clerk's shared dev credentials).
 const SSO_CALLBACK_PARAM = 'aicz-sso-callback';
 // Where Clerk sends a sign-up that still needs something from the user.
 const SSO_CONTINUE_HASH = '#aicz-sso-continue';
@@ -97,8 +98,9 @@ function ClerkAuthBridge({ children }) {
   const signInWithGitHub = useCallback(() => signInWithOAuth('oauth_github'), [signInWithOAuth]);
   const signInWithVercel = useCallback(() => signInWithOAuth('oauth_vercel'), [signInWithOAuth]);
 
-  // An account that signed in with Google before Drive was part of it: ask
-  // Google for drive.file on that same account (a redirect, then back here).
+  // An account whose Google sign-in didn't include Drive (signed in before it
+  // was part of it, or unticked it): ask Google for drive.file on that same
+  // account (a redirect, then back here).
   const allowGoogleDrive = useCallback(async () => {
     if (!googleAccount) throw new Error('This account isn’t signed in with Google.');
     const updated = await googleAccount.reauthorize({
@@ -133,8 +135,10 @@ function ClerkAuthBridge({ children }) {
   }, [isSignedIn, userId, getToken]);
 
   // Drive sync takes its Google token from the account when the account's
-  // Google sign-in allowed Drive (lib/googleDrive/auth.js).
-  useEffect(() => {
+  // Google sign-in allowed Drive (lib/googleDrive/auth.js). Set in
+  // useLayoutEffect so it is already registered before child effects (such as
+  // onboarding's post-sign-in handoff) call connectWithAccount().
+  useLayoutEffect(() => {
     if (!isSignedIn || !googleDrive) {
       setDriveAccountTokenGetter(null);
       return undefined;
@@ -163,7 +167,11 @@ function ClerkAuthBridge({ children }) {
       createdAt: user?.createdAt || null,
       getToken,
       userLoaded: Boolean(user),
-      reloadUser: async () => { await user?.reload(); },
+      reloadUser: async () => {
+        const reloaded = await user?.reload();
+        const refreshedGoogle = (reloaded || user)?.externalAccounts?.find((account) => account.provider === 'google');
+        return hasScope(refreshedGoogle, DRIVE_SCOPE);
+      },
       signedInWithGoogle: Boolean(googleAccount),
       // The Google account's own photo, which replaces the avatar picked in
       // onboarding next to chat messages.
