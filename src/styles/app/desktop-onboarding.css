@@ -1057,7 +1057,7 @@
   width: 2600px;
   height: 2600px;
   left: calc(50% - 1300px);
-  top: 66%;
+  top: 74%;
   background: radial-gradient(circle at 50% 6%, rgb(255 255 255 / 0.045), rgb(16 14 14 / 0.98) 28%, #0b0b0b 58%);
   /* Rim light straight on top, and a low studio-colored dawn glowing above it. */
   box-shadow:
@@ -1100,8 +1100,9 @@
 .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  align-content: center;
-  padding: clamp(0.65rem, 2.2vh, 1.75rem) clamp(1.25rem, 4vw, 3.5rem);
+  align-content: start;
+  padding: clamp(0.85rem, 3.2vh, 2rem) clamp(1.25rem, 4vw, 3.5rem) clamp(0.65rem, 2.2vh, 1.75rem);
+  padding-top: clamp(0.85rem, 3.6cqh, 2rem);
 }
 /* The card stops growing at 900px tall, so the welcome type and deck are
    sized from the slide's own height (cqh) rather than the window's: they
@@ -1194,6 +1195,7 @@
   position: relative;
   display: inline-grid;
   align-items: baseline;
+  justify-items: start;
   overflow: hidden;
   padding-block: 0.08em;
   margin-block: -0.08em;
@@ -1201,16 +1203,29 @@
   filter: drop-shadow(0 0 22px color-mix(in srgb, var(--pillar-accent) 32%, transparent));
   transition: color 0.45s ease, filter 0.45s ease;
 }
+/* Invisible stack of every rotating phrase so the rotor keeps the widest
+   phrase's width on desktop and "Plain English into" never shifts left/right. */
+.welcome-headline-sizer {
+  grid-area: 1 / 1;
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.welcome-headline-sizer > span {
+  grid-area: 1 / 1;
+}
 .welcome-headline-rotor .welcome-rotating-noun {
+  grid-area: 1 / 1;
   display: inline-grid;
   flex-wrap: nowrap;
-  justify-items: center;
+  justify-items: start;
   white-space: nowrap;
 }
 .welcome-headline-rotor .welcome-rotating-noun > .text-rotate {
   grid-area: 1 / 1;
   flex-wrap: nowrap;
-  justify-content: center;
+  justify-content: flex-start;
   white-space: nowrap;
 }
 
@@ -1616,11 +1631,11 @@
   border-top-color: rgb(255 255 255 / 0.14);
   background: rgb(15 23 42 / 0.35);
 }
-:root:not(.dark) .welcome-trust { color: #e2e8f0; }
-:root:not(.dark) .welcome-foot-dot { background: rgb(255 255 255 / 0.35); }
-:root:not(.dark) .welcome-more-link { color: #f8fafc; }
-:root:not(.dark) .welcome-more-link:hover { color: #ffffff; }
-:root:not(.dark) .welcome-more-link:focus-visible { outline-color: #ffffff; }
+:root:not(.dark) .welcome-trust { color: #3a4356; }
+:root:not(.dark) .welcome-foot-dot { background: rgb(15 23 42 / 0.25); }
+:root:not(.dark) .welcome-more-link { color: #0b1220; }
+:root:not(.dark) .welcome-more-link:hover { color: #000000; }
+:root:not(.dark) .welcome-more-link:focus-visible { outline-color: #0b1220; }
 
 /* Stacked & mobile layouts. */
 @media (max-width: 850px) {
@@ -1634,6 +1649,10 @@
 }
 @media (max-width: 640px) {
   .welcome-headline { flex-wrap: wrap; }
+  .welcome-headline-rotor { justify-items: center; }
+  .welcome-headline-sizer { display: none; }
+  .welcome-headline-rotor .welcome-rotating-noun { justify-items: center; }
+  .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: center; }
   .welcome-deck-tab { height: 32px; padding: 0 6px; gap: 5px; font-size: 0.72rem; }
   .welcome-deck-tab svg { width: 13px; height: 13px; }
   .welcome-deck-stage { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 13px; }

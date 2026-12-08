@@ -709,7 +709,7 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
 const WELCOME_PILLARS = [
   {
     id: 'app',
-    noun: 'real apps.',
+    noun: 'interactive apps.',
     label: 'Apps',
     icon: Smartphone,
     accent: '#34d399',
@@ -721,7 +721,7 @@ const WELCOME_PILLARS = [
   },
   {
     id: 'website',
-    noun: 'live websites.',
+    noun: 'custom websites.',
     label: 'Websites',
     icon: Globe,
     accent: '#ec6452',
@@ -745,7 +745,7 @@ const WELCOME_PILLARS = [
   },
   {
     id: 'agent',
-    noun: 'cloud code.',
+    noun: 'cloud workflows.',
     label: 'Live Agent',
     icon: Terminal,
     accent: '#38bdf8',
@@ -848,6 +848,9 @@ function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar,
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Plain English into</span>{' '}
         <span className="welcome-headline-rotor">
+          <span className="welcome-headline-sizer" aria-hidden="true">
+            {WELCOME_PILLAR_NOUNS.map((noun) => <span key={noun}>{noun}</span>)}
+          </span>
           <RotatingText
             ref={rotateRef}
             texts={WELCOME_PILLAR_NOUNS}
@@ -1371,17 +1374,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             </div>
           )}
           <div className="onboarding-topbar-actions">
-            {onToggleTheme && (
-              <button
-                type="button"
-                className="onboarding-theme-toggle"
-                onClick={onToggleTheme}
-                aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                title={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              >
-                {resolvedTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
-              </button>
-            )}
             {onExit ? (
               <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
                 Exit setup <X size={15} />
