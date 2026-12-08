@@ -1335,9 +1335,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               glowIntensity={0.32}
               flareIntensity={1}
               twinkleIntensity={0.42}
-              starSpeed={0.08}
-              speed={0.35}
-              rotationSpeed={0.015}
+              starSpeed={0.5}
+              speed={0.6}
+              rotationSpeed={0.03}
               starColors={resolvedTheme === 'light'
                 ? ['#d9472f', '#2563eb', '#7c3aed', '#1e293b']
                 : ['#ffffff', '#ffd7cf', '#c4b5fd', '#bae6fd']}
