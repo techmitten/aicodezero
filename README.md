@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — Text to App and Website Generator" width="440" />
+  <img width="300" height="91" alt="lockup-dark" src="https://github.com/user-attachments/assets/1ebab584-2d2d-4ee1-bdc3-321bfe75a0c7" />
 </p>
 
 <p align="center">
@@ -32,11 +32,6 @@
   <a href="README_JP.md">日本語</a> |
   <a href="README_ML.md">Malti</a>
 </p>
-
-
-
-https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
-
 
 ---
 
@@ -103,7 +98,7 @@ Open [http://localhost:3000](http://localhost:3000). Stop with `docker compose d
 Requires [Node.js](https://nodejs.org/) 22.12 LTS or newer.
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
+git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
 cd aicodezero
 npm install
 npm start
@@ -124,7 +119,7 @@ src/
   App.jsx            # Workspace state, undo/redo history, and composition root
   previewBridge.js   # Script injected into generated apps to communicate with the sandboxed iframe
   lib/               # Core logic: LLM requests, surgical code edits, prompts, and helpers
-  hooks/              # React hooks for project state, preview viewport, image gallery, and themes
+  hooks/             # React hooks for project state, preview viewport, image gallery, and themes
   components/        # UI components: Header, BuildPanel, PreviewPane, and modals
 electron/            # Desktop app: main process, preload, disk storage, and in-process API routes
 server.js            # Web server (npm start / Docker): serves dist/ and /api/* endpoints
