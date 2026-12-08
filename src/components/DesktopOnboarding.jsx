@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudUpload, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
+  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -340,6 +340,15 @@ function GoogleMark() {
   );
 }
 
+// Vercel's triangle mark, for the Continue with Vercel button.
+function VercelMark() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
+      <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
+    </svg>
+  );
+}
+
 // Browser version only, after the profile. Where both Google Drive backup
 // (lib/googleDrive) and AI Code Zero accounts (Clerk) are set up, one
 // "Continue with Google" does both: Clerk's Google sign-in, then (on its own,
@@ -361,17 +370,29 @@ function startGoogleSignIn(auth, showDrive) {
   return auth.signInWithGoogle();
 }
 
-// The other way to create the account: GitHub, for people who'd rather not
-// use Google. It can't give Drive access, so backup stays a separate step.
+// The other ways to create the account: GitHub or Vercel, for people who'd rather
+// not use Google. Neither gives Drive access, so backup stays a separate step.
 function startGitHubSignIn(auth) {
   safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
   return auth.signInWithGitHub();
 }
 
+function startVercelSignIn(auth) {
+  safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
+  return auth.signInWithVercel();
+}
+
+// Opens Clerk's auth modal for email sign-in or sign-up. Sets the resume
+// key in case the user switches to an OAuth redirect inside the modal.
+function startEmailSignIn(auth) {
+  safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
+  return auth.openSignIn();
+}
+
 // Continue on the accounts slide with the backup or the account still
 // missing: what that costs, with one more chance to sign in. Portaled like
 // NeedKeyModal.
-function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, onSignInGitHub, onStay, onSkip }) {
+function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, onSignInGitHub, onSignInVercel, onSignInEmail, onStay, onSkip }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const cons = [
@@ -395,8 +416,10 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
       setBusy('');
     }
   };
-  // GitHub only makes up for a missing account, not a missing backup.
+  // GitHub, Vercel, and email only make up for a missing account, not a missing backup.
   const offerGitHub = canSignIn && !missingDrive && onSignInGitHub;
+  const offerVercel = canSignIn && !missingDrive && onSignInVercel;
+  const offerEmail = canSignIn && !missingDrive && onSignInEmail;
   return createPortal(
     <Modal
       zIndex={1200}
@@ -412,7 +435,7 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
     >
       <span className="onboarding-info-icon"><CircleAlert size={22} /></span>
       <h2 id="onboarding-skip-title">{missingDrive ? 'Continue without a backup?' : 'Continue without an account?'}</h2>
-      <p id="onboarding-skip-text">{offerGitHub ? 'Without signing in:' : 'Without signing in with Google:'}</p>
+      <p id="onboarding-skip-text">{(offerGitHub || offerVercel || offerEmail) ? 'Without signing in:' : 'Without signing in with Google:'}</p>
       <ul className="onboarding-skip-cons">
         {cons.map(({ icon: Icon, text }) => (
           <li key={text}><Icon size={16} aria-hidden="true" /> <span>{text}</span></li>
@@ -425,6 +448,16 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
         {offerGitHub && (
           <button type="button" className="onboarding-github-button" onClick={() => signIn('github', onSignInGitHub, 'Could not open GitHub sign-in.')} disabled={Boolean(busy)}>
             {busy === 'github' ? <Loader2 className="animate-spin" size={18} /> : <Github size={18} aria-hidden="true" />} GitHub
+          </button>
+        )}
+        {offerVercel && (
+          <button type="button" className="onboarding-vercel-button" onClick={() => signIn('vercel', onSignInVercel, 'Could not open Vercel sign-in.')} disabled={Boolean(busy)}>
+            {busy === 'vercel' ? <Loader2 className="animate-spin" size={18} /> : <VercelMark />} Vercel
+          </button>
+        )}
+        {offerEmail && (
+          <button type="button" className="onboarding-email-button" onClick={() => signIn('email', onSignInEmail, 'Could not open email sign-in.')} disabled={Boolean(busy)}>
+            <Mail size={18} aria-hidden="true" /> Email
           </button>
         )}
         {canSignIn ? (
@@ -466,8 +499,8 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
   // Both at once: leaves for Google and comes back to this slide, which then
   // turns on the backup with no second sign-in.
   const continueWithGoogle = () => run('google', () => startGoogleSignIn(auth, showDrive), 'Could not open Google sign-in.');
-  // The account alone, with GitHub instead of Google.
-  const continueWithGitHub = () => run('github', () => startGitHubSignIn(auth), 'Could not open GitHub sign-in.');
+  // The account alone (email, GitHub, Vercel, etc.) via Clerk's auth modal.
+  const continueWithOtherWays = () => run('clerk', () => startEmailSignIn(auth), 'Could not open sign-in.');
 
   // Signed in with Google but Drive not allowed yet: ask Google for Drive on
   // that same account. 'asked' marks the trip so a refusal doesn't loop.
@@ -548,11 +581,17 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
           <button type="button" className="onboarding-google-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
             {busy === 'google' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Continue with Google
           </button>
-          <div className="onboarding-or" aria-hidden="true"><span>or</span></div>
-          <button type="button" className="onboarding-github-button" onClick={continueWithGitHub} disabled={!auth.isLoaded || Boolean(busy)}>
-            {busy === 'github' ? <Loader2 className="animate-spin" size={18} /> : <Github size={18} aria-hidden="true" />} Continue with GitHub
+          <button
+            type="button"
+            className="onboarding-more-options"
+            onClick={continueWithOtherWays}
+            disabled={!auth.isLoaded || Boolean(busy)}
+          >
+            Other ways to sign in
           </button>
-          <p className="onboarding-github-note">GitHub creates the account only. You can still back up to Google Drive after.</p>
+          <p className="onboarding-github-note">
+            Other sign-in methods create the account only. You can still back up to Google Drive after.
+          </p>
         </>
       );
     } else if (!driveConnected) {
@@ -643,7 +682,7 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
             <span className="onboarding-free-icon"><UserRound size={18} /></span>
             <span className="onboarding-account-heading">
               <strong id="onboarding-account-title">AI Code Zero account</strong>
-              <small>{auth.isSignedIn ? auth.userEmail || auth.userName || 'Signed in' : 'With your Google or GitHub account'}</small>
+              <small>{auth.isSignedIn ? auth.userEmail || auth.userName || 'Signed in' : 'With Google, email, GitHub, or Vercel'}</small>
             </span>
             {auth.isSignedIn ? (
               <span className="onboarding-account-badge"><Check size={15} /> Signed in</span>
@@ -652,8 +691,8 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
                 <button type="button" className="onboarding-account-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
                   {busy === 'google' ? <Loader2 className="animate-spin" size={16} /> : <GoogleMark />} Google
                 </button>
-                <button type="button" className="onboarding-account-button" onClick={continueWithGitHub} disabled={!auth.isLoaded || Boolean(busy)}>
-                  {busy === 'github' ? <Loader2 className="animate-spin" size={16} /> : <Github size={16} aria-hidden="true" />} GitHub
+                <button type="button" className="onboarding-account-button" onClick={continueWithOtherWays} disabled={!auth.isLoaded || Boolean(busy)}>
+                  Other ways
                 </button>
               </span>
             )}
@@ -1334,6 +1373,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             canSignIn={missingAccount && auth.isLoaded}
             onSignIn={() => startGoogleSignIn(auth, showDrive)}
             onSignInGitHub={() => startGitHubSignIn(auth)}
+            onSignInVercel={() => startVercelSignIn(auth)}
+            onSignInEmail={() => {
+              setSkipWarning(false);
+              startEmailSignIn(auth);
+            }}
             onStay={() => setSkipWarning(false)}
             onSkip={() => { setSkipWarning(false); afterAccounts(); }}
           />

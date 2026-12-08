@@ -20,6 +20,7 @@ export const FALLBACK_AUTH = {
   googleDrive: false,
   signInWithGoogle: async () => {},
   signInWithGitHub: async () => {},
+  signInWithVercel: async () => {},
   allowGoogleDrive: async () => {},
   openSignIn: () => {},
   openSignUp: () => {},

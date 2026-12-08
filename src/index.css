@@ -597,6 +597,7 @@
    scrolling from the top if the viewport is shorter than the modal. */
 .cl-modalBackdrop,
 .cl-modalBackdrop.cl-centered-backdrop {
+  z-index: 2000;
   display: flex;
   align-items: center;
   justify-content: center;

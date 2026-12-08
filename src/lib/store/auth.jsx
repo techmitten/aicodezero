@@ -93,8 +93,9 @@ function ClerkAuthBridge({ children }) {
     });
   }, [clerk]);
   const signInWithGoogle = useCallback(() => signInWithOAuth('oauth_google'), [signInWithOAuth]);
-  // Account only: GitHub can't give Drive access, so backup stays separate.
+  // Account only: GitHub and Vercel can't give Drive access, so backup stays separate.
   const signInWithGitHub = useCallback(() => signInWithOAuth('oauth_github'), [signInWithOAuth]);
+  const signInWithVercel = useCallback(() => signInWithOAuth('oauth_vercel'), [signInWithOAuth]);
 
   // An account that signed in with Google before Drive was part of it: ask
   // Google for drive.file on that same account (a redirect, then back here).
@@ -170,6 +171,7 @@ function ClerkAuthBridge({ children }) {
       googleDrive,
       signInWithGoogle,
       signInWithGitHub,
+      signInWithVercel,
       allowGoogleDrive,
       openSignIn: () => openSignIn({}),
       openSignUp: () => openSignUp({}),
@@ -177,7 +179,7 @@ function ClerkAuthBridge({ children }) {
       signOut,
       deleteAccount,
     };
-  }, [isLoaded, isSignedIn, userId, user, getToken, googleAccount, googleDrive, signInWithGoogle, signInWithGitHub, allowGoogleDrive, openSignIn, openSignUp, openUserProfile, signOut, deleteAccount]);
+  }, [isLoaded, isSignedIn, userId, user, getToken, googleAccount, googleDrive, signInWithGoogle, signInWithGitHub, signInWithVercel, allowGoogleDrive, openSignIn, openSignUp, openUserProfile, signOut, deleteAccount]);
 
   return (
     <StoreAuthContext.Provider value={value}>
