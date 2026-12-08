@@ -123,11 +123,12 @@ const getWideLayoutServerSnapshot = () => true;
 
 // The heading ("Let's build …") names the current studio; all three share
 // one subtitle.
-const SUBTITLE = 'Describe it, then publish in one click.';
+const SUBTITLE = 'Describe it. Build it. Publish it.';
 
 const COPY = {
   auto: {
     eyebrow: 'Smart Studio',
+    titleLead: 'Build ',
     titleNoun: 'the future',
     subtitle: SUBTITLE,
   },
