@@ -27,8 +27,7 @@ Tests are standalone Node scripts in `testing/`, run with the built-in `node:tes
 - `npm test` runs every `testing/test*.js` except five Playwright UI tests. CI (`.github/workflows/ci.yml`) runs lint, build, `build:server`, `npm test`, a Docker build, and an Android release bundle + lint build.
 - One test: `node --test testing/testSurgicalEdits.js`
 - `testing/testServer.js` spawns `server.js`, so run `npm run build` first.
-- `testing/agentEval.mjs` is not a test: it runs the Agent on scripted tasks against live Pollinations and spends Pollen (`POLLINATIONS_AGENT_KEY`; its header comment has the options). Use it to compare a change to the Agent's prompt, tools or model with a baseline (`--root` loads another checkout). Note: it still targets the old `pollinationsApi.js` agent routes, which were removed when the Agent moved to self-hosted E2B, so it needs updating before it will run.
-- `testing/*.mjs` and the five excluded UI tests (`testGuidedTour`, `testImportEnvironmentUI`, `testOutputTokenSettingsUI`, `testProviderModelsUI`, `testResponsiveLayout`) use Playwright Chromium and are run directly, e.g. `node testing/testReactPreview.mjs`. The UI tests need a running dev server; the header comment of each file gives its exact command and URL variable.
+- Playwright tests and the Agent eval script: see `testing/CLAUDE.md`.
 
 ## Architecture
 

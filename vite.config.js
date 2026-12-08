@@ -289,11 +289,15 @@ const appLicenseModules = new Set()
 export default defineConfig(({ mode }) => {
   const appEnv = loadAppEnv(mode)
   const clerkPublishableKey = appEnv.VITE_CLERK_PUBLISHABLE_KEY || appEnv.CLERK_PUBLISHABLE_KEY || appEnv.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || ''
+  // OAuth client for Google Drive project sync in the browser version
+  // (src/lib/googleDrive). Public, like the Clerk key; empty turns it off.
+  const googleClientId = appEnv.VITE_GOOGLE_CLIENT_ID || appEnv.GOOGLE_CLIENT_ID || ''
   return {
   // The app's version, for the update check (src/lib/updates.js).
   define: {
     __AICODEZERO_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
     __CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey),
+    __GOOGLE_CLIENT_ID__: JSON.stringify(googleClientId),
   },
   plugins: [
     react(), llmProxyDevMiddleware(mode),

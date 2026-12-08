@@ -12,6 +12,7 @@
 // An imported file is treated as untrusted input: anything malformed is
 // skipped (and counted), never half-applied.
 import { validatePageName } from './pages.js';
+import { HASH_RE } from './codebase/paths.js';
 
 export const BACKUP_FORMAT = 'aicodezero-backup';
 // legacy AppBlips id: backups made before the AI Code Zero rename still restore.
@@ -57,18 +58,36 @@ const validVersion = (version) => {
 };
 
 export function validateBackupRow(row) {
+  return validRow(row, { allowCodebase: false });
+}
+
+const validHashMap = (map) => map == null || (isPlainObject(map) && Object.values(map).every((hash) => typeof hash === 'string' && HASH_RE.test(hash)));
+
+// A codebase version as saved: file text and assets live in the blob store
+// and the version holds { path: sha256 } trees (lib/codebase/versions.js).
+const validCodebaseVersion = (version) => isPlainObject(version) && validHashMap(version.tree) && validHashMap(version.assets);
+
+// Rows downloaded from Google Drive sync (lib/googleDrive/sync.js). Like a
+// backup row, but imported codebases are allowed: their blobs travel beside
+// the row on Drive.
+export function validateSyncedRow(row) {
+  return validRow(row, { allowCodebase: true });
+}
+
+function validRow(row, { allowCodebase }) {
   if (!isPlainObject(row)) return false;
   if (typeof row.id !== 'string' || !ID_RE.test(row.id)) return false;
   if (typeof row.name !== 'string' || row.name.length > MAX_NAME_LENGTH) return false;
   if (row.updatedAt != null && (typeof row.updatedAt !== 'string' || Number.isNaN(Date.parse(row.updatedAt)))) return false;
   if (!isPlainObject(row.data)) return false;
-  if (!isBackupable(row)) return false;
+  const codebase = !isBackupable(row);
+  if (codebase && !allowCodebase) return false;
   const { versions } = row.data;
-  if (versions != null && (!Array.isArray(versions) || !versions.every(validVersion))) return false;
+  if (versions != null && (!Array.isArray(versions) || !versions.every(codebase ? validCodebaseVersion : validVersion))) return false;
   return true;
 }
 
-const cleanAppData = (map) => {
+export const cleanAppData = (map) => {
   if (!isPlainObject(map)) return null;
   const clean = {};
   for (const [key, value] of Object.entries(map)) {

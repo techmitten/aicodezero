@@ -419,6 +419,32 @@
 .onboarding-folder button:hover { background: var(--ob-soft); }
 .onboarding-folder button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
 .onboarding-key-help.is-error { color: #fca5a5; }
+/* Accounts slide: one card per optional sign-in. */
+.onboarding-accounts { gap: 14px; }
+.onboarding-account-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; background: rgb(0 0 0 / 0.3); }
+.onboarding-account-card.is-done { border-color: rgb(134 239 172 / 0.45); }
+.onboarding-account-card header { display: flex; align-items: center; gap: 12px; }
+.onboarding-account-heading { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.onboarding-account-heading strong { font-size: 0.98rem; }
+.onboarding-account-heading small { overflow: hidden; color: var(--ob-muted); font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
+.onboarding-account-button { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 999px; color: #f5f5f5; background: rgb(255 255 255 / 0.06); font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+.onboarding-account-button:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); }
+.onboarding-account-button:disabled { opacity: 0.6; cursor: default; }
+.onboarding-account-button:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.onboarding-account-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; color: #86efac; font-size: 0.88rem; font-weight: 600; }
+.onboarding-compare { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.onboarding-compare th, .onboarding-compare td { padding: 7px 4px; border-top: 1px solid rgb(255 255 255 / 0.08); }
+.onboarding-compare thead th { border-top: 0; padding-top: 0; color: var(--ob-muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.02em; text-align: center; white-space: nowrap; }
+.onboarding-compare tbody th { color: #d4d4d4; font-weight: 500; text-align: left; }
+.onboarding-compare tbody th svg { margin-right: 8px; vertical-align: -3px; color: var(--ob-muted); }
+.onboarding-compare td { width: 6.5rem; text-align: center; }
+.onboarding-compare .is-no { display: inline; color: var(--ob-red); }
+.onboarding-compare .is-yes { display: inline; color: #86efac; }
+.onboarding-account-perks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.onboarding-account-perks li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; color: #d4d4d4; background: rgb(255 255 255 / 0.06); font-size: 0.82rem; }
+.onboarding-account-perks svg { color: var(--ob-red); }
+.onboarding-account-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; color: #d4d4d4; background: rgb(236 100 82 / 0.08); font-size: 0.84rem; line-height: 1.4; }
+.onboarding-account-note svg { flex: none; margin-top: 2px; color: var(--ob-red); }
 
 /* AI step: "Test connection" under the model, styled like the folder's
    Change button so it reads as secondary to "Start building". */
@@ -788,6 +814,16 @@
 :root:not(.dark) :is(.onboarding-key-input button, .desktop-onboarding-setup .model-combobox-toggle) { color: #4b5468; }
 :root:not(.dark) :is(.onboarding-key-input button, .desktop-onboarding-setup .model-combobox-toggle):hover { color: #0b1220; }
 :root:not(.dark) .onboarding-folder button { border-left-color: rgb(15 23 42 / 0.16); color: #0b1220; }
+:root:not(.dark) .onboarding-account-card { border-color: rgb(15 23 42 / 0.12); background: rgb(255 255 255 / 0.7); }
+:root:not(.dark) .onboarding-account-card.is-done { border-color: rgb(22 163 74 / 0.45); }
+:root:not(.dark) .onboarding-account-button { border-color: rgb(15 23 42 / 0.18); color: #0b1220; background: #ffffff; }
+:root:not(.dark) .onboarding-account-button:hover:not(:disabled) { background: #f1f5f9; }
+:root:not(.dark) .onboarding-account-button:focus-visible { outline-color: #0b1220; }
+:root:not(.dark) .onboarding-account-badge, :root:not(.dark) .onboarding-compare .is-yes { color: #15803d; }
+:root:not(.dark) .onboarding-compare th, :root:not(.dark) .onboarding-compare td { border-top-color: rgb(15 23 42 / 0.08); }
+:root:not(.dark) .onboarding-compare thead th { border-top: 0; }
+:root:not(.dark) :is(.onboarding-compare tbody th, .onboarding-account-perks li, .onboarding-account-note) { color: #334155; }
+:root:not(.dark) .onboarding-account-perks li { background: rgb(15 23 42 / 0.06); }
 
 :root:not(.dark) .onboarding-model-option:hover { background: rgb(15 23 42 / 0.04); }
 :root:not(.dark) .onboarding-model-option.is-selected { border-color: rgb(15 23 42 / 0.35); background: rgb(15 23 42 / 0.04); }

@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Sun, Trash2, UserRound, X,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudUpload, Cpu, Download, Eye, EyeOff,
+  FileText, FolderOpen, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -17,6 +17,10 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
+import { driveSync } from '../lib/googleDrive';
+import { useStoreAuth } from '../lib/store/authContext';
+import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
+import { safeStorage } from '../lib/config';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -317,6 +321,116 @@ function StoragePanel({ formRef, onSubmit }) {
   );
 }
 
+// Signing in with a provider like Google through Clerk leaves the page and
+// comes back, which starts onboarding over. The accounts slide notes itself
+// here first so setup resumes on it (name, avatar and terms are already saved).
+const RESUME_STEP_KEY = 'aicodezero-onboarding-resume';
+const readResumeStep = () => (safeStorage('session')?.getItem(RESUME_STEP_KEY) === 'accounts' ? 'accounts' : null);
+const clearResumeStep = () => safeStorage('session')?.removeItem(RESUME_STEP_KEY);
+
+// Google's "G", for the Sign in with Google button.
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+// Browser version only, after the profile: two optional sign-ins, kept to
+// icons and a few words. Google Drive keeps a copy of the projects
+// (lib/googleDrive), and its ✗/✓ table shows what staying in this browser
+// alone costs (this slide replaces the storage slide). An AI Code Zero
+// account (Clerk) unlocks Live Agent and App Store reviews.
+function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
+  const drive = useDriveSyncStatus();
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveError, setDriveError] = useState('');
+  const driveConnected = drive.state !== 'off';
+
+  const connectDrive = async () => {
+    setDriveBusy(true);
+    setDriveError('');
+    try {
+      await driveSync.connect();
+    } catch (err) {
+      logError('Could not connect Google Drive during setup', err);
+      setDriveError(err?.message || 'Could not connect Google Drive.');
+    } finally {
+      setDriveBusy(false);
+    }
+  };
+
+  const signIn = () => {
+    safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
+    auth.openSignIn();
+  };
+
+  const no = <X size={16} className="is-no" aria-label="No" />;
+  const yes = <Check size={16} className="is-yes" aria-label="Yes" />;
+
+  return (
+    <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      {showDrive ? (
+        <section className={`onboarding-account-card${driveConnected ? ' is-done' : ''}`} aria-labelledby="onboarding-drive-title">
+          <header>
+            <span className="onboarding-free-icon"><CloudUpload size={18} /></span>
+            <span className="onboarding-account-heading">
+              <strong id="onboarding-drive-title">Back up to Google Drive</strong>
+              <small>{driveConnected ? driveSync.email || 'Connected' : 'Recommended'}</small>
+            </span>
+            {driveConnected ? (
+              <span className="onboarding-account-badge"><Check size={15} /> Connected</span>
+            ) : (
+              <button type="button" className="onboarding-account-button" onClick={connectDrive} disabled={driveBusy}>
+                {driveBusy ? <Loader2 className="animate-spin" size={16} /> : <GoogleMark />} Sign in with Google
+              </button>
+            )}
+          </header>
+          <table className="onboarding-compare">
+            <thead>
+              <tr><th scope="col"><span className="sr-only">Feature</span></th><th scope="col">This browser</th><th scope="col">Google Drive</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><Trash2 size={15} aria-hidden="true" /> Safe if browser data is cleared</th><td>{no}</td><td>{yes}</td></tr>
+              <tr><th scope="row"><MonitorSmartphone size={15} aria-hidden="true" /> Open on your other devices</th><td>{no}</td><td>{yes}</td></tr>
+            </tbody>
+          </table>
+          {driveError && <p className="onboarding-key-help is-error" role="alert">{driveError}</p>}
+        </section>
+      ) : (
+        <p className="onboarding-account-note" role="note">
+          <Trash2 size={16} aria-hidden="true" /> Projects stay in this browser. Clearing its data deletes them, so export backups in Settings → Data.
+        </p>
+      )}
+
+      {auth.enabled && (
+        <section className={`onboarding-account-card${auth.isSignedIn ? ' is-done' : ''}`} aria-labelledby="onboarding-account-title">
+          <header>
+            <span className="onboarding-free-icon"><UserRound size={18} /></span>
+            <span className="onboarding-account-heading">
+              <strong id="onboarding-account-title">AI Code Zero account</strong>
+              <small>{auth.isSignedIn ? auth.userEmail || auth.userName || 'Signed in' : 'Google or email'}</small>
+            </span>
+            {auth.isSignedIn ? (
+              <span className="onboarding-account-badge"><Check size={15} /> Signed in</span>
+            ) : (
+              <button type="button" className="onboarding-account-button" onClick={signIn} disabled={!auth.isLoaded}>Sign in</button>
+            )}
+          </header>
+          <ul className="onboarding-account-perks" aria-label="An account unlocks">
+            <li><Cpu size={15} aria-hidden="true" /> Live Agent</li>
+            <li><Star size={15} aria-hidden="true" /> App Store reviews</li>
+          </ul>
+        </section>
+      )}
+    </form>
+  );
+}
+
 // First slide: welcomes the user, explains what AI Code Zero is, and encourages
 // them to get started.
 function WelcomePanel({ formRef, onSubmit }) {
@@ -386,8 +500,20 @@ function TermsPanel({ formRef, onSubmit }) {
   );
 }
 
-// Second slide: only the user's name, so the opening question is a single box.
-function NameForm({ formRef, onSubmit, name, setName, errors }) {
+// The profile slide: the user's name, their chat avatar and (desktop only)
+// where projects are saved. The folder picker is the same one as Settings →
+// Data, so the main process still decides whether existing projects move.
+function ProfileForm({ formRef, onSubmit, name, setName, errors, avatar, setAvatar, folder, onChooseFolder, folderStatus }) {
+  const pickAvatar = (event, index) => {
+    // Arrow keys move through the grid like a radio group.
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = AVATAR_IDS[(index + step + AVATAR_IDS.length) % AVATAR_IDS.length];
+    setAvatar(next);
+    formRef.current?.querySelector(`[data-avatar="${next}"]`)?.focus();
+  };
+
   return (
     <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <SetupField title="Your name" error={errors.name}>
@@ -406,26 +532,7 @@ function NameForm({ formRef, onSubmit, name, setName, errors }) {
           />
         </span>
       </SetupField>
-    </form>
-  );
-}
 
-// Third slide: the chat avatar and (desktop only) where projects are saved.
-// The folder picker is the same one as Settings → Data, so the main process
-// still decides whether existing projects move.
-function AvatarForm({ formRef, onSubmit, avatar, setAvatar, folder, onChooseFolder, folderStatus }) {
-  const pickAvatar = (event, index) => {
-    // Arrow keys move through the grid like a radio group.
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const next = AVATAR_IDS[(index + step + AVATAR_IDS.length) % AVATAR_IDS.length];
-    setAvatar(next);
-    formRef.current?.querySelector(`[data-avatar="${next}"]`)?.focus();
-  };
-
-  return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <SetupField title="Your avatar">
         <div className="onboarding-avatar-grid" role="radiogroup" aria-label="Your avatar">
           {AVATAR_IDS.map((id, index) => (
@@ -469,13 +576,13 @@ function AvatarForm({ formRef, onSubmit, avatar, setAvatar, folder, onChooseFold
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
-const STEP_RANK = { welcome: 0, terms: 1, name: 2, avatar: 3, storage: 4, ai: 5 };
+const STEP_RANK = { welcome: 0, terms: 1, profile: 2, storage: 3, accounts: 3, ai: 4 };
 
 export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, onToggleTheme }) {
-  const [step, setCurrentStep] = useState(termsOnly ? 'terms' : 'welcome');
+  const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : readResumeStep() || 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
-  const [slide, setSlide] = useState({ step, rank: termsOnly ? 1 : 0, dir: 'forward' });
+  const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward' });
   if (slide.step !== step) {
     const rank = STEP_RANK[step];
     setSlide({ step, rank, dir: rank < slide.rank ? 'back' : 'forward' });
@@ -535,6 +642,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const formRef = useRef(null);
 
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [step]);
+  // The resume note is used once: dropped on opening (it was read above) and
+  // when setup closes, so a sign-in that never left the page doesn't make a
+  // later replay of setup open on the accounts slide.
+  useEffect(() => {
+    clearResumeStep();
+    return clearResumeStep;
+  }, []);
   useEffect(() => {
     if (isDesktop) desktopBridge.folder.get().then(setFolder).catch((err) => logWarn('Could not read the projects folder location', err));
   }, []);
@@ -563,21 +677,22 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       logWarn('Could not save the name and avatar', err);
     }
   };
-  const continueToAvatar = () => {
+  const continueAfterProfile = () => {
     if (needsName) {
       setProfileAttempted(true);
       formRef.current?.querySelector('[data-field="name"]')?.focus();
       return;
     }
     keepProfile();
-    setStep('avatar');
+    setStep(hasAccounts ? 'accounts' : hasStorage ? 'storage' : 'ai');
   };
-  // After the avatar: browser storage (web only), then the AI form.
-  const hasStorage = !isDesktop;
-  const continueAfterAvatar = () => {
-    keepProfile();
-    setStep(hasStorage ? 'storage' : 'ai');
-  };
+  // After the profile (web only): the optional Google Drive and AI Code Zero
+  // sign-ins, which also explain browser storage; or, where neither is set
+  // up, the browser storage slide on its own. Then the AI form.
+  const auth = useStoreAuth();
+  const showDrive = driveSync.available();
+  const hasAccounts = !isDesktop && (showDrive || auth.enabled);
+  const hasStorage = !isDesktop && !hasAccounts;
 
   const needsProvider = !provider;
   const needsKey = !apiKey.trim();
@@ -624,14 +739,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
 
   const isWelcome = step === 'welcome';
   const isTerms = step === 'terms';
-  const isName = step === 'name';
-  const isAvatar = step === 'avatar';
+  const isProfile = step === 'profile';
   const isStorage = step === 'storage';
+  const isAccounts = step === 'accounts';
   const isLast = step === 'ai';
-  // The slides in order; storage only appears where it applies.
+  // The slides in order; storage and accounts only appear where they apply.
   const steps = termsOnly
     ? ['terms']
-    : ['welcome', 'terms', 'name', 'avatar', ...(hasStorage ? ['storage'] : []), 'ai'];
+    : ['welcome', 'terms', 'profile', ...(hasAccounts ? ['accounts'] : hasStorage ? ['storage'] : []), 'ai'];
+  if (!steps.includes(step)) setCurrentStep('welcome');
   const stepIndex = steps.indexOf(step);
   const back = stepIndex > 0 ? steps[stepIndex - 1] : null;
   const stepCount = steps.length;
@@ -643,17 +759,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const agree = () => {
     onAgree?.();
     if (termsOnly) onComplete();
-    else setStep('name');
+    else setStep('profile');
   };
   const next = isWelcome
     ? () => setStep('terms')
     : isTerms
       ? agree
-      : isName
-        ? continueToAvatar
-        : isAvatar
-          ? continueAfterAvatar
-          : () => setStep('ai');
+      : isProfile
+        ? continueAfterProfile
+        : () => setStep('ai');
 
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
@@ -690,13 +804,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         <div className="onboarding-stage" key={step} ref={stageRef} data-dir={slide.dir}>
           <section className="onboarding-copy has-panel">
             <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : isWelcome ? 'Welcome to AI Code Zero' : `Step ${stepNumber} of ${stepCount}`}</span>
-            {/* Greeted once, right after they give their name, not again on the AI step. */}
-            {isAvatar && cleanName(name) && (
-              <div className="onboarding-greeting">
-                <ProfileAvatar avatar={avatar} size={22} />
-                <span>Hi, {cleanName(name)}!</span>
-              </div>
-            )}
             {isWelcome ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Turn your ideas into <span className="onboarding-title-accent">working apps.</span>
@@ -707,17 +814,17 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                   ? <>We’ve updated <span className="onboarding-title-accent">our terms.</span></>
                   : <>First, read <span className="onboarding-title-accent">the legal docs.</span></>}
               </h1>
-            ) : isName ? (
+            ) : isProfile ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Now, what should <span className="onboarding-title-accent">we call you?</span>
-              </h1>
-            ) : isAvatar ? (
-              <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                Now pick <span className="onboarding-title-accent">your avatar.</span>
               </h1>
             ) : isStorage ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Your projects live <span className="onboarding-title-accent">in the app.</span>
+              </h1>
+            ) : isAccounts ? (
+              <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
+                Keep your work <span className="onboarding-title-accent">safe.</span>
               </h1>
             ) : (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
@@ -730,14 +837,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <p>{termsOnly
                 ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
                 : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
-            ) : isName ? (
-              <p>Type your name or a nickname. It appears next to your messages in the chat.</p>
-            ) : isAvatar ? (
+            ) : isProfile ? (
               <p>{isDesktop
-                ? 'Pick a fun avatar for your chat messages, and choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
-                : 'Pick a fun avatar for your chat messages.'}</p>
+                ? 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat. Then choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
+                : 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat.'}</p>
             ) : isStorage ? (
               <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
+            ) : isAccounts ? (
+              <p>{showDrive ? 'Back up your projects and sign in. Both optional.' : 'Sign in to unlock more. Optional.'}</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}
@@ -757,17 +864,18 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <WelcomePanel formRef={formRef} onSubmit={() => setStep('terms')} />
             ) : isTerms ? (
               <TermsPanel formRef={formRef} onSubmit={agree} />
-            ) : isName ? (
-              <NameForm formRef={formRef} onSubmit={continueToAvatar} {...{ name, setName }} errors={profileErrors} />
-            ) : isAvatar ? (
-              <AvatarForm
+            ) : isProfile ? (
+              <ProfileForm
                 formRef={formRef}
-                onSubmit={continueAfterAvatar}
-                {...{ avatar, setAvatar, folder, folderStatus }}
+                onSubmit={continueAfterProfile}
+                {...{ name, setName, avatar, setAvatar, folder, folderStatus }}
+                errors={profileErrors}
                 onChooseFolder={chooseFolder}
               />
             ) : isStorage ? (
               <StoragePanel formRef={formRef} onSubmit={() => setStep('ai')} />
+            ) : isAccounts ? (
+              <AccountsPanel formRef={formRef} onSubmit={() => setStep('ai')} showDrive={showDrive} auth={auth} />
             ) : (
               <SetupForm
                 formRef={formRef}

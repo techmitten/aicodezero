@@ -64,6 +64,20 @@ Required if you want to enable [Live Agent](/features/agent) sign-in or App Stor
   Your Clerk secret key for verifying user tokens on the server. (You can also provide `CLERK_JWT_KEY` for local JWT verification.)
 </ParamField>
 
+## Google Drive sync
+
+Optional. Lets people using your server sync their projects with their own Google Drive ([Google Drive sync](/features/google-drive)). Sign-in happens in the browser, so you don't need a client secret.
+
+<ParamField body="GOOGLE_CLIENT_ID" type="string">
+  An OAuth 2.0 client ID of type **Web application** from the [Google Cloud Console](https://console.cloud.google.com/apis/credentials). Read when the app is built (`npm run build`, `npm start`, the Docker image), so rebuild after you change it. Without it, **Settings → Data** doesn't show Google Drive.
+
+  To set it up:
+
+  1. In your Google Cloud project, enable the **Google Drive API**.
+  2. Set up the **OAuth consent screen** and add the `https://www.googleapis.com/auth/drive.file` scope.
+  3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open AI Code Zero at, for example `http://localhost:3000`.
+</ParamField>
+
 ## Live Agent (Self-hosted E2B)
 
 Optional server-side settings for running [Live Agent](/features/agent) Linux sandboxes on your own E2B cluster. Requires Clerk authentication above.

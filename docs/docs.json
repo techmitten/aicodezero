@@ -35,6 +35,7 @@
               "features/connectors",
               "features/tools",
               "features/exporting",
+              "features/google-drive",
               "features/publishing",
               "features/showcase",
               "features/importing-sites",
