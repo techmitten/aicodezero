@@ -669,40 +669,141 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
   );
 }
 
-// First slide: welcomes the user, explains what AI Code Zero is, and encourages
-// them to get started.
-function WelcomePanel({ formRef, onSubmit }) {
-  const highlights = [
-    {
-      icon: Sparkles,
-      title: 'Apps, websites & games from a prompt',
-      text: 'Describe what you want in plain English and AI Code Zero builds it for you—no coding required.',
-    },
-    {
-      icon: MonitorSmartphone,
-      title: 'Instant live preview & visual editing',
-      text: 'Watch your creation run side by side, click elements to edit them directly, or inspect and tweak the code.',
-    },
-    {
-      icon: Globe,
-      title: 'Yours to keep, export, or publish',
-      text: 'Download your project as standalone HTML or a React + Vite codebase, or publish online in one click.',
-    },
-  ];
-  return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <ul className="onboarding-free-list">
-        {highlights.map(({ icon: Icon, title, text }) => (
-          <li key={title}>
-            <span className="onboarding-free-icon"><Icon size={18} /></span>
-            <span><strong>{title}</strong><span>{text}</span></span>
-          </li>
+// First slide: the front door. Unlike the setup slides that follow (copy
+// panel beside a form), it is one centred composition: a greeting, the
+// headline, and a small looping demo of the product itself, a prompt typed
+// into the chat on the left and the result appearing in the preview on the
+// right, as the real workspace lays them out.
+const WELCOME_SCENES = [
+  { id: 'app', label: 'App', prompt: 'A habit tracker with weekly streaks' },
+  { id: 'website', label: 'Website', prompt: 'A landing page for a neighborhood bakery' },
+  { id: 'game', label: 'Game', prompt: 'A space shooter with power-ups' },
+];
+const WELCOME_TYPE_MS = 38;
+const WELCOME_BUILD_MS = 900;
+const WELCOME_HOLD_MS = 3800;
+
+// Types each scene's prompt, "builds" it, holds the result, then moves on.
+// With reduced motion it shows the first scene finished and stays there.
+function useWelcomeDemo() {
+  const [reduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [demo, setDemo] = useState(() => ({ scene: 0, typed: reduced ? Infinity : 0, built: reduced }));
+  useEffect(() => {
+    if (reduced) return undefined;
+    const prompt = WELCOME_SCENES[demo.scene].prompt;
+    // The first scene waits for the slide's own entrance to finish.
+    const startDelay = demo.typed === 0 && demo.scene === 0 ? 1000 : 0;
+    let delay;
+    let next;
+    if (demo.typed < prompt.length) {
+      delay = demo.typed === 0 ? Math.max(startDelay, 350) : WELCOME_TYPE_MS;
+      next = { ...demo, typed: demo.typed + 1 };
+    } else if (!demo.built) {
+      delay = WELCOME_BUILD_MS;
+      next = { ...demo, built: true };
+    } else {
+      delay = WELCOME_HOLD_MS;
+      next = { scene: (demo.scene + 1) % WELCOME_SCENES.length, typed: 0, built: false };
+    }
+    const timer = setTimeout(() => setDemo(next), delay);
+    return () => clearTimeout(timer);
+  }, [demo, reduced]);
+  return demo;
+}
+
+function WelcomePreview({ id }) {
+  if (id === 'app') {
+    const habits = [
+      { name: 'Morning run', days: [1, 1, 0, 1, 1, 1, 0] },
+      { name: 'Read 20 pages', days: [1, 1, 1, 1, 1, 1, 1] },
+      { name: 'No phone after 10', days: [0, 1, 1, 0, 1, 0, 0] },
+    ];
+    return (
+      <div className="welcome-mock welcome-mock-app">
+        <div className="welcome-mock-row welcome-mock-head"><strong>Habits</strong><span>This week</span></div>
+        {habits.map(({ name, days }) => (
+          <div className="welcome-mock-row welcome-habit" key={name}>
+            <span className="welcome-habit-name">{name}</span>
+            <span className="welcome-habit-days">{days.map((done, i) => <i key={i} className={done ? 'is-done' : ''} />)}</span>
+          </div>
         ))}
-      </ul>
-      <p className="onboarding-key-help">
-        Want to learn more about the project?
+        <div className="welcome-mock-row welcome-habit-streak"><span>Best streak</span><strong>7 days</strong></div>
+      </div>
+    );
+  }
+  if (id === 'website') {
+    return (
+      <div className="welcome-mock welcome-mock-site">
+        <div className="welcome-mock-row welcome-site-nav"><strong>Crumb &amp; Co.</strong><span>Menu</span><span>Visit</span><span>Order</span></div>
+        <div className="welcome-mock-row welcome-site-hero">
+          <strong>Baked fresh every morning</strong>
+          <span>Sourdough, pastries and coffee on Elm Street since 1998.</span>
+          <em>Order for pickup</em>
+        </div>
+        <div className="welcome-mock-row welcome-site-tiles"><i /><i /><i /></div>
+      </div>
+    );
+  }
+  return (
+    <div className="welcome-mock welcome-mock-game">
+      <div className="welcome-mock-row welcome-game-hud"><span>Score 1,240</span><span>Lives 3</span></div>
+      <div className="welcome-mock-row welcome-game-field">
+        <i className="welcome-game-enemy" /><i className="welcome-game-enemy" /><i className="welcome-game-enemy" />
+        <i className="welcome-game-power" />
+        <i className="welcome-game-shot" />
+        <i className="welcome-game-ship" />
+      </div>
+    </div>
+  );
+}
+
+function WelcomeDemo() {
+  const { scene, typed, built } = useWelcomeDemo();
+  const { id, prompt } = WELCOME_SCENES[scene];
+  const typing = typed < prompt.length;
+  return (
+    <div className="welcome-demo" aria-hidden="true">
+      <div className="welcome-demo-studios">
+        {WELCOME_SCENES.map((item) => (
+          <span key={item.id} className={item.id === id ? 'is-active' : ''}>{item.label}</span>
+        ))}
+      </div>
+      <div className="welcome-demo-chat">
+        <p className="welcome-demo-reply is-built">What would you like to build?</p>
+        {typed > 0 && (
+          <p className="welcome-demo-prompt">
+            {prompt.slice(0, typed)}
+            {typing && <span className="welcome-demo-caret" />}
+          </p>
+        )}
+        <p className={`welcome-demo-reply ${typing ? '' : built ? 'is-built' : 'is-building'}`}>
+          {built
+            ? 'Done. Click anything in the preview to change it.'
+            : typing ? ' ' : <><Loader2 size={13} className="animate-spin" /> Building your {id}…</>}
+        </p>
+      </div>
+      <div className={`welcome-demo-preview${built ? ' is-built' : ''}`} key={id}>
+        {built && <WelcomePreview id={id} />}
+      </div>
+    </div>
+  );
+}
+
+function WelcomeHero({ formRef, titleRef, onSubmit }) {
+  return (
+    <form ref={formRef} className="welcome-hero" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      <p className="welcome-greeting">Welcome to AI Code Zero</p>
+      <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
+        <span>Describe an idea.</span> <span>Watch it run.</span>
+      </h1>
+      <p className="welcome-lede">
+        Ask in plain English for an app, website, or browser game. Change it by clicking the live preview, then export or publish it.{' '}
+        <span>Setup takes about a minute.</span>
+      </p>
+      <WelcomeDemo />
+      <p className="welcome-more">
         <a href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
-          Visit aicodezero.com <ArrowUpRight size={15} aria-hidden="true" />
+          Learn more at aicodezero.com <ArrowUpRight size={14} aria-hidden="true" />
         </a>
       </p>
     </form>
@@ -1101,7 +1202,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}`}>
+      <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}>
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
             <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
@@ -1130,14 +1231,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         </header>
 
         <div className="onboarding-viewport">
-        <div className="onboarding-stage" key={step} ref={stageRef} data-dir={slide.dir}>
+        <div className={`onboarding-stage${isWelcome ? ' is-intro' : ''}`} key={step} ref={stageRef} data-dir={slide.dir}>
+          {isWelcome ? (
+            <WelcomeHero formRef={formRef} titleRef={titleRef} onSubmit={() => setStep('terms')} />
+          ) : (<>
           <section className="onboarding-copy has-panel">
-            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : isWelcome ? 'Welcome to AI Code Zero' : `Step ${stepNumber} of ${stepCount}`}</span>
-            {isWelcome ? (
-              <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                Turn your ideas into <span className="onboarding-title-accent">working apps.</span>
-              </h1>
-            ) : isTerms ? (
+            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : `Step ${stepNumber} of ${stepCount}`}</span>
+            {isTerms ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 {termsOnly
                   ? <>We’ve updated <span className="onboarding-title-accent">our terms.</span></>
@@ -1164,9 +1264,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 Choose the AI that <span className="onboarding-title-accent">builds with you.</span>
               </h1>
             )}
-            {isWelcome ? (
-              <p>AI Code Zero turns plain-English prompts into working apps, websites, and browser games with a live preview. Let’s get you set up in under a minute.</p>
-            ) : isTerms ? (
+            {isTerms ? (
               <p>{termsOnly
                 ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
                 : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
@@ -1197,9 +1295,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             )}
           </section>
           <section className="onboarding-visual-wrap">
-            {isWelcome ? (
-              <WelcomePanel formRef={formRef} onSubmit={() => setStep('terms')} />
-            ) : isTerms ? (
+            {isTerms ? (
               <TermsPanel formRef={formRef} onSubmit={agree} />
             ) : isTheme ? (
               <ThemeForm formRef={formRef} onSubmit={() => setStep('profile')} theme={resolvedTheme} onPick={pickTheme} />
@@ -1227,6 +1323,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               />
             )}
           </section>
+          </>)}
         </div>
         </div>
 
