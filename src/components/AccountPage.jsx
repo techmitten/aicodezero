@@ -87,7 +87,7 @@ function GoogleDriveSyncSection({ embedded = false }) {
     <section
       className={embedded
         ? 'space-y-4'
-        : 'flex flex-col gap-4 border-t border-[var(--sc-line)] pt-4 sm:flex-row sm:items-center sm:justify-between'}
+        : 'flex flex-col gap-4 border-t border-(--sc-line) pt-4 sm:flex-row sm:items-center sm:justify-between'}
       aria-label="Google Drive sync"
     >
       <div className="min-w-0 space-y-1">
