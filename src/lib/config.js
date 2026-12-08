@@ -34,13 +34,13 @@ export const isWideLayout = () => window.matchMedia(WIDE_LAYOUT_QUERY).matches;
 export const THEME_META_COLOR = { light: '#f1f3f5', dark: '#080808' };
 
 // 'light' | 'dark' | 'system'. Anything unrecognised (or unreadable storage)
-// falls back to light, the default theme.
+// falls back to dark, the default theme.
 export const loadThemePreference = () => {
   try {
     const stored = safeStorage('local')?.getItem(THEME_KEY);
-    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'light';
+    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 };
 

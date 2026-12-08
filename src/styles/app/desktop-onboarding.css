@@ -1126,6 +1126,57 @@
 /* On its own line on wide screens, so the lede never ends on a widow. */
 @media (min-width: 641px) { .welcome-lede > span { display: block; } }
 
+/* Two static visual cards replacing the looping welcome demo. */
+.welcome-showcase {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  margin-top: clamp(0.9rem, 3vh, 2rem);
+  margin-top: clamp(0.9rem, 3cqh, 2rem);
+  text-align: left;
+}
+.welcome-showcase-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: rgb(14 14 16 / 0.85);
+  box-shadow: 0 20px 44px -18px rgb(0 0 0 / 0.85), inset 0 1px rgb(255 255 255 / 0.08);
+}
+.welcome-showcase-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0d0d0f;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.welcome-showcase-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.welcome-showcase-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 15px 14px;
+}
+.welcome-showcase-card figcaption strong {
+  color: #f5f5f5;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.welcome-showcase-card figcaption span {
+  color: var(--ob-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 /* The demo: interactive studio tabs above one unified miniature workspace
    window (chrome bar + split chat & live preview) with a studio-tinted glow. */
 .welcome-demo {
@@ -1594,6 +1645,14 @@
   background-size: 200% 100%;
 }
 :root:not(.dark) .welcome-mock { box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.08), 0 8px 20px -12px rgb(15 23 42 / 0.28); }
+:root:not(.dark) .welcome-showcase-card {
+  border-color: rgb(15 23 42 / 0.12);
+  background: #ffffff;
+  box-shadow: 0 18px 40px -20px rgb(15 23 42 / 0.25);
+}
+:root:not(.dark) .welcome-showcase-media { border-bottom-color: rgb(15 23 42 / 0.08); }
+:root:not(.dark) .welcome-showcase-card figcaption strong { color: #0b1220; }
+:root:not(.dark) .welcome-showcase-card figcaption span { color: #475569; }
 :root:not(.dark) .welcome-more a { color: #1a2131; }
 :root:not(.dark) .welcome-more a:hover { color: #000000; }
 :root:not(.dark) .welcome-more a:focus-visible { outline-color: #0b1220; }
@@ -1610,6 +1669,7 @@
   .welcome-more { margin-top: 0.75rem; }
 }
 @media (max-width: 640px) {
+  .welcome-showcase { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 1rem; }
   .welcome-demo-studios button { padding: 0.3rem 0.62rem; font-size: 0.73rem; gap: 4px; }
   .welcome-demo-studios button svg { width: 12px; height: 12px; }
   .welcome-demo-chrome { grid-template-columns: auto 1fr; }
