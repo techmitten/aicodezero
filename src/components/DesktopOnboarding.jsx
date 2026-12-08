@@ -777,8 +777,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit }) {
         <span>Idea to Production</span> <span>In a Few Minutes</span>
       </h1>
       <p className="welcome-lede">
-        Ask in plain English for an app, website, or browser game, or let the Live Agent build and run code on its own Linux computer.{' '}
-        <span>Setup takes about a minute.</span>
+        Ask in plain English for an app, website, or browser game, or let the Live Agent build and run code on its own Linux computer.
       </p>
       <div className="welcome-showcase">
         {WELCOME_SHOWCASE.map(({ src, alt, title, caption }) => (
