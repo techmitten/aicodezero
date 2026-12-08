@@ -254,10 +254,6 @@ export default function HeroLanding({
     setAccountDeleteRequest(0);
     setActiveOverlay(null);
   };
-  const openAccountDelete = () => {
-    setActiveOverlay('account');
-    setAccountDeleteRequest((n) => n + 1);
-  };
   const closeOverlayThen = (fn) => (fn ? (...args) => {
     closeOverlay();
     return fn(...args);
@@ -281,7 +277,6 @@ export default function HeroLanding({
         onToggleContact={() => toggleOverlay('contact')}
         accountOpen={showAccount}
         onToggleAccount={() => toggleOverlay('account')}
-        onOpenDeleteAccount={openAccountDelete}
       />
 
       <div className="relative flex-1 min-h-0 min-w-0 flex px-1.5 pb-1.5 lg:pl-0 lg:pt-1.5">

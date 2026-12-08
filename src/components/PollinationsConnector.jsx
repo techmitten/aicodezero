@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CircleAlert, CircleCheck, ExternalLink, TriangleAlert } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
+import SignOutConfirmModal from './SignOutConfirmModal';
 import { SettingRow, Switch, FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import { CONNECTOR_DEFINITIONS, SITE_KEY_RE } from '../lib/connectors';
 import { openExternalNow } from '../lib/externalLinks';
@@ -98,21 +99,39 @@ function SignIn({ account, onAccount }) {
     setStep('signed-out');
   };
 
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
   const signOut = async () => {
-    const result = await pollinationsSignOut();
-    if (!mounted.current) return;
-    if (result.error) {
-      setError(result.error);
-      return;
+    setSigningOut(true);
+    try {
+      const result = await pollinationsSignOut();
+      if (!mounted.current) return;
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onAccount('');
+      setBalance(null);
+      setStep('signed-out');
+      setSignOutOpen(false);
+    } finally {
+      if (mounted.current) setSigningOut(false);
     }
-    onAccount('');
-    setBalance(null);
-    setStep('signed-out');
   };
 
   return (
     <div className="py-4 space-y-2">
       {dialog}
+      <SignOutConfirmModal
+        open={signOutOpen}
+        title="Sign out of Pollinations?"
+        description="You can reconnect your Pollinations account at any time."
+        busy={signingOut}
+        zIndex={100}
+        onClose={() => { if (!signingOut) setSignOutOpen(false); }}
+        onConfirm={signOut}
+      />
       <h4 className="text-sm font-semibold text-slate-900">Your Pollinations account</h4>
       {step === 'checking' && <p className="text-xs text-slate-600">Checking your sign-in…</p>}
       {step === 'signed-in' && (
@@ -121,7 +140,7 @@ function SignIn({ account, onAccount }) {
             <CircleCheck size={14} className="mt-px shrink-0" aria-hidden="true" />
             Signed in as {account || 'your Pollinations account'}.{balance !== null && ` Pollen left for AI Code Zero: ${formatPollen(balance)}.`}
           </p>
-          <button type="button" onClick={signOut} className={SECONDARY_BUTTON}>Sign out</button>
+          <button type="button" onClick={() => setSignOutOpen(true)} className={SECONDARY_BUTTON}>Sign out</button>
         </>
       )}
       {(step === 'signed-out' || step === 'starting') && (

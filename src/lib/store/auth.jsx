@@ -74,11 +74,11 @@ function ClerkAuthBridge({ children }) {
       window.history.replaceState(window.history.state, '', done);
       // Anything but "signed in" (a sign-up that needs more, a second
       // factor…) carries on in Clerk's own window.
-      if (String(to).includes(SSO_CONTINUE_HASH)) openSignIn({});
+      if (String(to).includes(SSO_CONTINUE_HASH)) openSignIn({ appearance: CLERK_APPEARANCE });
     }).catch((err) => {
       logError('Could not finish signing in', err);
       window.history.replaceState(window.history.state, '', done);
-      openSignIn({});
+      openSignIn({ appearance: CLERK_APPEARANCE });
     });
   }, [clerk, clerk.loaded, openSignIn]);
 
@@ -173,8 +173,8 @@ function ClerkAuthBridge({ children }) {
       signInWithGitHub,
       signInWithVercel,
       allowGoogleDrive,
-      openSignIn: () => openSignIn({}),
-      openSignUp: () => openSignUp({}),
+      openSignIn: () => openSignIn({ appearance: CLERK_APPEARANCE }),
+      openSignUp: () => openSignUp({ appearance: CLERK_APPEARANCE }),
       openUserProfile: () => openUserProfile({}),
       signOut,
       deleteAccount,
@@ -189,6 +189,17 @@ function ClerkAuthBridge({ children }) {
 }
 
 const CLERK_APPEARANCE = {
+  variables: {
+    colorBackground: '#ffffff',
+    colorInputBackground: '#ffffff',
+    colorText: '#0b1220',
+    colorTextSecondary: 'rgba(11, 18, 32, 0.72)',
+    colorInputText: '#0b1220',
+    colorNeutral: '#0b1220',
+    colorPrimary: '#d9472f',
+    colorDanger: '#dc2626',
+    borderRadius: '0.875rem',
+  },
   elements: {
     modalBackdrop: 'cl-centered-backdrop',
     modalContent: 'cl-centered-modal',

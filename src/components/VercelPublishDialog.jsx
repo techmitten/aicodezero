@@ -3,6 +3,7 @@ import {
   Check, CircleAlert, CloudUpload, ExternalLink, Globe, KeyRound, Loader2, Lock, RefreshCw, Trash2,
 } from 'lucide-react';
 import Modal, { ModalCloseButton } from './Modal';
+import SignOutConfirmModal from './SignOutConfirmModal';
 import { FIELD_CLASS, PRIMARY_BUTTON, SECONDARY_BUTTON } from './SettingControls';
 import { CopyButton, LINK_CLASS, StatusDot } from './PublishControls';
 import { ConfirmedLink } from './ExternalLinkConfirm';
@@ -89,6 +90,7 @@ export default function VercelPublishDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   const pollTimer = useRef(0);
   const mounted = useRef(true);
@@ -432,7 +434,7 @@ export default function VercelPublishDialog({
             <div className="flex items-center justify-between gap-3 pt-1">
               <div className="min-w-0 text-xs text-slate-600 truncate">
                 Connected as <span className="font-semibold text-slate-800">{accountLabel}</span>{' '}
-                <button type="button" onClick={handleSignOut} disabled={busy} className="ml-1 text-slate-500 underline hover:text-slate-800">
+                <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="ml-1 text-slate-500 underline hover:text-slate-800">
                   Sign out
                 </button>
               </div>
@@ -576,13 +578,25 @@ export default function VercelPublishDialog({
 
             <div className="text-xs text-slate-500">
               Connected to Vercel as <span className="font-semibold text-slate-700">{accountLabel}</span>{' '}
-              <button type="button" onClick={handleSignOut} disabled={busy} className="ml-1 underline hover:text-slate-800">
+              <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className="ml-1 underline hover:text-slate-800">
                 Sign out
               </button>
             </div>
           </div>
         )}
       </div>
+      <SignOutConfirmModal
+        open={signOutOpen}
+        title="Sign out of Vercel?"
+        description="Your Vercel token will be removed from this browser. Existing deployments stay online."
+        busy={busy}
+        zIndex={100}
+        onClose={() => { if (!busy) setSignOutOpen(false); }}
+        onConfirm={async () => {
+          await handleSignOut();
+          if (mounted.current) setSignOutOpen(false);
+        }}
+      />
     </Modal>
   );
 }

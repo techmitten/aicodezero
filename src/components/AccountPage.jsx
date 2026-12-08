@@ -25,6 +25,7 @@ import { driveSync } from '../lib/googleDrive';
 import { logError } from '../lib/errorLog';
 import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
 import ConfirmModal from './ConfirmModal';
+import SignOutConfirmModal from './SignOutConfirmModal';
 
 const ACCOUNT_BENEFITS = [
   {
@@ -242,11 +243,13 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
     };
   }, [theme]);
 
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const handleSignOut = async () => {
     setActionError('');
     setSigningOut(true);
     try {
       await auth.signOut();
+      setSignOutOpen(false);
     } catch (err) {
       setActionError(err?.message || 'Could not sign out. Please try again.');
     } finally {
@@ -311,7 +314,7 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
           <div className="flex shrink-0 items-center">
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => setSignOutOpen(true)}
               disabled={signingOut}
               className="studio-ghost-btn studio-focus account-page-secondary-btn"
             >
@@ -424,11 +427,11 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
           icon={Trash2}
           zIndex={90}
         >
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-sm text-slate-600">
             Your Clerk account{auth.userEmail ? ` (${auth.userEmail})` : ''} and its active sessions will be permanently deleted. Projects saved locally on this device will remain untouched.
           </p>
           <div className="space-y-1.5">
-            <label htmlFor="account-delete-confirm" className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <label htmlFor="account-delete-confirm" className="block text-xs font-semibold text-slate-700">
               Type <span className="font-mono font-bold">DELETE</span> to confirm
             </label>
             <input
@@ -444,6 +447,13 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
         </ConfirmModal>,
         document.body,
       )}
+
+      <SignOutConfirmModal
+        open={signOutOpen}
+        busy={signingOut}
+        onClose={() => { if (!signingOut) setSignOutOpen(false); }}
+        onConfirm={handleSignOut}
+      />
     </main>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, CircleAlert, Loader2, LogIn, LogOut, ShieldCheck, Trash2, X } from 'lucide-react';
 import Modal from '../Modal';
 import { PRIMARY_BUTTON } from '../SettingControls';
+import SignOutConfirmModal from '../SignOutConfirmModal';
 import { StarRow } from './Stars';
 import { fetchAdminReviews, moderateAdminReview } from '../../lib/store/reviews';
 import { useStoreAuth } from '../../lib/store/authContext.js';
@@ -33,6 +34,19 @@ export default function StoreReviewModerationModal({ entries, onClose, onChanged
   const [busyId, setBusyId] = useState(null);
   const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState('');
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const confirmSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      setSignOutOpen(false);
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -107,7 +121,7 @@ export default function StoreReviewModerationModal({ entries, onClose, onChanged
           {isSignedIn && (
             <button
               type="button"
-              onClick={() => signOut()}
+              onClick={() => setSignOutOpen(true)}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/8"
             >
               <LogOut size={13} aria-hidden="true" />
@@ -262,6 +276,13 @@ export default function StoreReviewModerationModal({ entries, onClose, onChanged
           </div>
         </>
       )}
+      <SignOutConfirmModal
+        open={signOutOpen}
+        busy={signingOut}
+        zIndex={100}
+        onClose={() => { if (!signingOut) setSignOutOpen(false); }}
+        onConfirm={confirmSignOut}
+      />
     </Modal>
   );
 }

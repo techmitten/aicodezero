@@ -607,6 +607,7 @@
 
 .cl-modalContent,
 .cl-modalContent.cl-centered-modal {
+  color-scheme: light;
   margin: auto;
   max-height: calc(100dvh - 2rem);
 }

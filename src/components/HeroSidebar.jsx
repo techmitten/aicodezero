@@ -5,7 +5,7 @@ import {
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
   Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
-  CircleUserRound, UserCog, LogIn, LogOut, UserPlus, Trash2,
+  CircleUserRound, UserCog, LogIn, LogOut, UserPlus,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
@@ -17,6 +17,7 @@ import AccountAvatar from './AccountAvatar';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
+import SignOutConfirmModal from './SignOutConfirmModal';
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
 // projects window with the rest.
@@ -98,7 +99,6 @@ export default function HeroSidebar({
   onToggleContact,
   accountOpen = false,
   onToggleAccount,
-  onOpenDeleteAccount,
   onOpenApps,
   savedAppsCount = 0,
   recents = [],
@@ -123,6 +123,19 @@ export default function HeroSidebar({
   canNewChat = false,
 }) {
   const auth = useStoreAuth();
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const requestSignOut = () => setSignOutOpen(true);
+  const confirmSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await auth.signOut();
+      setSignOutOpen(false);
+    } finally {
+      setSigningOut(false);
+    }
+  };
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
   const showHistory = workspaceActive && studioMode !== 'agent';
@@ -537,24 +550,10 @@ export default function HeroSidebar({
                   Account
                 </button>
               )}
-              <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromAccount(() => auth.signOut())}>
+              <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromAccount(requestSignOut)}>
                 <LogOut size={15} aria-hidden="true" />
                 Sign out
               </button>
-              {(onOpenDeleteAccount || onToggleAccount) && (
-                <>
-                  <div className="my-1 border-t border-slate-200/80 dark:border-white/10" role="separator" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`${railMenuItemClass} text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300`}
-                    onClick={fromAccount(onOpenDeleteAccount || onToggleAccount)}
-                  >
-                    <Trash2 size={15} aria-hidden="true" />
-                    Delete account
-                  </button>
-                </>
-              )}
             </>
           ) : (
             <>
@@ -765,7 +764,7 @@ export default function HeroSidebar({
                   <UserCog size={18} aria-hidden="true" /> Account
                 </button>
               )}
-              <button type="button" className="studio-menu-item" onClick={fromMenu(() => auth.signOut())}>
+              <button type="button" className="studio-menu-item" onClick={fromMenu(requestSignOut)}>
                 <LogOut size={18} aria-hidden="true" /> Sign out
               </button>
             </>
@@ -808,6 +807,12 @@ export default function HeroSidebar({
       <FeedbackModal onClose={() => setFeedbackOpen(false)} />,
       document.body,
     )}
+    <SignOutConfirmModal
+      open={signOutOpen}
+      busy={signingOut}
+      onClose={() => { if (!signingOut) setSignOutOpen(false); }}
+      onConfirm={confirmSignOut}
+    />
     </>
   );
 }

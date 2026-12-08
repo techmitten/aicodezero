@@ -18,6 +18,7 @@ import { FAVICON_PATH, defaultFaviconBase64, faviconBase64, makeFavicon, withFav
 import ShareIcon from './ShareIcons';
 import StoreSubmitModal from './store/StoreSubmitModal';
 import DnsHelpModal from './DnsHelpModal';
+import SignOutConfirmModal from './SignOutConfirmModal';
 import CustomDomainStatus from './CustomDomainStatus';
 import { BetaBadge, CopyButton, LINK_CLASS, StatusDot } from './PublishControls';
 import useDomainStatus from '../hooks/useDomainStatus';
@@ -298,6 +299,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
   const [submitUrl, setSubmitUrl] = useState('');
   // Whether the DNS provider guides (DnsHelpModal) are open over this window.
   const [dnsHelp, setDnsHelp] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState('');
@@ -546,7 +548,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
   const accountLine = (
     <span className="min-w-0">
       Surge account <strong className="font-semibold text-slate-700 break-all">{account}</strong>{' '}
-      <button type="button" onClick={signOut} disabled={busy} className={LINK_CLASS}>Sign out</button>
+      <button type="button" onClick={() => setSignOutOpen(true)} disabled={busy} className={LINK_CLASS}>Sign out</button>
     </span>
   );
 
@@ -669,7 +671,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             </p>
           </div>
           <div className="shrink-0 bg-slate-50 px-6 py-4 flex justify-end gap-3">
-            <button type="button" onClick={signOut} className={SECONDARY_BUTTON}>Sign out</button>
+            <button type="button" onClick={() => setSignOutOpen(true)} className={SECONDARY_BUTTON}>Sign out</button>
             <button type="button" onClick={onClose} autoFocus className={PRIMARY_BUTTON}>Done</button>
           </div>
         </>
@@ -951,6 +953,18 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
         />,
         document.body,
       )}
+      <SignOutConfirmModal
+        open={signOutOpen}
+        title="Sign out of Surge?"
+        description="You will need to sign in again to publish or manage sites on Surge."
+        busy={busy}
+        zIndex={100}
+        onClose={() => { if (!busy) setSignOutOpen(false); }}
+        onConfirm={async () => {
+          await signOut();
+          if (mounted.current) setSignOutOpen(false);
+        }}
+      />
     </Modal>
   );
 }
