@@ -35,13 +35,13 @@
 
 ---
 
-**AI Code Zero** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
+**Zero Code** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
 
 Run it locally with your own API key (Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter). There is no vendor lock-in: the generated code is always yours to keep.
 
 ## Live Demo
 
-Try AI Code Zero in your browser at **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Try Zero Code in your browser at **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 For the full experience (projects saved as folders on disk, and an encrypted OS-keychain key store), download the desktop app above or run your own copy with `npm start` or Docker.
 
@@ -64,7 +64,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### Agent
 - **An Assistant with Its Own Computer** — Pick **Agent** on the home page to chat with an assistant that runs code, installs packages and works with files on a private Linux computer. Download what it makes from the Files panel.
-- **Your Own AI Key, Private Cloud Sandbox** — Sign in with an AI Code Zero account and use your own AI provider from **Settings → AI**. The computer is deleted when the chat ends or after about 5 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
+- **Your Own AI Key, Private Cloud Sandbox** — Sign in with an Zero Code account and use your own AI provider from **Settings → AI**. The computer is deleted when the chat ends or after about 5 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download any project as a self-contained HTML file, or export App Studio projects as a full React + Vite codebase.
@@ -79,7 +79,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ### 1. Desktop App (Windows, Linux, macOS)
 - **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AICodeZero-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
 - **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** No native installer — use **[Pinokio](https://pinokio.co)** to run the local browser edition with your own API key: install Pinokio, open the **[AI Code Zero Pinokio page](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, click **Download**, then **Install** → **Start** → **Open Web UI** (or **Open in Browser**). Projects and key stay in your browser, and **Update** pulls new versions. See the **[Pinokio guide](https://docs.aicodezero.com/quickstart-pinokio)**, or use Docker / source below.
+- **macOS:** No native installer — use **[Pinokio](https://pinokio.co)** to run the local browser edition with your own API key: install Pinokio, open the **[Zero Code Pinokio page](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, click **Download**, then **Install** → **Start** → **Open Web UI** (or **Open in Browser**). Projects and key stay in your browser, and **Update** pulls new versions. See the **[Pinokio guide](https://docs.aicodezero.com/quickstart-pinokio)**, or use Docker / source below.
 
 > **First run:** Pick a folder for your projects, then enter an API key (encrypted via your OS keychain).
 
@@ -128,9 +128,9 @@ scripts/             # Build scripts, including Whisper model fetching
 
 ```
 
-## Support AI Code Zero
+## Support Zero Code
 
-If AI Code Zero is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
+If Zero Code is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
 
 ## License
 
