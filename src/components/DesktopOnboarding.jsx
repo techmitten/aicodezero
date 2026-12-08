@@ -21,6 +21,7 @@ import { driveSync } from '../lib/googleDrive';
 import { useStoreAuth } from '../lib/store/authContext';
 import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
 import { safeStorage } from '../lib/config';
+import Galaxy from './reactbits/Galaxy';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -1110,6 +1111,23 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}>
+        {isWelcome && (
+          <div className="onboarding-sky" aria-hidden="true">
+            <div style={{ width: '100%', height: '600px', position: 'relative' }}>
+              <Galaxy
+                density={1}
+                glowIntensity={0.3}
+                flareIntensity={1}
+                starSpeed={0.5}
+                mouseRepulsion
+                clickWarp
+                layers={2}
+                lightMode={resolvedTheme === 'light'}
+                opacity={resolvedTheme === 'light' ? 0.5 : 0.85}
+              />
+            </div>
+          </div>
+        )}
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
             <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
