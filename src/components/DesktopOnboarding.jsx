@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudUpload, Cpu, Download, Eye, EyeOff,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
   FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
@@ -473,12 +473,11 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
   );
 }
 
-function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
+function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
   const drive = useDriveSyncStatus();
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const driveConnected = drive.state !== 'off';
-  const combined = showDrive && auth.enabled;
 
   const run = async (what, task, failure) => {
     setBusy(what);
@@ -494,7 +493,10 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
   };
 
   // Google's popup, for Drive on its own (no account, or an email account).
-  const connectDrive = () => run('drive', () => driveSync.connect(), 'Could not connect Google Drive.');
+  const connectDrive = () => run('drive', async () => {
+    await driveSync.connect();
+    onDone();
+  }, 'Could not connect Google Drive.');
 
   // Both at once: leaves for Google and comes back to this slide, which then
   // turns on the backup with no second sign-in.
@@ -525,7 +527,10 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
     }
   };
 
-  const turnOnBackup = () => run('drive', () => driveSync.connectWithAccount(), 'Could not turn on Google Drive backup.');
+  const turnOnBackup = () => run('drive', async () => {
+    await driveSync.connectWithAccount();
+    onDone();
+  }, 'Could not turn on Google Drive backup.');
 
   // Back from "Continue with Google": first ask Google to allow Drive for
   // that account (no account picker this time), then, back again, turn the
@@ -536,6 +541,7 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
     const session = safeStorage('session');
     if (driveConnected) {
       session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
+      onDone();
       return undefined;
     }
     if (auth.googleDrive) {
@@ -564,114 +570,56 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
     }
     return undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, auth.googleDrive, auth.signedInWithGoogle]);
+  }, [pending, auth.googleDrive, auth.signedInWithGoogle, driveConnected]);
 
-  const no = <X size={16} className="is-no" aria-label="No" />;
-  const yes = <Check size={16} className="is-yes" aria-label="Yes" />;
   const errorNote = error && <p className="onboarding-key-help is-error" role="alert">{error}</p>;
 
-  if (combined) {
-    const bothDone = auth.isSignedIn && driveConnected;
-    // The one button: whatever is still missing, without a second Google
-    // sign-in where the account can give Drive access.
-    let action = null;
-    if (!auth.isSignedIn) {
-      action = (
-        <>
-          <button type="button" className="onboarding-google-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
-            {busy === 'google' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Continue with Google
-          </button>
-          <button
-            type="button"
-            className="onboarding-more-options"
-            onClick={continueWithOtherWays}
-            disabled={!auth.isLoaded || Boolean(busy)}
-          >
-            Other ways to sign in
-          </button>
-          <p className="onboarding-github-note">
-            Other sign-in methods create the account only. You can still back up to Google Drive after.
-          </p>
-        </>
-      );
-    } else if (!driveConnected) {
-      const onClick = auth.googleDrive ? turnOnBackup : auth.signedInWithGoogle && !accountDriveRefused ? allowDrive : connectDrive;
-      action = (
-        <button type="button" className="onboarding-google-button" onClick={onClick} disabled={Boolean(busy)}>
-          {busy === 'drive' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} {auth.signedInWithGoogle ? 'Turn on Drive backup' : 'Back up with Google Drive'}
-        </button>
-      );
-    }
+  if (showDrive) {
+    const handleYes = () => {
+      if (driveConnected) {
+        onDone();
+        return;
+      }
+      if (auth.enabled) {
+        if (!auth.isSignedIn) {
+          continueWithGoogle();
+        } else if (auth.googleDrive) {
+          turnOnBackup();
+        } else if (auth.signedInWithGoogle && !accountDriveRefused) {
+          allowDrive();
+        } else {
+          connectDrive();
+        }
+      } else {
+        connectDrive();
+      }
+    };
+
+    const isDisabled = Boolean(busy) || (auth.enabled && !auth.isSignedIn && !auth.isLoaded);
 
     return (
-      <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-        <section className={`onboarding-account-card onboarding-google-card${bothDone ? ' is-done' : ''}`} aria-labelledby="onboarding-google-title">
-          <header>
-            <span className="onboarding-free-icon"><GoogleMark /></span>
-            <span className="onboarding-account-heading">
-              <strong id="onboarding-google-title">{bothDone ? 'You’re all set' : auth.isSignedIn && !auth.signedInWithGoogle ? 'Back up your projects' : 'One Google sign-in does two things'}</strong>
-              <small>{busy === 'drive' && !auth.googleDrive ? 'Opening Google to allow Drive access…' : auth.isSignedIn ? auth.userEmail || auth.userName || 'Signed in' : 'Optional. You can skip this.'}</small>
-            </span>
-          </header>
-          <ol className="onboarding-google-list">
-            <li className={driveConnected ? 'is-done' : ''}>
-              <span className="onboarding-google-step">{driveConnected ? <Check size={15} aria-label="Done" /> : <CloudUpload size={15} aria-hidden="true" />}</span>
-              <span>
-                <strong>Backs up your projects to Google Drive</strong>
-                <span>Saves to a private “AI Code Zero” folder — the app only sees files it creates.</span>
-              </span>
-            </li>
-            <li className={auth.isSignedIn ? 'is-done' : ''}>
-              <span className="onboarding-google-step">{auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <UserRound size={15} aria-hidden="true" />}</span>
-              <span>
-                <strong>Creates your AI Code Zero account</strong>
-                <span>Unlocks Live Agent (private cloud sandbox), App Store reviews, and instant profile setup.</span>
-              </span>
-            </li>
-          </ol>
-          {action}
-          {errorNote}
-        </section>
-        {!driveConnected && (
-          <p className="onboarding-account-note" role="note">
-            <Trash2 size={16} aria-hidden="true" /> Without Drive backup, projects live only in this browser. Clearing its data deletes them.
-          </p>
-        )}
+      <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onNo(); }}>
+        <div className="onboarding-drive-choice">
+          <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={isDisabled}>
+            {busy ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Sign in
+          </button>
+          <button type="button" className="onboarding-drive-option" onClick={onNo} disabled={Boolean(busy)}>
+            No
+          </button>
+        </div>
+        <p className="onboarding-account-note is-info" role="note">
+          <Info size={16} aria-hidden="true" />
+          <span>
+            <strong>Sign in</strong> backs up your projects to a private “AI Code Zero” folder in Google Drive (we only see files the app creates) so you won’t lose them if browser data is cleared. <strong>No</strong> keeps projects in this browser only—you can always connect Drive later in <strong>Settings</strong>.
+          </span>
+        </p>
+        {errorNote}
       </form>
     );
   }
 
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      {showDrive && (
-        <section className={`onboarding-account-card${driveConnected ? ' is-done' : ''}`} aria-labelledby="onboarding-drive-title">
-          <header>
-            <span className="onboarding-free-icon"><CloudUpload size={18} /></span>
-            <span className="onboarding-account-heading">
-              <strong id="onboarding-drive-title">Back up to Google Drive</strong>
-              <small>{driveConnected ? driveSync.email || 'Connected' : 'Recommended'}</small>
-            </span>
-            {driveConnected ? (
-              <span className="onboarding-account-badge"><Check size={15} /> Connected</span>
-            ) : (
-              <button type="button" className="onboarding-account-button" onClick={connectDrive} disabled={Boolean(busy)}>
-                {busy === 'drive' ? <Loader2 className="animate-spin" size={16} /> : <GoogleMark />} Sign in with Google
-              </button>
-            )}
-          </header>
-          <table className="onboarding-compare">
-            <thead>
-              <tr><th scope="col"><span className="sr-only">Feature</span></th><th scope="col">This browser</th><th scope="col">Google Drive</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row"><Trash2 size={15} aria-hidden="true" /> Safe if browser data is cleared</th><td>{no}</td><td>{yes}</td></tr>
-              <tr><th scope="row"><MonitorSmartphone size={15} aria-hidden="true" /> Open on your other devices</th><td>{no}</td><td>{yes}</td></tr>
-            </tbody>
-          </table>
-          {errorNote}
-        </section>
-      )}
-
       {auth.enabled && (
         <section className={`onboarding-account-card onboarding-google-card${auth.isSignedIn ? ' is-done' : ''}`} aria-labelledby="onboarding-account-title">
           <header>
@@ -1079,12 +1027,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const missingDrive = showDrive && driveStatus.state === 'off';
   const missingAccount = auth.enabled && !auth.isSignedIn;
   const afterAccounts = () => {
-    if (!auth.isSignedIn) {
-      setStep('profile');
-      return;
-    }
-    // The account's name stands in for the one the profile slide asks for.
-    if (needsName) {
+    // The account's name stands in for the one the profile slide used to ask for.
+    if (auth.isSignedIn && needsName) {
       const accountName = cleanName(auth.userName || auth.userUsername);
       if (accountName) {
         try {
@@ -1162,7 +1106,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const steps = termsOnly
     ? ['terms']
     : hasAccounts
-      ? ['welcome', 'terms', 'theme', 'accounts', ...(auth.isSignedIn ? [] : ['profile']), 'ai']
+      ? ['welcome', 'terms', 'theme', 'accounts', 'ai']
       : ['welcome', 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
   if (!steps.includes(step)) setCurrentStep('welcome');
   const stepIndex = steps.indexOf(step);
@@ -1249,7 +1193,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isAccounts ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 {showDrive
-                  ? <>Keep your work <span className="onboarding-title-accent">safe.</span></>
+                  ? <>Do you want to save your projects to <span className="onboarding-title-accent">Google Drive?</span></>
                   : <>Unlock more with <span className="onboarding-title-accent">Google.</span></>}
               </h1>
             ) : (
@@ -1270,11 +1214,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isStorage ? (
               <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
             ) : isAccounts ? (
-              <p>{showDrive && auth.enabled
-                ? 'Right now your projects are saved only in this browser. Sign in with Google once to back them up to your Drive and get an AI Code Zero account.'
-                : showDrive
-                  ? 'Back up your projects to your Google Drive so you never lose them. Optional.'
-                  : 'Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.'}</p>
+              showDrive ? null : <p>Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}
@@ -1305,7 +1245,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isStorage ? (
               <StoragePanel formRef={formRef} onSubmit={() => setStep('ai')} />
             ) : isAccounts ? (
-              <AccountsPanel formRef={formRef} onSubmit={continueFromAccounts} showDrive={showDrive} auth={auth} />
+              <AccountsPanel formRef={formRef} onSubmit={continueFromAccounts} onNo={continueFromAccounts} onDone={afterAccounts} showDrive={showDrive} auth={auth} />
             ) : (
               <SetupForm
                 formRef={formRef}
@@ -1355,9 +1295,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </button>
             )}
             {!isLast ? (
-              <button type="button" className="onboarding-next" onClick={next}>
-                {isWelcome ? 'Get started' : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
-              </button>
+              !(isAccounts && showDrive) && (
+                <button type="button" className="onboarding-next" onClick={next}>
+                  {isWelcome ? 'Get started' : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
+                </button>
+              )
             ) : (
               <button
                 type="button"

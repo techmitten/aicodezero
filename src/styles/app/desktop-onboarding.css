@@ -3,7 +3,7 @@
    not another modal. */
 .desktop-onboarding {
   --ob-ink: #f5f5f5;
-  --ob-muted: #a3a3a3;
+  --ob-muted: #c4c4c4;
   --ob-line: rgb(255 255 255 / 0.11);
   --ob-panel: rgb(20 20 20 / 0.78);
   --ob-panel-solid: #141414;
@@ -280,9 +280,9 @@
      g, p, and y from being clipped by background-clip: text. */
   padding-bottom: 0.12em;
   margin-bottom: -0.12em;
-  color: #d4d4d4;
+  color: #e5e5e5;
   /* The same grey-to-white sweep the dark theme uses for accent text. */
-  background: linear-gradient(90deg, #a3a3a3, #ffffff);
+  background: linear-gradient(90deg, #d4d4d4, #ffffff);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -298,7 +298,7 @@
   font-size: clamp(0.95rem, 1.4vw, 1.08rem);
   line-height: 1.75;
 }
-.is-setup .onboarding-copy > p { max-width: none; margin-top: 1.6rem; color: #b3b3b3; font-size: clamp(0.98rem, 4.2cqi, 1.2rem); font-weight: 300; line-height: 1.6; text-wrap: pretty; }
+.is-setup .onboarding-copy > p { max-width: none; margin-top: 1.6rem; color: #d4d4d4; font-size: clamp(0.98rem, 4.2cqi, 1.2rem); font-weight: 300; line-height: 1.6; text-wrap: pretty; }
 /* The terms step: each document's title is its link. */
 .onboarding-terms-link { display: inline-flex; align-items: center; gap: 6px; color: #f5f5f5; text-decoration: underline; text-decoration-color: var(--ob-red); text-underline-offset: 3px; }
 .onboarding-terms-link:hover { color: #ffffff; text-decoration-thickness: 2px; }
@@ -468,11 +468,11 @@
 .onboarding-account-perks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .onboarding-account-perks li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; color: #d4d4d4; background: rgb(255 255 255 / 0.06); font-size: 0.82rem; }
 .onboarding-account-perks svg { color: var(--ob-red); }
-.onboarding-account-note { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 10px; color: #d4d4d4; background: rgb(236 100 82 / 0.08); font-size: 0.84rem; line-height: 1.4; }
-.onboarding-account-note svg { flex: none; margin-top: 2px; color: var(--ob-red); }
-.onboarding-account-note.is-info { border: 1px solid rgb(255 255 255 / 0.08); color: var(--ob-muted); background: rgb(255 255 255 / 0.03); }
-.onboarding-account-note.is-info svg { color: var(--ob-muted); }
-.onboarding-account-note strong { color: #e5e5e5; font-weight: 600; }
+.onboarding-account-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; color: #e5e5e5; background: rgb(236 100 82 / 0.1); font-size: 0.9rem; line-height: 1.5; }
+.onboarding-account-note svg { flex: none; margin-top: 3px; color: var(--ob-red); }
+.onboarding-account-note.is-info { border: 1px solid rgb(255 255 255 / 0.14); color: #e5e5e5; background: rgb(255 255 255 / 0.06); }
+.onboarding-account-note.is-info svg { color: #d4d4d4; }
+.onboarding-account-note strong { color: #ffffff; font-weight: 600; }
 /* One "Continue with Google" for Drive backup and the account: what it does
    as rows that turn green once done, then the button. */
 .onboarding-google-card { gap: 14px; padding: 18px 20px; }
@@ -512,6 +512,13 @@
 .onboarding-or::before, .onboarding-or::after { content: ''; flex: 1; height: 1px; background: rgb(255 255 255 / 0.1); }
 .onboarding-github-note { margin: -4px 0 0; color: var(--ob-muted); font-size: 0.8rem; line-height: 1.4; text-align: center; }
 .onboarding-account-actions { flex: none; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.onboarding-drive-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.onboarding-drive-option { display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 20px; border: 1px solid rgb(255 255 255 / 0.16); border-radius: 14px; background: rgb(255 255 255 / 0.06); color: #f5f5f5; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
+.onboarding-drive-option:hover:not(:disabled) { background: rgb(255 255 255 / 0.12); transform: translateY(-1px); }
+.onboarding-drive-option.is-primary { border-color: transparent; background: #ffffff; color: #1f1f1f; }
+.onboarding-drive-option.is-primary:hover:not(:disabled) { background: #f1f3f4; }
+.onboarding-drive-option:disabled { opacity: 0.6; cursor: default; }
+.onboarding-drive-option:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
 /* AI step: "Test connection" under the model, styled like the folder's
    Change button so it reads as secondary to "Start building". */
@@ -924,6 +931,11 @@
 :root:not(.dark) .onboarding-more-options:hover:not(:disabled) { color: #0b1220; background: rgb(15 23 42 / 0.06); }
 :root:not(.dark) .onboarding-more-options:focus-visible { outline-color: #0b1220; }
 :root:not(.dark) .onboarding-or::before, :root:not(.dark) .onboarding-or::after { background: rgb(15 23 42 / 0.12); }
+:root:not(.dark) .onboarding-drive-option { border-color: rgb(15 23 42 / 0.14); background: rgb(255 255 255 / 0.7); color: #0b1220; }
+:root:not(.dark) .onboarding-drive-option:hover:not(:disabled) { background: #ffffff; }
+:root:not(.dark) .onboarding-drive-option.is-primary { border-color: transparent; background: #0b1220; color: #ffffff; }
+:root:not(.dark) .onboarding-drive-option.is-primary:hover:not(:disabled) { background: #1e293b; }
+:root:not(.dark) .onboarding-drive-option:focus-visible { outline-color: #0b1220; }
 
 :root:not(.dark) .onboarding-model-option:hover { background: rgb(15 23 42 / 0.04); }
 :root:not(.dark) .onboarding-model-option.is-selected { border-color: rgb(15 23 42 / 0.35); background: rgb(15 23 42 / 0.04); }
