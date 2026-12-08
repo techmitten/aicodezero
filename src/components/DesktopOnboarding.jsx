@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
+  FileText, FolderOpen, Gamepad2, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Smartphone, Sparkles, Star, Sun, Terminal, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -22,6 +22,8 @@ import { useStoreAuth } from '../lib/store/authContext';
 import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
 import { safeStorage } from '../lib/config';
 import Galaxy from './reactbits/Galaxy';
+import RotatingText from './reactbits/RotatingText';
+import BorderGlow from './reactbits/BorderGlow';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -701,23 +703,246 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
 }
 
 // First slide: the front door. Unlike the setup slides that follow (copy
-// panel beside a form), it is one centred composition: a greeting, the
-// headline, lede, and link to learn more.
-function WelcomeHero({ formRef, titleRef, onSubmit }) {
+// panel beside a form), it is one centred composition over the curved horizon
+// and Galaxy sky: focal brand mark, a kinetic headline synchronized with an
+// interactive capability deck, and a trust strip.
+const WELCOME_PILLARS = [
+  {
+    id: 'app',
+    noun: 'real apps.',
+    label: 'Apps',
+    icon: Smartphone,
+    accent: '#34d399',
+    glowHsl: '158 72 62',
+    colors: ['#34d399', '#10b981', '#5eead4'],
+    prompt: '“Build a habit tracker with weekly streaks & reminders”',
+    caption: 'Interactive state, click-to-edit visual canvas & instant shareable links.',
+    tag: 'Live preview',
+  },
+  {
+    id: 'website',
+    noun: 'live websites.',
+    label: 'Websites',
+    icon: Globe,
+    accent: '#ec6452',
+    glowHsl: '9 81 62',
+    colors: ['#ec6452', '#fb923c', '#f472b6'],
+    prompt: '“Design a neighborhood bakery site with menu & booking”',
+    caption: 'Responsive layouts, SEO tools, custom domains & one-click publishing.',
+    tag: 'One-click publish',
+  },
+  {
+    id: 'game',
+    noun: 'browser games.',
+    label: 'Games',
+    icon: Gamepad2,
+    accent: '#a78bfa',
+    glowHsl: '258 90 76',
+    colors: ['#a78bfa', '#f472b6', '#38bdf8'],
+    prompt: '“Create a neon space shooter with combo multipliers”',
+    caption: '2D & 3D engines, smooth 60 FPS canvas physics & touch/keyboard controls.',
+    tag: '60 FPS canvas',
+  },
+  {
+    id: 'agent',
+    noun: 'cloud code.',
+    label: 'Live Agent',
+    icon: Terminal,
+    accent: '#38bdf8',
+    glowHsl: '199 92 64',
+    colors: ['#38bdf8', '#22d3ee', '#34d399'],
+    prompt: '“Analyze sales.csv in Python and export a PDF report”',
+    caption: 'An autonomous AI assistant with its own private Linux sandbox.',
+    tag: 'Linux VM',
+  },
+];
+
+const WELCOME_PILLAR_NOUNS = WELCOME_PILLARS.map((item) => item.noun);
+
+function WelcomePillarArt({ id }) {
+  if (id === 'website') {
+    return (
+      <div className="welcome-art welcome-art-site" aria-hidden="true">
+        <span className="welcome-art-nav"><i /><i /><b /></span>
+        <div className="welcome-art-hero">
+          <span><b>Fresh Sourdough</b><small>Baked at dawn · Crumb &amp; Co.</small></span>
+          <em>Menu</em>
+        </div>
+        <div className="welcome-art-swatches"><i /><i /><i /></div>
+      </div>
+    );
+  }
+  if (id === 'game') {
+    return (
+      <div className="welcome-art welcome-art-game" aria-hidden="true">
+        <div className="welcome-art-hud"><span>04,820</span><em>x4</em></div>
+        <div className="welcome-art-arena">
+          <i className="foe" /><i className="foe" /><i className="foe" />
+          <i className="orb" />
+          <i className="laser" />
+          <i className="ship" />
+        </div>
+      </div>
+    );
+  }
+  if (id === 'agent') {
+    return (
+      <div className="welcome-art welcome-art-agent" aria-hidden="true">
+        <span className="welcome-art-line"><b>$</b> python3 report.py</span>
+        <span className="welcome-art-ok">✓ 14,200 rows · report.pdf</span>
+        <div className="welcome-art-spark">
+          <i style={{ height: '38%' }} />
+          <i style={{ height: '56%' }} />
+          <i style={{ height: '48%' }} />
+          <i style={{ height: '76%' }} />
+          <i style={{ height: '100%' }} />
+        </div>
+      </div>
+    );
+  }
   return (
-    <form ref={formRef} className="welcome-hero" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <p className="welcome-greeting">Welcome to AI Code Zero</p>
-      <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-        <span>Idea to Production</span> <span>In a Few Minutes</span>
+    <div className="welcome-art welcome-art-app" aria-hidden="true">
+      <div className="welcome-art-app-top">
+        <strong>Habit Flow</strong>
+        <span>12d streak</span>
+      </div>
+      <div className="welcome-art-check">
+        <span>Morning run</span>
+        <b><i className="on" /><i className="on" /><i className="on" /><i className="on" /><i /></b>
+      </div>
+      <div className="welcome-art-meter"><i /></div>
+    </div>
+  );
+}
+
+function WelcomeHero({ formRef, titleRef, onSubmit, resolvedTheme, activePillar, onSelectPillar }) {
+  const rotateRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const pillar = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
+  const isLight = resolvedTheme === 'light';
+
+  const pickPillar = (index) => {
+    onSelectPillar(index);
+    rotateRef.current?.jumpTo(index);
+  };
+
+  return (
+    <form
+      ref={formRef}
+      className="welcome-hero"
+      data-pillar={pillar.id}
+      style={{ '--pillar-accent': pillar.accent }}
+      noValidate
+      onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
+    >
+      <div className="welcome-brand-stage">
+        <span className="welcome-eyebrow">
+          <i aria-hidden="true" /> Welcome to
+        </span>
+        <div className="welcome-logo">
+          <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
+          <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
+        </div>
+      </div>
+
+      <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
+        <span className="welcome-headline-lead">Plain English into</span>{' '}
+        <span className="welcome-headline-rotor">
+          <RotatingText
+            ref={rotateRef}
+            texts={WELCOME_PILLAR_NOUNS}
+            effect="slide"
+            animatePresenceMode="sync"
+            blur={3}
+            splitBy="words"
+            staggerDuration={0.035}
+            rotationInterval={4200}
+            auto={!paused}
+            onNext={onSelectPillar}
+            mainClassName="welcome-rotating-noun"
+          />
+        </span>
       </h1>
+
       <p className="welcome-lede">
-        Ask in plain English for an app, website, or browser game, or let the Live Agent build and run code on its own Linux computer.
+        Describe your idea, refine it visually on a live canvas, or hand complex code and data tasks to a private Linux cloud computer.
       </p>
-      <p className="welcome-more">
-        <a href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
-          Learn more at aicodezero.com <ArrowUpRight size={14} aria-hidden="true" />
+
+      <div
+        className="welcome-deck-wrap"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
+        }}
+      >
+        <BorderGlow
+          className="welcome-showcase-glow"
+          backgroundColor={isLight ? '#ffffff' : '#111114'}
+          borderRadius={20}
+          glowRadius={28}
+          glowColor={pillar.glowHsl}
+          glowIntensity={isLight ? 0.75 : 0.95}
+          colors={pillar.colors}
+          fillOpacity={isLight ? 0.22 : 0.38}
+          edgeSensitivity={22}
+        >
+          <div className="welcome-deck">
+            <div className="welcome-deck-tabs" role="tablist" aria-label="What you can build">
+              {WELCOME_PILLARS.map((item, index) => {
+                const Icon = item.icon;
+                const selected = index === activePillar;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls={`welcome-panel-${item.id}`}
+                    id={`welcome-tab-${item.id}`}
+                    className={`welcome-deck-tab${selected ? ' is-active' : ''}`}
+                    style={{ '--tab-accent': item.accent }}
+                    onClick={() => pickPillar(index)}
+                  >
+                    <Icon size={14} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              key={pillar.id}
+              id={`welcome-panel-${pillar.id}`}
+              role="tabpanel"
+              aria-labelledby={`welcome-tab-${pillar.id}`}
+              className="welcome-deck-stage"
+            >
+              <div className="welcome-deck-copy">
+                <span className="welcome-deck-badge">
+                  <i aria-hidden="true" /> {pillar.tag}
+                </span>
+                <p className="welcome-deck-prompt">{pillar.prompt}</p>
+                <p className="welcome-deck-caption">{pillar.caption}</p>
+              </div>
+              <WelcomePillarArt id={pillar.id} />
+            </div>
+          </div>
+        </BorderGlow>
+      </div>
+
+      <div className="welcome-foot">
+        <ul className="welcome-trust" aria-label="Privacy and ownership highlights">
+          <li><KeyRound size={13} aria-hidden="true" /> Bring your own API key</li>
+          <li><ShieldCheck size={13} aria-hidden="true" /> Keys stay on your device</li>
+          <li><Sparkles size={13} aria-hidden="true" /> Export &amp; own your code</li>
+        </ul>
+        <span className="welcome-foot-dot" aria-hidden="true" />
+        <a className="welcome-more-link" href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
+          aicodezero.com <ArrowUpRight size={13} aria-hidden="true" />
         </a>
-      </p>
+      </div>
     </form>
   );
 }
@@ -1064,6 +1289,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   };
 
   const isWelcome = step === 'welcome';
+  const [welcomePillar, setWelcomePillar] = useState(0);
+  const welcomeTheme = WELCOME_PILLARS[welcomePillar] || WELCOME_PILLARS[0];
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
   const isProfile = step === 'profile';
@@ -1110,29 +1337,39 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}>
+      <main
+        className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}
+        style={isWelcome ? { '--intro-dawn': welcomeTheme.accent } : undefined}
+      >
         {isWelcome && (
           <div className="onboarding-sky" aria-hidden="true">
-            <div style={{ width: '100%', height: '600px', position: 'relative' }}>
-              <Galaxy
-                density={1}
-                glowIntensity={0.3}
-                flareIntensity={1}
-                starSpeed={0.5}
-                mouseRepulsion
-                clickWarp
-                layers={2}
-                lightMode={resolvedTheme === 'light'}
-                opacity={resolvedTheme === 'light' ? 0.5 : 0.85}
-              />
-            </div>
+            <Galaxy
+              className="onboarding-galaxy"
+              focal={[0.5, 0.72]}
+              density={1.05}
+              glowIntensity={0.32}
+              flareIntensity={1}
+              twinkleIntensity={0.42}
+              starSpeed={0.45}
+              rotationSpeed={0.06}
+              starColors={resolvedTheme === 'light'
+                ? ['#d9472f', '#3b82f6', '#7c3aed', '#0f172a']
+                : ['#ffffff', '#ffd7cf', '#c4b5fd', '#bae6fd']}
+              mouseRepulsion
+              clickWarp
+              layers={3}
+              lightMode={resolvedTheme === 'light'}
+              opacity={resolvedTheme === 'light' ? 0.34 : 0.88}
+            />
           </div>
         )}
         <header className="onboarding-topbar">
-          <div className="onboarding-brand">
-            <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
-            <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
-          </div>
+          {!isWelcome && (
+            <div className="onboarding-brand">
+              <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
+              <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
+            </div>
+          )}
           <div className="onboarding-topbar-actions">
             {onToggleTheme && (
               <button
@@ -1158,7 +1395,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         <div className="onboarding-viewport">
         <div className={`onboarding-stage${isWelcome ? ' is-intro' : ''}`} key={step} ref={stageRef} data-dir={slide.dir}>
           {isWelcome ? (
-            <WelcomeHero formRef={formRef} titleRef={titleRef} onSubmit={() => setStep('terms')} />
+            <WelcomeHero
+              formRef={formRef}
+              titleRef={titleRef}
+              onSubmit={() => setStep('terms')}
+              resolvedTheme={resolvedTheme}
+              activePillar={welcomePillar}
+              onSelectPillar={setWelcomePillar}
+            />
           ) : (<>
           <section className="onboarding-copy has-panel">
             <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : `Step ${stepNumber} of ${stepCount}`}</span>
