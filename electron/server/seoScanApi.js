@@ -143,13 +143,13 @@ export async function handleSeoScanApi(request, env = {}, { fetch: fetchImpl = f
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       if (!['http:', 'https:'].includes(target.protocol) || !isPublicHost(target.hostname) || !WEB_PORTS.includes(target.port)) {
-        return json({ error: 'AI Code Zero only scans sites on the public internet.' }, 400);
+        return json({ error: 'Zero Code only scans sites on the public internet.' }, 400);
       }
       if (lookup) {
         let addresses = [];
         try { addresses = await lookup(target.hostname); } catch { /* unresolvable: the fetch below says so */ }
         if (addresses.some((address) => !isPublicAddress(address))) {
-          return json({ error: 'AI Code Zero only scans sites on the public internet.' }, 400);
+          return json({ error: 'Zero Code only scans sites on the public internet.' }, 400);
         }
       }
       const response = await fetchImpl(target.href, {

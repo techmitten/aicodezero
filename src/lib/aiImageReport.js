@@ -1,6 +1,6 @@
 // "Report image": lets people flag an AI-generated image without leaving the
 // app (Google Play's AI-generated content policy asks for in-app reporting).
-// The report is emailed to the AI Code Zero team through Web3Forms
+// The report is emailed to the Zero Code team through Web3Forms
 // (lib/aicodezeroInbox.js) with its own key, so reports land in their own inbox.
 // A Pollinations image is public, so its URL is sent. AI Images results and
 // My images exist only on the device, so those go as a 512×512 JPEG in base64.
@@ -119,7 +119,7 @@ export const validateAiImageReport = ({ reason = '', email = '', image = '', url
   return '';
 };
 
-const SENT_MESSAGE = 'Thanks. Your report was sent to the AI Code Zero team.';
+const SENT_MESSAGE = 'Thanks. Your report was sent to the Zero Code team.';
 const SOURCES = { 'ai-images': 'AI Images', 'my-images': 'My images', preview: 'Preview' };
 let lastSentAt = -Infinity;
 
@@ -137,7 +137,7 @@ export const sendAiImageReport = async (
     return { ok: false, message: 'You just sent a report. Please wait a minute before sending another.' };
   }
   const fields = {
-    subject: `AI Code Zero: AI image report (${reason})`,
+    subject: `Zero Code: AI image report (${reason})`,
     reason,
     details: String(details).trim().slice(0, MAX_REPORT_DETAILS) || '(none)',
     where: SOURCES[source] || 'Unknown',

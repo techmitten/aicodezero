@@ -1,5 +1,5 @@
 // "Submit to the App Store": people send in their own published projects
-// through Web3Forms (lib/aicodezeroInbox.js). Nothing is listed until the AI Code Zero
+// through Web3Forms (lib/aicodezeroInbox.js). Nothing is listed until the Zero Code
 // team approves it: scripts/storeAdd.js copies the site into store/apps and
 // adds a pending entry to store/catalog.json, which goes live once it's
 // marked approved and pushed.

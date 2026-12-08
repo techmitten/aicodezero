@@ -391,7 +391,7 @@ async function unpublish({ domain }, tokens, fetchImpl) {
   const token = hasKey ? tokens.keyFor(email) : '';
   if (!token) return json({ error: 'Sign in to Surge first.', signedOut: true }, 401);
   const site = normalizeSiteHost(domain);
-  if (!site) return json({ error: 'That isn’t an address AI Code Zero can unpublish.' }, 400);
+  if (!site) return json({ error: 'That isn’t an address Zero Code can unpublish.' }, 400);
   const { host } = site;
   let response;
   try {
@@ -801,7 +801,7 @@ async function verify(_body, tokens, fetchImpl) {
 }
 
 export async function handleSurgeApi(request, env, tokens, { fetch: fetchImpl = globalThis.fetch } = {}) {
-  // Only AI Code Zero's own page may publish with the saved token. A JSON body
+  // Only Zero Code's own page may publish with the saved token. A JSON body
   // also forces a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

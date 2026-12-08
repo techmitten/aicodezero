@@ -4,7 +4,7 @@
 // store, testing/testDriveSync.js fakes them.
 //
 // Layout in the user's Drive (scope drive.file: only what this app created):
-//   AI Code Zero/                 folder, appProperties { aicodezero: 'root' }
+//   Zero Code/                 folder, appProperties { aicodezero: 'root' }
 //     <name> (<id>).json          one per project, appProperties
 //                                 { aicodezero: 'project', projectId, updatedAt },
 //                                 content { format, version, row, appData }
@@ -32,7 +32,7 @@ import { isDriveAuthRequired } from './errors.js';
 
 export const DRIVE_FILE_FORMAT = 'aicodezero-drive-project';
 export const DRIVE_FILE_VERSION = 1;
-export const DRIVE_FOLDER_NAME = 'AI Code Zero';
+export const DRIVE_FOLDER_NAME = 'Zero Code';
 const PROJECT_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const MAX_NAME_LENGTH = 200;
 const BLOB_CONCURRENCY = 4;
@@ -293,7 +293,7 @@ export function createDriveSync({
       const entry = await readRemote(file);
       if (!entry) {
         skipped += 1;
-        log.warn(`Skipped ${file.name} in Google Drive: it is not a valid AI Code Zero project`);
+        log.warn(`Skipped ${file.name} in Google Drive: it is not a valid Zero Code project`);
         continue;
       }
       const synced = (contentHash) => { state.files[id] = { fileId: file.id, md5: file.md5Checksum || '', hash: contentHash }; };

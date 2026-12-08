@@ -1,4 +1,4 @@
-// Adds a submitted project to the App Store as a pending entry, for the AI Code Zero
+// Adds a submitted project to the App Store as a pending entry, for the Zero Code
 // team to review before anything is published.
 //
 //   npm run store:add -- --url https://my-game.surge.sh --name "My Game" \

@@ -17,7 +17,7 @@ import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 // The conversation: the person's prompts are tinted bubbles on the right, the
 // app's replies are unboxed text on the left, so the answer gets the column's
 // full width. Each message ends in a footer row that carries its speaker's
-// small mark (the avatar picked in onboarding, or the AI Code Zero mark), the
+// small mark (the avatar picked in onboarding, or the Zero Code mark), the
 // version a reply produced, and the message actions. The actions show on
 // hover or keyboard focus, and always on the latest message and on touch
 // screens (chat-transcript.css). `chatBottomRef` anchors the

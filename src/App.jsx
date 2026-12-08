@@ -1015,7 +1015,7 @@ export default function App({ coldStart = false }) {
             // Read here rather than as a dependency: a changed Pollinations
             // choice reaches the preview on its next reload.
             // An imported codebase never needs the helper (its code
-            // predates AI Code Zero), and the helper carries the person's
+            // predates Zero Code), and the helper carries the person's
             // Pollinations site key into whatever the repo's pages do.
             pollinations: isCodebase ? undefined : getPollinationsHelperOptions(),
             sheets: isCodebase ? undefined : getSheetsScriptUrl(),
@@ -2326,7 +2326,7 @@ export default function App({ coldStart = false }) {
     let imageNotePromise = null;
     try {
       // Nothing the user wrote or attached reaches their AI provider before
-      // AI Code Zero's content check passes (lib/moderation.js): what they typed
+      // Zero Code's content check passes (lib/moderation.js): what they typed
       // (checkText), exactly as typed, and the attached image. Nothing the
       // app adds goes to the check: element source, its own wording, answer
       // choices the AI wrote. A request that can't be checked is refused too.
@@ -2341,7 +2341,7 @@ export default function App({ coldStart = false }) {
         });
         if (!check.allowed) throw new ContentBlockedError(check.message);
         // Then the user's own model judges what is being asked for against
-        // AI Code Zero's content policy (llm.js checkRequestPolicy), with the recent
+        // Zero Code's content policy (llm.js checkRequestPolicy), with the recent
         // chat for context. Moderation can't: "an app that generates fake
         // prescriptions" isn't harmful text in itself.
         const { checkRequestPolicy } = await import('./lib/llm');
@@ -2816,8 +2816,8 @@ export default function App({ coldStart = false }) {
   // Publish only: its "let search engines find this site" box overrides the connector's indexing switch.
   const publishExtras = (pages, allowCrawl) => crawlExtraFiles({ enabled: isSeoEnabled(seoProfile), form: seoProfile?.form }, pageNames(pages), allowCrawl);
 
-  // The new tab is a blob: page with AI Code Zero's own origin, so the generated
-  // code must not run in it directly: it would reach AI Code Zero's storage
+  // The new tab is a blob: page with Zero Code's own origin, so the generated
+  // code must not run in it directly: it would reach Zero Code's storage
   // (sign-in session, saved provider key) and /api/chat. The tab gets a
   // trusted shell instead, with the app in a sandboxed iframe like the preview
   // (lib/newTabShell.js).
@@ -2836,7 +2836,7 @@ export default function App({ coldStart = false }) {
     const url = URL.createObjectURL(new Blob([shellHtml], { type: 'text/html' }));
     window.open(url, '_blank');
     // The tab has its document by then; the URL would otherwise hold the
-    // whole site in memory for as long as AI Code Zero stays open.
+    // whole site in memory for as long as Zero Code stays open.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
@@ -2995,7 +2995,7 @@ export default function App({ coldStart = false }) {
     setIsImportSiteOpen(false);
   };
 
-  // Opens a copy of a published project triggered by a "Remix on AI Code Zero"
+  // Opens a copy of a published project triggered by a "Remix on Zero Code"
   // widget (`?remix=<url>` on web, or `aicodezero://remix?url=<url>` on desktop/Android).
   const remixInFlightRef = useRef(false);
   const myProjectsRef = useRef(myProjects);
@@ -3253,7 +3253,7 @@ export default function App({ coldStart = false }) {
     onUndo: handleUndo,
     onRedo: handleRedo,
     onOpenApps: () => setIsProjectsListOpen(true),
-    onOpenHelp: () => confirmExternal({ url: DOCS_URL, site: 'AI Code Zero Docs', why: 'Help and guides for AI Code Zero.' }),
+    onOpenHelp: () => confirmExternal({ url: DOCS_URL, site: 'Zero Code Docs', why: 'Help and guides for Zero Code.' }),
     isBusy: isGenerating,
   });
 
@@ -4027,7 +4027,7 @@ export default function App({ coldStart = false }) {
                 onRedo={handleRedo}
                 hasCode={Boolean(generatedCode)}
                 hasSavedCode={Boolean(generatedCode)}
-                // Android has one window: window.open would replace AI Code Zero with the app.
+                // Android has one window: window.open would replace Zero Code with the app.
                 onOpenNewTab={isCodebase || isAndroidApp() ? null : () => setIsOpenNewTabConfirmOpen(true)}
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
                 exportTip={isCodebase ? 'Download the project as a .zip (all files, ready for npm install)' : undefined}

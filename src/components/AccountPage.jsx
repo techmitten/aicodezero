@@ -36,7 +36,7 @@ const ACCOUNT_BENEFITS = [
   {
     Icon: Star,
     title: 'App Store reviews',
-    description: 'Rate and review published apps in the AI Code Zero App Store.',
+    description: 'Rate and review published apps in the Zero Code App Store.',
   },
   {
     Icon: ShieldCheck,
@@ -99,7 +99,7 @@ function GoogleDriveSyncSection({ embedded = false }) {
               Syncing with <strong className="font-semibold studio-text-strong">{driveSync.email || 'your Google Drive'}</strong>. Disconnecting stops syncing; the files already in Drive stay there.
             </>
           ) : (
-            'Keep a copy of your projects in an “AI Code Zero” folder in your Google Drive, and open them in any browser you connect.'
+            'Keep a copy of your projects in an “Zero Code” folder in your Google Drive, and open them in any browser you connect.'
           )}
         </p>
         {statusLine && (
@@ -225,7 +225,7 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
           colorText: '#ffffff',
           colorTextSecondary: 'rgba(255, 255, 255, 0.72)',
           colorInputText: '#ffffff',
-          colorPrimary: '#ec6452',
+          colorPrimary: '#FD1324',
           colorDanger: '#ef4444',
           colorNeutral: '#ffffff',
           borderRadius: '0.875rem',

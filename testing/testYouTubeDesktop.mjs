@@ -60,9 +60,9 @@ try {
   });
   const opened = () => app.evaluate(() => globalThis.__opened.slice());
   // Opens are paced one per second in main.js; wait out the gap each time.
-  // Every link that leaves AI Code Zero asks first (ExternalLinkGuard); confirm it.
+  // Every link that leaves Zero Code asks first (ExternalLinkGuard); confirm it.
   const expectOpened = async (count, url, what) => {
-    await page.getByText('This leaves AI Code Zero', { exact: true }).waitFor({ timeout: 5000 });
+    await page.getByText('This leaves Zero Code', { exact: true }).waitFor({ timeout: 5000 });
     assert.ok(await page.getByText('www.youtube.com', { exact: true }).isVisible(), `${what}: the prompt names YouTube`);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     for (let i = 0; i < 40 && (await opened()).length < count; i++) await new Promise((r) => setTimeout(r, 100));

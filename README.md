@@ -1,5 +1,8 @@
 <p align="center">
-  <img width="300" height="91" alt="lockup-dark" src="https://github.com/user-attachments/assets/1ebab584-2d2d-4ee1-bdc3-321bfe75a0c7" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg" />
+    <img src=".github/readme/lockup-light.svg" alt="Zero Code — Text to App and Website Generator" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -64,7 +67,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### Agent
 - **An Assistant with Its Own Computer** — Pick **Agent** on the home page to chat with an assistant that runs code, installs packages and works with files on a private Linux computer. Download what it makes from the Files panel.
-- **Your Own AI Key, Private Cloud Sandbox** — Sign in with an Zero Code account and use your own AI provider from **Settings → AI**. The computer is deleted when the chat ends or after about 5 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
+- **Your Own AI Key, Private Cloud Sandbox** — Sign in with a Zero Code account and use your own AI provider from **Settings → AI**. The computer is deleted when the chat ends or after about 5 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download any project as a self-contained HTML file, or export App Studio projects as a full React + Vite codebase.
@@ -98,7 +101,7 @@ Open [http://localhost:3000](http://localhost:3000). Stop with `docker compose d
 Requires [Node.js](https://nodejs.org/) 22.12 LTS or newer.
 
 ```bash
-git clone [https://github.com/techmitten/aicodezero.git](https://github.com/techmitten/aicodezero.git)
+git clone https://github.com/techmitten/aicodezero.git
 cd aicodezero
 npm install
 npm start

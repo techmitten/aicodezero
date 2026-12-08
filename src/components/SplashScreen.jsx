@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import lightLockup from '../assets/brand/lockup-light.svg';
+import darkLockup from '../assets/brand/lockup-dark.svg';
 
-const HOLD_MS = 1100;
-const REDUCED_HOLD_MS = 550;
+const HOLD_MS = 2100;
+const REDUCED_HOLD_MS = 1550;
 const FADE_MS = 320;
 
 /**
@@ -57,43 +59,20 @@ export default function SplashScreen({ onDone }) {
   return (
     <div
       role="status"
-      aria-label="Loading AI Code Zero"
+      aria-label="Loading Zero Code"
       onClick={startFadeOut}
-      className={`fixed inset-0 z-9999 flex flex-col items-center justify-center select-none bg-[#f1f3f5] dark:bg-[#080808] transition-all duration-300 ease-out ${
+      className={`fixed inset-0 z-9999 flex flex-col items-center justify-center select-none bg-[#FCEFE0] dark:bg-black transition-all duration-300 ease-out ${
         fading ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
-      <div className="splash-lockup flex flex-col items-center gap-4">
-        <div className="rounded-[22px] shadow-lg shadow-slate-900/10 dark:shadow-black/60 dark:ring-1 dark:ring-white/10 overflow-hidden">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 512 512"
-            className="w-20 h-20 block"
-            aria-hidden="true"
-          >
-            <path
-              fill="#0A0A0A"
-              d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z"
-            />
-            <path
-              fill="none"
-              stroke="#fff"
-              strokeWidth="44"
-              strokeLinecap="round"
-              d="M106 296C146 166 206 166 246 252S348 346 382 214"
-            />
-            <circle className="splash-dot" fill="#E9604F" cx="388" cy="196" r="46" />
-          </svg>
-        </div>
-
-        <div className="text-center">
-          <p className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            AI Code Zero
-          </p>
+      <div className="splash-lockup flex flex-col items-center gap-8">
+        <div className="w-[min(76vw,24rem)]">
+          <img src={lightLockup} width={527} height={140} alt="Zero Code — Build the Future" className="block h-auto w-full dark:hidden" />
+          <img src={darkLockup} width={527} height={140} alt="Zero Code — Build the Future" className="hidden h-auto w-full dark:block" />
         </div>
 
         <div className="w-24 h-1 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
-          <div className="splash-bar h-full rounded-full bg-[#EE5E4E]" />
+          <div className="splash-bar h-full rounded-full bg-[#FD1324]" />
         </div>
       </div>
     </div>

@@ -130,7 +130,7 @@ export default {
       if (slug === null) return text(404, 'Not found');
       if (slug === '') return await serveCatalogHost(request, env, url);
       const entry = (await loadCatalog(env)).get(slug);
-      if (!entry) return text(404, 'This app isn’t in the AI Code Zero App Store.');
+      if (!entry) return text(404, 'This app isn’t in the Zero Code App Store.');
       return await serveApp(request, env, url, entry);
     } catch (err) {
       console.error('[apps] request failed:', url.hostname, url.pathname, err);

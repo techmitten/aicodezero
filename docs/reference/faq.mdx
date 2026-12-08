@@ -1,38 +1,38 @@
 ---
 title: "Frequently asked questions"
 sidebarTitle: "FAQ"
-description: "Quick answers about AI Code Zero: what it builds, API keys, cost, privacy, exporting and where your projects live."
+description: "Quick answers about Zero Code: what it builds, API keys, cost, privacy, exporting and where your projects live."
 ---
 
 Short answers to the questions people ask most.
 
-## About AI Code Zero
+## About Zero Code
 
 <AccordionGroup>
-  <Accordion title="What can AI Code Zero build?">
+  <Accordion title="What ca Zero Code build?">
     Apps, websites and 2D or 3D browser games, from a description in plain English: tools, calculators, quizzes, dashboards, portfolio sites, business sites, arcade games and more.
 
     Apps and games are single HTML files that run in any browser. Websites can have several pages and export as a `.zip`. Apps from the App studio can also export as a React project.
 
-    AI Code Zero doesn't build native phone apps or apps that need their own server. To save what visitors send, such as RSVPs or votes, try the [Google Sheets Backend](/features/connectors#google-sheets-backend) extension.
+    Zero Code doesn't build native phone apps or apps that need their own server. To save what visitors send, such as RSVPs or votes, try the [Google Sheets Backend](/features/connectors#google-sheets-backend) extension.
   </Accordion>
 
   <Accordion title="Do I need to know how to code?">
-    No. If you can describe what you want, you can build it. If you do code, you can read, change and export everything AI Code Zero writes. Clear, specific prompts give better first results.
+    No. If you can describe what you want, you can build it. If you do code, you can read, change and export everything Zero Code writes. Clear, specific prompts give better first results.
   </Accordion>
 
-  <Accordion title="Is AI Code Zero free?">
-    Yes. AI Code Zero is free and open source under the [MIT License](https://github.com/techmitten/aicodezero/blob/master/LICENSE), including for commercial work.
+  <Accordion title="Is Zero Code free?">
+    Yes. Zero Code is free and open source under the [MIT License](https://github.com/techmitten/aicodezero/blob/master/LICENSE), including for commercial work.
 
     The AI is the only part that can cost money. You use your own API key, and your AI provider bills you for what you use. Many providers offer a free tier or starter credit.
   </Accordion>
 
   <Accordion title="Wasn't this called AppBlips?">
-    Yes. AppBlips is now AI Code Zero. Your projects, keys and settings carry over when you update the desktop or Android app. In the browser version, projects are saved in your browser for the site you used, so to move them from web.appblips.com to [web.aicodezero.com](/quickstart-browser), use **Settings → Data → Export** on the old address and **Import…** on the new one, then add your API key again in **Settings → AI**.
+    Yes. AppBlips is now Zero Code. Your projects, keys and settings carry over when you update the desktop or Android app. In the browser version, projects are saved in your browser for the site you used, so to move them from web.appblips.com to [web.aicodezero.com](/quickstart-browser), use **Settings → Data → Export** on the old address and **Import…** on the new one, then add your API key again in **Settings → AI**.
   </Accordion>
 
   <Accordion title="Is there a limit on how many apps I can build?">
-    AI Code Zero sets none. Only your provider's limits and your budget apply.
+    Zero Code sets none. Only your provider's limits and your budget apply.
   </Accordion>
 
   <Accordion title="What's the difference between the desktop app and the browser version?">
@@ -44,7 +44,7 @@ Short answers to the questions people ask most.
     To move projects between them, use **Settings → Data → Export** in one and **Import…** in the other.
   </Accordion>
 
-  <Accordion title="Can I use AI Code Zero on a Mac?">
+  <Accordion title="Can I use Zero Code on a Mac?">
     Yes, through the browser version. The easiest way is [web.aicodezero.com](/quickstart-browser). To run your own copy, use [Pinokio](/quickstart-pinokio), [source](/quickstart-source) or [Docker](/self-hosting/docker). There's no Mac desktop app.
   </Accordion>
 </AccordionGroup>
@@ -53,7 +53,7 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="Do I need an API key?">
-    Yes. An API key is a secret code from an AI provider that lets AI Code Zero use your account there. Paste it into AI Code Zero once. See [Choose an AI provider](/ai-providers).
+    Yes. An API key is a secret code from an AI provider that lets Zero Code use your account there. Paste it into Zero Code once. See [Choose an AI provider](/ai-providers).
   </Accordion>
 
   <Accordion title="Which AI providers can I use?">
@@ -61,8 +61,8 @@ Short answers to the questions people ask most.
   </Accordion>
 
   <Accordion title="What happens to my API key?">
-    - **Desktop app:** encrypted with your system's keychain and kept only on your computer. On Linux without a keychain, the protection is weak, and AI Code Zero warns you.
-    - **Browser version:** kept in your browser, which sends it straight to your provider. It never reaches the AI Code Zero server.
+    - **Desktop app:** encrypted with your system's keychain and kept only on your computer. On Linux without a keychain, the protection is weak, and Zero Code warns you.
+    - **Browser version:** kept in your browser, which sends it straight to your provider. It never reaches the Zero Code server.
 
     Your key is never written into your apps, projects or exports. See [Security](/self-hosting/security#your-api-key).
   </Accordion>
@@ -71,8 +71,8 @@ Short answers to the questions people ask most.
     The Build pane's header shows an estimate of the tokens the current chat has used. It's only an estimate, so always check your AI provider's usage or billing page for what you actually pay. See [How much does a build use?](/features/building-apps#how-much-does-a-build-use).
   </Accordion>
 
-  <Accordion title="Does AI Code Zero use prompt caching to lower my Anthropic bill?">
-    Yes. With Anthropic, AI Code Zero turns on [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) for you. A build takes several steps that each resend the same instructions, and Anthropic bills the repeated parts at a lower price. If you run AI Code Zero yourself, you can see it in the `[anthropic]` log lines. See [Find the error details](/reference/troubleshooting#find-the-error-details).
+  <Accordion title="Does Zero Code use prompt caching to lower my Anthropic bill?">
+    Yes. With Anthropic, Zero Code turns on [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) for you. A build takes several steps that each resend the same instructions, and Anthropic bills the repeated parts at a lower price. If you run Zero Code yourself, you can see it in the `[anthropic]` log lines. See [Find the error details](/reference/troubleshooting#find-the-error-details).
   </Accordion>
 </AccordionGroup>
 
@@ -90,7 +90,7 @@ Short answers to the questions people ask most.
   </Accordion>
 
   <Accordion title="Where are my projects saved?">
-    - **Desktop app:** in a folder on your computer, one folder per app. See where under **Settings → Data → Projects folder**, and click **Change…** to move it. The default folder lives in AI Code Zero's data folder, which the Microsoft Store version loses if you uninstall or reset it, so export a backup first.
+    - **Desktop app:** in a folder on your computer, one folder per app. See where under **Settings → Data → Projects folder**, and click **Change…** to move it. The default folder lives in Zero Code's data folder, which the Microsoft Store version loses if you uninstall or reset it, so export a backup first.
     - **Browser version:** in your browser, separately for each address. Clearing browser data for that address deletes them, so export a backup now and then.
   </Accordion>
 </AccordionGroup>
@@ -98,38 +98,38 @@ Short answers to the questions people ask most.
 ## Privacy
 
 <AccordionGroup>
-  <Accordion title="What does AI Code Zero connect to?">
-    The desktop app, Android app, and self-hosted builds have no analytics or tracking. The hosted web version ([web.aicodezero.com](https://web.aicodezero.com)) uses cookieless, privacy-friendly analytics (**Umami**). AI Code Zero connects to the services below, and each can see your IP address when it does.
+  <Accordion title="What does Zero Code connect to?">
+    The desktop app, Android app, and self-hosted builds have no analytics or tracking. The hosted web version ([web.aicodezero.com](https://web.aicodezero.com)) uses cookieless, privacy-friendly analytics (**Umami**). Zero Code connects to the services below, and each can see your IP address when it does.
 
     **Always, or as part of normal use**
 
     - **Your AI provider** (the one in **Settings → AI**): receives your prompts, your project's code and any images you attach, to build your app.
-    - **The AI Code Zero server** (browser version): the server the page was opened from. For a copy you run yourself, that's your own computer. On web.aicodezero.com it's AI Code Zero's server. AI requests and Tavily and Pixabay searches go straight from your browser to those services, not through the server. The server runs photo library searches (Unsplash) and passes on Publish (Surge) and Pollinations requests, which those services don't accept from a browser. It doesn't store your projects or keys.
+    - **The Zero Code server** (browser version): the server the page was opened from. For a copy you run yourself, that's your own computer. On web.aicodezero.com it's Zero Code's server. AI requests and Tavily and Pixabay searches go straight from your browser to those services, not through the server. The server runs photo library searches (Unsplash) and passes on Publish (Surge) and Pollinations requests, which those services don't accept from a browser. It doesn't store your projects or keys.
     - **GitHub:** to check for new versions at startup and every hour. The AppImage also downloads updates from there. Turn this off in **Settings → Workspace → Check for updates**. The Snap version checks the Snap Store instead, and the Microsoft Store version only checks GitHub for announcements.
-    - **AI Code Zero website (aicodezero.com):** the app checks the date of the Privacy Policy and Terms of Service so it can ask you to agree again if they change. Links to the policies, Showcase and docs open there.
-    - **Google Fonts:** for the fonts AI Code Zero uses.
+    - **Zero Code website (aicodezero.com):** the app checks the date of the Privacy Policy and Terms of Service so it can ask you to agree again if they change. Links to the policies, Showcase and docs open there.
+    - **Google Fonts:** for the fonts Zero Code uses.
     - **Code libraries:** the apps you build, and imported sites, load libraries such as React, Tailwind CSS or game engines from public sites like esm.sh, jsDelivr and cdn.tailwindcss.com. Exported apps load them from there too.
-    - **Hugging Face:** the first time you use voice input, after you agree, AI Code Zero downloads the speech model (about 76 MB) from there. It's kept on your device, and your recordings never leave it.
+    - **Hugging Face:** the first time you use voice input, after you agree, Zero Code downloads the speech model (about 76 MB) from there. It's kept on your device, and your recordings never leave it.
 
-    - **Umami (hosted web version):** AI Code Zero loads Umami on the hosted web version to understand overall page visits and usage. Umami does not use cookies or collect personal data, and your prompts and generated app code are never sent to analytics. Desktop, Android, and self-hosted builds never load this script.
+    - **Umami (hosted web version):** Zero Code loads Umami on the hosted web version to understand overall page visits and usage. Umami does not use cookies or collect personal data, and your prompts and generated app code are never sent to analytics. Desktop, Android, and self-hosted builds never load this script.
 
     **Only when you use the feature**
 
-    - **Built-in photo library (Unsplash):** when the AI looks for photos, or you search for one from the right-click menu, the search words go to the AI Code Zero server, which asks Unsplash. Your pages then load those photos from Unsplash.
+    - **Built-in photo library (Unsplash):** when the AI looks for photos, or you search for one from the right-click menu, the search words go to the Zero Code server, which asks Unsplash. Your pages then load those photos from Unsplash.
     - **Web search:** when web search is on, the AI sends your provider (or Tavily, if connected) its search words, never your project's code. On DeepSeek it can also read a page address.
     - **Surge:** when you sign in or **Publish**. Sign-in sends Surge your email and password, and publishing sends your pages and images. See [Publish to the web](/features/publishing).
     - **Public DNS (Cloudflare, Google):** when you check a custom domain in Publish. Only the domain name is sent.
-    - **Your own website, for SEO:** only if you type your website address into the SEO questions and agree to a scan. AI Code Zero visits that page once and keeps only its title, description and headings.
+    - **Your own website, for SEO:** only if you type your website address into the SEO questions and agree to a scan. Zero Code visits that page once and keeps only its title, description and headings.
     - **Web3Forms:** **Send feedback**, **Request an extension** and submitting a project to the [Showcase](/features/showcase) send what you typed in that form. If you turn on the Web3Forms extension, your sites also send form entries there when someone submits one, including in the preview.
 
     **Only if you turn on the extension**
 
-    - **Umami, Plausible, Google Analytics, tawk.to, Square:** AI Code Zero itself never contacts them. The sites you build load their scripts or open their checkout, including in the preview. Preview visits aren't counted in Umami or Plausible, and the preview doesn't load Google Analytics at all.
-    - **Pollinations:** AI Code Zero contacts it to sign you in, show your Pollen balance, make images and download them when you publish or export. Your sites contact it to show those images and for AI features. See [Pollinations](/features/connectors#pollinations).
-    - **Google Sheets Backend:** AI Code Zero contacts your script when you click **Test connection**. Your sites send entries to your script and read results from it. Everything stays in your own Google Sheet.
-    - **Pixabay:** AI Code Zero contacts it when you save your key, search (sending your search words and key) and add photos (downloaded into your project). Your pages don't contact Pixabay.
-    - **AI Images (Gemini, OpenAI, OpenRouter):** AI Code Zero contacts the provider you chose when you save its key (to check it) and when you make an image, sending your description and your key. The picture is saved in your project. Your pages don't contact them.
-    - **Tavily:** AI Code Zero contacts it when you save your key and when the AI searches, sending the search words and your key, never your project's code.
+    - **Umami, Plausible, Google Analytics, tawk.to, Square:** Zero Code itself never contacts them. The sites you build load their scripts or open their checkout, including in the preview. Preview visits aren't counted in Umami or Plausible, and the preview doesn't load Google Analytics at all.
+    - **Pollinations:** Zero Code contacts it to sign you in, show your Pollen balance, make images and download them when you publish or export. Your sites contact it to show those images and for AI features. See [Pollinations](/features/connectors#pollinations).
+    - **Google Sheets Backend:** Zero Code contacts your script when you click **Test connection**. Your sites send entries to your script and read results from it. Everything stays in your own Google Sheet.
+    - **Pixabay:** Zero Code contacts it when you save your key, search (sending your search words and key) and add photos (downloaded into your project). Your pages don't contact Pixabay.
+    - **AI Images (Gemini, OpenAI, OpenRouter):** Zero Code contacts the provider you chose when you save its key (to check it) and when you make an image, sending your description and your key. The picture is saved in your project. Your pages don't contact them.
+    - **Tavily:** Zero Code contacts it when you save your key and when the AI searches, sending the search words and your key, never your project's code.
 
     Voice input itself sends nothing: the recording is turned into text on your device.
   </Accordion>
@@ -143,6 +143,6 @@ Short answers to the questions people ask most.
 
 <AccordionGroup>
   <Accordion title="Windows warns me about the installer or blocks it">
-    This can happen with an old installer downloaded from GitHub, which wasn't code-signed. Install AI Code Zero from the [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k) instead. It's signed by Microsoft and kept up to date by the Store. See [Windows installer is blocked](/reference/troubleshooting#windows-installer-is-blocked).
+    This can happen with an old installer downloaded from GitHub, which wasn't code-signed. Install Zero Code from the [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k) instead. It's signed by Microsoft and kept up to date by the Store. See [Windows installer is blocked](/reference/troubleshooting#windows-installer-is-blocked).
   </Accordion>
 </AccordionGroup>

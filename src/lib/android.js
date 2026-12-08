@@ -187,12 +187,12 @@ export async function installAndroidApi() {
     // the WebView (large base64 replies don't cross the native bridge).
     ['/api/images/ai', (request) => handleImageGenApi(request, ENV, imageKeys, { fetch: webFetch })],
     ['/api/web', (request) => withSavedProvider(request, keys).then((r) => handleWebToolsApi(r, ENV, { fetch: nativeFetch }))],
-    // The photo library, through AI Code Zero's hosted server (unsplashApi.js).
+    // The photo library, through Zero Code's hosted server (unsplashApi.js).
     ['/api/unsplash', (request) => unsplashApi(request, ENV)],
-    // Content checks, through AI Code Zero's hosted server (moderationApi.js),
+    // Content checks, through Zero Code's hosted server (moderationApi.js),
     // which holds the moderation key.
     ['/api/moderation', (request) => moderationApi(request, ENV)],
-    // App Store reviews, kept by AI Code Zero's hosted server (storeApi.js).
+    // App Store reviews, kept by Zero Code's hosted server (storeApi.js).
     ['/api/store', (request) => storeApi(request, ENV)],
     ['/api/seo/scan', (request) => handleSeoScanApi(request, ENV, { fetch: nativeFetch })],
     ['/api/remix', (request) => createRemixApi({ fetchImpl: nativeFetch })(request)],
@@ -241,7 +241,7 @@ const isStillOpen = (el) => el.isConnected && el.getClientRects().length > 0 && 
 const nextFrames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 // Android's back button. Without a listener Capacitor finishes the activity,
-// so one press would close AI Code Zero even with a menu open. Instead: close the
+// so one press would close Zero Code even with a menu open. Instead: close the
 // top overlay the way a keyboard user would (Escape), or with its Close
 // button for the modals that don't listen for Escape; with nothing open,
 // send the app to the background (projects are already saved).

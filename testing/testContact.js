@@ -56,7 +56,7 @@ const { body } = calls[0];
 assert.equal(body.access_key, 'ee637fbd-da48-4136-9119-806d3757712b');
 assert.equal(body.name.length, MAX_CONTACT_NAME_LENGTH);
 assert.equal(body.email, 'ada@example.com');
-assert.equal(body.subject, `AI Code Zero contact: ${'S'.repeat(MAX_CONTACT_SUBJECT_LENGTH)}`);
+assert.equal(body.subject, `Zero Code contact: ${'S'.repeat(MAX_CONTACT_SUBJECT_LENGTH)}`);
 assert.equal(body.message.length, MAX_CONTACT_LENGTH);
 assert.equal(typeof body.app_version, 'string');
 assert.equal(body.botcheck, false);
@@ -66,7 +66,7 @@ await sendContactMessage(
   { name: 'Ada', email: 'ada@example.com', subject: '   ', message: 'Hello!' },
   { fetchImpl: replying(200, { success: true }) },
 );
-assert.equal(calls[1].body.subject, 'AI Code Zero contact');
+assert.equal(calls[1].body.subject, 'Zero Code contact');
 
 // Failures: Web3Forms' own message, non-JSON reply, network failure, abort.
 result = await sendContactMessage(

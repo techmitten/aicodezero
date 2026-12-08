@@ -22,7 +22,7 @@
   --sc-badge-bg: #111111;
   /* The wordmark's dot, as on the onboarding page (--ob-red). Kept to a few
      small marks so it reads as the brand and not as an error. */
-  --sc-red: #ec6452;
+  --sc-red: #FD1324;
   /* Cards: light glass. */
   --sc-card-bg: rgb(255 255 255 / 0.03);
   --sc-card-bg-hover: rgb(255 255 255 / 0.06);

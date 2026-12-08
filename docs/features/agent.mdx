@@ -6,7 +6,7 @@ description: "Chat with an assistant that has its own Linux computer: it runs co
 
 The **Agent** (also called **Live Agent**) is a chat with an assistant that has its own private Linux computer. Ask it to do something rather than build a page: analyse a spreadsheet, convert files, write and test a script, look something up on the web, or work out an answer by running code. It runs the commands itself, checks the results, and saves what it makes for you to download.
 
-The Agent's replies run on your own AI provider from **Settings → AI** (see [Choose an AI provider](/ai-providers)), and its Linux computer runs in a private cloud sandbox. Using it requires signing in to an AI Code Zero account so your sandbox and files stay bound to you. It works in the browser version, the desktop app and the Android app.
+The Agent's replies run on your own AI provider from **Settings → AI** (see [Choose an AI provider](/ai-providers)), and its Linux computer runs in a private cloud sandbox. Using it requires signing in to a Zero Code account so your sandbox and files stay bound to you. It works in the browser version, the desktop app and the Android app.
 
 ## Start a chat
 
@@ -14,7 +14,7 @@ The Agent's replies run on your own AI provider from **Settings → AI** (see [C
   <Step title="Pick the Agent">
     On the home page, click **Agent (its own computer)** (the robot icon) at the bottom of the prompt box, or open `/live-agent` directly in your browser. On a phone, tap the studio button until it shows the Agent.
   </Step>
-  <Step title="Sign in to AI Code Zero">
+  <Step title="Sign in to Zero Code">
     If you aren't signed in yet, Live Agent opens an overview page explaining what it does and how your sandbox is protected. Click **Sign in** or **Create account** to authenticate (if you already know how it works, you can also go straight to `/live-agent/signin`). You can also sign in, manage your profile, sign out, or delete your account anytime from the **Account** / **Sign in** icon at the bottom of the left side panel — see [Account & sign-in](/features/account).
   </Step>
   <Step title="Choose your AI provider">
@@ -57,8 +57,8 @@ Agent chats are saved as projects. Open **Projects** and pick the **Agent** filt
 ## Cost
 
 - **The AI's replies & web tools:** billed by your own AI provider from **Settings → AI**, using your own API key.
-- **The Linux computer:** runs on AI Code Zero's sandbox cluster (free on [web.aicodezero.com](https://web.aicodezero.com) within fair-use limits, such as 1 active computer per account and hourly message caps). If you self-host AI Code Zero, you can connect your own E2B cluster in `.env` (see [Configuration](/self-hosting/configuration)).
+- **The Linux computer:** runs on Zero Code's sandbox cluster (free on [web.aicodezero.com](https://web.aicodezero.com) within fair-use limits, such as 1 active computer per account and hourly message caps). If you self-host Zero Code, you can connect your own E2B cluster in `.env` (see [Configuration](/self-hosting/configuration)).
 
 ## Privacy
 
-Each computer is cryptographically bound to your signed-in AI Code Zero account, so no one else can reach your session or files. Your AI provider API key stays in your browser or OS keychain (forwarded per request for the Agent without being stored on the server). The Agent refuses harmful requests, and your messages are checked against AI Code Zero's Terms of Use before they are sent.
+Each computer is cryptographically bound to your signed-in Zero Code account, so no one else can reach your session or files. Your AI provider API key stays in your browser or OS keychain (forwarded per request for the Agent without being stored on the server). The Agent refuses harmful requests, and your messages are checked against Zero Code's Terms of Use before they are sent.

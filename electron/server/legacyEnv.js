@@ -1,4 +1,4 @@
-// Settings were named APPBLIPS_* before the AI Code Zero rename. An old name
+// Settings were named APPBLIPS_* before the Zero Code rename. An old name
 // still works when its AICODEZERO_* counterpart isn't set, so existing .env
 // files and Docker setups keep running. Mutates and returns `env`.
 const LEGACY_PREFIX = 'APPBLIPS_';

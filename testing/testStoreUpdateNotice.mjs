@@ -62,7 +62,7 @@ async function launch({ store = false, snap = false } = {}) {
 async function otherInstall(options) {
   const { app, page, githubCalls, close } = await launch(options);
   try {
-    const notice = page.getByRole('status').filter({ hasText: 'AI Code Zero 99.0.0 is available' });
+    const notice = page.getByRole('status').filter({ hasText: 'Zero Code 99.0.0 is available' });
     await notice.waitFor({ timeout: 20000 });
     const check = await page.evaluate(() => window.aicodezeroDesktop.updates.check());
     const link = notice.getByRole('link');
@@ -70,7 +70,7 @@ async function otherInstall(options) {
     await page.screenshot({ path: join(tmpdir(), 'aicodezero-update-other.png') });
     await link.click();
     if (options?.store || options?.snap) {
-      const dialog = page.getByText('AI Code Zero will automatically close so that the update runs properly.');
+      const dialog = page.getByText('Zero Code will automatically close so that the update runs properly.');
       await dialog.waitFor();
       await page.getByRole('button', { name: 'Cancel', exact: true }).click();
       await expect(dialog).toHaveCount(0);
@@ -79,7 +79,7 @@ async function otherInstall(options) {
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       await page.getByRole('tab', { name: 'Workspace', exact: true }).click();
       await page.getByRole('button', { name: 'Check now', exact: true }).click();
-      const answer = page.getByRole('status').filter({ hasText: 'AI Code Zero 99.0.0 is available' });
+      const answer = page.getByRole('status').filter({ hasText: 'Zero Code 99.0.0 is available' });
       await answer.waitFor();
       await answer.getByRole('button', { name: options.snap ? 'Open App Center' : 'Open Microsoft Store', exact: true }).click();
       await expect.poll(() => app.evaluate(() => globalThis.opened)).toEqual([result.href]);
@@ -117,7 +117,7 @@ const snap = await otherInstall({ snap: true });
 assert.equal(snap.check.store, 'snap', 'main reports a snap install');
 assert.equal(snap.label, 'Open App Center');
 assert.equal(snap.href, 'snap://aicodezero');
-assert.match(snap.text, /Close AI Code Zero/);
+assert.match(snap.text, /Close Zero Code/);
 assert.deepEqual(snap.opened, ['snap://aicodezero']);
 assert.deepEqual(snap.githubCalls, [], 'a snap install never asks GitHub');
 

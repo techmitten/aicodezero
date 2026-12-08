@@ -115,7 +115,7 @@ export function TourInvitation({ onStart, building = false, part = 'build' }) {
     <aside
       ref={asideRef}
       className={`tour-invite bg-surface text-slate-900${leaving ? ' is-leaving' : ''}`}
-      aria-label="Welcome to AI Code Zero"
+      aria-label="Welcome to Zero Code"
       inert={leaving || undefined}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}

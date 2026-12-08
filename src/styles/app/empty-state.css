@@ -36,7 +36,7 @@
 .preview-empty-logo {
   display: flex;
   align-items: center;
-  aspect-ratio: 1756 / 271;
+  aspect-ratio: 527 / 112;
 }
 
 .preview-empty-logo-img {
@@ -45,7 +45,6 @@
   height: auto;
   object-fit: contain;
   object-position: center;
-  filter: drop-shadow(0 4px 10px rgb(15 23 42 / 0.10));
 }
 
 .preview-empty-logo-dark { display: none; }
@@ -1022,7 +1021,7 @@
   --peek-comet-4: initial;
   --build-ink: #f5f5f7;
   --build-muted: #a7a3b8;
-  --build-blue: #ec6452;
+  --build-blue: #FD1324;
   --build-blue-bright: #ffb8ad;
   --build-status-ink: #f2f0f8;
   --build-bg:
@@ -1049,7 +1048,7 @@
   --build-dot-ring: rgb(240 128 112 / 0.06);
   --build-dot-1: #f07a6a;
   --build-dot-1-glow: 0 0 10px rgb(233 96 79 / 0.8);
-  --build-dot-2: #e9604f;
+  --build-dot-2: #FD1324;
   --build-dot-2-glow: 0 0 10px rgb(233 96 79 / 0.6);
 
   --peek-bg: linear-gradient(180deg, rgb(14 13 20 / 0.98), rgb(6 6 9 / 0.98));

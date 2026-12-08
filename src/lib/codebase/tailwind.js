@@ -114,7 +114,7 @@ try {
 } catch (err) {
   // A plugin or config the preview can't load: style the page without it
   // rather than not at all.
-  console.warn('[AI Code Zero preview] Tailwind config/plugins could not be loaded, so styling may differ:', err);
+  console.warn('[Zero Code preview] Tailwind config/plugins could not be loaded, so styling may differ:', err);
   compiler = await compile(CSS.replace(/@(plugin|config)\\s+["'][^"']+["'][^;]*;/g, ''), { base: '/', loadStylesheet });
 }
 const style = document.createElement('style');

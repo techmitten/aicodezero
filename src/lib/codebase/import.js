@@ -50,7 +50,7 @@ export function majorVersion(range) {
 }
 
 // Pure project inspection, separate from unzipping so tests can feed a plain
-// file map. Throws CodebaseImportError for projects AI Code Zero can't run.
+// file map. Throws CodebaseImportError for projects Zero Code can't run.
 export function inspectProject(files, assets = {}) {
   if (typeof files['package.json'] !== 'string') {
     fail('This zip has no package.json at its top level. Zip the project folder itself (the one that contains package.json, index.html and src).');
@@ -62,9 +62,9 @@ export function inspectProject(files, assets = {}) {
     fail('This looks like a monorepo with several packages. Import just the one website folder instead.');
   }
   for (const [name, label] of UNSUPPORTED_FRAMEWORKS) {
-    if (deps[name]) fail(`This is a ${label} project. AI Code Zero can import React + Vite projects only.`);
+    if (deps[name]) fail(`This is a ${label} project. Zero Code can import React + Vite projects only.`);
   }
-  if (!deps.vite) fail('This project does not use Vite (no "vite" in package.json). AI Code Zero can import React + Vite projects only.');
+  if (!deps.vite) fail('This project does not use Vite (no "vite" in package.json). Zero Code can import React + Vite projects only.');
   if (!deps.react || !deps['react-dom']) fail('This project does not use React (no "react" and "react-dom" in package.json).');
 
   const html = files['index.html'];

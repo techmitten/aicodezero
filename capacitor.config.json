@@ -1,6 +1,6 @@
 {
   "appId": "com.appblips.app",
-  "appName": "AI Code Zero",
+  "appName": "Zero Code",
   "webDir": "dist",
   "android": {
     "allowMixedContent": false,

@@ -1,5 +1,5 @@
 /* ===== Build blueprint (build overlay) =====
-   The AI Code Zero logo drawing itself as the code streams, beside a step
+   The Zero Code logo drawing itself as the code streams, beside a step
    timeline.
    Everything is sized in em from one font size that follows the device
    screen (the overlay is a size container), so the same layout reads well on
@@ -35,22 +35,11 @@
 .build-blueprint.is-code { width: min(46em, 100%); }
 
 .build-blueprint-frame {
-  --bp-logo-tile: #0a0a0a;
-  --bp-logo-edge: transparent;
-  --bp-logo-shadow: drop-shadow(0 14px 22px rgb(15 23 42 / 0.22));
   width: min(7.5em, 34cqb);
   aspect-ratio: 1;
   margin-bottom: 0.4em;
 }
-/* The mark from public/favicon.svg: a dark tile, a white wave and the coral
-   dot. A faint copy of the wave shows the shape it is drawing towards. */
-.build-blueprint-logo { display: block; width: 100%; height: 100%; overflow: visible; filter: var(--bp-logo-shadow); }
-.build-blueprint-logo-tile { fill: var(--bp-logo-tile); stroke: var(--bp-logo-edge); stroke-width: 6; }
-.build-blueprint-logo-track,
-.build-blueprint-logo-wave { fill: none; stroke-width: 44; stroke-linecap: round; }
-.build-blueprint-logo-track { stroke: rgb(255 255 255 / 0.1); }
-.build-blueprint-logo-wave { stroke: #fff; }
-.build-blueprint-logo-dot { fill: #e9604f; }
+.build-blueprint-logo { display: block; width: 100%; height: 100%; }
 
 /* ----- Show code: an editor window in the blueprint's card language -----
    Same radius, surface, border and shadow as the wireframe frame it
@@ -339,10 +328,6 @@
   --bp-wait: color-mix(in srgb, var(--bp-accent) 6%, transparent);
 }
 /* On a near-black overlay the dark tile needs an edge to stand out. */
-:is(html.dark, .force-dark) .build-blueprint-frame {
-  --bp-logo-edge: rgb(255 255 255 / 0.12);
-  --bp-logo-shadow: none;
-}
 
 @keyframes bp-in { from { opacity: 0; transform: translateY(6px); } }
 

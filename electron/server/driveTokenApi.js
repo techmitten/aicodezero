@@ -1,5 +1,5 @@
 // GET /api/drive/token: the Google access token for Drive sync, for a visitor
-// who signed in to their AI Code Zero account with Google. One Google sign-in
+// who signed in to their Zero Code account with Google. One Google sign-in
 // (through Clerk) then covers both the account and the Drive backup.
 //
 // The page asks Google for drive.file on the account's Google sign-in
@@ -39,10 +39,10 @@ export function createDriveTokenApi({ fetch: fetchImpl = globalThis.fetch, verif
     if (path !== '/api/drive/token') return json(404, { error: 'Not found.' });
     if (request.method !== 'GET') return json(405, { error: 'Method not allowed.' });
     const secretKey = String(env?.CLERK_SECRET_KEY ?? '').trim();
-    if (!secretKey) return json(503, { error: 'Google sign-in through an AI Code Zero account is not set up on this server.', code: 'unconfigured' });
+    if (!secretKey) return json(503, { error: 'Google sign-in through a Zero Code account is not set up on this server.', code: 'unconfigured' });
 
     const auth = await verifyAuth(request, env, { logPrefix: '[drive]' });
-    if (!auth?.userId) return json(401, { error: 'Sign in to your AI Code Zero account first.', code: 'signed_out' });
+    if (!auth?.userId) return json(401, { error: 'Sign in to your Zero Code account first.', code: 'signed_out' });
 
     let rows;
     try {

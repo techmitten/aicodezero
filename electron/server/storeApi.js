@@ -16,7 +16,7 @@
 // Reviewers and admins authenticate with Clerk (verified via CLERK_JWT_KEY /
 // CLERK_SECRET_KEY). One review per app per user (writing again replaces it),
 // a few writes an hour per user, and every name and text is checked with
-// AI Code Zero's moderation model first. When the check can't run, the review
+// Zero Code's moderation model first. When the check can't run, the review
 // isn't saved (fail closed). User IDs are stored only as a salted hash.
 //
 // New or edited reviews start as 'pending' until an admin approves them.
@@ -292,7 +292,7 @@ export function createStoreApi({ slugs, moderate = null, verifyAuth = null, fetc
   };
 }
 
-// AI Code Zero's own apps and self-hosted servers have no reviews database:
+// Zero Code's own apps and self-hosted servers have no reviews database:
 // every request goes to the hosted server, so everyone sees the same reviews.
 export const DEFAULT_STORE_URL = 'https://web.aicodezero.com';
 const FORWARD_TIMEOUT_MS = 20_000;

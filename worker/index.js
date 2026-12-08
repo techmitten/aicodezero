@@ -1,4 +1,4 @@
-// The browser version of AI Code Zero on Cloudflare Workers: the same /api/*
+// The browser version of Zero Code on Cloudflare Workers: the same /api/*
 // handlers as server.js (the desktop app and Docker are unchanged), with the
 // built client (dist/) served as static assets by Cloudflare before this runs
 // (wrangler.jsonc). Settings come from the Worker's variables and secrets.
@@ -11,7 +11,7 @@
 //   (worker/moderationLimitsObject.js).
 // - It answers App Store reviews from its D1 database (storeApi.js); every
 //   other host forwards them here.
-// - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
+// - It holds Zero Code's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
 // - The SEO scan has no DNS check (no resolver here); its name check stays,

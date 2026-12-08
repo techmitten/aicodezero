@@ -226,7 +226,7 @@ const scanLine = (scan) => {
 
 // The one-time briefing that goes with the next build after the form is saved
 // or changed. The answers are the user's own words, shown as quoted data.
-// sitemap.xml and robots.txt are made by AI Code Zero at export/publish time.
+// sitemap.xml and robots.txt are made by Zero Code at export/publish time.
 export const buildSeoNote = (form, studioMode = 'website') => {
   const f = normalizeSeoForm(form);
   const lines = [
@@ -254,7 +254,7 @@ Do this in the HTML of every page:
 - <html lang> matching the language; one <h1> per page; headings in order; descriptive alt text on meaningful images; descriptive link text.
 - JSON-LD in a <script type="application/ld+json"> with the right schema.org type: ${SCHEMA_TYPE[f.siteType]}. Only state facts the user gave you; never invent addresses, phone numbers, ratings or reviews.
 - Use the search phrases where they fit naturally in titles, headings and body text. Never stuff keywords.
-${isApp || isGame ? '- Keep the app itself unchanged: add the head tags, plus a short crawlable text description of what it is inside the page.\n' : ''}Do NOT create sitemap.xml or robots.txt: AI Code Zero generates them when the user exports or publishes. If the user did not ask for anything else, mention in one short sentence what SEO you added.`;
+${isApp || isGame ? '- Keep the app itself unchanged: add the head tags, plus a short crawlable text description of what it is inside the page.\n' : ''}Do NOT create sitemap.xml or robots.txt: Zero Code generates them when the user exports or publishes. If the user did not ask for anything else, mention in one short sentence what SEO you added.`;
 };
 
 // Pages worth listing: every page except an error page.

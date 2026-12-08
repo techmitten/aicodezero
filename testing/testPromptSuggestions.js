@@ -143,7 +143,7 @@ assert.ok(gameImages.includes('Pollinations (below) can also make images for it.
 assert.ok(gameImages.includes('AI-generated images'));
 
 // Every prompt forbids leaning on extensions that aren't switched on.
-assert.ok(appLimits.includes('AI Code Zero has other optional extensions, but none are switched on.'));
+assert.ok(appLimits.includes('Zero Code has other optional extensions, but none are switched on.'));
 assert.ok(appLimits.includes('never suggest connecting'));
 assert.ok(connected.includes('only the ones listed here are switched on'));
 

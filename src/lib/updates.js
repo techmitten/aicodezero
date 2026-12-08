@@ -19,12 +19,12 @@ export const UPDATE_GUIDE_URL = 'https://docs.aicodezero.com/quickstart-source#u
 // .deb installs can't update themselves (it needs the user's password), so
 // their notice spells out the steps and links here for the long version.
 export const DESKTOP_UPDATE_GUIDE_URL = 'https://docs.aicodezero.com/quickstart-desktop#updates';
-// Settings → "Check now" on a Microsoft Store install opens AI Code Zero's page in
+// Settings → "Check now" on a Microsoft Store install opens Zero Code's page in
 // the Store app itself (not apps.microsoft.com in the browser). The desktop
 // main process allows exactly this URL through its window-open handler
 // (electron/main.js, STORE_APP_URL), so keep the two in step.
 export const STORE_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
-// The same for a snap install: opens AI Code Zero in Ubuntu's App Center. Matches
+// The same for a snap install: opens Zero Code in Ubuntu's App Center. Matches
 // SNAP_APP_URL in electron/main.js.
 export const SNAP_STORE_URL = 'snap://aicodezero';
 // Hourly, so a new release reaches people soon after it is published. One

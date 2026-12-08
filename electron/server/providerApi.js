@@ -24,7 +24,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 const MAX_KEY_LENGTH = 512;
 
 export async function handleProviderApi(request, env, keys) {
-  // Only AI Code Zero's own page may change or use the key. A JSON body also
+  // Only Zero Code's own page may change or use the key. A JSON body also
   // forces a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

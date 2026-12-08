@@ -1,10 +1,10 @@
 ---
 title: "Configuration reference"
 sidebarTitle: "Configuration"
-description: "Settings for the browser version of AI Code Zero: the photo library, ports and allowed addresses."
+description: "Settings for the browser version of Zero Code: the photo library, ports and allowed addresses."
 ---
 
-You can change how the browser version of AI Code Zero behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
+You can change how the browser version of Zero Code behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
 
 **Every setting is optional.** The AI provider, key and model are always chosen in **Settings → AI**, never in `.env`. Each person's key stays in their own browser. The desktop app doesn't read `.env` at all.
 
@@ -12,9 +12,9 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 
 ## Create the file
 
-1. Copy `.env.example` to `.env` in the AI Code Zero folder.
+1. Copy `.env.example` to `.env` in the Zero Code folder.
 2. Fill in only the lines you need.
-3. Restart AI Code Zero. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
+3. Restart Zero Code. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
 
 ## Photo library
 
@@ -23,7 +23,7 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 </ParamField>
 
 <ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.aicodezero.com">
-  For the desktop app, which holds no Unsplash key: the AI Code Zero server their photo searches go to. Set it to `off` to turn the photo library off.
+  For the desktop app, which holds no Unsplash key: the Zero Code server their photo searches go to. Set it to `off` to turn the photo library off.
 </ParamField>
 
 ## Server
@@ -33,7 +33,7 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 </ParamField>
 
 <ParamField body="AICODEZERO_PORT" type="number" default="3000">
-  Docker only. The port on your computer where you open AI Code Zero.
+  Docker only. The port on your computer where you open Zero Code.
 </ParamField>
 
 <ParamField body="HOST" type="string" default="127.0.0.1">
@@ -41,15 +41,15 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 </ParamField>
 
 <ParamField body="AICODEZERO_ALLOWED_HOSTS" type="string">
-  AI Code Zero only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `aicodezero.home.example`.
+  Zero Code only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `aicodezero.home.example`.
 </ParamField>
 
 <ParamField body="AICODEZERO_CHAT_ALLOWED_ORIGINS" type="string">
-  AI Code Zero refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AI Code Zero at, separated by commas. Example: `https://aicodezero.home.example`.
+  Zero Code refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open Zero Code at, separated by commas. Example: `https://aicodezero.home.example`.
 </ParamField>
 
 <ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
-  Older AI Code Zero versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
+  Older Zero Code versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>
 
 ## Authentication (Clerk)
@@ -75,12 +75,12 @@ Optional. Lets people using your server sync their projects with their own Googl
 
   1. In your Google Cloud project, enable the **Google Drive API**.
   2. Set up the **OAuth consent screen** and add the `https://www.googleapis.com/auth/drive.file` scope.
-  3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open AI Code Zero at, for example `http://localhost:3000`.
+  3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open Zero Code at, for example `http://localhost:3000`.
 </ParamField>
 
-To let one Google sign-in create the AI Code Zero account and connect Drive together (the **Continue with Google** button in setup), also set up Clerk (above) with Google sign-in on **your own Google OAuth credentials** (Clerk Dashboard → **SSO connections → Google** → **Use custom credentials**), using an OAuth client from the same Google Cloud project as `GOOGLE_CLIENT_ID`. Add `https://<your Clerk frontend API>/v1/oauth_callback` to that client's **Authorized redirect URIs**. Clerk's shared development credentials can't ask for Drive access.
+To let one Google sign-in create the Zero Code account and connect Drive together (the **Continue with Google** button in setup), also set up Clerk (above) with Google sign-in on **your own Google OAuth credentials** (Clerk Dashboard → **SSO connections → Google** → **Use custom credentials**), using an OAuth client from the same Google Cloud project as `GOOGLE_CLIENT_ID`. Add `https://<your Clerk frontend API>/v1/oauth_callback` to that client's **Authorized redirect URIs**. Clerk's shared development credentials can't ask for Drive access.
 
-After someone signs in with Google, AI Code Zero asks Google for Drive access on that same account, and the server hands the page a Google token for Drive from the account (`/api/drive/token`, which needs `CLERK_SECRET_KEY`). Without this, people can still sign in with Google and connect Drive separately.
+After someone signs in with Google, Zero Code asks Google for Drive access on that same account, and the server hands the page a Google token for Drive from the account (`/api/drive/token`, which needs `CLERK_SECRET_KEY`). Without this, people can still sign in with Google and connect Drive separately.
 
 ## Live Agent (Self-hosted E2B)
 

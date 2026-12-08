@@ -31,7 +31,7 @@
     radial-gradient(46% 40% at 92% 104%, rgb(235 97 80 / 0.16), transparent 70%),
     radial-gradient(50% 35% at 15% -5%, rgb(255 255 255 / 0.03), transparent 70%),
     #080808;
-  --hero-accent: #ec6452;
+  --hero-accent: #FD1324;
   --hero-eyebrow-bg: rgb(255 255 255 / 0.03);
   --hero-eyebrow-border: rgb(255 255 255 / 0.1);
   --hero-eyebrow-fg: rgb(255 255 255 / 0.75);
@@ -644,7 +644,7 @@
 }
 
 .hero-rail-logo-img {
-  height: 1.125rem;
+  height: 1.375rem;
   width: auto;
   flex-shrink: 0;
 }

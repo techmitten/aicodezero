@@ -1,4 +1,4 @@
-// React Bits' licence, for the components AI Code Zero's own interface uses
+// React Bits' licence, for the components Zero Code's own interface uses
 // (components/reactbits/). Shown in Settings → About → Licenses.
 export const REACT_BITS_LICENSE = `MIT + Commons Clause License Condition v1.0
 

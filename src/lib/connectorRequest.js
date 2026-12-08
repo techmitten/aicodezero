@@ -1,4 +1,4 @@
-// "Request a connector" (Settings → Extensions) emails the AI Code Zero team
+// "Request a connector" (Settings → Extensions) emails the Zero Code team
 // through Web3Forms (lib/aicodezeroInbox.js).
 import { COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox } from './aicodezeroInbox.js';
 

@@ -32,7 +32,7 @@ function StoreCard({ entry, onOpen }) {
 }
 
 // The App Store, opened from the side rail: approved apps built with
-// AI Code Zero, each with its own page, reviews, and Install (as a PWA).
+// Zero Code, each with its own page, reviews, and Install (as a PWA).
 export default function StoreModal({ onClose }) {
   const [entries, setEntries] = useState(BUNDLED_CATALOG);
   const [ratings, setRatings] = useState({});
@@ -101,10 +101,10 @@ export default function StoreModal({ onClose }) {
           <div className="min-w-0">
             <p className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-indigo-600">
               <Sparkles size={13} aria-hidden="true" />
-              Built with AI Code Zero
+              Built with Zero Code
             </p>
             <h2 id="store-modal-title" className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">App Store</h2>
-            <p className="mt-1 text-sm text-slate-500">Apps and games made with AI Code Zero. Install one on your device.</p>
+            <p className="mt-1 text-sm text-slate-500">Apps and games made with Zero Code. Install one on your device.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button

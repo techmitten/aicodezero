@@ -1,4 +1,4 @@
-// AI Code Zero desktop (Electron main process).
+// Zero Code desktop (Electron main process).
 //
 // The renderer is the desktop build in dist/, served from the privileged
 // custom scheme appblips://app. That gives it a stable origin (so UI
@@ -34,12 +34,12 @@ import { createAppUnsplashApi } from './server/unsplashApi.js';
 import { createAppModerationApi } from './server/moderationApi.js';
 import { createAppStoreApi } from './server/storeApi.js';
 
-// The built-in photo library: searches go to AI Code Zero's hosted server, which
+// The built-in photo library: searches go to Zero Code's hosted server, which
 // has the Unsplash key (or use UNSPLASH_ACCESS_KEY when the app is started
 // with one).
 const handleUnsplashApi = createAppUnsplashApi();
 // Content checks (moderationApi.js) go to the same hosted server, which holds
-// AI Code Zero's OpenAI moderation key; the app never has it.
+// Zero Code's OpenAI moderation key; the app never has it.
 const handleModerationApi = createAppModerationApi();
 // App Store reviews are kept by the hosted server too (storeApi.js).
 const handleStoreApi = createAppStoreApi();
@@ -51,7 +51,7 @@ import { withSavedProvider } from './server/savedProvider.js';
 import { createUpdater } from './updater.js';
 import { resolveProjectsPath } from './projectPaths.js';
 
-// legacy AppBlips id: kept so the page origin and its localStorage survive the AI Code Zero rename.
+// legacy AppBlips id: kept so the page origin and its localStorage survive the Zero Code rename.
 const SCHEME = 'appblips';
 const APP_ORIGIN = `${SCHEME}://app`;
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -362,7 +362,7 @@ function registerIpc() {
   // its in-memory copy is rebuilt from the new folder.
   handle('desktop:folder:choose', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, {
-      title: 'Choose a folder for your AI Code Zero projects',
+      title: 'Choose a folder for your Zero Code projects',
       defaultPath: projectStore.root,
       properties: ['openDirectory', 'createDirectory'],
     });
@@ -384,7 +384,7 @@ function registerIpc() {
         defaultId: 0,
         cancelId: 2,
         message: `Move your ${count} ${count === 1 ? 'project' : 'projects'} to the new folder?`,
-        detail: 'Projects left in the old folder will no longer appear in AI Code Zero until you switch back.',
+        detail: 'Projects left in the old folder will no longer appear in Zero Code until you switch back.',
       });
       if (response === 2) return { changed: false, root: projectStore.root, moved: 0 };
       move = response === 0;
@@ -408,15 +408,15 @@ const isAppUrl = (url) => url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`)
 // person clicks a link now and then; generated code could open hundreds of
 // browser tabs or mail drafts in a loop, so external opens are spaced out.
 const EXTERNAL_OPEN_GAP_MS = 1000;
-// Settings → "Check now" on a Store install opens AI Code Zero in the Microsoft
+// Settings → "Check now" on a Store install opens Zero Code in the Microsoft
 // Store app. Only this exact URL is let through, never the scheme in general.
 // Matches STORE_URL in src/lib/updates.js.
 const STORE_APP_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
-// The same for a snap install, opening AI Code Zero in Ubuntu's App Center.
+// The same for a snap install, opening Zero Code in Ubuntu's App Center.
 // Matches SNAP_STORE_URL in src/lib/updates.js.
 const SNAP_APP_URL = 'snap://aicodezero';
 // Puter's sign-in (src/lib/puterHost.js) is a pop-up that reports back to
-// AI Code Zero through window.opener, so it opens as a child window here rather
+// Zero Code through window.opener, so it opens as a child window here rather
 // than in the system browser. Sandboxed, without Node, and it may move on to
 // other https pages (a "Sign in with Google" step) but never to the app.
 const isPuterSignIn = (url) => /^https:\/\/puter\.com\//i.test(url);
@@ -461,7 +461,7 @@ function lockDown(contents) {
   });
   contents.on('will-navigate', (event, url) => {
     if (isAppUrl(url) && isAppUrl(contents.getURL())) return;
-    // Within the Puter sign-in window (the only https window AI Code Zero opens).
+    // Within the Puter sign-in window (the only https window Zero Code opens).
     if (/^https:\/\//i.test(url) && /^https:\/\//i.test(contents.getURL())) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
@@ -498,7 +498,7 @@ function createWindow() {
     minHeight: 600,
     show: false,
     backgroundColor: '#f1f3f5',
-    title: 'AI Code Zero',
+    title: 'Zero Code',
     icon: join(APP_DIR, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -667,7 +667,7 @@ app.whenReady().then(() => {
     file: join(app.getPath('userData'), 'image-keys.json'),
     crypto: safeStorage,
   });
-  // AI Code Zero AI Credits and the agent computer were removed; delete the
+  // Zero Code AI Credits and the agent computer were removed; delete the
   // sign-in token and install ID older versions saved, so nothing is left
   // behind that no code uses.
   rm(join(app.getPath('userData'), 'credits.json'), { force: true }).catch(() => {});
@@ -700,7 +700,7 @@ app.whenReady().then(() => {
     allowed(permission) || allowMicCheck(permission, details)
   ));
 
-  console.log(`AI Code Zero desktop ${app.getVersion()} — projects in ${projectStore.root}`);
+  console.log(`Zero Code desktop ${app.getVersion()} — projects in ${projectStore.root}`);
   createWindow();
 });
 

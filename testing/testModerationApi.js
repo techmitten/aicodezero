@@ -231,7 +231,7 @@ test('apps: fail closed when the hosted server can’t answer', async () => {
   assert.equal((await createAppModerationApi({ fetch: async () => assert.fail('not forwarded') })(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
 });
 
-test('apps: always AI Code Zero’s hosted check, whatever the environment says', async () => {
+test('apps: always Zero Code’s hosted check, whatever the environment says', async () => {
   const sent = [];
   const api = createAppModerationApi({ fetch: async (url) => { sent.push(url); return Response.json({ allowed: true }); } });
   for (const env of [ENV, { AICODEZERO_MODERATION: 'off' }, { AICODEZERO_MODERATION_URL: 'https://elsewhere.example' }, { AICODEZERO_MODERATION_URL: 'off' }]) {
@@ -240,7 +240,7 @@ test('apps: always AI Code Zero’s hosted check, whatever the environment says'
   assert.deepEqual(sent, Array(4).fill('https://web.aicodezero.com/api/moderation'));
 });
 
-test('self-hosted: their own key only, never AI Code Zero’s hosted check', async () => {
+test('self-hosted: their own key only, never Zero Code’s hosted check', async () => {
   const { fetch, seen } = stubOpenAI(() => result());
   const api = createSelfHostedModerationApi({ fetch });
   const res = await read(await api(request({ text: 'x' }), ENV));

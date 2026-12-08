@@ -11,7 +11,7 @@ const PROTECTION = {
   keychain: { safe: true, text: 'Your keys are encrypted with your computer’s keychain and never leave this device except to reach the provider.' },
   weak: { safe: false, text: 'No system keychain was found, so your keys are stored with weak protection on this computer. Install or unlock a keyring (such as GNOME Keyring or KWallet) for full encryption.' },
   keystore: { safe: true, text: 'Your keys are encrypted by the Android Keystore and only sent to the provider.' },
-  browser: { safe: true, text: 'Your keys are encrypted in this browser (AES-GCM, with a key the browser won’t export) and go straight to the provider, never to AI Code Zero’s server.' },
+  browser: { safe: true, text: 'Your keys are encrypted in this browser (AES-GCM, with a key the browser won’t export) and go straight to the provider, never to Zero Code’s server.' },
   memory: { safe: false, text: 'This browser can’t store encrypted keys here (a private window or blocked site data), so keys are kept only until you close the page.' },
 };
 
@@ -82,7 +82,7 @@ function ProviderKey({ provider, hint, onSaved }) {
             <p id={`${fieldId}-help`} className="text-xs leading-snug text-slate-600">
               <ConfirmedLink
                 href={provider.keyUrl}
-                why={`To create or copy the key that lets AI Code Zero make images with ${provider.name}. Keys are made on the provider's own website.`}
+                why={`To create or copy the key that lets Zero Code make images with ${provider.name}. Keys are made on the provider's own website.`}
                 className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline"
               >
                 {provider.keyLinkLabel}<ExternalLink size={11} aria-hidden="true" />

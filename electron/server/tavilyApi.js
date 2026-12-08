@@ -98,7 +98,7 @@ async function apiCall(key, path, { method = 'GET', body } = {}, fetchImpl) {
     const parsed = await response.json();
     if (parsed && typeof parsed === 'object') return { body: parsed };
   } catch { /* fall through */ }
-  return { status: 502, error: 'Tavily sent an answer AI Code Zero couldn’t read. Try again.' };
+  return { status: 502, error: 'Tavily sent an answer Zero Code couldn’t read. Try again.' };
 }
 
 // What the page (and so the AI) may see of a search result. Results without a
@@ -153,7 +153,7 @@ async function search({ query, topic, time_range: timeRange }, tokens, fetchImpl
 }
 
 export async function handleTavilyApi(request, env, tokens, { fetch: fetchImpl = globalThis.fetch } = {}) {
-  // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
+  // Only Zero Code's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

@@ -1,4 +1,4 @@
-// The Pollinations helper for AI features in the pages AI Code Zero builds
+// The Pollinations helper for AI features in the pages Zero Code builds
 // (window.Pollinations: chat, image, a ready-made Connect button). Like loop
 // protection, it is added at preview/export time and never stored in `files`:
 // the AI only writes calls to it, so the helper is always this exact code and
@@ -7,7 +7,7 @@
 // Who pays is the user's choice (Settings → Extensions → Pollinations):
 //  - visitors (default, safer): each visitor connects their own Pollinations
 //    account with the device flow and spends their own Pollen. The flow sends
-//    AI Code Zero's publishable App Key, so the approval page names AI Code Zero; it
+//    Zero Code's publishable App Key, so the approval page names Zero Code; it
 //    can't spend anything, so it is safe in the page.
 //  - site key: the user's site key pays, so visitors need no account. That
 //    key is in the page, which is unavoidable without a server: it is

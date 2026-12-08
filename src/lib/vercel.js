@@ -19,7 +19,7 @@ async function call(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    return { error: 'Couldn’t reach AI Code Zero’s Vercel publishing service. Try again.' };
+    return { error: 'Couldn’t reach Zero Code’s Vercel publishing service. Try again.' };
   }
   try {
     return await response.json();

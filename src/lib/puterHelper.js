@@ -1,4 +1,4 @@
-// Puter (https://puter.com) in the pages AI Code Zero builds: AI, a key-value
+// Puter (https://puter.com) in the pages Zero Code builds: AI, a key-value
 // database and file storage with no key at all. Puter.js uses a "user pays"
 // model: each visitor signs in to their own Puter account in Puter's popup,
 // and their account's free allowance pays. Their data is kept per app and per
@@ -6,7 +6,7 @@
 // ever written into a page.
 //
 // The AI writes ordinary Puter.js calls (puter.ai.chat, puter.kv.set, ...)
-// and never the script tag. AI Code Zero adds what makes them run, never stored
+// and never the script tag. Zero Code adds what makes them run, never stored
 // in `files`:
 //  - exports and published sites get the real script, https://js.puter.com/v2/
 //    (injectPuterScript). They run on their own origin, as Puter.js needs.
@@ -15,7 +15,7 @@
 //    purpose (no allow-same-origin). For now the preview uses it `offline`:
 //    every call shows a notice, drawn in the page, asking the user to test on
 //    the published site. Without `offline` it forwards each call over the
-//    preview bridge to real Puter.js in AI Code Zero (puterHost.js), which isn't
+//    preview bridge to real Puter.js in Zero Code (puterHost.js), which isn't
 //    wired up at the moment.
 import { BRIDGE_CHANNEL, BRIDGE_PROTOCOL_VERSION } from '../previewBridge/protocol.js';
 
@@ -169,13 +169,13 @@ var standIn = (function () {
     for (var i = 1; i < args.length; i++) if (args[i] && typeof args[i] === 'object' && args[i].stream === true) return true;
     return false;
   }
-  // AI Code Zero sends a Blob for media made in its own page (a blob: URL there
+  // Zero Code sends a Blob for media made in its own page (a blob: URL there
   // can't load in here) or a URL as text.
   function mediaSrc(value) {
     if (value && typeof value === 'object' && value instanceof Blob) return URL.createObjectURL(value);
     return String((value && value.src) || value || '');
   }
-  // Methods the stand-in doesn't have still reach AI Code Zero, which answers
+  // Methods the stand-in doesn't have still reach Zero Code, which answers
   // with a clear "isn't available in the preview" error (and logs it),
   // instead of a TypeError the page's own catch would hide.
   function withFallback(obj, prefix) {
@@ -224,7 +224,7 @@ var standIn = (function () {
         return call('auth.getUser', []).then(function (v) { user = v; return v; });
       },
       // The preview always uses the builder's account: signing out is done in
-      // AI Code Zero's Settings, never by a page.
+      // Zero Code's Settings, never by a page.
       signOut: function () { return Promise.resolve(); }
     },
     print: function () {

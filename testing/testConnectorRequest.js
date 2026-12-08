@@ -34,7 +34,7 @@ let result = await sendConnectorRequest({ service: '' }, { fetchImpl: replying(2
 assert.equal(result.ok, false);
 assert.equal(calls.length, 0);
 
-// A good request posts to Web3Forms with the AI Code Zero key, trimmed fields,
+// A good request posts to Web3Forms with the Zero Code key, trimmed fields,
 // and the email only when one was given.
 result = await sendConnectorRequest(
   { service: '  Calendly ', details: ` ${'x'.repeat(MAX_DETAILS_LENGTH + 50)} `, email: '' },

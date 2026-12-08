@@ -4,7 +4,7 @@ sidebarTitle: "Google Drive sync"
 description: "Keep a copy of your projects in your Google Drive and open them in any browser you connect. Browser version only."
 ---
 
-In the browser version, AI Code Zero saves your projects in your browser. If you connect **Google Drive**, it also keeps a copy of each project in your Drive. Any other browser you connect to the same Google account gets those projects too.
+In the browser version, Zero Code saves your projects in your browser. If you connect **Google Drive**, it also keeps a copy of each project in your Drive. Any other browser you connect to the same Google account gets those projects too.
 
 <Note>
   Google Drive sync is only in the browser version. The desktop and Android apps save projects on your device. To move projects between them, use **Settings → Data → Export all projects** and **Import projects**.
@@ -12,28 +12,28 @@ In the browser version, AI Code Zero saves your projects in your browser. If you
 
 ## Connect
 
-The quickest way is during setup: **Continue with Google** signs you in to your [AI Code Zero account](/features/account) and connects Google Drive at the same time, with one Google sign-in.
+The quickest way is during setup: **Continue with Google** signs you in to your [Zero Code account](/features/account) and connects Google Drive at the same time, with one Google sign-in.
 
 You can also connect later:
 
 1. Open **Settings → Data**.
 2. Under **Google Drive sync**, click **Connect Google Drive**.
-3. Choose your Google account. Allow AI Code Zero to **see, edit, create and delete only the specific Google Drive files you use with this app**.
+3. Choose your Google account. Allow Zero Code to **see, edit, create and delete only the specific Google Drive files you use with this app**.
 
-If you're signed in to your AI Code Zero account with Google, you don't choose an account again: Drive uses that sign-in. The first time, Google asks once to allow Drive access.
+If you're signed in to your Zero Code account with Google, you don't choose an account again: Drive uses that sign-in. The first time, Google asks once to allow Drive access.
 
-AI Code Zero uploads your projects right away. After that, changes are uploaded a few seconds after each save. When you come back to the tab, it also checks Drive for changes made in other browsers.
+Zero Code uploads your projects right away. After that, changes are uploaded a few seconds after each save. When you come back to the tab, it also checks Drive for changes made in other browsers.
 
-AI Code Zero can only see the files it creates. It can't read anything else in your Drive.
+Zero Code can only see the files it creates. It can't read anything else in your Drive.
 
 ## What's in your Drive
 
-Your projects go in a folder named **AI Code Zero**:
+Your projects go in a folder named **Zero Code**:
 
 - **One `.json` file per project**: the project with its full version history and the data the app has saved.
 - **A `blobs` folder**: the files of imported sites and the images from **My images**. Each file is named after its content, so a file that several projects share is stored once.
 
-You can rename or move the **AI Code Zero** folder. Don't edit the files in it.
+You can rename or move the **Zero Code** folder. Don't edit the files in it.
 
 ## Use more than one browser
 
@@ -46,18 +46,18 @@ Connect each browser to the same Google account.
 
 ## When sync pauses
 
-If you're signed in to your AI Code Zero account with Google, sync doesn't pause: your account renews Drive access by itself.
+If you're signed in to your Zero Code account with Google, sync doesn't pause: your account renews Drive access by itself.
 
-Otherwise, Google sign-ins for browser apps last about an hour. After that, AI Code Zero needs one click to continue: a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
+Otherwise, Google sign-ins for browser apps last about an hour. After that, Zero Code needs one click to continue: a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
 
 Your browser must allow the Google sign-in pop-up.
 
 ## Disconnect
 
-In **Settings → Data**, click **Disconnect**. Sync stops and AI Code Zero signs out of Google. Your files stay in Drive. If you connect again later, AI Code Zero picks them up again.
+In **Settings → Data**, click **Disconnect**. Sync stops and Zero Code signs out of Google. Your files stay in Drive. If you connect again later, Zero Code picks them up again.
 
 **Reset app to factory defaults** disconnects Google Drive before it deletes your projects, so their Drive copies are kept. **Delete all saved projects** moves their Drive copies to the trash.
 
 ## Self-hosting
 
-Google Drive sync only appears when AI Code Zero is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync). To connect Drive with the account sign-in, Clerk also needs the Drive scope; see the same section.
+Google Drive sync only appears when Zero Code is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync). To connect Drive with the account sign-in, Clerk also needs the Drive scope; see the same section.

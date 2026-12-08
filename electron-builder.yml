@@ -5,12 +5,12 @@
 # Windows PC, see notes/RELEASING.md); the win: section below exists only to give
 # that package an icon, not to build a Windows installer.
 # legacy AppBlips ids (appId, appx identity): store-registered,
-# so they stay after the AI Code Zero rename.
+# so they stay after the Zero Code rename.
 appId: com.appblips.desktop
-productName: AI Code Zero
+productName: Zero Code
 copyright: Copyright © 2026 TechMitten
 protocols:
-  - name: AI Code Zero
+  - name: Zero Code
     schemes:
       - aicodezero
 directories:
@@ -46,9 +46,9 @@ appx:
   publisher: CN=ADD5F838-06D7-4CA2-AAEB-75AF269F2969  # Package/Identity/Publisher
   publisherDisplayName: TechMitten           # Package/Properties/PublisherDisplayName
   applicationId: AppBlips
-  displayName: AI Code Zero
+  displayName: Zero Code
   # The icon's own background color, so Windows doesn't frame it in the accent color.
-  backgroundColor: "#0A0A0A"
+  backgroundColor: "#000000"
   languages: [en-US]
   # Electron needs Windows 10 1809 (build 17763) or later; electron-builder's
   # default (14316) would offer it to Windows versions it can't run on.
@@ -118,12 +118,12 @@ snapcraft:
     # Title, summary and description match the live store listing. Their words
     # are what Snap Store search matches (builder, maker, no-code, vibe coding,
     # AppBlips, the former name), so keep those words when rewording. The title defaults to
-    # productName ("AI Code Zero") if removed. Snapcraft rejects a title over
+    # productName ("Zero Code") if removed. Snapcraft rejects a title over
     # 40 characters, which fails the whole Desktop build.
-    title: "AI Code Zero: AI App & Website Builder"
+    title: "Zero Code: AI App & Website Builder"
     summary: "AI builder: turn a text prompt into a working app, website or game."
     description: |
-      AI Code Zero turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Formerly AppBlips.)
+      Zero Code turns text or voice prompts into functional web apps, interactive websites, and games using artificial intelligence. Describe your idea in natural language, and the tool builds a complete, self-contained application for immediate testing in a secure local sandbox. Continue chatting with the assistant to iterate, debug, and refine your project dynamically. One-click publishing to your own custom domain for free. A no-code AI app maker, website builder and game generator for vibe coding. (Formerly AppBlips.)
 
       Key Features:
 

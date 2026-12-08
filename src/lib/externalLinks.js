@@ -1,4 +1,4 @@
-// One place that decides whether a link leaves AI Code Zero and, if so, asks first.
+// One place that decides whether a link leaves Zero Code and, if so, asks first.
 // `confirmExternal({ url, site, why }, action)` hands the request to the
 // <ExternalLinkGuard> dialog; `action` runs on Continue and defaults to opening
 // `url` in a new tab. Links clicked anywhere in the page are caught by the

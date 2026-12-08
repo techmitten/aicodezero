@@ -1,7 +1,7 @@
 ---
 title: "Build an app from a prompt"
 sidebarTitle: "Building apps"
-description: "Describe what you want in plain words and AI Code Zero builds a working app, website or game. Learn how to write good prompts, add pictures, use your voice and tune a build."
+description: "Describe what you want in plain words and Zero Code builds a working app, website or game. Learn how to write good prompts, add pictures, use your voice and tune a build."
 ---
 
 You don't need to code. Describe your idea in everyday words, and the AI builds it. A minute or so later it's running in the preview, and you can keep chatting to change it.
@@ -16,9 +16,9 @@ Each project belongs to one of three studios:
 
 The **Agent (its own computer)** key next to them opens the [Agent](/features/agent), a chat with an assistant that runs code on its own Linux computer instead of building a page.
 
-AI Code Zero opens on the home page in **Smart studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To pick one yourself, click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box. On a phone there is one studio button there instead: tap it to move through Smart, App, Website, Game and Agent. What you've typed stays in the box.
+Zero Code opens on the home page in **Smart studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To pick one yourself, click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box. On a phone there is one studio button there instead: tap it to move through Smart, App, Website, Game and Agent. What you've typed stays in the box.
 
-When you send your first build prompt, AI Code Zero names the project automatically from your prompt (you can rename it any time from **Projects** in the side panel). To start a new project later, click **New** in the side panel (or in the menu (☰) in a narrow window). If a build is running or your work isn't saved yet, AI Code Zero asks first.
+When you send your first build prompt, Zero Code names the project automatically from your prompt (you can rename it any time from **Projects** in the side panel). To start a new project later, click **New** in the side panel (or in the menu (☰) in a narrow window). If a build is running or your work isn't saved yet, Zero Code asks first.
 
 ## Write your first prompt
 
@@ -77,11 +77,11 @@ On the home page you can say your idea instead of typing it.
   </Step>
 </Steps>
 
-Speech is turned into text by Whisper, an open-source model that runs on your own computer. Your recording is never uploaded or saved, and it works offline. The first recording after you open AI Code Zero takes a few extra seconds while the model loads. It can mishear unusual names, so read the text before sending.
+Speech is turned into text by Whisper, an open-source model that runs on your own computer. Your recording is never uploaded or saved, and it works offline. The first recording after you open Zero Code takes a few extra seconds while the model loads. It can mishear unusual names, so read the text before sending.
 
 ### Microphone permission
 
-- **Installer from GitHub, or Linux:** AI Code Zero doesn't ask. On Windows, make sure the microphone switches in Windows Settings are on.
+- **Installer from GitHub, or Linux:** Zero Code doesn't ask. On Windows, make sure the microphone switches in Windows Settings are on.
 - **Microsoft Store version:** Windows asks the first time. Click **Yes**.
 - **Browser version:** your browser asks the first time. Click **Allow**.
 
@@ -89,7 +89,7 @@ If you see `Microphone access is blocked`, see [Troubleshooting](/reference/trou
 
 ## Keep changing it
 
-After the first build, describe a change and AI Code Zero updates your app instead of starting over:
+After the first build, describe a change and Zero Code updates your app instead of starting over:
 
 ```
 Add a dark mode switch in the top-right corner.
@@ -139,7 +139,7 @@ With **Clarifying questions** on, the AI may ask a few short questions before th
 
 ### Game engines
 
-In the Game studio, AI Code Zero picks a game engine (a ready-made toolkit) for each new game:
+In the Game studio, Zero Code picks a game engine (a ready-made toolkit) for each new game:
 
 - **Phaser** for 2D games with lots of moving sprites, like platformers and shooters.
 - **Three.js** for anything 3D.
@@ -149,7 +149,7 @@ The reply tells you which one it chose. To choose yourself, name it in your prom
 
 ### Website add-ons
 
-In the Website studio, AI Code Zero adds ready-made libraries only when a site clearly needs them:
+In the Website studio, Zero Code adds ready-made libraries only when a site clearly needs them:
 
 - **Swiper** for carousels and sliders.
 - **GLightbox** for full-screen photos.
@@ -163,32 +163,32 @@ A site gets at most three, and simple sites usually get none. Name a library in 
 
 ## Automatic error fixing
 
-After each build, AI Code Zero checks the code and watches for runtime errors, failed script or stylesheet loads, and console errors while your app runs (ignoring errors from browser extensions). If it finds one, it asks the AI to fix it. The preview shows **Auto Error Checking**, and you can click **Cancel** to stop. The fix is saved as a version, so you can undo it.
+After each build, Zero Code checks the code and watches for runtime errors, failed script or stylesheet loads, and console errors while your app runs (ignoring errors from browser extensions). If it finds one, it asks the AI to fix it. The preview shows **Auto Error Checking**, and you can click **Cancel** to stop. The fix is saved as a version, so you can undo it.
 
-AI Code Zero only tries a few times. If it can't fix the problem, describe what's wrong in the chat or go back to an earlier version. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
+Zero Code only tries a few times. If it can't fix the problem, describe what's wrong in the chat or go back to an earlier version. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 
 ## Very large apps
 
-Each AI reply has a length limit. It's set under **Output tokens: building** in **Settings → AI** (64,000 tokens by default, enough for a large app). If a reply hits the limit, AI Code Zero asks the AI to carry on, up to three times, and tells you if the app is still unfinished. See [Troubleshooting](/reference/troubleshooting).
+Each AI reply has a length limit. It's set under **Output tokens: building** in **Settings → AI** (64,000 tokens by default, enough for a large app). If a reply hits the limit, Zero Code asks the AI to carry on, up to three times, and tells you if the app is still unfinished. See [Troubleshooting](/reference/troubleshooting).
 
 ## How much does a build use?
 
 AI providers bill by tokens. A token is a small piece of text, about three-quarters of a word. One build can be several requests, and each one sends your message, your app's code and the chat so far.
 
-AI Code Zero shows an estimate of the tokens the current chat has used, for example **Est. 12.4k tokens**. On a computer it's in the Build pane's header. On a phone or tablet it's just above the prompt box. It counts up while the AI works, with a green dot while a build is running, and starts again from zero when you start a new chat.
+Zero Code shows an estimate of the tokens the current chat has used, for example **Est. 12.4k tokens**. On a computer it's in the Build pane's header. On a phone or tablet it's just above the prompt box. It counts up while the AI works, with a green dot while a build is running, and starts again from zero when you start a new chat.
 
 Click the counter to open a breakdown. A bar shows how the total splits into these parts:
 
-- **Input:** what was sent to the AI that wasn't cached: your message, your app's code and AI Code Zero's instructions.
+- **Input:** what was sent to the AI that wasn't cached: your message, your app's code and Zero Code's instructions.
 - **Cache reads:** input the AI reused from its cache, usually at a lower price. See [Prompt caching](/costs/prompt-caching).
 - **Cache writes:** input saved to the AI's cache so later requests can reuse it.
 - **Output:** what the AI wrote, including any thinking.
 - **Unreported:** an estimate for requests the provider didn't report on. While a build runs, this is shown as **Still counting** until the exact counts arrive.
 
-If you click **Cancel** part-way through, the provider doesn't report that request's tokens, but you're still billed for the part it did. AI Code Zero keeps as much of the real count as it can:
+If you click **Cancel** part-way through, the provider doesn't report that request's tokens, but you're still billed for the part it did. Zero Code keeps as much of the real count as it can:
 
 - **Claude:** the input is counted exactly. Only the output is estimated, and it may be low, because Claude shows a summary of its thinking rather than all of it.
-- **OpenRouter:** AI Code Zero asks OpenRouter for the request's real counts a few seconds later, and the counter updates to match.
+- **OpenRouter:** Zero Code asks OpenRouter for the request's real counts a few seconds later, and the counter updates to match.
 - **Other providers:** the request is estimated from the text that came back. The **Unreported** row says how many stopped requests it includes. Their estimate may be low, because thinking the AI didn't show in full isn't counted.
 
 Parts with nothing in them aren't shown. Below the bar you'll also see:

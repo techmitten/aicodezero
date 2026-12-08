@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — テキストからアプリ・Webサイトを生成" width="440" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg" />
+    <img src=".github/readme/lockup-light.svg" alt="Zero Code — テキストからアプリ・Webサイトを生成" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -30,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AI Code Zero** は、自然言語の説明だけで実用的なアプリ、Webサイト、3Dゲームを構築できるツールです。コーディング不要でありながら、必要に応じてすべてのコードにフルアクセスできます。
+**Zero Code** は、自然言語の説明だけで実用的なアプリ、Webサイト、3Dゲームを構築できるツールです。コーディング不要でありながら、必要に応じてすべてのコードにフルアクセスできます。
 
 ご自身のAPIキー（Anthropic、OpenAI、Gemini、xAI、DeepSeek、または OpenRouter）を使ってローカル環境で実行可能。ベンダーロックインは一切なく、生成されたコードは常にあなたのものです。
 
 ## ライブデモ
 
-**[web.aicodezero.com](https://web.aicodezero.com/)** から、ブラウザ上で直接 AI Code Zero をお試しいただけます。
+**[web.aicodezero.com](https://web.aicodezero.com/)** から、ブラウザ上で直接 Zero Code をお試しいただけます。
 
 すべての機能（ディスク上のフォルダへのプロジェクト保存や、OSキーチェーンによる暗号化キーストアなど）を利用するには、上記からデスクトップアプリをダウンロードするか、`npm start` または Docker を使用してご自身の環境で実行してください。
 
@@ -59,7 +62,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### エージェント
 - **専用コンピューターを持つアシスタント** — ホーム画面で **Agent** を選ぶと、プライベートな Linux コンピューター上でコードを実行し、パッケージをインストールし、ファイルを扱うアシスタントとチャットできます。作成したファイルは「ファイル」パネルからダウンロードできます。
-- **自分の AI キーとプライベートクラウドサンドボックス** — AI Code Zero アカウントでサインインし、**Settings → AI** で設定した自分の AI プロバイダーを使用します。コンピューターはチャット終了時、または約5分間操作がないと削除されます。[詳しくはこちら](https://docs.aicodezero.com/features/agent)。
+- **自分の AI キーとプライベートクラウドサンドボックス** — Zero Code アカウントでサインインし、**Settings → AI** で設定した自分の AI プロバイダーを使用します。コンピューターはチャット終了時、または約5分間操作がないと削除されます。[詳しくはこちら](https://docs.aicodezero.com/features/agent)。
 
 ### インポート・エクスポート・公開
 - **柔軟なエクスポート** — 任意のプロジェクトを単一の自己完結型 HTML ファイルとしてダウンロードできるほか、App Studio のプロジェクトを完全な React + Vite コードベースとして書き出すこともできます。
@@ -74,7 +77,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. デスクトップアプリ（Windows、Linux、macOS）
 - **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AICodeZero-Windows-Installer.exe` を用意しています。
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
-- **macOS:** ネイティブインストーラーはありません — **[Pinokio](https://pinokio.co)** を使ってご自身のAPIキーでローカルブラウザ版を実行できます: Pinokio をインストールし、**[AI Code Zero の Pinokio ページ](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** を開いて **Download** をクリックし、**Install** → **Start** → **Open Web UI**（または **Open in Browser**）の順に実行します。プロジェクトとキーはブラウザに保存され、**Update** で最新版を取得できます。詳しくは **[Pinokio ガイド](https://docs.aicodezero.com/quickstart-pinokio)** をご覧いただくか、以下の Docker / ソースコードからの実行をご利用ください。
+- **macOS:** ネイティブインストーラーはありません — **[Pinokio](https://pinokio.co)** を使ってご自身のAPIキーでローカルブラウザ版を実行できます: Pinokio をインストールし、**[Zero Code の Pinokio ページ](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** を開いて **Download** をクリックし、**Install** → **Start** → **Open Web UI**（または **Open in Browser**）の順に実行します。プロジェクトとキーはブラウザに保存され、**Update** で最新版を取得できます。詳しくは **[Pinokio ガイド](https://docs.aicodezero.com/quickstart-pinokio)** をご覧いただくか、以下の Docker / ソースコードからの実行をご利用ください。
 
 > **初回起動時:** プロジェクトを保存するフォルダを選択し、APIキーを入力してください（OSのキーチェーンを通じて暗号化保存されます）。
 
@@ -123,9 +126,9 @@ scripts/             # Whisperモデルの取得などを行うビルドスク�
 
 ```
 
-## AI Code Zero を支援する
+## Zero Code を支援する
 
-AI Code Zero が役に立ったと感じたら、Product Hunt での Upvote や GitHub でのスターをいただけると、より多くの人にこのプロジェクトを知ってもらう助けになります。また、Ko-fi でのチップも開発継続の大きな励みになります。
+Zero Code が役に立ったと感じたら、Product Hunt での Upvote や GitHub でのスターをいただけると、より多くの人にこのプロジェクトを知ってもらう助けになります。また、Ko-fi でのチップも開発継続の大きな励みになります。
 
 ## ライセンス
 

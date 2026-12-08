@@ -95,15 +95,15 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Its replies and computer time are paid from your Pollen, within the budget you set there.
-            {POLLINATIONS_EARNINGS && ' Using Pollinations through AI Code Zero costs 20% more than using it directly; the extra supports AI Code Zero.'}
+            {POLLINATIONS_EARNINGS && ' Using Pollinations through Zero Code costs 20% more than using it directly; the extra supports Zero Code.'}
           </p>
         </div>
       </div>
       {step === 'waiting' && code ? (
         <div className="space-y-1.5 pl-6 text-xs">
           <p>
-            Approve AI Code Zero on the Pollinations page that opened. If no page opened,{' '}
-            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AI Code Zero on your Pollinations account." className="inline-flex items-center gap-1 font-semibold underline">
+            Approve Zero Code on the Pollinations page that opened. If no page opened,{' '}
+            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve Zero Code on your Pollinations account." className="inline-flex items-center gap-1 font-semibold underline">
               open it here<ExternalLink size={11} aria-hidden="true" />
             </ConfirmedLink>.
           </p>
@@ -115,7 +115,7 @@ export default function PollinationsSignIn({ machines, waiting, onSignedIn }) {
         <div className="flex flex-wrap items-center gap-2 pl-6">
           <button
             type="button"
-            onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AI Code Zero. Pollinations hosts the sign-in, so AI Code Zero never sees your password.' }, start)}
+            onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve Zero Code. Pollinations hosts the sign-in, so Zero Code never sees your password.' }, start)}
             disabled={step !== 'idle'}
             className="brand-fill-text cursor-pointer rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover disabled:cursor-default disabled:opacity-60"
           >

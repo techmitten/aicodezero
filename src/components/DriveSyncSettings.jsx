@@ -13,7 +13,7 @@ const formatTime = (iso) => {
 
 // Settings → Data → Google Drive (browser version only; DataSettings checks
 // driveSync.available()). Projects stay in this browser and are mirrored to an
-// "AI Code Zero" folder in the user's Drive.
+// "Zero Code" folder in the user's Drive.
 export default function DriveSyncSettings() {
   const status = useDriveSyncStatus();
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ export default function DriveSyncSettings() {
         id="set-drive"
         title="Google Drive sync"
         details={details}
-        description="Keep a copy of your projects in an “AI Code Zero” folder in your Google Drive, and open them in any browser you connect. AI Code Zero can only see the files it creates there."
+        description="Keep a copy of your projects in an “Zero Code” folder in your Google Drive, and open them in any browser you connect. Zero Code can only see the files it creates there."
       >
         <button type="button" onClick={act(() => driveSync.connect(), 'connect')} disabled={busy} className={SECONDARY_BUTTON}>
           {busy ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CloudUpload size={14} aria-hidden="true" />} Connect Google Drive

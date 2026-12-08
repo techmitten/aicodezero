@@ -177,7 +177,7 @@ function ConnectorPage({ id, state, onChange }) {
           />
           <p id={`set-${id}-help`} className="text-xs leading-snug text-slate-600">
             {page.keyHelp}{' '}
-            <ConfirmedLink href={def.keyUrl} why={`To create or copy the key that lets AI Code Zero connect to ${def.name}. Keys are made on the service's own website.`} className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline">
+            <ConfirmedLink href={def.keyUrl} why={`To create or copy the key that lets Zero Code connect to ${def.name}. Keys are made on the service's own website.`} className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline">
               {page.keyLinkLabel}<ExternalLink size={11} aria-hidden="true" />
             </ConfirmedLink>
           </p>
@@ -461,7 +461,7 @@ export default function ConnectorsSettings({ kind = 'services', seoProject = nul
         <h3 className="text-sm font-semibold text-slate-900">{kind === 'tools' ? 'Tools' : 'Extensions'}</h3>
         <p className="mt-0.5 text-xs leading-snug text-slate-600">
           {kind === 'tools'
-            ? 'Built into AI Code Zero, with no account or key to set up. Turn one on and the AI uses it in your projects. The web search tools use your AI provider’s key: the one for your provider says “In use”.'
+            ? 'Built into Zero Code, with no account or key to set up. Turn one on and the AI uses it in your projects. The web search tools use your AI provider’s key: the one for your provider says “In use”.'
             : 'Connect services and the AI will wire them into your projects. Pick one to set it up.'}
         </p>
       </div>

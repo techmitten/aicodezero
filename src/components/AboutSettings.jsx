@@ -23,12 +23,12 @@ const REPO_URL = 'https://github.com/TechMitten/aicodezero';
 const BUG_REPORT_URL = `${REPO_URL}/issues/new`;
 const KOFI_URL = 'https://ko-fi.com/techray';
 const LEGAL_LINKS = [
-  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How AI Code Zero collects, uses and protects your data.', why: 'The Privacy Policy is published on the AI Code Zero website, not inside the app.', href: 'https://www.aicodezero.com/privacy' },
-  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use AI Code Zero.', why: 'The Terms of Service are published on the AI Code Zero website, not inside the app.', href: 'https://www.aicodezero.com/terms' },
-  // A service, not shipped code (Publish talks to Surge's API with AI Code Zero'
+  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How Zero Code collects, uses and protects your data.', why: 'The Privacy Policy is published on the Zero Code website, not inside the app.', href: 'https://www.aicodezero.com/privacy' },
+  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use Zero Code.', why: 'The Terms of Service are published on the Zero Code website, not inside the app.', href: 'https://www.aicodezero.com/terms' },
+  // A service, not shipped code (Publish talks to Surge's API with Zero Code'
   // own client, electron/server/surgeApi.js), so its terms go here, not under
   // Licenses.
-  { id: 'legal-surge', title: 'Surge Terms of Service', description: 'Publish puts your sites online with Surge, a hosting service. Surge\u2019s own terms apply to what you publish. No Surge code is included in AI Code Zero.', why: 'Surge\u2019s own terms apply to what you publish, and they are hosted by Surge.', href: 'https://surge.sh/terms' },
+  { id: 'legal-surge', title: 'Surge Terms of Service', description: 'Publish puts your sites online with Surge, a hosting service. Surge\u2019s own terms apply to what you publish. No Surge code is included in Zero Code.', why: 'Surge\u2019s own terms apply to what you publish, and they are hosted by Surge.', href: 'https://surge.sh/terms' },
 ];
 // h3: the dialog's own title is the h2. scroll-mt keeps a heading clear of the panel's top edge after a jump.
 const SECTION_CLASS = 'mt-8 mb-1 scroll-mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500 focus:outline-none';
@@ -56,18 +56,18 @@ export default function AboutSettings() {
     <>
     <div className="flex flex-col items-center py-6 text-center">
       {/* Two logos, one visible per theme (as in the side rail). */}
-      <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="hidden h-auto w-64 dark:block" />
-      <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="block h-auto w-64 dark:hidden" />
+      <img src="/aicodezero-logo-dark.svg" alt="Zero Code" width={527} height={112} className="hidden h-auto w-64 dark:block" />
+      <img src="/aicodezero-logo-light.svg" alt="Zero Code" width={527} height={112} className="block h-auto w-64 dark:hidden" />
       <p className="mt-3 text-sm font-semibold text-slate-700">
         Version {CURRENT_VERSION}
         <span className="font-normal text-slate-500"> · {isDesktop ? 'Desktop app' : isAndroidApp() ? 'Android app' : 'Browser version'}</span>
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <ConfirmedLink href={WEBSITE_URL} why="To visit the AI Code Zero website for news, pricing and help." className={ABOUT_BUTTON}>
+        <ConfirmedLink href={WEBSITE_URL} why="To visit the Zero Code website for news, pricing and help." className={ABOUT_BUTTON}>
           <ExternalLink size={14} aria-hidden="true" className={`${ICON_MOTION} motion-safe:group-hover:translate-x-px motion-safe:group-hover:-translate-y-px`} />
           Website
         </ConfirmedLink>
-        <ConfirmedLink href={REPO_URL} why="To show you AI Code Zero&rsquo;s source code, which is public on GitHub." className={ABOUT_BUTTON}>
+        <ConfirmedLink href={REPO_URL} why="To show you Zero Code&rsquo;s source code, which is public on GitHub." className={ABOUT_BUTTON}>
           <ExternalLink size={14} aria-hidden="true" className={`${ICON_MOTION} motion-safe:group-hover:translate-x-px motion-safe:group-hover:-translate-y-px`} />
           Source code
         </ConfirmedLink>

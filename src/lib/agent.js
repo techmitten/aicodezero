@@ -63,7 +63,7 @@ export const agentStatus = async ({ cached = false } = {}) => {
     if (data?.ready) knownStatus = { at: Date.now(), status: data };
     return data;
   } catch {
-    return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach AI Code Zero’s Agent service. Try again.' };
+    return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach Zero Code’s Agent service. Try again.' };
   }
 };
 

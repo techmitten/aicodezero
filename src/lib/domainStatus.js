@@ -4,7 +4,7 @@
 // Kept apart from the component so the rules are testable
 // (testing/testDomainStatus.js).
 
-// Surge gets a certificate by itself once it sees the DNS. AI Code Zero only
+// Surge gets a certificate by itself once it sees the DNS. Zero Code only
 // nudges it (PUT /<domain>/encrypt) when it's still waiting this long after
 // the DNS was first right: once automatically, then when the user asks, at
 // most every CERT_COOLDOWN_MS. Each failed try counts against Let's Encrypt's

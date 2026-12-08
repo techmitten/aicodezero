@@ -231,7 +231,7 @@ test('codebase: orphan blobs move in on first save; site/ is the real project tr
   const saved = await readFile(join(folder, 'project.json'), 'utf8');
   assert.ok(!saved.includes('export default 1'));
 
-  // Next version drops App.tsx: only files AI Code Zero wrote are removed.
+  // Next version drops App.tsx: only files Zero Code wrote are removed.
   await mkdir(join(folder, 'site', 'node_modules', 'react'), { recursive: true });
   await writeFile(join(folder, 'site', 'node_modules', 'react', 'index.js'), 'user installed');
   const page = 'export const About = 1';

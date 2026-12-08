@@ -1,10 +1,10 @@
 ---
 title: "Import a site"
 sidebarTitle: "Importing sites"
-description: "Open an HTML page, a website .zip or a React + Vite project in AI Code Zero and keep editing it with AI."
+description: "Open an HTML page, a website .zip or a React + Vite project in Zero Code and keep editing it with AI."
 ---
 
-Already have a website, perhaps one a designer made? **Import a site** opens it in AI Code Zero so you can keep changing it by describing what you want.
+Already have a website, perhaps one a designer made? **Import a site** opens it in Zero Code so you can keep changing it by describing what you want.
 
 You can import:
 
@@ -22,7 +22,7 @@ You can import:
     Click **Click to choose a .html or .zip file, or drop it here**, or drag the file onto it.
   </Step>
   <Step title="Check the name">
-    AI Code Zero shows what it found, such as **Found a website with 4 pages**, and suggests a **Site name**. Change it if you like.
+    Zero Code shows what it found, such as **Found a website with 4 pages**, and suggests a **Site name**. Change it if you like.
   </Step>
   <Step title="Open the site">
     Click **Open site**, then describe a change in the chat, such as "Change the headline on the home page to Fresh bread daily".
@@ -35,9 +35,9 @@ The site is now an ordinary Website studio project, so [export](/features/export
   If your page uses its own stylesheet, scripts or pictures, import a `.zip` of the whole folder. A single `.html` file can't bring the others with it.
 </Tip>
 
-### What AI Code Zero changes on the way in
+### What Zero Code changes on the way in
 
-In the Website studio, each page is a self-contained file, so AI Code Zero adjusts the site as it imports it. Before you open the site, it lists anything it left out or changed.
+In the Website studio, each page is a self-contained file, so Zero Code adjusts the site as it imports it. Before you open the site, it lists anything it left out or changed.
 
 - **Home page:** the `index.html` in the top folder. A zip with several pages but no `index.html` is refused, so name your home page `index.html`.
 - **Other pages:** pages the home page links to, plus other pages in the top folder. Pages in sub-folders get flat names (`blog/post.html` becomes `blog-post.html`) and links are updated. Pages nothing links to are left out.
@@ -54,7 +54,7 @@ In the Website studio, each page is a self-contained file, so AI Code Zero adjus
 
 ## React projects
 
-AI Code Zero can open a real React + Vite project and let you keep editing it with AI. It keeps the project's own files and folders, and exporting gives you the same project back.
+Zero Code can open a real React + Vite project and let you keep editing it with AI. It keeps the project's own files and folders, and exporting gives you the same project back.
 
 ### What can be imported
 
@@ -65,7 +65,7 @@ AI Code Zero can open a real React + Vite project and let you keep editing it wi
 
 The zip needs a `package.json` that lists Vite and React. Projects built with Next.js, Create React App, Remix, Gatsby, Astro, Vue, Nuxt, Svelte, Angular, Solid or Preact are refused, and so are monorepos.
 
-Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code, and 150 MB of images, fonts and other files. Oversized files are skipped, and AI Code Zero lists what it skipped.
+Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code, and 150 MB of images, fonts and other files. Oversized files are skipped, and Zero Code lists what it skipped.
 
 ### Import and edit
 
@@ -74,7 +74,7 @@ Limits: 1,000 files (not counting `node_modules` and build output), 8 MB of code
     Click **Import & Export** in the side panel, then **Import a site**. In a narrow window, open the menu (☰) to find it.
   </Step>
   <Step title="Choose the .zip">
-    Pick the file or drag it onto the box. AI Code Zero says **Found a React + Vite project**.
+    Pick the file or drag it onto the box. Zero Code says **Found a React + Vite project**.
   </Step>
   <Step title="Set up settings if asked">
     Some projects need settings. See [Sites that need settings](#sites-that-need-settings).
@@ -91,15 +91,15 @@ To see another page, type its address in the bar above the preview, such as `aic
 
 <Accordion title="For designers: preparing the zip">
   1. Open the folder that contains `package.json`, `index.html` and `src`.
-  2. Leave out `node_modules` and `dist`. AI Code Zero skips them anyway, but the zip is much smaller.
+  2. Leave out `node_modules` and `dist`. Zero Code skips them anyway, but the zip is much smaller.
   3. Zip the folder: on Windows, right-click and choose **Send to → Compressed (zipped) folder**; on macOS, right-click and choose **Compress**.
 
-  AI Code Zero never imports `.env` files, because they can hold secrets. List the public `VITE_` settings the site needs in `.env.example` instead, and AI Code Zero fills them in for your customer.
+  Zero Code never imports `.env` files, because they can hold secrets. List the public `VITE_` settings the site needs in `.env.example` instead, and Zero Code fills them in for your customer.
 </Accordion>
 
 ### Sites that need settings
 
-Some projects read settings, such as a service address or public key, from a `.env` file. AI Code Zero then says **This site needs a few settings** and offers two choices:
+Some projects read settings, such as a service address or public key, from a `.env` file. Zero Code then says **This site needs a few settings** and offers two choices:
 
 - **I'll fill in the .env settings:** enter the public `VITE_` values your designer gave you under **Public .env settings**, one per line, then click **Save settings**. They're included in exports and visible to anyone who visits the site, so never enter passwords or private API keys.
 - **Use AI to remove the .env dependency:** the AI makes a standalone version you can preview and edit. Connected features such as sign-in or payments may show demo data instead. This uses your AI provider and can take a few minutes. Your original files stay in the version history, so you can undo it.
@@ -122,13 +122,13 @@ Click **Export** in the preview toolbar to download a `.zip`. Every file keeps i
 To build or host it, you need [Node.js](https://nodejs.org). Unzip it, open a terminal in the folder, then run `npm install` and `npm run build`.
 
 <Note>
-  If the AI added or removed an npm package, AI Code Zero tells you when you export. Use `npm install`, not `npm ci`, so the lockfile catches up.
+  If the AI added or removed an npm package, Zero Code tells you when you export. Use `npm install`, not `npm ci`, so the lockfile catches up.
 </Note>
 
 ### Good to know
 
 - Editing needs an internet connection, because the preview loads npm packages online.
-- Imported sites can't be published from AI Code Zero. Export and host them yourself.
+- Imported sites can't be published from Zero Code. Export and host them yourself.
 - They don't use SEO, My images, or extensions other than [Tavily](/features/connectors#tavily).
 - **Settings → Data → Export all projects** doesn't include imported sites. Export each one as a `.zip` to back it up.
 - In the desktop app, each imported site's files are also kept in a `site` folder inside its project folder. **Projects folder** under **Settings → Data** shows where.

@@ -5,7 +5,7 @@ import { DriveAuthRequired } from './errors.js';
 
 // Google sign-in for Drive sync, entirely in the page with Google Identity
 // Services' token model: no client secret, no server route, and the token
-// never leaves this browser. drive.file only reaches files AI Code Zero
+// never leaves this browser. drive.file only reaches files Zero Code
 // created, not the rest of the user's Drive.
 //
 // GIS hands out access tokens for about an hour and no refresh token. A new
@@ -14,7 +14,7 @@ import { DriveAuthRequired } from './errors.js';
 // The token is kept in localStorage until it expires so a reload within the
 // hour doesn't ask again.
 //
-// A visitor signed in to their AI Code Zero account with Google needs no
+// A visitor signed in to their Zero Code account with Google needs no
 // popup at all: that one sign-in already allowed drive.file, and the server
 // (/api/drive/token, electron/server/driveTokenApi.js) hands back a fresh
 // Google token from Clerk whenever the old one runs out.
@@ -90,10 +90,10 @@ export class DriveAccountTokenError extends Error {
  * `no_drive_scope`, `unconfigured`, …) when the account can't give one.
  */
 export async function requestAccountDriveToken() {
-  if (!accountTokenGetter) throw new DriveAccountTokenError('Not signed in to an AI Code Zero account.', 'signed_out');
+  if (!accountTokenGetter) throw new DriveAccountTokenError('Not signed in to a Zero Code account.', 'signed_out');
   let session = '';
   try { session = await accountTokenGetter(); } catch { /* treated as signed out below */ }
-  if (!session) throw new DriveAccountTokenError('Not signed in to an AI Code Zero account.', 'signed_out');
+  if (!session) throw new DriveAccountTokenError('Not signed in to a Zero Code account.', 'signed_out');
   let res;
   try {
     res = await fetch('/api/drive/token', { headers: { authorization: `Bearer ${session}` }, cache: 'no-store' });
@@ -152,7 +152,7 @@ export async function requestDriveToken({ hint } = {}) {
           return;
         }
         if (!google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)) {
-          reject(new Error('AI Code Zero needs permission to see and change the files it creates in your Drive. Tick that box in Google\'s window to sync.'));
+          reject(new Error('Zero Code needs permission to see and change the files it creates in your Drive. Tick that box in Google\'s window to sync.'));
           return;
         }
         const token = { value: response.access_token, expiresAt: Date.now() + Number(response.expires_in || 3600) * 1000, source: 'popup' };
@@ -176,7 +176,7 @@ export async function requestDriveToken({ hint } = {}) {
 export async function revokeDriveToken() {
   const token = readToken();
   writeToken(null);
-  // An account token belongs to the AI Code Zero sign-in; revoking it would
+  // An account token belongs to the Zero Code sign-in; revoking it would
   // undo that sign-in's Google grant too.
   if (!token || token.source === 'account') return;
   try {

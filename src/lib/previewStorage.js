@@ -80,7 +80,7 @@ export const savePreviewStorage = (projectId, storeMap) => {
       // Once per project, so an app writing every frame doesn't flood the notice.
       if (!overflowReported.has(projectId || 'draft')) {
         overflowReported.add(projectId || 'draft');
-        reportStorageError('This app stores more data than AI Code Zero keeps per project (2 MB), so its latest data is not saved. Clear its data from the preview toolbar, or ask the AI to store less.');
+        reportStorageError('This app stores more data tha Zero Code keeps per project (2 MB), so its latest data is not saved. Clear its data from the preview toolbar, or ask the AI to store less.');
       }
       return false;
     }

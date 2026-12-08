@@ -1,4 +1,4 @@
-// "Send feedback" (the side rail) emails the AI Code Zero team
+// "Send feedback" (the side rail) emails the Zero Code team
 // through Web3Forms (lib/aicodezeroInbox.js) with the feedback key.
 import {
   AICODEZERO_FEEDBACK_KEY, COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox,
@@ -31,7 +31,7 @@ export const sendFeedback = async (
   }
   const kind = FEEDBACK_TYPES.includes(type) ? type : 'Other';
   const fields = {
-    subject: `AI Code Zero feedback: ${kind}`,
+    subject: `Zero Code feedback: ${kind}`,
     type: kind,
     message: message.trim().slice(0, MAX_FEEDBACK_LENGTH),
   };
