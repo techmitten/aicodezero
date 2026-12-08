@@ -1,7 +1,7 @@
-// Content checks before Zero Code makes anything (electron/server/moderationApi.js):
+// Content checks before AI Code Zero makes anything (electron/server/moderationApi.js):
 // the user's prompt and attached image before a build or question, an AI
 // Images prompt and the image it made, and each Pollinations image a build
-// asks for and the image it made (pollinations.js). The check runs on Zero Code's server,
+// asks for and the image it made (pollinations.js). The check runs on AI Code Zero's server,
 // which holds the OpenAI moderation key; this page never sees it.
 //
 // A request that can't be checked (offline, the server busy or down) is
@@ -9,7 +9,7 @@
 import { compressImageDataUrl } from './attachments.js';
 
 // Images are scaled to at most 512 px before the check. OpenAI counts an
-// image of about 1,000 px as roughly 2,000+ tokens against Zero Code's shared
+// image of about 1,000 px as roughly 2,000+ tokens against AI Code Zero's shared
 // 5,000 tokens a minute (measured 2026-11-29); the image categories (sexual,
 // self-harm, violence) don't need the detail. Never sent at full size: if
 // scaling fails, the request is refused.
@@ -38,9 +38,9 @@ export const typedText = (text, prefills = []) => {
   return typed.trim();
 };
 
-const UNAVAILABLE = 'Zero Code couldn’t check this request right now, so it wasn’t sent. Check your internet connection and try again.';
+const UNAVAILABLE = 'AI Code Zero couldn’t check this request right now, so it wasn’t sent. Check your internet connection and try again.';
 
-const UNREADABLE = 'Zero Code couldn’t prepare this image to check it, so the request wasn’t sent. Try a different image.';
+const UNREADABLE = 'AI Code Zero couldn’t prepare this image to check it, so the request wasn’t sent. Try a different image.';
 
 // -> a JPEG data URL of at most CHECK_IMAGE_SIZE px, or null.
 const smaller = async (dataUrl) => {

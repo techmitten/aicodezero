@@ -89,8 +89,8 @@ export function buildPwaManifest(projectName) {
  * Generates the minimal service worker for PWA installability and offline caching.
  */
 export function buildServiceWorker() {
-  return `// Zero Code PWA Service Worker
-// legacy AppBlips id: kept so published sites' caches and choices survive the Zero Code rename.
+  return `// AI Code Zero PWA Service Worker
+// legacy AppBlips id: kept so published sites' caches and choices survive the AI Code Zero rename.
 const CACHE_NAME = 'appblips-pwa-v1';
 
 self.addEventListener('install', (event) => {
@@ -123,7 +123,7 @@ self.addEventListener('fetch', (event) => {
  */
 export function buildPwaNotificationHtml(projectName) {
   const name = (projectName || 'App').trim() || 'App';
-  return `<!-- Zero Code PWA Installation Prompt -->
+  return `<!-- AI Code Zero PWA Installation Prompt -->
 <style>
 #aicodezero-pwa-prompt {
   position: fixed;

@@ -193,7 +193,7 @@ export async function importStaticSite(entries, { sourceName = '', single = fals
   const indexes = htmlPaths.filter((p) => /(^|\/)index\.html?$/i.test(p)).sort((a, b) => depth(a) - depth(b) || a.localeCompare(b));
   let landing = indexes[0];
   if (!landing) {
-    if (htmlPaths.length > 1) fail('This zip has several .html pages but no index.html, so Zero Code can\'t tell which one is the home page. Name the home page index.html and try again.');
+    if (htmlPaths.length > 1) fail('This zip has several .html pages but no index.html, so AI Code Zero can\'t tell which one is the home page. Name the home page index.html and try again.');
     landing = htmlPaths[0];
   }
   const root = dirOf(landing);

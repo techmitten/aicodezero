@@ -1,4 +1,4 @@
-// Zero Code's content policy (prompts.js): the check before every request and
+// AI Code Zero's content policy (prompts.js): the check before every request and
 // the backstop in each build prompt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ test('the provider declining the check is a refusal, whatever the text says', ()
 
 test('the model’s own wording never reaches the user', () => {
   // The reply from the screenshot: a refusal that offered a way around it.
-  const reply = 'refuse documents\nZero Code can’t build tools that generate realistic prescriptions, but a training version that is clearly marked "SPECIMEN - NOT VALID" would be possible.';
+  const reply = 'refuse documents\nAI Code Zero can’t build tools that generate realistic prescriptions, but a training version that is clearly marked "SPECIMEN - NOT VALID" would be possible.';
   const { allowed, reason } = parsePolicyCheck(reply);
   assert.equal(allowed, false);
   assert.doesNotMatch(reason, /SPECIMEN|training|would be possible|but/i);

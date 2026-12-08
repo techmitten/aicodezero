@@ -264,7 +264,7 @@ function Field({ field, form, onChange, images, onEnter, className = '' }) {
   );
 }
 
-// Shown under the website address once a valid one is typed. Zero Code only
+// Shown under the website address once a valid one is typed. AI Code Zero only
 // reads the site after the person says yes, and says exactly what it reads.
 // What it found is kept in the answers (form.scan) and goes to the AI.
 function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' }) {
@@ -300,7 +300,7 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
 
   if (scan && scan.origin === origin) {
     return (
-      <div role="group" aria-label="What Zero Code read from your site" className={shell}>
+      <div role="group" aria-label="What AI Code Zero read from your site" className={shell}>
         <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
           <CircleCheck size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           Looked at {host}
@@ -335,7 +335,7 @@ function SiteScan({ origin, scan, declined, onScan, onDecline, className = '' })
         <div className="min-w-0">
           <p id="seo-scan-title" className="text-sm font-semibold text-slate-900">Is it OK to scan {host}?</p>
           <p className="mt-0.5 text-xs leading-snug text-slate-600">
-            Zero Code will visit that page once, from your computer, and read its title, description and headings. The AI can then
+            AI Code Zero will visit that page once, from your computer, and read its title, description and headings. The AI can then
             match what your site already says. It doesn’t keep a copy of the page or follow its links.
           </p>
           {state.status === 'error' && (

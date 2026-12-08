@@ -89,7 +89,7 @@ function AiImageReportModal({ request, onClose }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="report-image-title" className="text-base font-semibold text-slate-900">Report AI image</h2>
-          <p className="text-xs text-slate-600">Tell us what’s wrong. A person on the Zero Code team reviews every report.</p>
+          <p className="text-xs text-slate-600">Tell us what’s wrong. A person on the AI Code Zero team reviews every report.</p>
         </div>
         <ModalCloseButton onClick={onClose} />
       </div>

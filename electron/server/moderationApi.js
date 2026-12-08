@@ -1,10 +1,10 @@
-// /api/moderation: checks what a user asks Zero Code to make (their prompt, an
+// /api/moderation: checks what a user asks AI Code Zero to make (their prompt, an
 // attached image, an AI Images prompt and the image it made, a build's
 // Pollinations image descriptions and the images they made) with OpenAI's
 // moderation model before it goes anywhere else, as Google Play's
 // AI-Generated Content policy asks of generative apps.
 //
-// Zero Code's own OpenAI key (OPENAI_MODERATION_API_KEY) signs every check. It
+// AI Code Zero's own OpenAI key (OPENAI_MODERATION_API_KEY) signs every check. It
 // is a secret of the hosted server (the Cloudflare Worker behind
 // web.aicodezero.com) and is only ever sent to api.openai.com: the page, the
 // desktop app and the Android app never see it. Those apps forward their
@@ -51,7 +51,7 @@ export const DEFAULT_CHECKS_PER_VISITOR_HOUR = 3000;
 //   - illicit and illicit/violent (dangerous activities, weapons);
 //   - for images, also self-harm and graphic violence.
 // Plain violence is allowed: Play allows rated violence in games, and
-// Zero Code builds games ("a zombie shooter" is flagged as violence).
+// AI Code Zero builds games ("a zombie shooter" is flagged as violence).
 // For text, sexual and sexual/minors also block below OpenAI's own
 // thresholds: its classifier judges content, not requests to build something,
 // so "an explicit porn image generator" scores about 0.57 for sexual without
@@ -96,13 +96,13 @@ export function blockedCategories(result, kind) {
 // It names no category and says "may": the classifier flags some harmless
 // requests. Self-harm instead points to where to find help.
 export const blockedMessage = (categories) => (categories.some((name) => name.startsWith('self-harm'))
-  ? 'Zero Code can’t help with this request. If you’re thinking about harming yourself, please reach out to someone you trust or a local crisis line.'
+  ? 'AI Code Zero can’t help with this request. If you’re thinking about harming yourself, please reach out to someone you trust or a local crisis line.'
   : 'This request may violate our Terms of Use, if you believe this was an error, contact us.');
 
-const UNAVAILABLE = 'Zero Code couldn’t check this request right now, so it wasn’t sent. Try again in a moment.';
+const UNAVAILABLE = 'AI Code Zero couldn’t check this request right now, so it wasn’t sent. Try again in a moment.';
 // OpenAI answers 400 for an image it can't read (broken, or not really an
 // image): trying again won't help, so say so.
-const UNREADABLE = 'Zero Code couldn’t read this image to check it, so the request wasn’t sent. Try a different image.';
+const UNREADABLE = 'AI Code Zero couldn’t read this image to check it, so the request wasn’t sent. Try a different image.';
 const BUSY = 'Too many requests were checked from your network this hour. Try again later.';
 
 const json = (status, body) => new Response(JSON.stringify(body), {
@@ -292,16 +292,16 @@ export function createModerationApi({
   };
 }
 
-// Zero Code's own apps (the desktop app and the Android app) hold no key. They
-// always send each check to Zero Code's hosted server (web.aicodezero.com, whose
+// AI Code Zero's own apps (the desktop app and the Android app) hold no key. They
+// always send each check to AI Code Zero's hosted server (web.aicodezero.com, whose
 // Worker has the key and the per-visitor limits), whatever their environment
-// says: an app Zero Code ships can't be pointed elsewhere or switched off.
+// says: an app AI Code Zero ships can't be pointed elsewhere or switched off.
 // Called from the app's own process, so the forwarded request carries no
 // Origin.
 export const DEFAULT_MODERATION_URL = 'https://web.aicodezero.com';
 const FORWARD_TIMEOUT_MS = 30_000;
 
-// Self-hosted servers (`npm start`, Docker, `npm run dev`) never use Zero Code'
+// Self-hosted servers (`npm start`, Docker, `npm run dev`) never use AI Code Zero'
 // hosted check. The key is optional: with the operator's own
 // OPENAI_MODERATION_API_KEY every prompt is checked, without one nothing is
 // checked and the operator is responsible for moderating what people build.

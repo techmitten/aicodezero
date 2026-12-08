@@ -148,7 +148,7 @@
 
 /* The selected device keeps the red of the logo's dot. */
 .preview-pane-header :is([aria-label="Device preset"], [aria-label="Preview device"]) .nav-segmented-btn-active:not(#_) {
-  color: #FD1324 !important;
+  color: #ec6452 !important;
 }
 
 /* Delete keys warn on hover. */

@@ -12,7 +12,7 @@
   --ob-accent-2: #737373;
   /* The wordmark's dot. Used sparingly, as a few small accents on an
      otherwise monochrome page, so it reads as the brand and not as an error. */
-  --ob-red: #FD1324;
+  --ob-red: #ec6452;
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -432,7 +432,7 @@
 .onboarding-theme-preview .main b { display: block; height: 7px; border-radius: 4px; }
 .onboarding-theme-preview .main b:nth-child(1) { width: 70%; }
 .onboarding-theme-preview .main b:nth-child(2) { width: 45%; }
-.onboarding-theme-preview .main b:nth-child(3) { width: 100%; height: 16px; background: #FD1324 !important; opacity: 0.85; }
+.onboarding-theme-preview .main b:nth-child(3) { width: 100%; height: 16px; background: #ec6452 !important; opacity: 0.85; }
 .onboarding-theme-preview.is-light { background: #e2e8f0; }
 .onboarding-theme-preview.is-light :is(.bar, .side) { background: #f8fafc; }
 .onboarding-theme-preview.is-light .main { background: #ffffff; }
@@ -584,7 +584,7 @@
 /* "Add your API key first" pop-up (NeedKeyModal). Lives outside .desktop-onboarding
    (portaled to <body>), so its colors are literal rather than --ob-* tokens. */
 .onboarding-info-modal { width: min(420px, 100%); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 26px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 18px; color: #c7c7c7; background: linear-gradient(160deg, #1a1a1a, #101010); box-shadow: inset 0 1px rgb(255 255 255 / 0.06), 0 30px 70px -30px #000; font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, sans-serif; }
-.onboarding-info-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: #FD1324; background: linear-gradient(180deg, #4a4a4a 0%, #333333 100%); box-shadow: inset 0 1px rgb(255 255 255 / 0.08); }
+.onboarding-info-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: #ec6452; background: linear-gradient(180deg, #4a4a4a 0%, #333333 100%); box-shadow: inset 0 1px rgb(255 255 255 / 0.08); }
 .onboarding-info-modal h2 { margin-top: 4px; color: #f5f5f5; font-size: 1.2rem; font-weight: 650; }
 .onboarding-info-modal p { font-size: 0.95rem; line-height: 1.55; }
 .onboarding-info-modal .onboarding-next { align-self: flex-end; min-width: 0; height: 44px; margin-top: 8px; padding: 0 22px; }
@@ -593,7 +593,7 @@
 .onboarding-skip-modal { width: min(460px, 100%); }
 .onboarding-skip-cons { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; line-height: 1.45; }
 .onboarding-skip-cons li { display: flex; align-items: flex-start; gap: 10px; }
-.onboarding-skip-cons svg { flex: none; margin-top: 3px; color: #FD1324; }
+.onboarding-skip-cons svg { flex: none; margin-top: 3px; color: #ec6452; }
 .onboarding-info-modal .onboarding-skip-later { color: var(--ob-muted, #a3a3a3); font-size: 0.84rem; }
 .onboarding-skip-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; margin-top: 8px; }
 .onboarding-skip-actions :is(.onboarding-google-button, .onboarding-github-button, .onboarding-vercel-button, .onboarding-email-button) { width: auto; }
@@ -1191,7 +1191,7 @@
   gap: 12px;
   text-align: left;
 }
-.welcome-demo[data-scene="website"] { --demo-glow: rgb(236 100 82 / 0.24); --demo-accent: #FD1324; }
+.welcome-demo[data-scene="website"] { --demo-glow: rgb(236 100 82 / 0.24); --demo-accent: #ec6452; }
 .welcome-demo[data-scene="game"] { --demo-glow: rgb(139 92 246 / 0.28); --demo-accent: #a78bfa; }
 .welcome-demo[data-scene="agent"] { --demo-glow: rgb(56 189 248 / 0.24); --demo-accent: #38bdf8; }
 

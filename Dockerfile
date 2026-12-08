@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Runs Zero Code in your browser from a container: the same app as the desktop
+# Runs AI Code Zero in your browser from a container: the same app as the desktop
 # version, served by server.js. See docs/self-hosting/docker.mdx.
 
 # ---- Build stage -----------------------------------------------------------

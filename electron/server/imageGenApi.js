@@ -106,7 +106,7 @@ async function call(provider, url, { method = 'GET', headers = {}, body, signal 
       const parsed = await response.json();
       if (parsed && typeof parsed === 'object') return { body: parsed };
     } catch { /* fall through */ }
-    return { status: 502, error: `${PROVIDERS[provider].name} sent an answer Zero Code couldn’t read. Try again.` };
+    return { status: 502, error: `${PROVIDERS[provider].name} sent an answer AI Code Zero couldn’t read. Try again.` };
   }
   const detail = await errorText(response);
   const { status } = response;
@@ -192,7 +192,7 @@ function generateOnce(provider, model, key, { prompt, aspect }, fetchImpl, signa
   }
   return call(provider, `${OPENROUTER_API}/chat/completions`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'x-title': 'Zero Code' },
+    headers: { authorization: `Bearer ${key}`, 'x-title': 'AI Code Zero' },
     body: {
       model,
       messages: [{ role: 'user', content: prompt }],
@@ -257,7 +257,7 @@ async function generate({ provider, prompt, aspect }, store, fetchImpl, request)
     if (result.image) {
       const { base64, mimeType } = result.image;
       if (!IMAGE_TYPES.has(mimeType) || typeof base64 !== 'string' || !base64 || base64.length > MAX_BASE64) {
-        return json({ error: `${PROVIDERS[id].name} sent an image Zero Code can’t use. Try again.` }, 502);
+        return json({ error: `${PROVIDERS[id].name} sent an image AI Code Zero can’t use. Try again.` }, 502);
       }
       return json({ image: { base64, mimeType, provider: id, model } });
     }
@@ -277,7 +277,7 @@ async function generate({ provider, prompt, aspect }, store, fetchImpl, request)
 }
 
 export async function handleImageGenApi(request, env, store, { fetch: fetchImpl = globalThis.fetch } = {}) {
-  // Only Zero Code's own page may spend the saved keys. A JSON body also forces
+  // Only AI Code Zero's own page may spend the saved keys. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const url = new URL(request.url);

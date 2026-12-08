@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg" />
-    <img src=".github/readme/lockup-light.svg" alt="Zero Code — 文本生成应用与网站工具" width="440" />
-  </picture>
+  <img src=".github/readme/logo.png" alt="AI Code Zero — 文本生成应用与网站工具" width="440" />
 </p>
 
 <p align="center">
@@ -33,13 +30,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**Zero Code** 让任何人都能通过自然语言描述构建功能完善的应用、网站和 3D 游戏——无需编写代码，同时在需要时随时拥有完整的源代码访问权限。
+**AI Code Zero** 让任何人都能通过自然语言描述构建功能完善的应用、网站和 3D 游戏——无需编写代码，同时在需要时随时拥有完整的源代码访问权限。
 
 使用你自己的 API 密钥（Anthropic、OpenAI、Gemini、xAI、DeepSeek 或 OpenRouter）在本地运行。无任何供应商锁定：生成的代码永远归你所有。
 
 ## 在线演示
 
-访问 **[web.aicodezero.com](https://web.aicodezero.com/)**，直接在浏览器中体验 Zero Code。
+访问 **[web.aicodezero.com](https://web.aicodezero.com/)**，直接在浏览器中体验 AI Code Zero。
 
 如需体验完整功能（将项目作为文件夹保存到本地磁盘，以及通过系统钥匙串加密存储 API 密钥），请下载上方的桌面端应用，或使用 `npm start` 或 Docker 运行你自己的实例。
 
@@ -62,7 +59,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### Agent（智能体）
 - **自带电脑的助手** — 在首页选择 **Agent**，即可与一位在私有 Linux 电脑上运行代码、安装软件包并处理文件的助手对话。它生成的文件可在“文件”面板中下载。
-- **自有 AI 密钥与私有云沙盒** — 登录 Zero Code 账户，并使用你在 **Settings → AI** 中配置的自有 AI 提供商。电脑会在对话结束或闲置约 5 分钟后自动删除。[了解更多](https://docs.aicodezero.com/features/agent)。
+- **自有 AI 密钥与私有云沙盒** — 登录 AI Code Zero 账户，并使用你在 **Settings → AI** 中配置的自有 AI 提供商。电脑会在对话结束或闲置约 5 分钟后自动删除。[了解更多](https://docs.aicodezero.com/features/agent)。
 
 ### 导入、导出与发布
 - **灵活导出** — 可将任意项目下载为独立的单文件 HTML，也可将 App Studio 项目导出为完整的 React + Vite 代码工程。
@@ -77,7 +74,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. 桌面端应用（Windows、Linux、macOS）
 - **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/aicodezero/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
 - **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
-- **macOS：** 无原生安装包 — 可通过 **[Pinokio](https://pinokio.co)** 使用你自己的 API 密钥运行本地浏览器版本：安装 Pinokio，打开 **[Zero Code Pinokio 页面](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**，点击 **Download**，然后依次点击 **Install** → **Start** → **Open Web UI**（或 **Open in Browser**）。项目和密钥保存在浏览器中，点击 **Update** 即可更新。详见 **[Pinokio 指南](https://docs.aicodezero.com/quickstart-pinokio)**，或使用下方的 Docker / 源码方式运行。
+- **macOS：** 无原生安装包 — 可通过 **[Pinokio](https://pinokio.co)** 使用你自己的 API 密钥运行本地浏览器版本：安装 Pinokio，打开 **[AI Code Zero Pinokio 页面](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**，点击 **Download**，然后依次点击 **Install** → **Start** → **Open Web UI**（或 **Open in Browser**）。项目和密钥保存在浏览器中，点击 **Update** 即可更新。详见 **[Pinokio 指南](https://docs.aicodezero.com/quickstart-pinokio)**，或使用下方的 Docker / 源码方式运行。
 
 > **首次运行：** 选择一个用于存放项目的本地文件夹，然后输入你的 API 密钥（将通过操作系统钥匙串进行加密保存）。
 
@@ -126,9 +123,9 @@ scripts/             # 构建脚本，包含 Whisper 语音模型的自动下载
 
 ```
 
-## 支持 Zero Code
+## 支持 AI Code Zero
 
-如果 Zero Code 对你有所帮助，欢迎在 Product Hunt 上为我们点赞或在 GitHub 上点亮 Star，让更多人发现这个项目；也欢迎在 Ko-fi 上打赏支持，助力项目持续迭代开发。
+如果 AI Code Zero 对你有所帮助，欢迎在 Product Hunt 上为我们点赞或在 GitHub 上点亮 Star，让更多人发现这个项目；也欢迎在 Ko-fi 上打赏支持，助力项目持续迭代开发。
 
 ## 开源协议
 

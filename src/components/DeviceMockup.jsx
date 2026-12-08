@@ -577,7 +577,7 @@ export default function DeviceMockup({
                   <iframe
                     key={slot}
                     ref={isLive ? iframeRef : undefined}
-                    title="Zero Code Browser"
+                    title="AI Code Zero Browser"
                     data-aicodezero-browser={isLive ? 'true' : undefined}
                     srcDoc={frames.docs[slot]}
                     onLoad={isLive ? onLiveLoad : undefined}
@@ -632,9 +632,9 @@ export default function DeviceMockup({
                   <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-76' : 'w-80 sm:w-104'}`}>
                     <img
                       src="/aicodezero-logo-light.svg"
-                      alt="Zero Code"
-                      width={527}
-                      height={112}
+                      alt="AI Code Zero"
+                      width={1756}
+                      height={271}
                       className="preview-empty-logo-img preview-empty-logo-light select-none"
                       draggable={false}
                     />
@@ -642,8 +642,8 @@ export default function DeviceMockup({
                       src="/aicodezero-logo-dark.svg"
                       alt=""
                       aria-hidden="true"
-                      width={527}
-                      height={112}
+                      width={1756}
+                      height={271}
                       className="preview-empty-logo-img preview-empty-logo-dark select-none"
                       draggable={false}
                     />

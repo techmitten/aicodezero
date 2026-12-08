@@ -38,11 +38,11 @@ export default function DebUpdateHelp({ update, Link }) {
       </p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {(update.downloadUrl || update.url) && (
-          <Link href={update.downloadUrl || update.url} why="To download the newer version of Zero Code from the Zero Code release page." className={SECONDARY_BUTTON}>
+          <Link href={update.downloadUrl || update.url} why="To download the newer version of AI Code Zero from the AI Code Zero release page." className={SECONDARY_BUTTON}>
             Download
           </Link>
         )}
-        <Link href={DESKTOP_UPDATE_GUIDE_URL} why="To read step-by-step instructions for updating Zero Code." className={SECONDARY_BUTTON}>
+        <Link href={DESKTOP_UPDATE_GUIDE_URL} why="To read step-by-step instructions for updating AI Code Zero." className={SECONDARY_BUTTON}>
           How to update
         </Link>
       </div>

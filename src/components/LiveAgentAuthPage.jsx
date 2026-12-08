@@ -166,7 +166,7 @@ export default function LiveAgentAuthPage({
           <div className="live-agent-auth-hero-glow" aria-hidden="true" />
           <img
             src="/live-agent-hero.jpg"
-            alt="Zero Code Live Agent mascot beside a Linux terminal window"
+            alt="AI Code Zero Live Agent mascot beside a Linux terminal window"
             className="live-agent-auth-hero-img"
             decoding="async"
           />

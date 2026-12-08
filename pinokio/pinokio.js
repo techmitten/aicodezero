@@ -1,6 +1,6 @@
 module.exports = {
   version: "8.0.0",
-  title: "Zero Code",
+  title: "AI Code Zero",
   description: "FOSS software studio to build apps, websites, and 3D games from plain-English prompts. https://github.com/techmitten/aicodezero",
   icon: "icon.png",
   menu: async (kernel, info) => {
@@ -77,7 +77,7 @@ module.exports = {
           icon: "fa-regular fa-circle-xmark",
           text: "Reset",
           href: "reset.js",
-          confirm: "Are you sure you want to reset Zero Code? This removes the cloned app directory.",
+          confirm: "Are you sure you want to reset AI Code Zero? This removes the cloned app directory.",
         }]
       }
     } else {

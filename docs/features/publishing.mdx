@@ -4,13 +4,13 @@ sidebarTitle: "Publishing"
 description: "Put your app, website or game online at a free surge.sh address, or your own domain, in a few clicks."
 ---
 
-**Publish** puts your project online so anyone can open it. Zero Code uses [Surge](https://surge.sh), a free hosting service, and gives you an address such as `https://my-bakery.surge.sh`. It always uses HTTPS, the padlock that keeps the connection secure.
+**Publish** puts your project online so anyone can open it. AI Code Zero uses [Surge](https://surge.sh), a free hosting service, and gives you an address such as `https://my-bakery.surge.sh`. It always uses HTTPS, the padlock that keeps the connection secure.
 
 Publishing works for apps, websites, games, and web projects made with the [Agent](/features/agent). Imported React + Vite sites can't be published; [export them](/features/importing-sites#export-the-project) instead.
 
 ## Publish for the first time
 
-You need a free Surge account. You can create one inside Zero Code.
+You need a free Surge account. You can create one inside AI Code Zero.
 
 <Frame caption="The Publish window the first time, asking you to sign in to Surge or create an account.">
   <img src="/images/screens/publish-dialog.webp" alt="The Publish to the web window with I have an account and Create an account tabs, and Email and Password fields" width="576" height="562" />
@@ -26,15 +26,15 @@ You need a free Surge account. You can create one inside Zero Code.
     Already have one? Keep **I have an account** selected, enter your email and password, then click **Sign in**.
   </Step>
   <Step title="Choose the web address">
-    Zero Code suggests a name. Keep it or type your own, with lowercase letters, numbers and dashes. The address ends in `.surge.sh`.
+    AI Code Zero suggests a name. Keep it or type your own, with lowercase letters, numbers and dashes. The address ends in `.surge.sh`.
   </Step>
   <Step title="Pick any options">
-    All are optional, and Zero Code remembers them for each project:
+    All are optional, and AI Code Zero remembers them for each project:
 
-    - **Add icon…:** the small picture in browser tabs and bookmarks. A square image works best. If you don't add one, your site shows the Zero Code icon (unless the page already sets its own).
+    - **Add icon…:** the small picture in browser tabs and bookmarks. A square image works best. If you don't add one, your site shows the AI Code Zero icon (unless the page already sets its own).
     - **Let search engines find this site:** on by default. See [Search engines](#search-engines).
     - **Prompt visitors to install as an app:** invites visitors to add your site to their phone or computer like an app.
-    - **Show “Remix on Zero Code” widget:** on by default. Adds a button so visitors can open their own editable copy in Zero Code. See [Remix widget](#remix-widget).
+    - **Show “Remix on AI Code Zero” widget:** on by default. Adds a button so visitors can open their own editable copy in AI Code Zero. See [Remix widget](#remix-widget).
     - **Password protect this site:** see [Password protection](#password-protection).
   </Step>
   <Step title="Publish">
@@ -96,16 +96,16 @@ To go back to a free address, click **Publish to a different address**, then **U
 
 **Let search engines find this site** is on for new sites.
 
-- **Off:** Zero Code asks search engines to leave your site out of results. That's a polite request, not a lock. Anyone with the link can still open the site.
-- **On:** your site can appear in search results. If the [SEO tool](/features/tools#seo) is on and has your website address, Zero Code also publishes a `sitemap.xml` to help search engines find your pages.
+- **Off:** AI Code Zero asks search engines to leave your site out of results. That's a polite request, not a lock. Anyone with the link can still open the site.
+- **On:** your site can appear in search results. If the [SEO tool](/features/tools#seo) is on and has your website address, AI Code Zero also publishes a `sitemap.xml` to help search engines find your pages.
 
 A password-protected site is always kept out of search results.
 
 ## Remix widget
 
-**Show “Remix on Zero Code” widget** is on by default for published sites.
+**Show “Remix on AI Code Zero” widget** is on by default for published sites.
 
-- **On:** adds a floating **Remix on Zero Code** button to the bottom-right corner of your published pages. When a visitor clicks it, the web version of Zero Code opens with a fresh copy of your project ready to edit. Only your project's code is shared—your chat history is never included—and visitors' changes stay in their own copy without affecting your published site.
+- **On:** adds a floating **Remix on AI Code Zero** button to the bottom-right corner of your published pages. When a visitor clicks it, the web version of AI Code Zero opens with a fresh copy of your project ready to edit. Only your project's code is shared—your chat history is never included—and visitors' changes stay in their own copy without affecting your published site.
 - **Off:** no remix button or project manifest is included on the published site.
 
 Password-protected sites always omit the remix widget so your code stays encrypted.
@@ -117,7 +117,7 @@ Turn on **Password protect this site**, enter a password of at least 10 characte
 - The pages are locked on your device before upload. Your password is never uploaded or saved.
 - Everything is hidden until the password is entered, including your pictures. Only the site icon is public.
 - Visitors enter the password once per browser tab.
-- Updating the site asks for the password again, because Zero Code doesn't keep it. Enter the same one, or a new one to change it. To remove the password, turn the switch off and click **Update site**.
+- Updating the site asks for the password again, because AI Code Zero doesn't keep it. Enter the same one, or a new one to change it. To remove the password, turn the switch off and click **Update site**.
 
 <Warning>
   A static host can't lock anyone out after wrong guesses, so someone could try many passwords offline. Use a long password, such as four random words.
@@ -129,13 +129,13 @@ Turn on **Password protect this site**, enter a password of at least 10 characte
 2. Click **Unpublish**.
 3. Click **Unpublish** again to confirm, or **Keep it online** to cancel.
 
-The link stops working, and your project stays in Zero Code. Someone else could claim a `.surge.sh` address after you free it.
+The link stops working, and your project stays in AI Code Zero. Someone else could claim a `.surge.sh` address after you free it.
 
-Zero Code only remembers each project's most recent address. To remove an older one, install [Node.js](https://nodejs.org) and run `npx surge teardown old-name.surge.sh` with your own address.
+AI Code Zero only remembers each project's most recent address. To remove an older one, install [Node.js](https://nodejs.org) and run `npx surge teardown old-name.surge.sh` with your own address.
 
 ## Your Surge account
 
-- Your password goes to Surge once and is never saved. Zero Code keeps only the sign-in Surge sends back: encrypted with your computer's keychain in the desktop app, or unencrypted in your own browser in the browser version.
+- Your password goes to Surge once and is never saved. AI Code Zero keeps only the sign-in Surge sends back: encrypted with your computer's keychain in the desktop app, or unencrypted in your own browser in the browser version.
 - To sign in ahead of time or sign out, go to **Settings → Extensions** and open the **Surge** card. **Sign out** is also in the Publish window.
 - You can publish to a `.surge.sh` address without confirming Surge's email, but a custom domain needs it. If you forget your password, reset it at [surge.sh](https://surge.sh).
 

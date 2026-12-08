@@ -1,7 +1,7 @@
 // /api/unsplash/*: the built-in photo library. The AI build agent searches
 // Unsplash for real photos (src/lib/unsplash.js, the find_photos tool) instead
 // of recalling image addresses from memory. The host's own Unsplash app key
-// (UNSPLASH_ACCESS_KEY) signs every request, so nobody using Zero Code needs
+// (UNSPLASH_ACCESS_KEY) signs every request, so nobody using AI Code Zero needs
 // an Unsplash account; it stays on the server and is only sent to
 // api.unsplash.com. Without it the library is simply unavailable.
 //
@@ -153,7 +153,7 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     if (!['/api/unsplash/status', '/api/unsplash/search', '/api/unsplash/track'].includes(path)) return json(404, { error: 'Not found.' });
     if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
-    // Only Zero Code's own page may spend the shared key.
+    // Only AI Code Zero's own page may spend the shared key.
     if (isForeignOrigin(request, env)) return json(403, { error: 'Requests from other sites are not allowed.' });
     let payload = {};
     try {
@@ -189,7 +189,7 @@ export function createUnsplashApi({ fetch: fetchImpl = globalThis.fetch, now = D
 }
 
 // The desktop and Android apps hold no Unsplash key. Unless one is set in
-// their environment, they send photo searches to Zero Code's hosted server
+// their environment, they send photo searches to AI Code Zero's hosted server
 // (web.aicodezero.com, the browser version, whose server has the key), so the
 // key stays in one place and can be changed without a release. Called from
 // the app's own process, so the request carries no Origin and passes that

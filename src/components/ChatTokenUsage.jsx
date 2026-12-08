@@ -13,7 +13,7 @@ const percent = (part, whole) => {
 // The parts of the total, in the order the bar draws them. `input` includes
 // cache reads and writes (tokenUsage.js), so fresh input is what's left.
 const breakdown = (usage) => [
-  { key: 'input', label: 'Input', detail: 'Your code, Zero Code\' instructions and the chat', value: Math.max(0, usage.input - usage.cached - usage.cacheWrite), always: true },
+  { key: 'input', label: 'Input', detail: 'Your code, AI Code Zero\' instructions and the chat', value: Math.max(0, usage.input - usage.cached - usage.cacheWrite), always: true },
   { key: 'cached', label: 'Cache reads', detail: 'Input the AI reused from its cache (weighted at 10%)', value: Math.ceil(Math.min(usage.input, usage.cached) * 0.1) },
   { key: 'cache-write', label: 'Cache writes', detail: 'Input saved to the AI\'s cache for reuse', value: usage.cacheWrite },
   { key: 'output', label: 'Output', detail: 'What the AI wrote, including any thinking', value: usage.output, always: true },
@@ -196,7 +196,7 @@ export default function ChatTokenUsage() {
           </dl>
 
           <p className="token-usage-note">
-            Every request sends your code and Zero Code&rsquo; instructions along, so input is usually most of it.
+            Every request sends your code and AI Code Zero&rsquo; instructions along, so input is usually most of it.
             This is an estimate, not a bill. Check your AI provider&rsquo;s usage or billing page for what you actually pay.
           </p>
         </div>,

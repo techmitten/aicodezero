@@ -122,7 +122,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
         <ArrowUpCircle size={18} className="text-brand shrink-0 mt-0.5" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-slate-900">
-            {ready ? 'Update ready' : `Zero Code ${update.version} is available`}
+            {ready ? 'Update ready' : `AI Code Zero ${update.version} is available`}
           </p>
           {deb ? (
             <div className="mt-0.5">
@@ -131,11 +131,11 @@ export default function UpdateNotice({ aboveOverlay = false }) {
           ) : (
           <p className="mt-0.5 text-xs text-slate-600 leading-snug">
             {ready
-              ? `Zero Code ${update.version} has downloaded. Restart to use it now, or it installs the next time you close Zero Code.`
+              ? `AI Code Zero ${update.version} has downloaded. Restart to use it now, or it installs the next time you close AI Code Zero.`
               : update.store === 'microsoft'
                   ? 'Open the Microsoft Store to check for the update. It may take a little longer to appear while Microsoft approves it.'
                   : update.snap
-                  ? 'Close Zero Code, then update it in App Center. Ubuntu also checks for updates automatically.'
+                  ? 'Close AI Code Zero, then update it in App Center. Ubuntu also checks for updates automatically.'
                   : isDesktop
                   ? 'Download the new installer and install it over this version. Your projects stay where they are.'
                   : 'See what changed, and how to update your copy.'}
@@ -143,7 +143,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
           )}
           {installFailed && (
             <p className="mt-1.5 text-xs text-red-600 leading-snug">
-              The update couldn't start. Close Zero Code to install it, or download the new installer from the releases page.
+              The update couldn't start. Close AI Code Zero to install it, or download the new installer from the releases page.
             </p>
           )}
           {!deb && (
@@ -192,7 +192,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
       </div>
       {confirmUrl && createPortal(
         <ConfirmModal
-          title="Close Zero Code to update?"
+          title="Close AI Code Zero to update?"
           onClose={() => setConfirmUrl(null)}
           onConfirm={confirmAndClose}
           confirmLabel="OK"
@@ -200,7 +200,7 @@ export default function UpdateNotice({ aboveOverlay = false }) {
           zIndex={aboveOverlay ? 1250 : 1100}
         >
           <p className="text-sm text-slate-600 leading-relaxed">
-            Zero Code will automatically close so that the update runs properly.
+            AI Code Zero will automatically close so that the update runs properly.
           </p>
         </ConfirmModal>,
         document.body,

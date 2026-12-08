@@ -1,4 +1,4 @@
-// APPBLIPS_* settings from before the Zero Code rename keep working.
+// APPBLIPS_* settings from before the AI Code Zero rename keep working.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { withLegacyEnv } from '../electron/server/legacyEnv.js';

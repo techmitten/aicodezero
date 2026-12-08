@@ -14,13 +14,6 @@ import ChatModeToggle from './ChatModeToggle';
 // Screen readers get the whole sentence once.
 const VOICE_READY_HANDOFF_MS = 2400;
 
-const HOME_PLACEHOLDERS = {
-  website: 'Describe your website idea…',
-  game: 'Describe your game idea…',
-  app: 'Describe your app idea…',
-  agent: 'Describe your task…',
-};
-
 function VoiceReadyLabel() {
   const [showHint, setShowHint] = useState(false);
   useEffect(() => {
@@ -354,8 +347,10 @@ export default function PromptInput({
           placeholder={
             isClarifying
               ? "Type your answer…"
+              // Before the first message (the home page) every studio and
+              // mode shares one short line, so switching changes nothing.
               : !isChatActive
-                ? (HOME_PLACEHOLDERS[studioMode] || 'Describe your idea…')
+                ? "Describe your idea…"
                 : chatMode === 'ask'
                   ? `Ask about your ${noun.toLowerCase()}…`
                   : `Describe a change to your ${noun.toLowerCase()}…`
@@ -497,7 +492,7 @@ export default function PromptInput({
           confirmClass="brand-fill-text rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
         >
           <p className="text-sm text-slate-600 leading-relaxed">
-            Voice input uses Whisper, an open-source speech recognition model, to turn your speech into text. To use it, Zero Code needs to download the model from Hugging Face. This happens only once.
+            Voice input uses Whisper, an open-source speech recognition model, to turn your speech into text. To use it, AI Code Zero needs to download the model from Hugging Face. This happens only once.
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
             After the download, your recordings are transcribed on this device and are never uploaded.

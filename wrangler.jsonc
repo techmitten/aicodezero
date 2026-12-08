@@ -6,7 +6,7 @@
 // and Docker don't use any of this.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // legacy AppBlips id: the Worker and D1 names predate the Zero Code
+  // legacy AppBlips id: the Worker and D1 names predate the AI Code Zero
   // rename; renaming would create a new Worker. Custom domains
   // (web.aicodezero.com, and web.appblips.com for already-shipped desktop and
   // Android builds) are set in the dashboard, not here.

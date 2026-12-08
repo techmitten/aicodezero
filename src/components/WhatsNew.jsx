@@ -60,7 +60,7 @@ const UPDATES = [
     category: 'App Store',
     Icon: Store,
     title: 'Browse, install and review apps in the App Store.',
-    description: 'Open App Store from the side rail to discover apps and games built with Zero Code. Filter by category, read and leave star ratings and reviews, install apps directly to your device, or submit your own published project to be featured.',
+    description: 'Open App Store from the side rail to discover apps and games built with AI Code Zero. Filter by category, read and leave star ratings and reviews, install apps directly to your device, or submit your own published project to be featured.',
     highlights: ['Filter & search community apps', 'Ratings & reviews', 'One-click install & project submissions'],
   },
   {
@@ -110,8 +110,8 @@ const UPDATES = [
     category: 'Privacy & BYOK',
     Icon: KeyRound,
     title: 'Own API keys go straight to the provider.',
-    description: 'When using your own API key in the browser version, chat requests now travel directly from your browser to the AI provider instead of passing through the Zero Code server.',
-    highlights: ['Direct browser-to-provider requests', 'No Zero Code proxy for your own keys'],
+    description: 'When using your own API key in the browser version, chat requests now travel directly from your browser to the AI provider instead of passing through the AI Code Zero server.',
+    highlights: ['Direct browser-to-provider requests', 'No AI Code Zero proxy for your own keys'],
     href: `${DOCS_URL}ai-providers`,
     label: 'Explore AI providers',
   },
@@ -146,7 +146,7 @@ const UPDATES = [
     category: 'Community',
     Icon: Users,
     title: 'Made something? Let’s see it.',
-    description: 'Explore community-built websites and games in Zero Code. Join us on Discord to share your creations, swap ideas and help shape what comes next.',
+    description: 'Explore community-built websites and games in AI Code Zero. Join us on Discord to share your creations, swap ideas and help shape what comes next.',
     href: DISCORD_URL,
     label: 'Join the conversation',
   },
@@ -159,7 +159,7 @@ export default function WhatsNew({ onBack }) {
         <ArrowLeft size={16} aria-hidden="true" /> Back
       </button>
       <header className="whats-new-header">
-        <span className="studio-eyebrow"><span className="studio-eyebrow-dot" aria-hidden="true" /> The Zero Code bulletin</span>
+        <span className="studio-eyebrow"><span className="studio-eyebrow-dot" aria-hidden="true" /> The AI Code Zero bulletin</span>
         <h1 id="whats-new-title" className="studio-text-strong">What’s <span>new.</span></h1>
         <p className="studio-text-muted">Fresh updates, announcements and ideas for your next build.</p>
       </header>

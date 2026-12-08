@@ -2,7 +2,7 @@
 // (electron/server/unsplashApi.js). When the server has an Unsplash key, the
 // build agent gets a find_photos tool and picks real photos from Unsplash
 // instead of writing image addresses from memory. Searches go through the
-// server, which signs them with the host's key; nobody using Zero Code needs
+// server, which signs them with the host's key; nobody using AI Code Zero needs
 // an Unsplash account.
 //
 // Whether it is available is asked once when the app starts
@@ -29,7 +29,7 @@ async function call(path, body, { signal = null } = {}) {
     });
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
-    return { error: 'Couldn’t reach Zero Code’s photo library. Try again.' };
+    return { error: 'Couldn’t reach AI Code Zero’s photo library. Try again.' };
   }
   try {
     return await response.json();

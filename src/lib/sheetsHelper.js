@@ -1,8 +1,8 @@
-// Google Sheets as a small shared database for the sites Zero Code builds
-// (Settings → Extensions → Google Sheets). No Zero Code server is involved:
+// Google Sheets as a small shared database for the sites AI Code Zero builds
+// (Settings → Extensions → Google Sheets). No AI Code Zero server is involved:
 //  - The user pastes SHEETS_SCRIPT into their own Google Sheet (Extensions →
 //    Apps Script) and deploys it as a web app that runs as them and that
-//    anyone can call. They paste its /exec URL into Zero Code.
+//    anyone can call. They paste its /exec URL into AI Code Zero.
 //  - The AI only writes calls to window.SheetDB. Like the Pollinations helper,
 //    it is added at preview/export time and never stored in `files`, so the
 //    request code (and its CORS workaround) is always this exact code and the
@@ -27,10 +27,10 @@ export const SHEETS_SCRIPT_VERSION = 1;
 
 // The Apps Script the user pastes into their Sheet. Plain ES5-style JS so it
 // also runs in the tests (testing/testSheets.js) with a mocked Google API.
-export const SHEETS_SCRIPT = `// Zero Code Google Sheets database (version ${SHEETS_SCRIPT_VERSION}).
+export const SHEETS_SCRIPT = `// AI Code Zero Google Sheets database (version ${SHEETS_SCRIPT_VERSION}).
 // In your Google Sheet, open the Extensions menu > Apps Script, replace what is there with all of this, and press Ctrl+S (Cmd+S on a Mac).
 // Then click Deploy > New deployment > Web app, set "Execute as" to Me and
-// "Who has access" to Anyone, click Deploy, and copy the Web app URL into Zero Code.
+// "Who has access" to Anyone, click Deploy, and copy the Web app URL into AI Code Zero.
 //
 // That's all: you don't need to open this Sheet again. Your sites save to it and
 // show what's in it. Visitors can only ADD entries and READ them. Details whose

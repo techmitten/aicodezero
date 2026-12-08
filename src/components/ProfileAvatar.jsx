@@ -3,7 +3,7 @@ import { Bird, Bot, Cat, Dog, Fish, Gamepad2, Ghost, Panda, Pizza, Rabbit, Rocke
 // Icons rather than emoji: emoji depend on the system font (some Linux
 // installs have no colour emoji at all), these look the same everywhere.
 const AVATARS = {
-  rocket: { Icon: Rocket, color: '#FD1324' },
+  rocket: { Icon: Rocket, color: '#ec6452' },
   cat: { Icon: Cat, color: '#f59e0b' },
   dog: { Icon: Dog, color: '#a16207' },
   panda: { Icon: Panda, color: '#475569' },

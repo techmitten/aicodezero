@@ -34,12 +34,12 @@ try {
     let page = await context.newPage();
     await page.goto(url);
     await expect(page.locator('.hero-stage-first')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^Build an? / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
     assert.ok(await page.evaluate(() => localStorage.getItem('orion-pending-job')), 'Cold start preserves interrupted work');
 
     if (pendingProjectId) {
       await page.reload();
-      await expect(page.getByRole('heading', { name: /^Build an? / })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
     }
 
     // The rail starts folded to icons, so Saved projects opens the Saved
@@ -62,7 +62,7 @@ try {
     await page.close();
     page = await context.newPage();
     await page.goto(url);
-    await expect(page.getByRole('heading', { name: /^Build an? / })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Let's build an? / })).toBeVisible();
     if (!pendingProjectId) {
       // A reload while a draft build was interrupted still recovers its studio.
       await page.evaluate(() => {

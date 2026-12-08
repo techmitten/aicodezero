@@ -78,7 +78,7 @@ export const USER_PROVIDER_OPTIONS = USER_PROVIDER_IDS.map((id) => ({
 export const providerLabel = (id) => PROVIDERS[id]?.label || id;
 
 // OpenRouter lists models sold as uncensored (Venice's "Uncensored", the
-// "abliterated" fine-tunes that have their refusals stripped out). Zero Code
+// "abliterated" fine-tunes that have their refusals stripped out). AI Code Zero
 // doesn't offer them: they're hidden from the model list and refused if typed
 // in by hand. Matched on the model's id and name only; descriptions mention
 // other models and words like "uncensored" in passing.
@@ -89,7 +89,7 @@ export const isOpenRouter = (provider) => {
   if (provider?.id === 'openrouter') return true;
   try { return /(^|\.)openrouter\.ai$/i.test(new URL(provider?.baseUrl).hostname); } catch { return false; }
 };
-export const UNCENSORED_ERROR = 'Uncensored models are not available in Zero Code. Choose a different model.';
+export const UNCENSORED_ERROR = 'Uncensored models are not available in AI Code Zero. Choose a different model.';
 
 const MAX_USER_KEY_LENGTH = 512;
 const MAX_USER_MODEL_LENGTH = 200;

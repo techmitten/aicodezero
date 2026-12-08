@@ -45,7 +45,7 @@ const call = async (path, options, tokens, fetch) => {
 
 const jsonResponse = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-test('sign-in: device code with Zero Code’s App Key, polls, then saves the key and account name', async () => {
+test('sign-in: device code with AI Code Zero’s App Key, polls, then saves the key and account name', async () => {
   const tokens = memoryTokens();
   const seen = [];
   let polls = 0;
@@ -336,7 +336,7 @@ test('site key chosen but not added: AI calls fail with the friendly message and
   await assert.rejects(spent.chat([]), (err) => err.code === 'unavailable');
 });
 
-test('visitor mode: connect runs the device flow with Zero Code’s App Key and stores the visitor’s key', async () => {
+test('visitor mode: connect runs the device flow with AI Code Zero’s App Key and stores the visitor’s key', async () => {
   const html = injectPollinationsHelper('<head></head><script>Pollinations.chat()</script>', { visitors: true });
   const bodies = [];
   let chatAuth;
@@ -348,7 +348,7 @@ test('visitor mode: connect runs the device flow with Zero Code’s App Key and 
     return jsonResponse({ choices: [{ message: { content: 'ok' } }] });
   });
   assert.equal(helper.isConnected(), false);
-  // Visitors are told about Zero Code's fee where they connect.
+  // Visitors are told about AI Code Zero's fee where they connect.
   assert.ok(html.includes(POLLINATIONS_VISITOR_FEE_NOTE) === POLLINATIONS_EARNINGS);
   let shown;
   await helper.connect((info) => { shown = info; });

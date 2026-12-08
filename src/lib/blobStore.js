@@ -46,7 +46,7 @@ function dropDb(db) {
 function openDb() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
-      // legacy AppBlips id: kept so stored images survive the Zero Code rename.
+      // legacy AppBlips id: kept so stored images survive the AI Code Zero rename.
       const request = indexedDB.open('appblips-blobs', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('blobs');
       request.onsuccess = () => {

@@ -1,25 +1,25 @@
 // The parent side of Puter in the preview (puterHelper.js has the frame side).
 // The preview frame can't run Puter.js (opaque origin), so its stand-in
 // `puter` posts each call here, and this runs it with real Puter.js loaded in
-// Zero Code's own page, signed in with the builder's Puter account.
+// AI Code Zero's own page, signed in with the builder's Puter account.
 //
 // The calls come from generated code, so they are untrusted:
 //  - only the methods in HANDLERS run, with their arguments checked;
-//  - every preview shares Zero Code's one Puter app, so each project gets its
+//  - every preview shares AI Code Zero's one Puter app, so each project gets its
 //    own corner of it: key-value keys are prefixed with the project and files
 //    live under a folder of the project's own. A page can't name a key or a
 //    path outside it, so one project never sees another's data;
 //  - sign-in is never started by the page: the first call asks the builder in
-//    a Zero Code dialog, whose button opens Puter's popup (a click, so the
+//    an AI Code Zero dialog, whose button opens Puter's popup (a click, so the
 //    browser doesn't block it). A page can't sign the builder out.
 // Nothing secret goes back to the frame: Puter's session token stays with
 // Puter.js in this page. The page only gets the account's user name.
 //
-// Puter.js is a third-party script in Zero Code's page, so it is loaded only
+// Puter.js is a third-party script in AI Code Zero's page, so it is loaded only
 // when the Puter extension is on and a preview (or its Settings page) uses it.
 import { PUTER_SCRIPT_URL } from './puterHelper.js';
 
-// legacy AppBlips id: kept so Puter preview data survive the Zero Code rename.
+// legacy AppBlips id: kept so Puter preview data survive the AI Code Zero rename.
 const KV_PREFIX = (project) => `appblips:${project}:`;
 const FS_ROOT = (project) => `appblips-previews/${project}`;
 const MAX_KEY = 1024;
@@ -35,9 +35,9 @@ export class PuterError extends Error {
 const FRIENDLY = {
   insufficient_funds: 'Your Puter account has used up its free allowance for now.',
   too_many_requests: 'Puter is busy. Try again in a moment.',
-  popup_blocked: 'Your browser blocked Puter’s sign-in window. Allow pop-ups for Zero Code and try again.',
+  popup_blocked: 'Your browser blocked Puter’s sign-in window. Allow pop-ups for AI Code Zero and try again.',
   auth_window_closed: 'The Puter sign-in window was closed before signing in.',
-  unsupported_origin: 'Puter doesn’t work in this version of Zero Code yet. Your published site still works.',
+  unsupported_origin: 'Puter doesn’t work in this version of AI Code Zero yet. Your published site still works.',
   storage_limit_reached: 'Your Puter storage is full.',
   subject_does_not_exist: 'That file or folder doesn’t exist.',
   item_with_same_name_exists: 'A file or folder with that name already exists.',
@@ -144,7 +144,7 @@ const HANDLERS = {
   },
 
   'kv.set': async (puter, [key, value, extra], { project }) => {
-    if (Array.isArray(key)) throw invalid('Set one key at a time in Zero Code’s preview.');
+    if (Array.isArray(key)) throw invalid('Set one key at a time in AI Code Zero’s preview.');
     return plain(await puter.kv.set(KV_PREFIX(project) + checkKey(key), value, extra));
   },
   'kv.get': async (puter, [key], { project }) => {
@@ -303,7 +303,7 @@ export const createPuterHost = ({ loadPuter = browserLoader() } = {}) => {
   // PuterError. `onChunk` receives the parts of a streamed chat.
   const handleCall = async ({ projectId, method, args, onChunk = () => {} }) => {
     const handler = Object.prototype.hasOwnProperty.call(HANDLERS, method) ? HANDLERS[method] : null;
-    if (!handler) throw new PuterError('unsupported', `puter.${String(method).slice(0, 40)} isn’t available in Zero Code’s preview.`);
+    if (!handler) throw new PuterError('unsupported', `puter.${String(method).slice(0, 40)} isn’t available in AI Code Zero’s preview.`);
     if (!Array.isArray(args) || args.length > 4) throw invalid('Too many arguments.');
     try {
       const p = await load();

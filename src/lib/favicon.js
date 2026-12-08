@@ -47,7 +47,7 @@ export async function makeFavicon(file) {
   try {
     loaded = await loadImage(file);
   } catch {
-    throw new Error('That file isn’t an image Zero Code can read. Try a PNG or JPEG.');
+    throw new Error('That file isn’t an image AI Code Zero can read. Try a PNG or JPEG.');
   }
   try {
     const url = draw(loaded.image, SIZE);
@@ -57,7 +57,7 @@ export async function makeFavicon(file) {
   }
 }
 
-// The Zero Code icon (public/apple-touch-icon.png, 180px), used for a site
+// The AI Code Zero icon (public/apple-touch-icon.png, 180px), used for a site
 // whose owner picked no icon of their own. '' if it can't be fetched, which
 // publishes the site without an icon like before.
 export async function defaultFaviconBase64() {

@@ -1,6 +1,6 @@
 /* Mintlify loads every .css file in the docs root on every page. */
 
-/* The Zero Code wordmark has no descenders, so at Mintlify's default
+/* The AI Code Zero wordmark has no descenders, so at Mintlify's default
    logo height (h-6, 24px) its capitals fill the whole box and it reads
    too large next to the navbar. */
 img.nav-logo {

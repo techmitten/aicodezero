@@ -150,8 +150,8 @@ function ProviderSelect({ options, value, onChange, invalid }) {
 function NeedKeyModal({ providerLabel, onClose }) {
   // No label = no provider chosen yet.
   const copy = providerLabel
-    ? { title: 'Add your API key first', text: `Zero Code gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
-    : { title: 'Choose a provider first', text: 'Zero Code gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
+    ? { title: 'Add your API key first', text: `AI Code Zero gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
+    : { title: 'Choose a provider first', text: 'AI Code Zero gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
   return createPortal(
     <Modal
       zIndex={1200}
@@ -299,7 +299,7 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
 // are hosted online and aren't affected.
 function StoragePanel({ formRef, onSubmit }) {
   const points = [
-    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside Zero Code on this device, not as files on your computer, and not on Zero Code’s servers.' },
+    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside AI Code Zero on this device, not as files on your computer, and not on AI Code Zero’s servers.' },
     { icon: Trash2, title: 'Clearing browser data deletes them', text: 'Clearing your cache, cookies, or site data, using a private window, or switching browsers or devices will remove your projects.' },
     { icon: Globe, title: 'Published sites stay online', text: 'Anything you publish is hosted online, so clearing your browser won’t take it down.' },
     { icon: Download, title: 'Keep a backup', text: 'Use Settings → Data → Export all projects to save a backup file you can import later.' },
@@ -315,7 +315,7 @@ function StoragePanel({ formRef, onSubmit }) {
         ))}
       </ul>
       <p className="onboarding-key-help">
-        Zero Code is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
+        AI Code Zero is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
       </p>
     </form>
   );
@@ -350,7 +350,7 @@ function VercelMark() {
 }
 
 // Browser version only, after the profile. Where both Google Drive backup
-// (lib/googleDrive) and Zero Code accounts (Clerk) are set up, one
+// (lib/googleDrive) and AI Code Zero accounts (Clerk) are set up, one
 // "Continue with Google" does both: Clerk's Google sign-in, then (on its own,
 // back on this slide) Google's screen to allow drive.file for that same
 // account, and Drive sync takes its token from the account
@@ -618,13 +618,13 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
               <span className="onboarding-google-step">{driveConnected ? <Check size={15} aria-label="Done" /> : <CloudUpload size={15} aria-hidden="true" />}</span>
               <span>
                 <strong>Backs up your projects to Google Drive</strong>
-                <span>Saves to a private “Zero Code” folder — the app only sees files it creates.</span>
+                <span>Saves to a private “AI Code Zero” folder — the app only sees files it creates.</span>
               </span>
             </li>
             <li className={auth.isSignedIn ? 'is-done' : ''}>
               <span className="onboarding-google-step">{auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <UserRound size={15} aria-hidden="true" />}</span>
               <span>
-                <strong>Creates your Zero Code account</strong>
+                <strong>Creates your AI Code Zero account</strong>
                 <span>Unlocks Live Agent (private cloud sandbox), App Store reviews, and instant profile setup.</span>
               </span>
             </li>
@@ -684,7 +684,7 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
               </strong>
               <small>
                 {auth.isSignedIn
-                  ? (auth.userEmail || auth.userName || 'Your Zero Code account is ready')
+                  ? (auth.userEmail || auth.userName || 'Your AI Code Zero account is ready')
                   : 'One click, no new password — totally optional'}
               </small>
             </span>
@@ -753,7 +753,7 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition: a greeting, the
-// headline, and two static visual cards showing what Zero Code can build.
+// headline, and two static visual cards showing what AI Code Zero can build.
 const WELCOME_SHOWCASE = [
   {
     src: '/onboarding-studio.jpg',
@@ -772,7 +772,7 @@ const WELCOME_SHOWCASE = [
 function WelcomeHero({ formRef, titleRef, onSubmit }) {
   return (
     <form ref={formRef} className="welcome-hero" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      <p className="welcome-greeting">Welcome to Zero Code</p>
+      <p className="welcome-greeting">Welcome to AI Code Zero</p>
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
         <span>Idea to Production</span> <span>In a Few Minutes</span>
       </h1>
@@ -806,7 +806,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit }) {
 // Privacy Policy, agreed to with the "I agree" button before continuing.
 function TermsPanel({ formRef, onSubmit }) {
   const documents = [
-    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using Zero Code and the projects you build with it.' },
+    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using AI Code Zero and the projects you build with it.' },
     { icon: ShieldCheck, title: 'Privacy Policy', href: PRIVACY_URL, text: 'What information is collected, how it is used, and the choices you have.' },
   ];
   return (
@@ -1066,7 +1066,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     keepProfile();
     setStep(hasStorage ? 'storage' : 'ai');
   };
-  // After the theme (web only): the optional Google Drive and Zero Code
+  // After the theme (web only): the optional Google Drive and AI Code Zero
   // sign-ins, which also explain browser storage. Signing in (Google or
   // GitHub) gives the name and photo, so the profile slide only follows for
   // someone who stays signed out. Where neither is set up, the profile and
@@ -1197,8 +1197,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}>
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
-            <img src="/aicodezero-logo-dark.svg" alt="Zero Code" width={527} height={112} className="onboarding-wordmark-dark" />
-            <img src="/aicodezero-logo-light.svg" alt="Zero Code" width={527} height={112} className="onboarding-wordmark-light" />
+            <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
+            <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
           </div>
           <div className="onboarding-topbar-actions">
             {onToggleTheme && (
@@ -1260,8 +1260,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             )}
             {isTerms ? (
               <p>{termsOnly
-                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using Zero Code.'
-                : 'Please review how Zero Code works and how your data is handled before you continue.'}</p>
+                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
+                : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
             ) : isTheme ? (
               <p>Pick the look you like. You can switch any time with the sun and moon button.</p>
             ) : isProfile ? (
@@ -1269,10 +1269,10 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 ? 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat. Then choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
                 : 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat.'}</p>
             ) : isStorage ? (
-              <p>Before you start, here is how saving works in the web version of Zero Code.</p>
+              <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
             ) : isAccounts ? (
               <p>{showDrive && auth.enabled
-                ? 'Right now your projects are saved only in this browser. Sign in with Google once to back them up to your Drive and get a Zero Code account.'
+                ? 'Right now your projects are saved only in this browser. Sign in with Google once to back them up to your Drive and get an AI Code Zero account.'
                 : showDrive
                   ? 'Back up your projects to your Google Drive so you never lose them. Optional.'
                   : 'Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.'}</p>

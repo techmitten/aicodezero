@@ -59,7 +59,7 @@ function guarded(handler) {
 
 // Runs the desktop app's LLM proxy handler (electron/server/chatProxy.js) as
 // dev-server middleware, so the renderer can be developed in a browser with
-// hot-reload. This is for working on Zero Code itself; to run a copy in a
+// hot-reload. This is for working on AI Code Zero itself; to run a copy in a
 // browser, use server.js (npm start, or Docker). Reads a local .env with no
 // prefix filter (UNSPLASH_ACCESS_KEY, …): these never reach the client bundle
 // since they aren't VITE_-prefixed and are only read here, in Node config
@@ -199,7 +199,7 @@ function llmProxyDevMiddleware(mode) {
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // Content checks with the .env's own OPENAI_MODERATION_API_KEY, never
-      // Zero Code's hosted check. The key is optional: without one nothing is
+      // AI Code Zero's hosted check. The key is optional: without one nothing is
       // checked (moderationApi.js).
       const handleModerationApi = createSelfHostedModerationApi()
       server.middlewares.use('/api/moderation', guarded(async (req, res) => {

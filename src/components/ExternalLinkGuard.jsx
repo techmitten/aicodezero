@@ -4,7 +4,7 @@ import ConfirmModal from './ConfirmModal';
 import { PRIMARY_BUTTON } from './SettingControls';
 import { confirmExternal, hostOf, isExternalUrl, openExternalNow, setExternalListener } from '../lib/externalLinks';
 
-// Mounted once. Shows the "this leaves Zero Code" dialog for every request
+// Mounted once. Shows the "this leaves AI Code Zero" dialog for every request
 // made through confirmExternal, and catches any other click on a link to
 // another website so no external link opens without it.
 export default function ExternalLinkGuard() {
@@ -41,7 +41,7 @@ export default function ExternalLinkGuard() {
   return (
     <ConfirmModal
       title={`Open ${info.site || host || 'this website'}?`}
-      subtitle="This leaves Zero Code"
+      subtitle="This leaves AI Code Zero"
       onClose={close}
       onConfirm={confirm}
       confirmLabel="Continue"

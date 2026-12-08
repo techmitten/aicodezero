@@ -1,4 +1,4 @@
-# Run Zero Code in your browser with: docker compose up -d
+# Run AI Code Zero in your browser with: docker compose up -d
 # Then open http://localhost:3000 (or the port you set as AICODEZERO_PORT).
 services:
   aicodezero:
@@ -6,7 +6,7 @@ services:
       context: .
     image: aicodezero:local
     ports:
-      # 127.0.0.1 keeps Zero Code on this computer. It has no sign-in, so
+      # 127.0.0.1 keeps AI Code Zero on this computer. It has no sign-in, so
       # anyone who can reach it can spend your API key: keep this prefix.
       - "127.0.0.1:${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}:3000"
     environment:

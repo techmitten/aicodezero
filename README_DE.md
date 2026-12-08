@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg" />
-    <img src=".github/readme/lockup-light.svg" alt="Zero Code — Text-zu-App- und Website-Generator" width="440" />
-  </picture>
+  <img src=".github/readme/logo.png" alt="AI Code Zero — Text-zu-App- und Website-Generator" width="440" />
 </p>
 
 <p align="center">
@@ -33,13 +30,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-Mit **Zero Code** kann jeder funktionsfähige Apps, Websites und 3D-Spiele aus Beschreibungen in natürlicher Sprache erstellen – ganz ohne Programmierkenntnisse, aber mit vollem Zugriff auf den Quellcode, wann immer du ihn brauchst.
+Mit **AI Code Zero** kann jeder funktionsfähige Apps, Websites und 3D-Spiele aus Beschreibungen in natürlicher Sprache erstellen – ganz ohne Programmierkenntnisse, aber mit vollem Zugriff auf den Quellcode, wann immer du ihn brauchst.
 
 Führe es lokal mit deinem eigenen API-Schlüssel aus (Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter). Es gibt keinen Vendor-Lock-in: Der generierte Code gehört immer dir.
 
 ## Live-Demo
 
-Probiere Zero Code direkt in deinem Browser unter **[web.aicodezero.com](https://web.aicodezero.com/)** aus.
+Probiere AI Code Zero direkt in deinem Browser unter **[web.aicodezero.com](https://web.aicodezero.com/)** aus.
 
 Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speichern und ein verschlüsselter Schlüsselspeicher über den OS-Schlüsselbund) lade oben die Desktop-App herunter oder starte deine eigene Instanz mit `npm start` oder Docker.
 
@@ -62,7 +59,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 
 ### Agent
 - **Ein Assistent mit eigenem Computer** — Wähle auf der Startseite **Agent**, um mit einem Assistenten zu chatten, der auf einem privaten Linux-Computer Code ausführt, Pakete installiert und mit Dateien arbeitet. Was er erstellt, lädst du im Dateien-Bereich herunter.
-- **Eigener KI-Schlüssel, private Cloud-Sandbox** — Melde dich mit einem Zero Code-Konto an und nutze deinen eigenen KI-Anbieter aus **Settings → AI**. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 5 Minuten Inaktivität. [Mehr erfahren](https://docs.aicodezero.com/features/agent).
+- **Eigener KI-Schlüssel, private Cloud-Sandbox** — Melde dich mit einem AI Code Zero-Konto an und nutze deinen eigenen KI-Anbieter aus **Settings → AI**. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 5 Minuten Inaktivität. [Mehr erfahren](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Veröffentlichung
 - **Flexibler Export** — Lade jedes Projekt als eigenständige Einzeldatei-HTML herunter oder exportiere App-Studio-Projekte als vollständige React-+-Vite-Codebasis.
@@ -77,7 +74,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ### 1. Desktop-App (Windows, Linux, macOS)
 - **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/aicodezero/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
 - **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** herunter.
-- **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[Zero Code Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.aicodezero.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
+- **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[AI Code Zero Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.aicodezero.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
 
 > **Erster Start:** Wähle einen Ordner für deine Projekte aus und gib anschließend einen API-Schlüssel ein (verschlüsselt über den Schlüsselbund deines Betriebssystems).
 
@@ -126,9 +123,9 @@ scripts/             # Build-Skripte, einschließlich des Herunterladens des Whi
 
 ```
 
-## Zero Code unterstützen
+## AI Code Zero unterstützen
 
-Wenn dir Zero Code gefällt, hilft ein Upvote auf Product Hunt oder ein Stern auf GitHub dabei, dass noch mehr Menschen das Projekt entdecken – und ein Trinkgeld auf Ko-fi unterstützt die Weiterentwicklung.
+Wenn dir AI Code Zero gefällt, hilft ein Upvote auf Product Hunt oder ein Stern auf GitHub dabei, dass noch mehr Menschen das Projekt entdecken – und ein Trinkgeld auf Ko-fi unterstützt die Weiterentwicklung.
 
 ## Lizenz
 

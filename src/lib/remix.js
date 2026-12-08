@@ -1,7 +1,7 @@
-// "Remix on Zero Code" widget and manifest helpers for published sites.
+// "Remix on AI Code Zero" widget and manifest helpers for published sites.
 // When enabled in PublishDialog (on by default), published sites include:
 //   1. `aicodezero-remix.json` — clean project metadata and HTML pages.
-//   2. A floating "Remix on Zero Code" widget that opens a copy of the
+//   2. A floating "Remix on AI Code Zero" widget that opens a copy of the
 //      project in the web version (`https://web.aicodezero.com/?remix=...`).
 
 export const REMIX_MANIFEST_PATH = 'aicodezero-remix.json';
@@ -12,7 +12,7 @@ export const REMIX_WIDGET_ID = 'aicodezero-remix-widget';
 const VALID_STUDIO_MODES = new Set(['app', 'website', 'game']);
 
 /**
- * Builds the JSON manifest uploaded alongside a published site so Zero Code
+ * Builds the JSON manifest uploaded alongside a published site so AI Code Zero
  * can fetch a clean copy of the project for remixing.
  */
 export function buildRemixManifest({ projectName, studioMode, files }) {
@@ -67,12 +67,12 @@ export function parseRemixUrl(input) {
 
 /**
  * Builds the self-contained HTML/CSS/JS snippet for the floating
- * "Remix on Zero Code" widget.
+ * "Remix on AI Code Zero" widget.
  */
 export function buildRemixWidgetHtml({ fallbackOrigin = '' } = {}) {
   const safeOrigin = JSON.stringify(fallbackOrigin || '');
   const safeWebUrl = JSON.stringify(REMIX_WEB_URL);
-  return `<!-- Zero Code Remix Widget -->
+  return `<!-- AI Code Zero Remix Widget -->
 <style>
 #${REMIX_WIDGET_ID} {
   position: fixed;
@@ -119,11 +119,11 @@ export function buildRemixWidgetHtml({ fallbackOrigin = '' } = {}) {
   color: #f87171;
 }
 </style>
-<button id="${REMIX_WIDGET_ID}" type="button" aria-label="Remix on Zero Code">
+<button id="${REMIX_WIDGET_ID}" type="button" aria-label="Remix on AI Code Zero">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
   </svg>
-  <span>Remix on Zero Code</span>
+  <span>Remix on AI Code Zero</span>
 </button>
 <script>
 (function () {
@@ -140,11 +140,11 @@ export function buildRemixWidgetHtml({ fallbackOrigin = '' } = {}) {
   });
 })();
 </script>
-<!-- End Zero Code Remix Widget -->`;
+<!-- End AI Code Zero Remix Widget -->`;
 }
 
 /**
- * Injects the "Remix on Zero Code" widget into an HTML document.
+ * Injects the "Remix on AI Code Zero" widget into an HTML document.
  */
 export function injectRemixWidget(html, options = {}) {
   if (!html || typeof html !== 'string') return html;

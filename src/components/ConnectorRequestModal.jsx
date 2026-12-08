@@ -9,7 +9,7 @@ import {
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
 // "Request a connector", opened from the Connectors grid. Sends the request to
-// the Zero Code team (lib/connectorRequest.js). Sits above the Settings modal
+// the AI Code Zero team (lib/connectorRequest.js). Sits above the Settings modal
 // like ConnectorInfoModal, and Escape closes only this dialog.
 export default function ConnectorRequestModal({ onClose }) {
   const [service, setService] = useState('');
@@ -88,7 +88,7 @@ export default function ConnectorRequestModal({ onClose }) {
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
           <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
             <p className="text-xs leading-snug text-slate-600">
-              Tell us which service you&rsquo;d like the AI to wire into your projects. Your request goes to the Zero Code team.
+              Tell us which service you&rsquo;d like the AI to wire into your projects. Your request goes to the AI Code Zero team.
             </p>
             <div className="space-y-1.5">
               <label htmlFor="connector-request-service" className={LABEL_CLASS}>Service</label>

@@ -347,7 +347,7 @@ export default function SettingsModal({
               <SettingRow
                 id="set-updates"
                 title="Check for updates"
-                description={`You're on Zero Code ${CURRENT_VERSION}. Checks for new versions at launch and every hour. The update service sees your IP address.`}
+                description={`You're on AI Code Zero ${CURRENT_VERSION}. Checks for new versions at launch and every hour. The update service sees your IP address.`}
                 details={updateCheck.result ? <UpdateCheckResult result={updateCheck.result} /> : null}
               >
                 <div className="flex items-center gap-3">
@@ -464,7 +464,7 @@ export default function SettingsModal({
         >
           <p className="text-sm text-slate-600 leading-relaxed">
             {pendingLeave.complete
-              ? 'Save the provider, model and API key you entered so Zero Code can use them?'
+              ? 'Save the provider, model and API key you entered so AI Code Zero can use them?'
               : 'The model or API key is still empty. Fill them in and save, or discard your changes.'}
           </p>
         </ConfirmModal>

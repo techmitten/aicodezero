@@ -10,7 +10,7 @@ import {
 
 // Light mode uses the app's blue accents. Dark mode follows the studio picker
 // this opens from: white glass lines on near-black, a white focus ring and the
-// brand red (#FD1324) kept to a few small marks.
+// brand red (#ec6452) kept to a few small marks.
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 const INPUT_CLASS = 'w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-[inset_0_1px_2px_rgb(15_23_42/0.05)] transition-colors hover:border-slate-400/70 focus:border-indigo-500 dark:shadow-none focus:bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-black/40 dark:hover:border-white/20 dark:focus:border-white/40 dark:focus:bg-black/40 dark:focus:ring-white/10';
 
@@ -22,7 +22,7 @@ const LINK_CLASS = 'font-medium text-indigo-600 underline underline-offset-2 hov
 // In dark mode every type shares the picker's look (DARK_TYPE_*).
 const DARK_TYPE_SELECTED = 'dark:border-white/30 dark:bg-white/7 dark:text-white dark:ring-white/10';
 const DARK_TYPE_IDLE = 'dark:border-white/10 dark:hover:border-white/20 dark:hover:bg-white/5';
-const DARK_ICON_SELECTED = 'dark:text-[#FD1324]';
+const DARK_ICON_SELECTED = 'dark:text-[#ec6452]';
 const DARK_ICON_IDLE = 'dark:text-white/50 dark:group-hover:text-white/80';
 const TYPE_STYLES = {
   Idea: {
@@ -52,7 +52,7 @@ const TYPE_STYLES = {
 };
 
 // "Send feedback", opened from the side rail. Sends the message
-// to the Zero Code team (lib/feedback.js). Escape closes only this dialog.
+// to the AI Code Zero team (lib/feedback.js). Escape closes only this dialog.
 export default function FeedbackModal({ onClose }) {
   const [type, setType] = useState('Idea');
   const [message, setMessage] = useState('');
@@ -106,12 +106,12 @@ export default function FeedbackModal({ onClose }) {
       cardClass="w-full max-w-md xl:max-w-lg bg-surface rounded-2xl shadow-xl border border-slate-200 dark:border-white/10 dark:bg-[#0e0e0e] dark:shadow-[0_24px_64px_-16px_rgb(0_0_0/0.9)] overflow-hidden animate-scale-in flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[90vh]"
       cardProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'feedback-title' }}
     >
-      <div className="relative shrink-0 overflow-hidden px-6 py-5 bg-gradient-to-br from-indigo-50/90 via-indigo-50/35 to-transparent dark:from-[#FD1324]/10 dark:via-transparent dark:to-transparent border-b border-indigo-100/80 dark:border-white/10">
+      <div className="relative shrink-0 overflow-hidden px-6 py-5 bg-gradient-to-br from-indigo-50/90 via-indigo-50/35 to-transparent dark:from-[#ec6452]/10 dark:via-transparent dark:to-transparent border-b border-indigo-100/80 dark:border-white/10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1e598f] via-[#3987d0] to-[#FD1324] dark:from-transparent dark:via-[#FD1324] dark:to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#1e598f] via-[#3987d0] to-[#ec6452] dark:from-transparent dark:via-[#ec6452] dark:to-transparent"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#FD1324]/12 dark:bg-[#FD1324]/18 blur-2xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#ec6452]/12 dark:bg-[#ec6452]/18 blur-2xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-8 -bottom-10 h-28 w-28 rounded-full bg-indigo-500/12 dark:bg-white/4 blur-2xl" />
         <div className="relative flex items-center gap-3.5">
           <span className="brand-mark feedback-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white">
@@ -122,7 +122,7 @@ export default function FeedbackModal({ onClose }) {
               Send feedback
             </h2>
             <p className="mt-0.5 text-xs leading-snug text-slate-600">
-              A real person on the Zero Code team reads every message.
+              A real person on the AI Code Zero team reads every message.
             </p>
           </div>
           <ModalCloseButton onClick={onClose} />
@@ -131,7 +131,7 @@ export default function FeedbackModal({ onClose }) {
       {state === 'sent' ? (
         <>
           <div className="flex flex-col items-center px-6 py-10 text-center text-sm leading-relaxed text-slate-700">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 ring-8 ring-emerald-500/10 dark:bg-[#FD1324]/15 dark:text-[#FD1324] dark:ring-[#FD1324]/10 animate-scale-in">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 ring-8 ring-emerald-500/10 dark:bg-[#ec6452]/15 dark:text-[#ec6452] dark:ring-[#ec6452]/10 animate-scale-in">
               <Heart size={28} fill="currentColor" aria-hidden="true" />
             </span>
             <p role="status" className="mt-5 text-base font-semibold text-slate-900">{result}</p>

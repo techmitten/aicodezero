@@ -108,7 +108,7 @@ export const driveSync = {
     await engine.connect(email);
   },
 
-  /** True when the Zero Code account's Google sign-in already allows Drive. */
+  /** True when the AI Code Zero account's Google sign-in already allows Drive. */
   get accountReady() { return hasDriveAccount(); },
 
   /**

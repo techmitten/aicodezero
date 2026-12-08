@@ -174,7 +174,7 @@ let result = await sendShowcaseSubmission({ ...good, consent: false }, { fetchIm
 assert.equal(result.ok, false);
 assert.equal(calls.length, 0);
 
-// A good submission posts trimmed, normalized fields to the Zero Code inbox,
+// A good submission posts trimmed, normalized fields to the AI Code Zero inbox,
 // with the sender's email as the reply-to.
 result = await sendShowcaseSubmission(
   { ...good, description: ` ${'x'.repeat(MAX_DESCRIPTION_LENGTH + 20)} ` },

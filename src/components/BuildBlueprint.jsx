@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Code2, EyeOff, FileCode2 } from 'lucide-react';
 import ThinkingElapsed from './ThinkingElapsed';
 import {
@@ -8,6 +8,62 @@ import {
   buildBlueprintStage as rawStage,
 } from '../lib/buildMessages';
 
+// The AI Code Zero mark draws itself while the build runs: the wave strokes in
+// with the coral dot riding its tip, then unwinds, on a loop. Paths are the
+// ones in public/favicon.svg.
+const LOGO_TILE = 'M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z';
+const LOGO_WAVE = 'M106 296C146 166 206 166 246 252S348 346 382 214';
+const LOGO_DOT = { x: 388, y: 196, r: 46 };
+// The dot is smaller while it rides the stroke, then grows to its logo size.
+const RIDING_DOT_R = 30;
+
+// Draws the mark and then reverses it, on a loop for as long as the build
+// runs. A cosine ping-pong slows to a stop at both ends, so the turn at the
+// top (logo complete) and at the bottom (empty) is seamless. Near the top the
+// dot leaves the stroke's tip and settles into its place in the logo.
+// `visible` restarts the loop when the logo comes back after Show code.
+const LOOP_MS = 3600;
+function useLogoDraw(visible) {
+  const waveRef = useRef(null);
+  const dotRef = useRef(null);
+
+  useEffect(() => {
+    const wave = waveRef.current;
+    const dot = dotRef.current;
+    if (!wave || !dot) return undefined;
+    const length = wave.getTotalLength();
+    wave.style.strokeDasharray = String(length);
+    const place = (drawn) => {
+      wave.style.strokeDashoffset = String(length * (1 - drawn));
+      const tip = wave.getPointAtLength(length * drawn);
+      // 0 while riding the stroke, 1 once settled; eased over the last 12%.
+      const k = Math.min(1, Math.max(0, (drawn - 0.88) / 0.12));
+      const settle = k * k * (3 - 2 * k);
+      dot.setAttribute('cx', String(tip.x + (LOGO_DOT.x - tip.x) * settle));
+      dot.setAttribute('cy', String(tip.y + (LOGO_DOT.y - tip.y) * settle));
+      dot.setAttribute('r', String(RIDING_DOT_R + (LOGO_DOT.r - RIDING_DOT_R) * settle));
+    };
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      place(1);
+      return undefined;
+    }
+    const start = performance.now();
+    let frame = 0;
+    const draw = (now) => {
+      place((1 - Math.cos(((now - start) / LOOP_MS) * 2 * Math.PI)) / 2);
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
+
+  return { waveRef, dotRef };
+}
+
+// Replaces the plain spinner while a build runs: the AI Code Zero logo drawing
+// itself, the current step with a row of progress pips and a quiet footer. The raw code stays one click away
+// (`codeSlot`), since some people like watching it. Presentational only: it
+// reads the stream text through a ref and never touches generatedCode.
 export default function BuildBlueprint({
   isTouch = false,
   isThinking = false,
@@ -47,6 +103,7 @@ export default function BuildBlueprint({
   const stage = isThinking && furthest < CHECKING ? REASONING : furthest;
 
   const fileName = page?.page || 'index.html';
+  const { waveRef, dotRef } = useLogoDraw(!(showCode && codeSlot));
 
   const detail = (index) => {
     if (index !== stage) return null;
@@ -79,7 +136,12 @@ export default function BuildBlueprint({
         </div>
       ) : (
         <div className="build-blueprint-frame" aria-hidden="true">
-          <img className="build-blueprint-logo" src="/favicon.svg" alt="" />
+          <svg className="build-blueprint-logo" viewBox="0 0 512 512">
+            <path className="build-blueprint-logo-tile" d={LOGO_TILE} />
+            <path className="build-blueprint-logo-track" d={LOGO_WAVE} />
+            <path ref={waveRef} className="build-blueprint-logo-wave" d={LOGO_WAVE} />
+            <circle ref={dotRef} className="build-blueprint-logo-dot" cx="106" cy="296" r={RIDING_DOT_R} />
+          </svg>
         </div>
       )}
 

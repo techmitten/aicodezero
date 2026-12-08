@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg" />
-    <img src=".github/readme/lockup-light.svg" alt="Zero Code — Ġeneratur ta' Apps u Siti Web minn Test" width="440" />
-  </picture>
+  <img src=".github/readme/logo.png" alt="AI Code Zero — Ġeneratur ta' Apps u Siti Web minn Test" width="440" />
 </p>
 
 <p align="center">
@@ -33,13 +30,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**Zero Code** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
+**AI Code Zero** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
 
 Ħaddmu lokalment biċ-ċavetta tal-API tiegħek stess (Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter). M'hemm l-ebda dipendenza fuq fornitur wieħed (vendor lock-in): il-kodiċi ġġenerat jibqa' dejjem tiegħek.
 
 ## Demo Live
 
-Ipprova Zero Code fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Ipprova AI Code Zero fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
 
 Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħażna kriptata taċ-ċwievet permezz tal-OS keychain), niżżel l-app tad-desktop hawn fuq jew ħaddem il-kopja tiegħek permezz ta' `npm start` jew Docker.
 
@@ -62,7 +59,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 
 ### Aġent
 - **Assistent bil-Kompjuter Tiegħu** — Agħżel **Agent** fil-paġna ewlenija biex titkellem ma' assistent li jħaddem kodiċi, jinstalla pakketti u jaħdem bil-fajls fuq kompjuter Linux privat. Niżżel dak li jagħmel mill-pannell tal-Fajls.
-- **Iċ-Ċavetta tal-AI Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'kont ta' Zero Code u uża l-fornitur tal-AI tiegħek stess minn **Settings → AI**. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 5 minuti bla użu. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
+- **Iċ-Ċavetta tal-AI Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'kont ta' AI Code Zero u uża l-fornitur tal-AI tiegħek stess minn **Settings → AI**. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 5 minuti bla użu. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.
@@ -77,7 +74,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ### 1. App tad-Desktop (Windows, Linux, macOS)
 - **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
 - **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' Zero Code fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.aicodezero.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
+- **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' AI Code Zero fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.aicodezero.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
 
 > **L-ewwel darba li tħaddmu:** Agħżel folder għall-proġetti tiegħek, imbagħad daħħal ċavetta tal-API (kriptata permezz tal-keychain tas-sistema operattiva tiegħek).
 
@@ -126,9 +123,9 @@ scripts/             # Skripts tal-bini, inkluż it-tniżżil tal-mudell Whisper
 
 ```
 
-## Appoġġja lil Zero Code
+## Appoġġja lil AI Code Zero
 
-Jekk Zero Code huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
+Jekk AI Code Zero huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
 
 ## Liċenzja
 

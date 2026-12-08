@@ -1,8 +1,8 @@
 // "Open in new tab": the page the new tab shows.
 //
 // The tab is a blob: document, and a blob: document has the origin of the page
-// that created it -- Zero Code itself. Generated code placed directly in it
-// could read Zero Code's storage (a saved provider key, other projects) and call
+// that created it -- AI Code Zero itself. Generated code placed directly in it
+// could read AI Code Zero's storage (a saved provider key, other projects) and call
 // /api/chat as the user. So the tab holds only
 // this trusted shell, and the generated page runs inside it in an iframe
 // sandboxed WITHOUT allow-same-origin, exactly like the preview pane: an
@@ -54,7 +54,7 @@ const SHELL_SOURCE = `(function () {
   FORBIDDEN['__proto__'] = FORBIDDEN.constructor = FORBIDDEN.prototype = true;
   var pendingHash = '';
 
-  // Cut the link back to the Zero Code tab that opened this one.
+  // Cut the link back to the AI Code Zero tab that opened this one.
   try { window.opener = null; } catch (e) {}
 
   Object.keys(DATA.storage || {}).forEach(function (k) {

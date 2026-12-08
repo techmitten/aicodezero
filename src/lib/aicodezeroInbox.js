@@ -1,7 +1,7 @@
-// The forms that email the Zero Code team ("Request a connector", "Submit to
+// The forms that email the AI Code Zero team ("Request a connector", "Submit to
 // the App Store", feedback, AI image reports) post through Web3Forms. These are the only places the app
 // itself contacts Web3Forms, and only when the user presses Send. The access
-// key is public by design: it can only deliver mail to the Zero Code inbox, so
+// key is public by design: it can only deliver mail to the AI Code Zero inbox, so
 // it is fine in the bundle.
 import { CURRENT_VERSION } from './updates.js';
 
@@ -33,7 +33,7 @@ export const looksLikeBot = ({ botcheck = false, openedAt = -Infinity }, time) =
 export const postToAICodeZeroInbox = async (fields, { fetchImpl = fetch, signal, accessKey = AICODEZERO_FORMS_KEY } = {}) => {
   const body = {
     access_key: accessKey,
-    from_name: 'Zero Code',
+    from_name: 'AI Code Zero',
     ...fields,
     app_version: CURRENT_VERSION,
     // Web3Forms' own honeypot field: it rejects submissions where it is set.

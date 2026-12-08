@@ -1,4 +1,4 @@
-// The App Store catalog: apps built with Zero Code that the Zero Code team
+// The App Store catalog: apps built with AI Code Zero that the AI Code Zero team
 // has approved. store/catalog.json in the repo is the source; an entry is only
 // published once its status is "approved" (scripts/storeAdd.js adds new ones
 // as "pending"). Each app is served, installable as a PWA, from its own origin

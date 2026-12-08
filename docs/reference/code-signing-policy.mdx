@@ -1,14 +1,14 @@
 ---
 title: "Code signing policy"
 sidebarTitle: "Code signing policy"
-description: "Which Zero Code downloads are signed, how releases are built, and how to check that a download is genuine."
+description: "Which AI Code Zero downloads are signed, how releases are built, and how to check that a download is genuine."
 ---
 
 Code signing adds a digital signature to a program, so your computer can tell who made it and that nobody changed it.
 
 ## What's signed
 
-- **Windows (Microsoft Store):** signed by Microsoft. Windows installs it without warnings and the Store keeps it updated. The [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k) is the only way to install Zero Code on Windows. The `AICodeZero-Windows-Installer.exe` on each GitHub release is Microsoft's small Store installer. It installs the Store version, not a separate build.
+- **Windows (Microsoft Store):** signed by Microsoft. Windows installs it without warnings and the Store keeps it updated. The [Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k) is the only way to install AI Code Zero on Windows. The `AICodeZero-Windows-Installer.exe` on each GitHub release is Microsoft's small Store installer. It installs the Store version, not a separate build.
 - **Linux (AppImage and `.deb` from GitHub):** not code-signed. Linux doesn't warn about that, and you can [check the download](#check-that-your-download-is-genuine) instead.
 - **Linux (Snap):** installed and updated through the Snap Store, which is what Ubuntu's App Center uses.
 
@@ -35,4 +35,4 @@ Each release includes `SHA256SUMS.txt`, which lists a fingerprint for each of th
 
 ## Privacy
 
-Zero Code sends your prompts and projects only to the AI provider you set up in **Settings → AI**. It also connects to a few other services, for example for updates and code libraries. See [What does Zero Code connect to?](/reference/faq#privacy) for the full list.
+AI Code Zero sends your prompts and projects only to the AI provider you set up in **Settings → AI**. It also connects to a few other services, for example for updates and code libraries. See [What does AI Code Zero connect to?](/reference/faq#privacy) for the full list.

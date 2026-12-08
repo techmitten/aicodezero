@@ -178,7 +178,7 @@ export const injectPreviewBridge = (code, options = {}) => {
   // be opted out with window['ga-disable-…'], a GT- tag can't). gtag() calls
   // still work: they only queue in dataLayer. Exports load the real tag.
   code = code.split(GTAG_JS_URL).join(GTAG_JS_PREVIEW);
-  // The Pollinations helper is Zero Code's own code, so it goes in after loop
+  // The Pollinations helper is AI Code Zero's own code, so it goes in after loop
   // protection, which only guards the app's loops. The bridge tag below lands
   // ahead of it, so the storage shim is ready when it reads sessionStorage.
   code = injectSheetsHelper(injectPollinationsHelper(injectLoopProtection(compileJsxScripts(code)), options?.pollinations), options?.sheets);

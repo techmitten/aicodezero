@@ -1,4 +1,4 @@
-// "Contact" (Help > Contact in the side rail) emails the Zero Code team
+// "Contact" (Help > Contact in the side rail) emails the AI Code Zero team
 // through Web3Forms (lib/aicodezeroInbox.js) with the contact key.
 import {
   AICODEZERO_CONTACT_KEY, COOLDOWN_MS, EMAIL_RE, looksLikeBot, postToAICodeZeroInbox,
@@ -35,7 +35,7 @@ export const sendContactMessage = async (
   }
   const cleanSubject = subject.trim().slice(0, MAX_CONTACT_SUBJECT_LENGTH);
   const fields = {
-    subject: cleanSubject ? `Zero Code contact: ${cleanSubject}` : 'Zero Code contact',
+    subject: cleanSubject ? `AI Code Zero contact: ${cleanSubject}` : 'AI Code Zero contact',
     name: name.trim().slice(0, MAX_CONTACT_NAME_LENGTH),
     email: email.trim(),
     message: message.trim().slice(0, MAX_CONTACT_LENGTH),

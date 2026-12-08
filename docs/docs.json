@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
-  "name": "Zero Code",
+  "name": "AI Code Zero",
   "colors": {
     "primary": "#080808",
     "light": "#58b9ea",
@@ -121,7 +121,7 @@
       "twitter:image": "https://docs.aicodezero.com/images/og-image.jpg"
     }
   },
-  "description": "Documentation for Zero Code, which turns plain-English descriptions into working apps, websites and browser games, with a live preview and export. Try it in your browser, install it on Windows or Linux, or run it from source or Docker.",
+  "description": "Documentation for AI Code Zero, which turns plain-English descriptions into working apps, websites and browser games, with a live preview and export. Try it in your browser, install it on Windows or Linux, or run it from source or Docker.",
   "logo": {
     "light": "/logo-light.png",
     "dark": "/logo-dark.png"

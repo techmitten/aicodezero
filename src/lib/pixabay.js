@@ -14,7 +14,7 @@ async function call(path, { method = 'GET', body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    return { error: 'Couldn’t reach Zero Code’s Pixabay service. Try again.' };
+    return { error: 'Couldn’t reach AI Code Zero’s Pixabay service. Try again.' };
   }
   try {
     return await response.json();
@@ -64,7 +64,7 @@ export async function downloadPixabayImage(hit) {
       body: JSON.stringify({ id: hit.id }),
     });
   } catch {
-    return { error: 'Couldn’t reach Zero Code’s Pixabay service. Try again.' };
+    return { error: 'Couldn’t reach AI Code Zero’s Pixabay service. Try again.' };
   }
   const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
   if (!response.ok || !EXTENSIONS[type]) {

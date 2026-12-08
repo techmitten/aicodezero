@@ -121,13 +121,14 @@ const subscribeWideLayout = (onChange) => {
 const getWideLayoutSnapshot = () => (wideLayoutMql ? wideLayoutMql.matches : true);
 const getWideLayoutServerSnapshot = () => true;
 
-// The heading ("Build …") names the current studio; all four share
+// The heading ("Let's build …") names the current studio; all three share
 // one subtitle.
 const SUBTITLE = 'Describe it. Build it. Publish it.';
 
 const COPY = {
   auto: {
     eyebrow: 'Smart Studio',
+    titleLead: 'Build ',
     titleNoun: 'the future',
     subtitle: SUBTITLE,
   },
@@ -317,7 +318,7 @@ export default function HeroLanding({
             <div className="hero-column mx-auto flex min-h-full w-full max-w-2xl flex-col items-stretch justify-center gap-4 px-4 sm:px-6">
               <div className="hero-heading animate-stagger-1">
                 <h1 className="hero-title">
-                  {copy.titleLead || 'Build '}
+                  {copy.titleLead || "Let's build "}
                   <span key={studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
                     {copy.titleNoun}
                   </span>
@@ -455,10 +456,10 @@ export default function HeroLanding({
           {/* Community and legal links along the foot of the home page. */}
           {!isResuming && (
             <footer className="hero-footer animate-stagger-3">
-              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="Zero Code on GitHub" title="Zero Code on GitHub">
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AI Code Zero on GitHub" title="AI Code Zero on GitHub">
                 <Github size={14} aria-hidden="true" />
               </a>
-              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the Zero Code Discord" title="Join the Zero Code Discord">
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AI Code Zero Discord" title="Join the AI Code Zero Discord">
                 <DiscordIcon size={14} />
               </a>
               <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy</a>
