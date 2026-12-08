@@ -701,22 +701,7 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition: a greeting, the
-// headline, and two static visual cards showing what AI Code Zero can build.
-const WELCOME_SHOWCASE = [
-  {
-    src: '/onboarding-studio.jpg',
-    alt: 'Prompt turning into a live app preview',
-    title: 'Prompt to live preview',
-    caption: 'Build apps, websites, and browser games in plain English.',
-  },
-  {
-    src: '/onboarding-agent.jpg',
-    alt: 'Live Agent running in a private cloud Linux sandbox',
-    title: 'Live Agent sandbox',
-    caption: 'Run scripts, analyze data, and create files on a Linux computer.',
-  },
-];
-
+// headline, lede, and link to learn more.
 function WelcomeHero({ formRef, titleRef, onSubmit }) {
   return (
     <form ref={formRef} className="welcome-hero" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
@@ -727,19 +712,6 @@ function WelcomeHero({ formRef, titleRef, onSubmit }) {
       <p className="welcome-lede">
         Ask in plain English for an app, website, or browser game, or let the Live Agent build and run code on its own Linux computer.
       </p>
-      <div className="welcome-showcase">
-        {WELCOME_SHOWCASE.map(({ src, alt, title, caption }) => (
-          <figure className="welcome-showcase-card" key={src}>
-            <div className="welcome-showcase-media">
-              <img src={src} alt={alt} loading="eager" />
-            </div>
-            <figcaption>
-              <strong>{title}</strong>
-              <span>{caption}</span>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
       <p className="welcome-more">
         <a href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
           Learn more at aicodezero.com <ArrowUpRight size={14} aria-hidden="true" />
