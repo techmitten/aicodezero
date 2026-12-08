@@ -794,7 +794,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit }) {
     <form ref={formRef} className="welcome-hero" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <p className="welcome-greeting">Welcome to AI Code Zero</p>
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-        <span>Describe an idea.</span> <span>Watch it run.</span>
+        <span>Idea to Production</span> <span>In a Few Minutes</span>
       </h1>
       <p className="welcome-lede">
         Ask in plain English for an app, website, or browser game. Change it by clicking the live preview, then export or publish it.{' '}
