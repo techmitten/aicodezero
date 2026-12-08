@@ -618,14 +618,14 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
               <span className="onboarding-google-step">{driveConnected ? <Check size={15} aria-label="Done" /> : <CloudUpload size={15} aria-hidden="true" />}</span>
               <span>
                 <strong>Backs up your projects to Google Drive</strong>
-                <span>Into an “Zero Code” folder. The app can only see files it creates, nothing else in your Drive.</span>
+                <span>Saves to a private “Zero Code” folder — the app only sees files it creates.</span>
               </span>
             </li>
             <li className={auth.isSignedIn ? 'is-done' : ''}>
               <span className="onboarding-google-step">{auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <UserRound size={15} aria-hidden="true" />}</span>
               <span>
                 <strong>Creates your Zero Code account</strong>
-                <span>Unlocks the Live Agent and writing App Store reviews.</span>
+                <span>Unlocks Live Agent (private cloud sandbox), App Store reviews, and instant profile setup.</span>
               </span>
             </li>
           </ol>
@@ -643,7 +643,7 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
 
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      {showDrive ? (
+      {showDrive && (
         <section className={`onboarding-account-card${driveConnected ? ' is-done' : ''}`} aria-labelledby="onboarding-drive-title">
           <header>
             <span className="onboarding-free-icon"><CloudUpload size={18} /></span>
@@ -670,39 +670,82 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
           </table>
           {errorNote}
         </section>
-      ) : (
-        <p className="onboarding-account-note" role="note">
-          <Trash2 size={16} aria-hidden="true" /> Projects stay in this browser. Clearing its data deletes them, so export backups in Settings → Data.
-        </p>
       )}
 
       {auth.enabled && (
-        <section className={`onboarding-account-card${auth.isSignedIn ? ' is-done' : ''}`} aria-labelledby="onboarding-account-title">
+        <section className={`onboarding-account-card onboarding-google-card${auth.isSignedIn ? ' is-done' : ''}`} aria-labelledby="onboarding-account-title">
           <header>
-            <span className="onboarding-free-icon"><UserRound size={18} /></span>
-            <span className="onboarding-account-heading">
-              <strong id="onboarding-account-title">Zero Code account</strong>
-              <small>{auth.isSignedIn ? auth.userEmail || auth.userName || 'Signed in' : 'With Google, email, GitHub, or Vercel'}</small>
+            <span className="onboarding-free-icon">
+              {auth.isSignedIn ? <Check size={18} aria-hidden="true" /> : <GoogleMark />}
             </span>
-            {auth.isSignedIn ? (
-              <span className="onboarding-account-badge"><Check size={15} /> Signed in</span>
-            ) : (
-              <span className="onboarding-account-actions">
-                <button type="button" className="onboarding-account-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
-                  {busy === 'google' ? <Loader2 className="animate-spin" size={16} /> : <GoogleMark />} Google
-                </button>
-                <button type="button" className="onboarding-account-button" onClick={continueWithOtherWays} disabled={!auth.isLoaded || Boolean(busy)}>
-                  Other ways
-                </button>
-              </span>
+            <span className="onboarding-account-heading">
+              <strong id="onboarding-account-title">
+                {auth.isSignedIn ? 'You’re signed in' : 'Why sign in with Google?'}
+              </strong>
+              <small>
+                {auth.isSignedIn
+                  ? (auth.userEmail || auth.userName || 'Your Zero Code account is ready')
+                  : 'One click, no new password — totally optional'}
+              </small>
+            </span>
+            {auth.isSignedIn && (
+              <span className="onboarding-account-badge"><Check size={15} /> Ready</span>
             )}
           </header>
-          <ul className="onboarding-account-perks" aria-label="An account unlocks">
-            <li><Cpu size={15} aria-hidden="true" /> Live Agent</li>
-            <li><Star size={15} aria-hidden="true" /> App Store reviews</li>
+          <ul className="onboarding-google-list" aria-label="What signing in unlocks">
+            <li className={auth.isSignedIn ? 'is-done' : ''}>
+              <span className="onboarding-google-step">
+                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Cpu size={15} aria-hidden="true" />}
+              </span>
+              <span>
+                <strong>Live Agent with a cloud sandbox</strong>
+                <span>Get an AI assistant with its own private Linux computer to run scripts and analyze files.</span>
+              </span>
+            </li>
+            <li className={auth.isSignedIn ? 'is-done' : ''}>
+              <span className="onboarding-google-step">
+                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Star size={15} aria-hidden="true" />}
+              </span>
+              <span>
+                <strong>App Store ratings &amp; reviews</strong>
+                <span>Rate community apps, share feedback, and keep your activity tied to one profile.</span>
+              </span>
+            </li>
+            <li className={auth.isSignedIn ? 'is-done' : ''}>
+              <span className="onboarding-google-step">
+                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Sparkles size={15} aria-hidden="true" />}
+              </span>
+              <span>
+                <strong>Instant profile setup</strong>
+                <span>Automatically brings over your name and photo so you can skip the next step.</span>
+              </span>
+            </li>
           </ul>
+          {!auth.isSignedIn && (
+            <>
+              <button type="button" className="onboarding-google-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
+                {busy === 'google' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Continue with Google
+              </button>
+              <button
+                type="button"
+                className="onboarding-more-options"
+                onClick={continueWithOtherWays}
+                disabled={!auth.isLoaded || Boolean(busy)}
+              >
+                Other ways to sign in
+              </button>
+              <p className="onboarding-github-note">
+                Prefer email, GitHub, or Vercel? You can use those too.
+              </p>
+            </>
+          )}
           {!showDrive && errorNote}
         </section>
+      )}
+      {!showDrive && (
+        <p className="onboarding-account-note is-info" role="note">
+          <HardDrive size={16} aria-hidden="true" /> Your projects stay saved in this browser. You can export a backup anytime in <strong>Settings → Data</strong>.
+        </p>
       )}
     </form>
   );
@@ -1441,7 +1484,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </h1>
             ) : isAccounts ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                Keep your work <span className="onboarding-title-accent">safe.</span>
+                {showDrive
+                  ? <>Keep your work <span className="onboarding-title-accent">safe.</span></>
+                  : <>Unlock more with <span className="onboarding-title-accent">Google.</span></>}
               </h1>
             ) : (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
@@ -1463,7 +1508,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isAccounts ? (
               <p>{showDrive && auth.enabled
                 ? 'Right now your projects are saved only in this browser. Sign in with Google once to back them up to your Drive and get a Zero Code account.'
-                : showDrive ? 'Back up your projects to your Google Drive. Optional.' : 'Sign in to unlock more. Optional.'}</p>
+                : showDrive
+                  ? 'Back up your projects to your Google Drive so you never lose them. Optional.'
+                  : 'Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.'}</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}
