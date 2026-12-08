@@ -34,6 +34,7 @@ import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
+import { createDriveTokenApi } from '../electron/server/driveTokenApi.js';
 import { publishedEntries } from '../src/lib/store/catalog.js';
 import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
@@ -166,6 +167,7 @@ const agentSandboxLimiterFor = (env) => {
 
 // App Store reviews in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
+const handleDriveTokenApi = createDriveTokenApi();
 const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
 
 const WORKER_SECURITY_HEADERS = {
@@ -228,6 +230,7 @@ async function handleApi(request, env, path) {
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
+  if (path === '/api/drive/token') return handleDriveTokenApi(request, env);
   if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;
 }

@@ -19,6 +19,7 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
+import { createDriveTokenApi } from './electron/server/driveTokenApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
@@ -253,6 +254,12 @@ function llmProxyDevMiddleware(mode) {
         const request = await toFetchRequest(req, res)
         const reviews = await localReviews
         const response = reviews ? await reviews.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // Drive sync's Google token for visitors signed in with Google.
+      const handleDriveTokenApi = createDriveTokenApi()
+      server.middlewares.use('/api/drive/token', guarded(async (req, res) => {
+        const response = await handleDriveTokenApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.

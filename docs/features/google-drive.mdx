@@ -12,9 +12,15 @@ In the browser version, AI Code Zero saves your projects in your browser. If you
 
 ## Connect
 
+The quickest way is during setup: **Continue with Google** signs you in to your [AI Code Zero account](/features/account) and connects Google Drive at the same time, with one Google sign-in.
+
+You can also connect later:
+
 1. Open **Settings → Data**.
 2. Under **Google Drive sync**, click **Connect Google Drive**.
 3. Choose your Google account. Allow AI Code Zero to **see, edit, create and delete only the specific Google Drive files you use with this app**.
+
+If you're signed in to your AI Code Zero account with Google, you don't choose an account again: Drive uses that sign-in. The first time, Google asks once to allow Drive access.
 
 AI Code Zero uploads your projects right away. After that, changes are uploaded a few seconds after each save. When you come back to the tab, it also checks Drive for changes made in other browsers.
 
@@ -40,7 +46,9 @@ Connect each browser to the same Google account.
 
 ## When sync pauses
 
-Google sign-ins for browser apps last about an hour. After that, AI Code Zero needs one click to continue: a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
+If you're signed in to your AI Code Zero account with Google, sync doesn't pause: your account renews Drive access by itself.
+
+Otherwise, Google sign-ins for browser apps last about an hour. After that, AI Code Zero needs one click to continue: a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
 
 Your browser must allow the Google sign-in pop-up.
 
@@ -52,4 +60,4 @@ In **Settings → Data**, click **Disconnect**. Sync stops and AI Code Zero sign
 
 ## Self-hosting
 
-Google Drive sync only appears when AI Code Zero is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync).
+Google Drive sync only appears when AI Code Zero is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync). To connect Drive with the account sign-in, Clerk also needs the Drive scope; see the same section.

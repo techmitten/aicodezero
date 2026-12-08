@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Star,
   Trash2,
+  TriangleAlert,
   UserPlus,
 } from 'lucide-react';
 import '../styles/app/account-page.css';
@@ -51,7 +52,8 @@ function isReverificationCancelled(err) {
 
 // Account page opened from the bottom of HeroSidebar (both desktop rail and
 // mobile menu). Embeds Clerk's <UserProfile /> when signed in and provides
-// quick sign-in, sign-up, sign-out, and account deletion flows.
+// quick sign-in, sign-up and sign-out. Account deletion is a custom
+// "Danger zone" tab inside <UserProfile />.
 export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 0 }) {
   const auth = useStoreAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -97,7 +99,13 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
         },
       elements: {
         rootBox: { width: '100%', maxWidth: '100%' },
-        cardBox: { width: '100%', maxWidth: '100%', boxShadow: 'none', border: 'none' },
+        // Clerk gives the card a fixed tall height (about 50rem), which left a
+        // screenful of empty space under the short Profile tab. Let it fit its
+        // content; the page itself scrolls when a tab (Security) runs longer.
+        cardBox: { width: '100%', maxWidth: '100%', height: 'auto', minHeight: '22rem', boxShadow: 'none', border: 'none' },
+        // Deleting lives on our Danger zone tab (with its type-DELETE check),
+        // so hide Clerk's own Delete account row on the Security tab.
+        profileSection__danger: { display: 'none' },
       },
     };
   }, [theme]);
@@ -207,8 +215,8 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
           </div>
         </section>
       ) : (
-        <div className="space-y-6">
-          <section className="account-page-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Profile overview">
+        <div className="space-y-4">
+          <section className="account-page-card account-page-profile flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Profile overview">
             <div className="flex min-w-0 items-center gap-3.5">
               <AccountAvatar
                 imageUrl={auth.userImageUrl}
@@ -253,26 +261,29 @@ export default function AccountPage({ onBack, theme = 'dark', deleteRequestId = 
           )}
 
           <section className="account-page-clerk-wrap" aria-label="Account and security settings">
-            <UserProfile routing="virtual" appearance={clerkAppearance} />
+            <UserProfile routing="virtual" appearance={clerkAppearance}>
+              <UserProfile.Page label="profile" />
+              <UserProfile.Page label="security" />
+              <UserProfile.Page label="Danger zone" url="danger-zone" labelIcon={<TriangleAlert size={16} />}>
+                <section className="account-page-danger-card" aria-label="Danger zone">
+                  <h2 className="text-base font-bold text-red-500">Delete account</h2>
+                  <p className="mt-1 text-sm leading-relaxed studio-text-muted">
+                    Permanently delete your Clerk account and sign out immediately. Projects saved locally on this device are not deleted.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openDeleteModal}
+                    disabled={deleting}
+                    className="studio-focus account-page-danger-btn mt-4"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    Delete account
+                  </button>
+                </section>
+              </UserProfile.Page>
+            </UserProfile>
           </section>
 
-          <section className="account-page-danger-card flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Danger zone">
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold text-red-500">Delete account</h2>
-              <p className="mt-1 text-xs leading-relaxed studio-text-muted">
-                Permanently delete your Clerk account and sign out immediately. Projects saved locally on this device are not deleted.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openDeleteModal}
-              disabled={deleting}
-              className="studio-focus account-page-danger-btn shrink-0"
-            >
-              <Trash2 size={15} aria-hidden="true" />
-              Delete account
-            </button>
-          </section>
         </div>
       )}
 

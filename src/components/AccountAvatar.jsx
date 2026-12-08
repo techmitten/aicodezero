@@ -22,6 +22,8 @@ export default function AccountAvatar({
         width={size}
         height={size}
         onError={() => setFailedUrl(imageUrl)}
+        // Google's photo host refuses some requests that carry a Referer.
+        referrerPolicy="no-referrer"
         draggable={false}
         style={{ width: dimension, height: dimension }}
         className={`shrink-0 rounded-full object-cover ${className}`}

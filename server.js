@@ -37,6 +37,7 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js';
 import { createRemixApi } from './electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createAppStoreApi } from './electron/server/storeApi.js';
+import { createDriveTokenApi } from './electron/server/driveTokenApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
 import { SECURITY_HEADERS, MIME_TYPES } from './electron/server/staticFiles.js';
@@ -67,6 +68,9 @@ const handleModerationApi = createSelfHostedModerationApi();
 // App Store ratings and reviews are one shared set, kept by AI Code Zero's
 // hosted server: this server only passes them on (storeApi.js).
 const handleStoreApi = createAppStoreApi();
+// Drive sync's Google token for visitors signed in with Google (needs
+// CLERK_SECRET_KEY; without it the page uses Google's own sign-in popup).
+const handleDriveTokenApi = createDriveTokenApi();
 const allowAgent = createMemoryAgentAbuseLimiter();
 const sandboxLimiter = createMemorySandboxLimiter();
 removeLegacyKeyFiles();
@@ -241,6 +245,14 @@ const server = createServer((req, res) => {
   if (req.url === '/api/moderation') {
     toFetchRequest(req, res)
       .then((request) => handleModerationApi(request, process.env))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
+  if (req.url === '/api/drive/token') {
+    toFetchRequest(req, res)
+      .then((request) => handleDriveTokenApi(request, process.env))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;
