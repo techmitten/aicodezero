@@ -168,6 +168,10 @@
   animation-name: onboarding-push-out;
 }
 .desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="back"] { animation-name: onboarding-push-out-back; }
+/* The outgoing copy is a fresh DOM clone, so its children's entrance
+   animations (e.g. the welcome slide's fade-ins) would replay from invisible
+   and flicker as it slides away. Freeze them in their finished state. */
+.onboarding-viewport > .onboarding-stage.is-leaving * { animation: none !important; }
 
 .desktop-onboarding-card.is-setup .onboarding-stage {
   position: relative;
@@ -1058,7 +1062,9 @@
   height: 2600px;
   left: calc(50% - 1300px);
   top: 74%;
-  background: radial-gradient(circle at 50% 6%, rgb(255 255 255 / 0.045), rgb(16 14 14 / 0.98) 28%, #0b0b0b 58%);
+  /* Fully opaque colours: the Galaxy sky sits behind the planet, so any
+     transparency here lets stars show through the planet's surface. */
+  background: radial-gradient(circle at 50% 6%, #1d1c1c, #100e0e 28%, #0b0b0b 58%);
   /* Rim light straight on top, and a low studio-colored dawn glowing above it. */
   box-shadow:
     inset 0 3px 2px -1px rgb(255 255 255 / 0.34),
@@ -1262,6 +1268,18 @@
     0 8px 36px -16px color-mix(in srgb, var(--pillar-accent) 28%, transparent);
   backdrop-filter: blur(18px);
   transition: box-shadow 0.45s ease, border-color 0.35s ease;
+}
+/* Keep the coloured border lit all the way round, all the time, instead of
+   only near the cursor on hover. The outer `.welcome-hero` raises specificity
+   above BorderGlow's `:not(:hover)` rule that would otherwise fade it out.
+   The soft inner fill (::after) still follows the cursor on hover. */
+.welcome-hero .welcome-showcase-glow.border-glow-card::before {
+  opacity: 1;
+  mask-image: none;
+}
+.welcome-hero .welcome-showcase-glow.border-glow-card > .edge-light {
+  opacity: 0.55;
+  mask-image: none;
 }
 .welcome-showcase-glow > .border-glow-inner {
   overflow: hidden;

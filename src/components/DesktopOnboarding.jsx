@@ -1131,7 +1131,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.inert = true;
-      ghost.addEventListener('animationend', () => ghost.remove(), { once: true });
+      // `animationend` bubbles up from the slide's own child animations (the
+      // welcome slide's fade-ins), so only remove the ghost when its push-out ends.
+      const onEnd = (event) => {
+        if (event.target !== ghost) return;
+        ghost.removeEventListener('animationend', onEnd);
+        ghost.remove();
+      };
+      ghost.addEventListener('animationend', onEnd);
       viewport.appendChild(ghost);
       ghost.scrollTop = old.scrollTop;
     }
