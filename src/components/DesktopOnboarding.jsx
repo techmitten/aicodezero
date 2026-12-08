@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudUpload, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
+  ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, CloudUpload, Cpu, Download, Eye, EyeOff,
+  FileText, FolderOpen, Gamepad2, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Smartphone, Sparkles, Star, Sun, Terminal, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -714,28 +714,69 @@ function AccountsPanel({ formRef, onSubmit, showDrive, auth }) {
 // into the chat on the left and the result appearing in the preview on the
 // right, as the real workspace lays them out.
 const WELCOME_SCENES = [
-  { id: 'app', label: 'App', prompt: 'A habit tracker with weekly streaks' },
-  { id: 'website', label: 'Website', prompt: 'A landing page for a neighborhood bakery' },
-  { id: 'game', label: 'Game', prompt: 'A space shooter with power-ups' },
+  {
+    id: 'app',
+    label: 'App',
+    icon: Smartphone,
+    url: 'habit-flow.app',
+    badge: 'Live preview',
+    prompt: 'A habit tracker with weekly streaks',
+    building: 'Generating app & state…',
+    done: 'Ready. Click any element to edit.',
+  },
+  {
+    id: 'website',
+    label: 'Website',
+    icon: Globe,
+    url: 'crumbandco.com',
+    badge: 'Live preview',
+    prompt: 'A landing page for a neighborhood bakery',
+    building: 'Designing sections & copy…',
+    done: 'Ready. Click any text or photo to edit.',
+  },
+  {
+    id: 'game',
+    label: 'Game',
+    icon: Gamepad2,
+    url: 'star-blaster.game',
+    badge: '60 FPS',
+    prompt: 'A space shooter with power-ups',
+    building: 'Wiring physics & controls…',
+    done: 'Ready. Playable right in the preview.',
+  },
+  {
+    id: 'agent',
+    label: 'Live Agent',
+    icon: Terminal,
+    url: 'sandbox:~/workspace',
+    badge: 'Linux VM',
+    prompt: 'Analyze sales.csv and build a PDF report',
+    building: 'Running Python in Linux…',
+    done: 'Done. 2 files saved to workspace.',
+  },
 ];
-const WELCOME_TYPE_MS = 38;
-const WELCOME_BUILD_MS = 900;
-const WELCOME_HOLD_MS = 3800;
+const WELCOME_TYPE_MS = 34;
+const WELCOME_BUILD_MS = 850;
+const WELCOME_HOLD_MS = 4000;
 
 // Types each scene's prompt, "builds" it, holds the result, then moves on.
-// With reduced motion it shows the first scene finished and stays there.
+// Clicking a studio pill jumps straight to that scene. With reduced motion it
+// shows the selected scene finished and stays there.
 function useWelcomeDemo() {
   const [reduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   const [demo, setDemo] = useState(() => ({ scene: 0, typed: reduced ? Infinity : 0, built: reduced }));
+  const selectScene = (index) => {
+    setDemo({ scene: index, typed: reduced ? Infinity : 1, built: reduced });
+  };
   useEffect(() => {
     if (reduced) return undefined;
     const prompt = WELCOME_SCENES[demo.scene].prompt;
     // The first scene waits for the slide's own entrance to finish.
-    const startDelay = demo.typed === 0 && demo.scene === 0 ? 1000 : 0;
+    const startDelay = demo.typed === 0 && demo.scene === 0 ? 900 : 0;
     let delay;
     let next;
     if (demo.typed < prompt.length) {
-      delay = demo.typed === 0 ? Math.max(startDelay, 350) : WELCOME_TYPE_MS;
+      delay = demo.typed === 0 ? Math.max(startDelay, 320) : WELCOME_TYPE_MS;
       next = { ...demo, typed: demo.typed + 1 };
     } else if (!demo.built) {
       delay = WELCOME_BUILD_MS;
@@ -747,47 +788,104 @@ function useWelcomeDemo() {
     const timer = setTimeout(() => setDemo(next), delay);
     return () => clearTimeout(timer);
   }, [demo, reduced]);
-  return demo;
+  return { ...demo, selectScene };
 }
 
 function WelcomePreview({ id }) {
   if (id === 'app') {
     const habits = [
-      { name: 'Morning run', days: [1, 1, 0, 1, 1, 1, 0] },
-      { name: 'Read 20 pages', days: [1, 1, 1, 1, 1, 1, 1] },
-      { name: 'No phone after 10', days: [0, 1, 1, 0, 1, 0, 0] },
+      { name: 'Morning run', pct: '5/7', days: [1, 1, 0, 1, 1, 1, 0] },
+      { name: 'Read 20 pages', pct: '7/7', days: [1, 1, 1, 1, 1, 1, 1] },
+      { name: 'No phone after 10', pct: '4/7', days: [0, 1, 1, 0, 1, 1, 0] },
     ];
     return (
       <div className="welcome-mock welcome-mock-app">
-        <div className="welcome-mock-row welcome-mock-head"><strong>Habits</strong><span>This week</span></div>
-        {habits.map(({ name, days }) => (
+        <div className="welcome-mock-row welcome-mock-head">
+          <div>
+            <strong>HabitFlow</strong>
+            <small>Week 14 · 84% complete</small>
+          </div>
+          <span className="welcome-app-pill">7d streak</span>
+        </div>
+        {habits.map(({ name, pct, days }) => (
           <div className="welcome-mock-row welcome-habit" key={name}>
             <span className="welcome-habit-name">{name}</span>
-            <span className="welcome-habit-days">{days.map((done, i) => <i key={i} className={done ? 'is-done' : ''} />)}</span>
+            <span className="welcome-habit-meta">
+              <span className="welcome-habit-days">{days.map((done, i) => <i key={i} className={done ? 'is-done' : ''} />)}</span>
+              <span className="welcome-habit-pct">{pct}</span>
+            </span>
           </div>
         ))}
-        <div className="welcome-mock-row welcome-habit-streak"><span>Best streak</span><strong>7 days</strong></div>
+        <div className="welcome-mock-row welcome-habit-streak">
+          <span>Weekly goal</span>
+          <span className="welcome-habit-bar"><i /></span>
+          <strong>84%</strong>
+        </div>
       </div>
     );
   }
   if (id === 'website') {
+    const menu = [
+      { title: 'Sourdough', note: 'Baked 6am', tone: 'warm' },
+      { title: 'Croissants', note: 'French butter', tone: 'gold' },
+      { title: 'Espresso', note: 'House roast', tone: 'roast' },
+    ];
     return (
       <div className="welcome-mock welcome-mock-site">
-        <div className="welcome-mock-row welcome-site-nav"><strong>Crumb &amp; Co.</strong><span>Menu</span><span>Visit</span><span>Order</span></div>
-        <div className="welcome-mock-row welcome-site-hero">
-          <strong>Baked fresh every morning</strong>
-          <span>Sourdough, pastries and coffee on Elm Street since 1998.</span>
-          <em>Order for pickup</em>
+        <div className="welcome-mock-row welcome-site-nav">
+          <strong>Crumb &amp; Co.</strong>
+          <span>Menu</span>
+          <span>Visit</span>
+          <em>Order</em>
         </div>
-        <div className="welcome-mock-row welcome-site-tiles"><i /><i /><i /></div>
+        <div className="welcome-mock-row welcome-site-hero">
+          <div className="welcome-site-copy">
+            <span className="welcome-site-kicker">★ 4.9 · Elm Street Bakery</span>
+            <strong>Baked fresh every morning</strong>
+            <span>Sourdough, flaky pastries &amp; small-batch coffee.</span>
+          </div>
+          <div className="welcome-site-cta">Order pickup →</div>
+        </div>
+        <div className="welcome-mock-row welcome-site-tiles">
+          {menu.map(({ title, note, tone }) => (
+            <div key={title} className={`welcome-site-tile is-${tone}`}>
+              <strong>{title}</strong>
+              <span>{note}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (id === 'agent') {
+    const bars = [38, 52, 46, 68, 84, 100];
+    return (
+      <div className="welcome-mock welcome-mock-agent">
+        <div className="welcome-mock-row welcome-agent-cmd"><span>$</span> python3 analyze.py sales.csv</div>
+        <div className="welcome-mock-row welcome-agent-out">✓ Parsed 1,420 rows · Q4 revenue +24%</div>
+        <div className="welcome-mock-row welcome-agent-chart">
+          <span className="welcome-agent-chart-label">Q4 Growth</span>
+          <span className="welcome-agent-bars">
+            {bars.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}
+          </span>
+          <strong>+24%</strong>
+        </div>
+        <div className="welcome-mock-row welcome-agent-files">
+          <span><FileText size={11} /> sales-report.pdf <em>420 KB</em></span>
+          <span><FileText size={11} /> chart.png <em>84 KB</em></span>
+        </div>
       </div>
     );
   }
   return (
     <div className="welcome-mock welcome-mock-game">
-      <div className="welcome-mock-row welcome-game-hud"><span>Score 1,240</span><span>Lives 3</span></div>
+      <div className="welcome-mock-row welcome-game-hud">
+        <span>SCORE <b>01,240</b></span>
+        <span className="welcome-game-combo">x4 COMBO</span>
+        <span className="welcome-game-lives"><i /><i /><i /></span>
+      </div>
       <div className="welcome-mock-row welcome-game-field">
-        <i className="welcome-game-enemy" /><i className="welcome-game-enemy" /><i className="welcome-game-enemy" />
+        <i className="welcome-game-enemy" /><i className="welcome-game-enemy" /><i className="welcome-game-enemy" /><i className="welcome-game-enemy" />
         <i className="welcome-game-power" />
         <i className="welcome-game-shot" />
         <i className="welcome-game-ship" />
@@ -797,32 +895,79 @@ function WelcomePreview({ id }) {
 }
 
 function WelcomeDemo() {
-  const { scene, typed, built } = useWelcomeDemo();
-  const { id, prompt } = WELCOME_SCENES[scene];
+  const { scene, typed, built, selectScene } = useWelcomeDemo();
+  const { id, prompt, url, badge, building, done } = WELCOME_SCENES[scene];
   const typing = typed < prompt.length;
   return (
-    <div className="welcome-demo" aria-hidden="true">
-      <div className="welcome-demo-studios">
-        {WELCOME_SCENES.map((item) => (
-          <span key={item.id} className={item.id === id ? 'is-active' : ''}>{item.label}</span>
-        ))}
+    <div className="welcome-demo" data-scene={id}>
+      <div className="welcome-demo-studios" role="tablist" aria-label="Studio previews">
+        {WELCOME_SCENES.map((item, index) => {
+          const Icon = item.icon;
+          const active = item.id === id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={active ? 'is-active' : ''}
+              onClick={() => selectScene(index)}
+            >
+              <Icon size={13} aria-hidden="true" />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
-      <div className="welcome-demo-chat">
-        <p className="welcome-demo-reply is-built">What would you like to build?</p>
-        {typed > 0 && (
-          <p className="welcome-demo-prompt">
-            {prompt.slice(0, typed)}
-            {typing && <span className="welcome-demo-caret" />}
-          </p>
-        )}
-        <p className={`welcome-demo-reply ${typing ? '' : built ? 'is-built' : 'is-building'}`}>
-          {built
-            ? 'Done. Click anything in the preview to change it.'
-            : typing ? ' ' : <><Loader2 size={13} className="animate-spin" /> Building your {id}…</>}
-        </p>
-      </div>
-      <div className={`welcome-demo-preview${built ? ' is-built' : ''}`} key={id}>
-        {built && <WelcomePreview id={id} />}
+
+      <div className="welcome-demo-window" aria-hidden="true">
+        <div className="welcome-demo-chrome">
+          <span className="welcome-chrome-dots"><i /><i /><i /></span>
+          <span className="welcome-chrome-url">{url}</span>
+          <span className={`welcome-chrome-badge${built ? ' is-live' : ''}`}>
+            <i /> {built ? badge : 'Building'}
+          </span>
+        </div>
+
+        <div className="welcome-demo-body">
+          <div className="welcome-demo-chat">
+            <div className="welcome-demo-thread">
+              <div className="welcome-demo-msg">
+                <span className="welcome-demo-bot"><Sparkles size={11} /></span>
+                <p>What would you like to build?</p>
+              </div>
+              {typed > 0 && (
+                <p className="welcome-demo-prompt">
+                  {prompt.slice(0, typed)}
+                  {typing && <span className="welcome-demo-caret" />}
+                </p>
+              )}
+              {!typing && (
+                <div className={`welcome-demo-status ${built ? 'is-built' : 'is-building'}`}>
+                  {built
+                    ? <><CircleCheck size={13} /> <span>{done}</span></>
+                    : <><Loader2 size={13} className="animate-spin" /> <span>{building}</span></>}
+                </div>
+              )}
+            </div>
+            <div className="welcome-demo-composer">
+              <span>Ask for a change…</span>
+              <i><ArrowUp size={11} /></i>
+            </div>
+          </div>
+
+          <div className={`welcome-demo-preview${built ? ' is-built' : ''}`} key={id}>
+            {built ? (
+              <WelcomePreview id={id} />
+            ) : (
+              <div className="welcome-demo-skeleton">
+                <span className="welcome-skel-line is-short" />
+                <span className="welcome-skel-line is-long" />
+                <div className="welcome-skel-cards"><i /><i /><i /></div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -836,7 +981,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit }) {
         <span>Idea to Production</span> <span>In a Few Minutes</span>
       </h1>
       <p className="welcome-lede">
-        Ask in plain English for an app, website, or browser game. Change it by clicking the live preview, then export or publish it.{' '}
+        Ask in plain English for an app, website, or browser game, or let the Live Agent build and run code on its own Linux computer.{' '}
         <span>Setup takes about a minute.</span>
       </p>
       <WelcomeDemo />
