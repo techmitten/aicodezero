@@ -121,14 +121,13 @@ const subscribeWideLayout = (onChange) => {
 const getWideLayoutSnapshot = () => (wideLayoutMql ? wideLayoutMql.matches : true);
 const getWideLayoutServerSnapshot = () => true;
 
-// The heading ("Let's build …") names the current studio; all three share
+// The heading ("Build …") names the current studio; all four share
 // one subtitle.
 const SUBTITLE = 'Describe it. Build it. Publish it.';
 
 const COPY = {
   auto: {
     eyebrow: 'Smart Studio',
-    titleLead: 'Build ',
     titleNoun: 'the future',
     subtitle: SUBTITLE,
   },
@@ -318,7 +317,7 @@ export default function HeroLanding({
             <div className="hero-column mx-auto flex min-h-full w-full max-w-2xl flex-col items-stretch justify-center gap-4 px-4 sm:px-6">
               <div className="hero-heading animate-stagger-1">
                 <h1 className="hero-title">
-                  {copy.titleLead || "Let's build "}
+                  {copy.titleLead || 'Build '}
                   <span key={studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
                     {copy.titleNoun}
                   </span>

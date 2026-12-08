@@ -13,7 +13,7 @@ import { getTourState, hasBuildToTour } from './lib/tourSteps';
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
-const LiveAgentAuthPage = lazy(() => import('./components/LiveAgentAuthPage'));
+const LiveAgentAuthModal = lazy(() => import('./components/LiveAgentAuthModal'));
 import { useStoreAuth } from './lib/store/authContext';
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
@@ -253,17 +253,10 @@ export default function App({ coldStart = false }) {
   const storeAuthRef = useRef(storeAuth);
   storeAuthRef.current = storeAuth;
   const [agentSession, setAgentSession] = useState(null);
-  // Keep an already-mounted AgentWorkspace alive if the Clerk session drops
-  // mid-chat (e.g. during re-auth from the in-chat Sign in button), while still
-  // gating new/reopened sessions behind LiveAgentAuthPage when signed out.
-  const mountedAgentKeyRef = useRef(null);
-  if (studioMode !== 'agent' || !agentSession) mountedAgentKeyRef.current = null;
-  else if (storeAuth.isSignedIn) mountedAgentKeyRef.current = agentSession.key;
-  const needsAgentAuth = studioMode === 'agent' && !storeAuth.isSignedIn
-    && (!agentSession || mountedAgentKeyRef.current !== agentSession.key);
+  const [isAgentAuthModalOpen, setIsAgentAuthModalOpen] = useState(false);
   const promptAgentSignInIfNeeded = useCallback(async () => {
     // Never pop open Settings or a Clerk modal while unauthenticated; the
-    // LiveAgentAuthPage explains auth and offers sign-in cleanly.
+    // LiveAgentAuthModal explains auth and offers sign-in when the user submits.
     if (!storeAuthRef.current.isSignedIn) return;
     const status = await agentStatus();
     if (studioModeRef.current !== 'agent' || !storeAuthRef.current.isSignedIn) return;
@@ -306,6 +299,7 @@ export default function App({ coldStart = false }) {
     const justSignedIn = !prevAgentSignedInRef.current && storeAuth.isSignedIn;
     prevAgentSignedInRef.current = storeAuth.isSignedIn;
     if (justSignedIn && studioMode === 'agent') {
+      setIsAgentAuthModalOpen(false);
       promptAgentSignInIfNeeded();
     }
   }, [storeAuth.isSignedIn, studioMode, promptAgentSignInIfNeeded]);
@@ -2206,11 +2200,14 @@ export default function App({ coldStart = false }) {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
     if (studioMode === 'agent') {
-      if (!storeAuthRef.current.isSignedIn) return;
       // The Agent has its own loop and workspace; it takes the message (and
       // the files attached to it) from here.
       const attachments = agentFilesRef.current.items;
       if (!currentPrompt.trim() && !attachments.length) return;
+      if (!storeAuthRef.current.isSignedIn) {
+        setIsAgentAuthModalOpen(true);
+        return;
+      }
       setAgentSession({ key: Date.now(), prompt: currentPrompt, attachments });
       setAgentFiles({ items: [], error: '' });
       setPrompt('');
@@ -3814,6 +3811,19 @@ export default function App({ coldStart = false }) {
         </ConfirmModal>
       )}
 
+      {isAgentAuthModalOpen && (
+        <Suspense fallback={null}>
+          <LiveAgentAuthModal
+            open={isAgentAuthModalOpen}
+            authEnabled={storeAuth.enabled}
+            authLoaded={storeAuth.isLoaded}
+            onSignIn={storeAuth.openSignIn}
+            onSignUp={storeAuth.openSignUp}
+            onClose={() => setIsAgentAuthModalOpen(false)}
+          />
+        </Suspense>
+      )}
+
       {/* Publishes the same pages Export downloads (buildExportFiles). */}
       {isPublishOpen && (
         <Suspense fallback={null}>
@@ -3893,22 +3903,12 @@ export default function App({ coldStart = false }) {
         onToggleTheme={handleToggleTheme}
         onExit={() => requestLeave(homeStudio)}
         buildPaneCollapsed={buildPaneCollapsed}
-        onToggleBuildPane={!agentSession && !needsAgentAuth && !showHero && !isResumingProject ? handleToggleBuildPane : null}
+        onToggleBuildPane={!agentSession && !showHero && !isResumingProject ? handleToggleBuildPane : null}
         mobileView={mobileView}
         onMobileViewChange={setMobileView}
         onNewChat={requestNewChat}
         canNewChat={isChatActive && versions.length > 0 && !isGenerating}
-        workspace={needsAgentAuth ? (
-          <div className="studio-choice flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden chat-scrollbar animate-fade-in">
-            <LiveAgentAuthPage
-              authEnabled={storeAuth.enabled}
-              authLoaded={storeAuth.isLoaded}
-              onSignIn={storeAuth.openSignIn}
-              onSignUp={storeAuth.openSignUp}
-              onBack={() => requestLeave('auto')}
-            />
-          </div>
-        ) : agentSession ? (
+        workspace={agentSession ? (
           <div className="workspace flex flex-1 min-w-0 min-h-0 overflow-hidden relative animate-fade-in">
             <AgentWorkspace
               key={agentSession.key}

@@ -14,6 +14,13 @@ import ChatModeToggle from './ChatModeToggle';
 // Screen readers get the whole sentence once.
 const VOICE_READY_HANDOFF_MS = 2400;
 
+const HOME_PLACEHOLDERS = {
+  website: 'Describe your website idea…',
+  game: 'Describe your game idea…',
+  app: 'Describe your app idea…',
+  agent: 'Describe your task…',
+};
+
 function VoiceReadyLabel() {
   const [showHint, setShowHint] = useState(false);
   useEffect(() => {
@@ -347,10 +354,8 @@ export default function PromptInput({
           placeholder={
             isClarifying
               ? "Type your answer…"
-              // Before the first message (the home page) every studio and
-              // mode shares one short line, so switching changes nothing.
               : !isChatActive
-                ? "Describe your idea…"
+                ? (HOME_PLACEHOLDERS[studioMode] || 'Describe your idea…')
                 : chatMode === 'ask'
                   ? `Ask about your ${noun.toLowerCase()}…`
                   : `Describe a change to your ${noun.toLowerCase()}…`
