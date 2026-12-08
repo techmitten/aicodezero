@@ -71,16 +71,18 @@ export default function SplashScreen({ onDone }) {
             className="w-20 h-20 block"
             aria-hidden="true"
           >
-            <rect width="512" height="512" rx="110" fill="#151515" />
-            <g transform="translate(90.74 403.35) scale(2.5)">
-              <path
-                fill="#FFFFFF"
-                transform="translate(0.14 0)"
-                d="M-0.14 0 41 -100H61.57L102.43 0H83.29L72.29 -27.86H29.14L18.14 0ZM34.86 -42.29H66.86L50.86 -82.86Z"
-              />
-              <rect fill="#FFFFFF" x="110.23" y="-84.26" width="16.71" height="84.26" />
-              <circle className="splash-dot" fill="#EE5E4E" cx="118.59" cy="-104.26" r="13.62" />
-            </g>
+            <path
+              fill="#0A0A0A"
+              d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z"
+            />
+            <path
+              fill="none"
+              stroke="#fff"
+              strokeWidth="44"
+              strokeLinecap="round"
+              d="M106 296C146 166 206 166 246 252S348 346 382 214"
+            />
+            <circle className="splash-dot" fill="#E9604F" cx="388" cy="196" r="46" />
           </svg>
         </div>
 
