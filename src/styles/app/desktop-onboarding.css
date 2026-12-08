@@ -116,7 +116,7 @@
 
 .onboarding-topbar img {
   width: auto;
-  height: 26px;
+  height: 19px;
 }
 
 /* The brand logo (mark and name in one SVG); one image shows per theme. */
@@ -649,7 +649,7 @@
 
 @media (max-width: 560px) {
   .onboarding-topbar { min-height: 48px; }
-  .onboarding-topbar img { height: 22px; }
+  .onboarding-topbar img { height: 16px; }
   .onboarding-theme-toggle { position: relative; width: 32px; height: 32px; }
   .onboarding-theme-toggle::after { content: ''; position: absolute; inset: -6px; }
   .onboarding-stage, .desktop-onboarding-card.is-setup .onboarding-stage { padding: 0.75rem 0.9rem; gap: 0.75rem; }
@@ -1156,56 +1156,9 @@
   text-align: center;
 }
 
-/* Brand stage: quiet eyebrow pill + luminous wordmark. */
-.welcome-brand-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.5rem, 1.5vh, 0.85rem);
-  gap: clamp(0.5rem, 1.7cqh, 0.85rem);
-  animation: welcome-rise 0.65s cubic-bezier(.22,1,.36,1) both;
-}
-
-.welcome-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.38rem 0.9rem;
-  border: 1px solid rgb(255 255 255 / 0.13);
-  border-radius: 999px;
-  color: #dcdce2;
-  background: rgb(16 16 20 / 0.62);
-  box-shadow: inset 0 1px rgb(255 255 255 / 0.08), 0 6px 20px -8px rgb(0 0 0 / 0.7);
-  backdrop-filter: blur(12px);
-  font: 600 0.7rem/1 var(--font-mono);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.welcome-eyebrow i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ob-red);
-  box-shadow: 0 0 10px rgb(236 100 82 / 0.9);
-  animation: welcome-pulse 2.6s ease-in-out infinite;
-}
-
-.welcome-logo {
-  display: flex;
-  justify-content: center;
-}
-.welcome-logo img {
-  width: auto;
-  max-width: 100%;
-  height: clamp(32px, min(6vw, 5.2vh), 44px);
-  height: clamp(32px, min(6vw, 6.2cqh), 44px);
-  filter: drop-shadow(0 0 28px rgb(236 100 82 / 0.24)) drop-shadow(0 8px 22px rgb(0 0 0 / 0.6));
-}
-
 /* Kinetic two-part headline: crisp lead + studio-tinted rotating noun. */
 .welcome-headline {
-  margin-top: clamp(0.65rem, 2.2vh, 1.25rem);
-  margin-top: clamp(0.65rem, 2.6cqh, 1.25rem);
+  margin-top: 0;
   color: var(--ob-ink);
   font-size: clamp(1.85rem, min(4.6vw, 6.2vh), 3.4rem);
   font-size: clamp(1.85rem, min(4.6vw, 7.6cqh), 3.4rem);
@@ -1440,10 +1393,6 @@
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes welcome-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(0.85); }
-}
 
 /* Light theme. */
 :root:not(.dark) .desktop-onboarding-card.is-intro {
@@ -1471,15 +1420,6 @@
     inset 0 1px 0 rgb(255 255 255 / 0.2),
     0 2px 4px rgb(15 23 42 / 0.3),
     0 10px 26px -6px color-mix(in srgb, var(--intro-dawn, #d9472f) 38%, rgb(15 23 42 / 0.55));
-}
-:root:not(.dark) .welcome-eyebrow {
-  border-color: rgb(15 23 42 / 0.14);
-  color: #1e293b;
-  background: rgb(255 255 255 / 0.84);
-  box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.08);
-}
-:root:not(.dark) .welcome-logo img {
-  filter: drop-shadow(0 0 24px rgb(217 71 47 / 0.16)) drop-shadow(0 8px 20px rgb(15 23 42 / 0.12));
 }
 :root:not(.dark) .welcome-headline,
 :root:not(.dark) .welcome-headline-lead {
@@ -1520,8 +1460,7 @@
 /* Stacked & mobile layouts. */
 @media (max-width: 850px) {
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding: 1.15rem 1.2rem 0.9rem; }
-  .welcome-logo img { height: clamp(28px, 7.5vw, 40px); }
-  .welcome-headline { margin-top: 0.55rem; font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
+  .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
   .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
   .welcome-prompt { margin-top: 1rem; }
   .welcome-foot { margin-top: 0.85rem; border-radius: 16px; }
@@ -1535,9 +1474,7 @@
   .welcome-foot-dot { display: none; }
 }
 @media (max-width: 560px) and (max-height: 750px) {
-  .welcome-eyebrow { padding: 0.22rem 0.6rem; font-size: 0.62rem; }
-  .welcome-logo img { height: 24px; }
-  .welcome-headline { margin-top: 0.35rem; font-size: 1.48rem; }
+  .welcome-headline { font-size: 1.48rem; }
   .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
   .welcome-prompt { margin-top: 0.55rem; }
   .welcome-prompt-modes { gap: 0 0.9rem; margin-bottom: 0.1rem; }
@@ -1552,11 +1489,566 @@
   .welcome-prompt-send { transition: none; }
   .desktop-onboarding-card.is-setup::before,
   .desktop-onboarding-card.is-setup::after { transition: none; }
-  .welcome-brand-stage,
-  .welcome-eyebrow i,
   .welcome-headline,
   .welcome-lede,
   .welcome-prompt,
   .welcome-prompt-caret,
   .welcome-foot { animation: none; }
+}
+
+/* ===== Phones: a quiet, document-style setup =====
+   On a phone the cinematic layer (galaxy, horizon, planets, glass panels,
+   glows) gives way to a flat sheet: left-aligned copy, hairline-separated
+   rows instead of nested cards, a segmented progress bar for the steps, and a
+   sticky footer with full-width keys. Colour lives in the --m-* tokens below;
+   the brand coral is kept for progress and selection only. Every selector is
+   prefixed with .desktop-onboarding so it outranks the desktop, stacked, short
+   screen and light-theme rules above. */
+.onboarding-progress { display: none; }
+
+@media (max-width: 560px) {
+  .desktop-onboarding {
+    --m-ground: #131518;
+    --m-surface: #1b1e22;
+    --m-line: rgb(255 255 255 / 0.09);
+    --m-line-strong: rgb(255 255 255 / 0.18);
+    --m-ink: #eceef1;
+    --m-muted: #9aa1ab;
+    --m-brand: #ec6452;
+    --m-key: #eceef1;
+    --m-key-ink: #131518;
+    --m-key-hover: #ffffff;
+    --m-radius: 10px;
+    --m-gutter: 1.25rem;
+    background: var(--m-ground);
+  }
+  :root:not(.dark) .desktop-onboarding {
+    --m-ground: #ffffff;
+    --m-surface: #f4f5f7;
+    --m-line: #e3e6ea;
+    --m-line-strong: #c9ced6;
+    --m-ink: #13161b;
+    --m-muted: #59606d;
+    --m-brand: #d9472f;
+    --m-key: #13161b;
+    --m-key-ink: #ffffff;
+    --m-key-hover: #2a2f37;
+    background: var(--m-ground);
+  }
+
+  /* Flat ground: no grid, rings, planets, horizon, sky or red hairline. */
+  .desktop-onboarding .onboarding-backdrop,
+  .desktop-onboarding .onboarding-sky,
+  .desktop-onboarding .desktop-onboarding-card.is-setup::before,
+  .desktop-onboarding .desktop-onboarding-card.is-setup::after,
+  .desktop-onboarding .desktop-onboarding-setup::after { display: none; }
+  .desktop-onboarding .desktop-onboarding-card.is-setup,
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-setup {
+    /* clip, not hidden: a hidden card would be the sticky footer's scroller
+       and the footer would scroll away with the page. */
+    overflow: clip;
+    border: 0;
+    color: var(--m-ink);
+    background: var(--m-ground);
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  /* Top bar: logo, then the progress bar on its own row. */
+  .desktop-onboarding .onboarding-topbar,
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-topbar {
+    flex-wrap: wrap;
+    row-gap: 0.85rem;
+    min-height: 0;
+    padding: max(0.9rem, env(safe-area-inset-top)) var(--m-gutter) 0.9rem;
+    border-bottom: 1px solid var(--m-line);
+  }
+  .desktop-onboarding .onboarding-topbar img { height: 15px; }
+  .desktop-onboarding .onboarding-topbar-actions > span { display: none; }
+  .desktop-onboarding .onboarding-exit { height: 32px; padding: 0 8px; color: var(--m-muted); font-size: 0.8rem; }
+  .desktop-onboarding .onboarding-progress {
+    flex-basis: 100%;
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .desktop-onboarding .onboarding-progress li {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--m-line);
+    transition: background-color 0.3s ease;
+  }
+  .desktop-onboarding .onboarding-progress li.is-done { background: var(--m-brand); }
+
+  /* Slide body: one left-aligned column; the page scrolls, not the slide, so
+     text never has to shrink to fit a short screen. */
+  .desktop-onboarding .onboarding-stage,
+  .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage {
+    align-content: start;
+    gap: 1.5rem;
+    padding: 1.75rem var(--m-gutter) 2rem;
+  }
+
+  .desktop-onboarding .onboarding-copy,
+  .desktop-onboarding .onboarding-copy.has-panel,
+  :root:not(.dark) .desktop-onboarding .onboarding-copy.has-panel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    text-align: left;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .desktop-onboarding .onboarding-eyebrow,
+  :root:not(.dark) .desktop-onboarding .onboarding-eyebrow {
+    padding: 0;
+    border: 0;
+    color: var(--m-muted);
+    background: none;
+    box-shadow: none;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .desktop-onboarding .onboarding-eyebrow svg { display: none; }
+  .desktop-onboarding .onboarding-copy h1 {
+    max-width: 22ch;
+    margin: 0.5rem 0 0;
+    color: var(--m-ink);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: pretty;
+  }
+  .desktop-onboarding .onboarding-title-accent,
+  :root:not(.dark) .desktop-onboarding .onboarding-title-accent {
+    display: inline;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+  .desktop-onboarding .onboarding-copy > p,
+  .desktop-onboarding .is-setup .onboarding-copy > p,
+  :root:not(.dark) .desktop-onboarding .is-setup .onboarding-copy > p {
+    max-width: 36em;
+    margin: 0.65rem 0 0;
+    color: var(--m-muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.55;
+  }
+  .desktop-onboarding .onboarding-greeting { justify-content: flex-start; color: var(--m-ink); }
+  .desktop-onboarding .onboarding-provider-row { display: flex; justify-content: flex-start; gap: 8px; margin-top: 1rem; }
+  .desktop-onboarding .onboarding-provider-row li,
+  :root:not(.dark) .desktop-onboarding .onboarding-provider-row li {
+    max-width: 36px;
+    border: 1px solid var(--m-line);
+    border-radius: 8px;
+    color: var(--m-ink);
+    background: var(--m-surface);
+    box-shadow: none;
+  }
+
+  /* The form panel loses its glass: content sits straight on the page. */
+  .desktop-onboarding .desktop-onboarding-setup,
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-setup {
+    max-width: none;
+    gap: 1.5rem;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .desktop-onboarding .onboarding-field-label { color: var(--m-ink); font-size: 0.9375rem; font-weight: 600; }
+  .desktop-onboarding .onboarding-key-help,
+  :root:not(.dark) .desktop-onboarding .onboarding-key-help {
+    margin-top: 0.5rem;
+    color: var(--m-muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  /* Lists of points (terms, storage): hairline-separated rows. */
+  .desktop-onboarding .onboarding-free-list { gap: 0; border-top: 1px solid var(--m-line); }
+  .desktop-onboarding .onboarding-free-list li {
+    gap: 14px;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--m-line);
+  }
+  .desktop-onboarding .onboarding-free-icon,
+  :root:not(.dark) .desktop-onboarding .onboarding-free-icon {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--m-line);
+    border-radius: 8px;
+    color: var(--m-ink);
+    background: var(--m-surface);
+    box-shadow: none;
+  }
+  .desktop-onboarding .onboarding-free-icon svg { width: 17px; height: 17px; }
+  .desktop-onboarding .onboarding-free-list strong { color: var(--m-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+  .desktop-onboarding .onboarding-free-list li > span:last-child { gap: 3px; }
+  .desktop-onboarding .onboarding-free-list li > span:last-child > span { color: var(--m-muted); font-size: 0.8125rem; line-height: 1.5; }
+  .desktop-onboarding .onboarding-terms-link,
+  :root:not(.dark) .desktop-onboarding .onboarding-terms-link {
+    color: var(--m-ink);
+    text-decoration-color: var(--m-line-strong);
+    text-decoration-thickness: 1px;
+  }
+  .desktop-onboarding .onboarding-terms-link svg { color: var(--m-muted); }
+
+  /* Fields: one height, one radius, a plain surface. */
+  .desktop-onboarding :is(.onboarding-select, .onboarding-key-input, .onboarding-folder),
+  .desktop-onboarding .desktop-onboarding-setup .model-combobox,
+  :root:not(.dark) .desktop-onboarding :is(.onboarding-select, .onboarding-key-input, .onboarding-folder),
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-setup .model-combobox {
+    height: 48px;
+    margin-top: 0.5rem;
+    border: 1px solid var(--m-line-strong);
+    border-radius: var(--m-radius);
+    color: var(--m-ink);
+    background: var(--m-surface);
+    font-size: 1rem;
+  }
+  .desktop-onboarding .onboarding-select-wrap { margin-top: 0.5rem; }
+  .desktop-onboarding .onboarding-select-wrap .onboarding-select { margin-top: 0; }
+  .desktop-onboarding :is(.onboarding-key-input input, .desktop-onboarding-setup .model-combobox input) { color: var(--m-ink); font-size: 1rem; }
+  .desktop-onboarding :is(.onboarding-select:focus, .onboarding-key-input:focus-within, .desktop-onboarding-setup .model-combobox:focus-within),
+  :root:not(.dark) .desktop-onboarding :is(.onboarding-select:focus, .onboarding-key-input:focus-within, .desktop-onboarding-setup .model-combobox:focus-within) {
+    border-color: var(--m-ink);
+    background: var(--m-ground);
+    box-shadow: 0 0 0 1px var(--m-ink);
+  }
+  .desktop-onboarding .onboarding-model-option { border-radius: var(--m-radius); }
+  .desktop-onboarding .onboarding-model-option.is-selected,
+  :root:not(.dark) .desktop-onboarding .onboarding-model-option.is-selected {
+    border-color: var(--m-line-strong);
+    background: var(--m-surface);
+  }
+  .desktop-onboarding .onboarding-model-copy strong { font-size: 0.875rem; }
+
+  /* Choice tiles (theme, avatar). */
+  .desktop-onboarding .onboarding-theme-grid { gap: 12px; }
+  .desktop-onboarding .onboarding-theme-choice,
+  :root:not(.dark) .desktop-onboarding .onboarding-theme-choice {
+    padding: 8px 8px 10px;
+    border: 1px solid var(--m-line-strong);
+    border-radius: 12px;
+    color: var(--m-ink);
+    background: var(--m-ground);
+    box-shadow: none;
+  }
+  .desktop-onboarding .onboarding-theme-choice:hover { transform: none; }
+  .desktop-onboarding .onboarding-theme-choice.is-selected,
+  :root:not(.dark) .desktop-onboarding .onboarding-theme-choice.is-selected {
+    border-color: var(--m-brand);
+    box-shadow: 0 0 0 1px var(--m-brand);
+  }
+  .desktop-onboarding .onboarding-theme-preview { border-radius: 6px; }
+  .desktop-onboarding .onboarding-theme-label { padding-inline: 4px; font-size: 0.9375rem; font-weight: 600; }
+  .desktop-onboarding .onboarding-theme-check { color: var(--m-brand); }
+  .desktop-onboarding .onboarding-avatar-grid { gap: 8px; margin-top: 0.75rem; }
+  .desktop-onboarding .onboarding-avatar:hover { transform: none; }
+  .desktop-onboarding .onboarding-avatar.is-selected,
+  :root:not(.dark) .desktop-onboarding .onboarding-avatar.is-selected { border-color: var(--m-ink); }
+
+  /* Accounts slide: rows and plain keys rather than cards and pills. */
+  .desktop-onboarding .onboarding-account-card,
+  :root:not(.dark) .desktop-onboarding .onboarding-account-card {
+    padding: 1rem;
+    border: 1px solid var(--m-line);
+    border-radius: 12px;
+    background: var(--m-ground);
+  }
+  .desktop-onboarding :is(.onboarding-account-button, .onboarding-google-button, .onboarding-github-button, .onboarding-vercel-button, .onboarding-email-button, .onboarding-drive-option) {
+    height: 48px;
+    border-radius: var(--m-radius);
+    font-size: 0.9375rem;
+    box-shadow: none;
+  }
+  .desktop-onboarding .onboarding-drive-option:hover:not(:disabled) { transform: none; }
+  .desktop-onboarding .onboarding-drive-choice { gap: 10px; }
+  .desktop-onboarding .onboarding-drive-option:not(.is-primary),
+  :root:not(.dark) .desktop-onboarding .onboarding-drive-option:not(.is-primary) {
+    border-color: var(--m-line-strong);
+    color: var(--m-ink);
+    background: var(--m-ground);
+  }
+  .desktop-onboarding .onboarding-account-note,
+  .desktop-onboarding .onboarding-account-note.is-info,
+  :root:not(.dark) .desktop-onboarding .onboarding-account-note.is-info {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--m-line);
+    border-radius: var(--m-radius);
+    color: var(--m-muted);
+    background: var(--m-surface);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+  .desktop-onboarding .onboarding-account-note.is-info svg { color: var(--m-muted); }
+  .desktop-onboarding .onboarding-account-note strong,
+  :root:not(.dark) .desktop-onboarding .onboarding-account-note strong { color: var(--m-ink); }
+  .desktop-onboarding .onboarding-account-perks li { border-radius: 6px; }
+
+  /* Test connection: a plain secondary key. */
+  .desktop-onboarding .onboarding-test-button,
+  .desktop-onboarding .onboarding-test-button:hover:not(:disabled),
+  :root:not(.dark) .desktop-onboarding .onboarding-test-button,
+  :root:not(.dark) .desktop-onboarding .onboarding-test-button:hover:not(:disabled) {
+    height: 40px;
+    border: 1px solid var(--m-line-strong);
+    border-radius: var(--m-radius);
+    color: var(--m-ink);
+    background: var(--m-ground);
+    box-shadow: none;
+    transform: none;
+  }
+  .desktop-onboarding .onboarding-test-button::before { display: none; }
+  .desktop-onboarding .onboarding-test-button > svg { color: var(--m-ink); filter: none; }
+
+  /* Footer: pinned to the bottom of the screen. Back is an outlined key and
+     the primary key takes the rest of the row. */
+  .desktop-onboarding .onboarding-footer,
+  .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer,
+  :root:not(.dark) .desktop-onboarding .onboarding-footer,
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    min-height: 0;
+    gap: 10px;
+    padding: 0.75rem var(--m-gutter) calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--m-line);
+    background: var(--m-ground);
+  }
+  .desktop-onboarding .onboarding-footer-start:empty { display: none; }
+  .desktop-onboarding .onboarding-actions { flex: 1; gap: 10px; }
+  .desktop-onboarding .onboarding-footer :is(.onboarding-skip, .onboarding-next) {
+    height: 48px;
+    border-radius: var(--m-radius);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .desktop-onboarding .onboarding-footer .onboarding-skip,
+  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-skip {
+    padding: 0 1.1rem;
+    border: 1px solid var(--m-line-strong);
+    color: var(--m-ink);
+    background: var(--m-ground);
+  }
+  .desktop-onboarding .onboarding-footer .onboarding-skip svg { display: none; }
+  .desktop-onboarding .onboarding-footer :is(.onboarding-skip, .onboarding-next) { white-space: nowrap; }
+  /* The last step has three keys: "Skip for now" drops to a text key so
+     "Start building" keeps one line. */
+  .desktop-onboarding .onboarding-actions .onboarding-skip,
+  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-actions .onboarding-skip {
+    padding: 0 0.4rem;
+    border-color: transparent;
+    color: var(--m-muted);
+    background: none;
+  }
+  .desktop-onboarding .onboarding-footer .onboarding-next,
+  .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer .onboarding-next,
+  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-next,
+  :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-footer .onboarding-next {
+    flex: 1;
+    min-width: 0;
+    padding: 0 1rem;
+    color: var(--m-key-ink);
+    background: var(--m-key);
+    box-shadow: none;
+  }
+  .desktop-onboarding .onboarding-footer .onboarding-next:hover:not(:disabled),
+  :root:not(.dark) .desktop-onboarding .onboarding-footer .onboarding-next:hover:not(:disabled) {
+    background: var(--m-key-hover);
+    box-shadow: none;
+  }
+  .desktop-onboarding .onboarding-footer .onboarding-next:active:not(:disabled) { transform: none; background: var(--m-key-hover); }
+  /* The trailing arrow goes; a spinner or check before the label stays. */
+  .desktop-onboarding .onboarding-footer .onboarding-next > svg.lucide-arrow-right { display: none; }
+  .desktop-onboarding .onboarding-footer :is(.onboarding-skip, .onboarding-next):focus-visible {
+    outline: 2px solid var(--m-brand);
+    outline-offset: 2px;
+  }
+  .desktop-onboarding .onboarding-error,
+  :root:not(.dark) .desktop-onboarding .onboarding-error {
+    left: var(--m-gutter);
+    right: var(--m-gutter);
+    bottom: calc(100% + 0.5rem);
+    border: 1px solid var(--m-line);
+    color: #fca5a5;
+    background: var(--m-surface);
+  }
+  :root:not(.dark) .desktop-onboarding .onboarding-error { color: #b91c1c; }
+
+  /* Welcome slide: the same sheet, left-aligned. The rotating headline and
+     the self-typing prompt stay; the glow, gradients and colour don't. */
+  .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
+    justify-items: stretch;
+    align-content: start;
+    padding: 2.25rem var(--m-gutter) 2rem;
+  }
+  .desktop-onboarding .welcome-hero { align-items: stretch; text-align: left; }
+  .desktop-onboarding .welcome-headline,
+  :root:not(.dark) .desktop-onboarding .welcome-headline {
+    display: block;
+    color: var(--m-ink);
+    font-size: clamp(1.625rem, 7.6vw, 2rem);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+  }
+  .desktop-onboarding .welcome-headline-lead,
+  :root:not(.dark) .desktop-onboarding .welcome-headline-lead {
+    display: block;
+    white-space: normal;
+    color: var(--m-ink);
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+  .desktop-onboarding .welcome-headline-rotor,
+  :root:not(.dark) .desktop-onboarding .welcome-headline-rotor {
+    color: var(--m-ink);
+    filter: none;
+  }
+  .desktop-onboarding .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: flex-start; }
+  .desktop-onboarding .welcome-lede,
+  :root:not(.dark) .desktop-onboarding .welcome-lede {
+    max-width: 34em;
+    margin-top: 0.85rem;
+    color: var(--m-muted);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    text-shadow: none;
+  }
+
+  .desktop-onboarding .welcome-prompt { width: 100%; margin: 1.75rem 0 0; }
+  .desktop-onboarding .welcome-prompt-modes {
+    gap: 0 1.25rem;
+    margin-bottom: 0.6rem;
+    border-bottom: 1px solid var(--m-line);
+  }
+  .desktop-onboarding .welcome-prompt-mode,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt-mode {
+    margin-bottom: -1px;
+    padding: 0.55rem 0;
+    border-bottom: 2px solid transparent;
+    color: var(--m-muted);
+    font-size: 0.875rem;
+  }
+  .desktop-onboarding .welcome-prompt-mode.is-active,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt-mode.is-active {
+    border-bottom-color: var(--m-ink);
+    color: var(--m-ink);
+    font-weight: 600;
+  }
+  /* The example prompt sits in a field frame, so it reads as the composer it
+     stands for. The fill along its bottom edge is still the timer. */
+  .desktop-onboarding .welcome-prompt-line {
+    overflow: hidden;
+    align-items: flex-end;
+    min-height: 6.25rem;
+    padding: 0.85rem 0.95rem 0.9rem;
+    border: 1px solid var(--m-line-strong);
+    border-radius: var(--m-radius);
+    background: var(--m-surface);
+  }
+  .desktop-onboarding .welcome-prompt-line::before { display: none; }
+  .desktop-onboarding .welcome-prompt-line::after,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt-line::after {
+    height: 2px;
+    bottom: 0;
+    background: var(--m-brand);
+  }
+  .desktop-onboarding .welcome-prompt-text,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt-text {
+    align-self: flex-start;
+    color: var(--m-ink);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-shadow: none;
+  }
+  .desktop-onboarding .welcome-prompt-caret { background: var(--m-ink); }
+  .desktop-onboarding .welcome-prompt-send,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt-send { color: var(--m-muted); }
+  .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send,
+  :root:not(.dark) .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send { color: var(--m-ink); }
+
+  .desktop-onboarding .welcome-foot,
+  :root:not(.dark) .desktop-onboarding .welcome-foot {
+    display: block;
+    margin-top: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    font-size: 0.875rem;
+  }
+  .desktop-onboarding .welcome-trust,
+  :root:not(.dark) .desktop-onboarding .welcome-trust {
+    display: block;
+    border-top: 1px solid var(--m-line);
+    color: var(--m-ink);
+  }
+  .desktop-onboarding .welcome-trust li {
+    display: flex;
+    gap: 12px;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--m-line);
+    white-space: normal;
+  }
+  .desktop-onboarding .welcome-trust svg { width: 16px; height: 16px; color: var(--m-muted); }
+  .desktop-onboarding .welcome-foot-dot { display: none; }
+  .desktop-onboarding .welcome-more-link,
+  :root:not(.dark) .desktop-onboarding .welcome-more-link {
+    margin-top: 1rem;
+    color: var(--m-muted);
+    font-weight: 500;
+    text-decoration-color: var(--m-line-strong);
+  }
+  .desktop-onboarding .welcome-more-link svg { color: var(--m-muted); }
+
+  /* The intro's first lines stay above the fold on a short phone. */
+  @media (max-height: 750px) {
+    .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding-top: 1.5rem; }
+    .desktop-onboarding .welcome-prompt { margin-top: 1.25rem; }
+    .desktop-onboarding .welcome-prompt-line { min-height: 4.75rem; }
+    .desktop-onboarding .welcome-foot { margin-top: 1.25rem; }
+    .desktop-onboarding .onboarding-stage,
+    .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage { padding-top: 1.25rem; }
+  }
+
+  /* The skip dialog is portaled outside .desktop-onboarding: same keys, stacked. */
+  .onboarding-info-modal { gap: 14px; padding: 1.5rem 1.25rem 1.25rem; border-radius: 14px; }
+  .onboarding-info-modal h2 { font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+  .onboarding-info-icon { width: 40px; height: 40px; border-radius: 10px; }
+  .onboarding-info-modal .onboarding-skip-actions { flex-direction: column-reverse; align-items: stretch; gap: 8px; padding: 0; }
+  .onboarding-skip-actions > * { width: 100%; }
+  .onboarding-skip-actions :is(.onboarding-google-button, .onboarding-github-button, .onboarding-vercel-button, .onboarding-email-button, .onboarding-skip, .onboarding-next) {
+    width: 100%;
+    height: 48px;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 0.9375rem;
+  }
 }

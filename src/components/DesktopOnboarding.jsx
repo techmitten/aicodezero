@@ -765,11 +765,11 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
-// and Galaxy sky: focal brand mark, a kinetic headline synchronized with an
-// a minimal index of what it builds, and a trust strip.
+// and Galaxy sky: a kinetic headline driven by a self-typing prompt line, and
+// a trust strip. The logo sits in the top bar, as on every other slide.
 const WELCOME_PILLARS = [
   { id: 'app', noun: 'interactive apps.', label: 'Apps', accent: '#34d399', prompt: 'Build an AI that can help me with my privacy lawsuit.' },
-  { id: 'website', noun: 'custom websites.', label: 'Websites', accent: '#ec6452', prompt: 'Design a neighborhood bakery site with menu & booking' },
+  { id: 'website', noun: 'custom websites.', label: 'Websites', accent: '#ec6452', prompt: 'Connect to Wireshark and record its output in plain English.' },
   { id: 'game', noun: 'browser games.', label: 'Games', accent: '#a78bfa', prompt: 'Create a 3D first-person shooter with dynamic lighting' },
   { id: 'agent', noun: 'cloud workflows.', label: 'Live Agent', accent: '#38bdf8', prompt: 'Monitor the web for new posts about my business.' },
 ];
@@ -846,16 +846,6 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
       noValidate
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
     >
-      <div className="welcome-brand-stage">
-        <span className="welcome-eyebrow">
-          <i aria-hidden="true" /> Welcome to
-        </span>
-        <div className="welcome-logo">
-          <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
-          <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
-        </div>
-      </div>
-
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Natural Language into</span>{' '}
         <span className="welcome-headline-rotor">
@@ -1360,12 +1350,10 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           </div>
         )}
         <header className="onboarding-topbar">
-          {!isWelcome && (
-            <div className="onboarding-brand">
-              <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
-              <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
-            </div>
-          )}
+          <div className="onboarding-brand">
+            <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
+            <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
+          </div>
           <div className="onboarding-topbar-actions">
             {onExit ? (
               <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
@@ -1375,6 +1363,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <span><Laptop size={20} /> {isDesktop ? 'Desktop setup' : 'Setup'}</span>
             )}
           </div>
+          {/* Phones only (CSS): one segment per step, filled up to this one.
+              The step eyebrow already says "Step n of m" to screen readers. */}
+          {!isWelcome && !termsOnly && (
+            <ol className="onboarding-progress" aria-hidden="true">
+              {steps.map((id, index) => (
+                <li key={id} className={index <= stepIndex ? 'is-done' : undefined} />
+              ))}
+            </ol>
+          )}
         </header>
 
         <div className="onboarding-viewport">
