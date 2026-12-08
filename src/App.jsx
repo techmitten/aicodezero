@@ -3505,6 +3505,7 @@ export default function App({ coldStart = false }) {
           onAgree={agreeToLegal}
           resolvedTheme={resolvedTheme}
           onToggleTheme={handleToggleTheme}
+          onSetTheme={setThemePreference}
         />
       </Suspense>
       <UpdateNotice aboveOverlay />

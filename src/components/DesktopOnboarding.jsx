@@ -500,6 +500,54 @@ function TermsPanel({ formRef, onSubmit }) {
   );
 }
 
+// The theme slide: two cards, each a tiny picture of the app in that theme.
+// Picking one switches the whole app (and this setup) at once.
+const THEME_CHOICES = [
+  { id: 'light', label: 'Light', icon: Sun },
+  { id: 'dark', label: 'Dark', icon: Moon },
+];
+
+function ThemeForm({ formRef, onSubmit, theme, onPick }) {
+  const pickByKey = (event, index) => {
+    // Arrow keys move between the two like a radio group.
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = THEME_CHOICES[(index + step + THEME_CHOICES.length) % THEME_CHOICES.length].id;
+    onPick(next);
+    formRef.current?.querySelector(`[data-theme-choice="${next}"]`)?.focus();
+  };
+  return (
+    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      <div className="onboarding-theme-grid" role="radiogroup" aria-label="Theme">
+        {THEME_CHOICES.map(({ id, label, icon: Icon }, index) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={theme === id}
+            tabIndex={theme === id ? 0 : -1}
+            data-theme-choice={id}
+            className={`onboarding-theme-choice ${theme === id ? 'is-selected' : ''}`}
+            onClick={() => onPick(id)}
+            onKeyDown={(event) => pickByKey(event, index)}
+          >
+            <span className={`onboarding-theme-preview is-${id}`} aria-hidden="true">
+              <i className="bar" />
+              <i className="side" />
+              <i className="main"><b /><b /><b /></i>
+            </span>
+            <span className="onboarding-theme-label">
+              <Icon size={16} aria-hidden="true" /> {label}
+              {theme === id && <Check size={16} className="onboarding-theme-check" aria-hidden="true" />}
+            </span>
+          </button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
 // The profile slide: the user's name, their chat avatar and (desktop only)
 // where projects are saved. The folder picker is the same one as Settings →
 // Data, so the main process still decides whether existing projects move.
@@ -576,9 +624,9 @@ function ProfileForm({ formRef, onSubmit, name, setName, errors, avatar, setAvat
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
-const STEP_RANK = { welcome: 0, terms: 1, profile: 2, storage: 3, accounts: 3, ai: 4 };
+const STEP_RANK = { welcome: 0, terms: 1, theme: 2, profile: 3, storage: 4, accounts: 4, ai: 5 };
 
-export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, onToggleTheme }) {
+export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, onToggleTheme, onSetTheme }) {
   const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : readResumeStep() || 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
@@ -739,14 +787,20 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
 
   const isWelcome = step === 'welcome';
   const isTerms = step === 'terms';
+  const isTheme = step === 'theme';
   const isProfile = step === 'profile';
+  const pickTheme = (id) => {
+    if (id === resolvedTheme) return;
+    if (onSetTheme) onSetTheme(id);
+    else onToggleTheme?.();
+  };
   const isStorage = step === 'storage';
   const isAccounts = step === 'accounts';
   const isLast = step === 'ai';
   // The slides in order; storage and accounts only appear where they apply.
   const steps = termsOnly
     ? ['terms']
-    : ['welcome', 'terms', 'profile', ...(hasAccounts ? ['accounts'] : hasStorage ? ['storage'] : []), 'ai'];
+    : ['welcome', 'terms', 'theme', 'profile', ...(hasAccounts ? ['accounts'] : hasStorage ? ['storage'] : []), 'ai'];
   if (!steps.includes(step)) setCurrentStep('welcome');
   const stepIndex = steps.indexOf(step);
   const back = stepIndex > 0 ? steps[stepIndex - 1] : null;
@@ -759,13 +813,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const agree = () => {
     onAgree?.();
     if (termsOnly) onComplete();
-    else setStep('profile');
+    else setStep('theme');
   };
   const next = isWelcome
     ? () => setStep('terms')
     : isTerms
       ? agree
-      : isProfile
+      : isTheme
+        ? () => setStep('profile')
+        : isProfile
         ? continueAfterProfile
         : () => setStep('ai');
 
@@ -814,6 +870,10 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                   ? <>We’ve updated <span className="onboarding-title-accent">our terms.</span></>
                   : <>First, read <span className="onboarding-title-accent">the legal docs.</span></>}
               </h1>
+            ) : isTheme ? (
+              <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
+                Light or dark? <span className="onboarding-title-accent">Your call.</span>
+              </h1>
             ) : isProfile ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Now, what should <span className="onboarding-title-accent">we call you?</span>
@@ -837,6 +897,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <p>{termsOnly
                 ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
                 : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
+            ) : isTheme ? (
+              <p>Pick the look you like. You can switch any time with the sun and moon button.</p>
             ) : isProfile ? (
               <p>{isDesktop
                 ? 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat. Then choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
@@ -864,6 +926,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <WelcomePanel formRef={formRef} onSubmit={() => setStep('terms')} />
             ) : isTerms ? (
               <TermsPanel formRef={formRef} onSubmit={agree} />
+            ) : isTheme ? (
+              <ThemeForm formRef={formRef} onSubmit={() => setStep('profile')} theme={resolvedTheme} onPick={pickTheme} />
             ) : isProfile ? (
               <ProfileForm
                 formRef={formRef}

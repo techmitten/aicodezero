@@ -419,6 +419,31 @@
 .onboarding-folder button:hover { background: var(--ob-soft); }
 .onboarding-folder button:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
 .onboarding-key-help.is-error { color: #fca5a5; }
+/* Theme slide: two cards, each a fixed-color sketch of the app in that theme. */
+.onboarding-theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.onboarding-theme-choice { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 2px solid rgb(255 255 255 / 0.12); border-radius: 14px; background: rgb(0 0 0 / 0.3); color: #f5f5f5; cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.15s; }
+.onboarding-theme-choice:hover { transform: translateY(-2px); }
+.onboarding-theme-choice.is-selected { border-color: var(--ob-red); }
+.onboarding-theme-choice:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.onboarding-theme-preview { position: relative; display: grid; grid-template: 14px 1fr / 26% 1fr; gap: 6px; aspect-ratio: 4 / 3; padding: 8px; border-radius: 9px; overflow: hidden; }
+.onboarding-theme-preview i { display: block; border-radius: 4px; }
+.onboarding-theme-preview .bar { grid-column: 1 / -1; }
+.onboarding-theme-preview .main { display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; padding: 8px; }
+.onboarding-theme-preview .main b { display: block; height: 7px; border-radius: 4px; }
+.onboarding-theme-preview .main b:nth-child(1) { width: 70%; }
+.onboarding-theme-preview .main b:nth-child(2) { width: 45%; }
+.onboarding-theme-preview .main b:nth-child(3) { width: 100%; height: 16px; background: #ec6452 !important; opacity: 0.85; }
+.onboarding-theme-preview.is-light { background: #e2e8f0; }
+.onboarding-theme-preview.is-light :is(.bar, .side) { background: #f8fafc; }
+.onboarding-theme-preview.is-light .main { background: #ffffff; }
+.onboarding-theme-preview.is-light .main b { background: #cbd5e1; }
+.onboarding-theme-preview.is-dark { background: #0a0a0a; }
+.onboarding-theme-preview.is-dark :is(.bar, .side) { background: #1c1c1c; }
+.onboarding-theme-preview.is-dark .main { background: #141414; }
+.onboarding-theme-preview.is-dark .main b { background: #3a3a3a; }
+.onboarding-theme-label { display: flex; align-items: center; gap: 8px; padding: 0 4px 2px; font-size: 0.95rem; font-weight: 600; }
+.onboarding-theme-check { margin-left: auto; color: var(--ob-red); }
+
 /* Accounts slide: one card per optional sign-in. */
 .onboarding-accounts { gap: 14px; }
 .onboarding-account-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; background: rgb(0 0 0 / 0.3); }
@@ -436,7 +461,7 @@
 .onboarding-compare th, .onboarding-compare td { padding: 7px 4px; border-top: 1px solid rgb(255 255 255 / 0.08); }
 .onboarding-compare thead th { border-top: 0; padding-top: 0; color: var(--ob-muted); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.02em; text-align: center; white-space: nowrap; }
 .onboarding-compare tbody th { color: #d4d4d4; font-weight: 500; text-align: left; }
-.onboarding-compare tbody th svg { margin-right: 8px; vertical-align: -3px; color: var(--ob-muted); }
+.onboarding-compare tbody th svg { display: inline-block; margin-right: 8px; vertical-align: -3px; color: var(--ob-muted); }
 .onboarding-compare td { width: 6.5rem; text-align: center; }
 .onboarding-compare .is-no { display: inline; color: var(--ob-red); }
 .onboarding-compare .is-yes { display: inline; color: #86efac; }
@@ -814,6 +839,9 @@
 :root:not(.dark) :is(.onboarding-key-input button, .desktop-onboarding-setup .model-combobox-toggle) { color: #4b5468; }
 :root:not(.dark) :is(.onboarding-key-input button, .desktop-onboarding-setup .model-combobox-toggle):hover { color: #0b1220; }
 :root:not(.dark) .onboarding-folder button { border-left-color: rgb(15 23 42 / 0.16); color: #0b1220; }
+:root:not(.dark) .onboarding-theme-choice { border-color: rgb(15 23 42 / 0.12); background: rgb(255 255 255 / 0.7); color: #0b1220; }
+:root:not(.dark) .onboarding-theme-choice.is-selected { border-color: var(--ob-red); }
+:root:not(.dark) .onboarding-theme-choice:focus-visible { outline-color: #0b1220; }
 :root:not(.dark) .onboarding-account-card { border-color: rgb(15 23 42 / 0.12); background: rgb(255 255 255 / 0.7); }
 :root:not(.dark) .onboarding-account-card.is-done { border-color: rgb(22 163 74 / 0.45); }
 :root:not(.dark) .onboarding-account-button { border-color: rgb(15 23 42 / 0.18); color: #0b1220; background: #ffffff; }
