@@ -324,7 +324,9 @@ export default defineConfig(({ mode }) => {
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '*.db', '*.db-*', '**/.claude/**', '**/pinokio/**'],
     },
     watch: {
-      usePolling: true
+      usePolling: true,
+      // The separate Store preview server serves these generated files.
+      ignored: ['**/store/dist-preview', '**/store/dist-preview/**'],
     },
     headers: {
       // frame-ancestors is ignored in a <meta> tag, so it has to be a real

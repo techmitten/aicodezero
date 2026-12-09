@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CornerDownLeft, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Sun, Trash2, UserRound, X,
+  FileText, FolderOpen, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Sun, Trash2, Unplug, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -404,8 +404,9 @@ function SkipDriveModal({ onConnect, onStay, onSkip }) {
 
 function DrivePanel({ onSubmit, onDone, onBack, skipWarning, stepLabel }) {
   const drive = useDriveSyncStatus();
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState(null);
   const [error, setError] = useState('');
+  const busy = action !== null;
   const driveConnected = drive.state !== 'off';
   const driveTitleRef = useRef(null);
   const skipDriveRef = useRef(null);
@@ -428,16 +429,30 @@ function DrivePanel({ onSubmit, onDone, onBack, skipWarning, stepLabel }) {
       return;
     }
     driveTitleRef.current?.focus({ preventScroll: true });
-    setBusy(true);
+    setAction('connect');
     setError('');
     try {
-      await driveSync.connect();
+      await driveSync.connect({ waitForSync: false });
       onDone();
     } catch (err) {
       logError('Could not connect Google Drive', err);
       setError(err?.message || 'Could not connect Google Drive.');
     } finally {
-      setBusy(false);
+      setAction(null);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    driveTitleRef.current?.focus({ preventScroll: true });
+    setAction('disconnect');
+    setError('');
+    try {
+      await driveSync.disconnect();
+    } catch (err) {
+      logError('Could not disconnect Google Drive', err);
+      setError(err?.message || 'Could not disconnect Google Drive.');
+    } finally {
+      setAction(null);
     }
   };
 
@@ -476,10 +491,15 @@ function DrivePanel({ onSubmit, onDone, onBack, skipWarning, stepLabel }) {
       {error && <p className="onboarding-key-help is-error" role="alert">{error}</p>}
       <footer className="onboarding-drive-choice">
         <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : driveConnected ? <Check size={18} aria-hidden="true" /> : <GoogleMark />}
-          {' '}{driveConnected ? 'Continue' : busy ? 'Connecting Drive…' : 'Connect Google Drive'}
+          {action === 'connect' ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : driveConnected ? <Check size={18} aria-hidden="true" /> : <GoogleMark />}
+          {' '}{action === 'connect' ? 'Connecting Drive…' : driveConnected ? 'Continue' : 'Connect Google Drive'}
         </button>
-        {!driveConnected && (
+        {driveConnected || action === 'disconnect' ? (
+          <button type="button" className="onboarding-drive-option" onClick={handleDisconnect} disabled={busy}>
+            {action === 'disconnect' ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <Unplug size={18} aria-hidden="true" />}
+            {' '}{action === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
+          </button>
+        ) : (
           <button type="button" className="onboarding-drive-option" ref={skipDriveRef} onClick={onSubmit} disabled={busy}>
             Not now
           </button>
@@ -1194,7 +1214,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
 
         {isDriveModal && skipWarning && (
           <SkipDriveModal
-            onConnect={async () => { await driveSync.connect(); setSkipWarning(false); afterDrive(); }}
+            onConnect={async () => {
+              await driveSync.connect({ waitForSync: false });
+              setSkipWarning(false);
+              afterDrive();
+            }}
             onStay={() => setSkipWarning(false)}
             onSkip={() => { setSkipWarning(false); afterDrive(); }}
           />

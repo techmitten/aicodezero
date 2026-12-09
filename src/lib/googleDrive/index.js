@@ -99,13 +99,15 @@ export const driveSync = {
     return engine.start();
   },
 
-  /** Settings → Data → Connect (from a click: opens Google's sign-in). */
-  async connect() {
+  /** Opens Google's sign-in from a click, then saves the connection and starts syncing. */
+  async connect({ waitForSync = true } = {}) {
     await requestDriveToken();
     const { email } = await api.about();
     watchFocus();
     lastFullSync = Date.now();
-    await engine.connect(email);
+    const initialSync = engine.connect(email);
+    if (waitForSync) await initialSync;
+    else initialSync.catch((err) => logError('Could not finish the first Google Drive sync', err));
   },
 
   /** Reconnect after the sign-in expired (from a click). */
