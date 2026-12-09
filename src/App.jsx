@@ -3493,6 +3493,7 @@ export default function App({ coldStart = false }) {
           onExit={desktopOnboarding.replay ? () => setDesktopOnboarding(null) : undefined}
           onAgree={agreeToLegal}
           resolvedTheme={resolvedTheme}
+          themePreference={themePreference}
           onToggleTheme={handleToggleTheme}
           onSetTheme={setThemePreference}
         />
