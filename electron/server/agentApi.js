@@ -1,47 +1,67 @@
-// /api/agent/*: the Live Agent studio, a general-purpose assistant with its
-// own Linux computer.
+// /api/pollinations/agent/*: the Agent studio, a general-purpose assistant
+// with its own Linux computer, run on the user's own Pollinations sign-in
+// (the Pollinations connector's key, pollinationsApi.js, which hands these
+// paths here). Everything is paid from the user's Pollen, within the budget
+// they approved on Pollinations; the sign-in asks for the Machines permission
+// the computer needs. Every host that answers /api/pollinations runs it.
 //
-// - The LLM (POST /api/agent/chat) and web search/fetch run on whatever AI
-//   provider the user configured in Settings → AI (attached server-side by
-//   withSavedProvider, so the API key never travels back through the page).
-// - The Linux computer (POST /api/agent/computer) runs on the server's
-//   self-hosted E2B cluster (e2bSandbox.js). Every sandboxId handed to the
-//   page is HMAC-signed and bound to the visitor who created it, preventing
-//   cross-user sandbox takeover (IDOR), and concurrent sandboxes are capped
-//   per-visitor and globally.
+// The agent loop runs in the page (src/lib/agent.js), and each step comes
+// here, so the key never reaches the page and this handler decides:
+//   - the model, system prompt, tools and output limit (whatever the page
+//     sends for them is ignored);
+//   - how each computer is used: the page only holds its sandbox id, and the
+//     user's key can only reach the user's own sandboxes.
 //
-//   GET  /api/agent          -> { ready, hasProvider, hasSandbox, providerLabel }
-//   POST /api/agent/chat     { messages, moderationPass?, final? } -> { message, finishReason, usage, ms }
-//   POST /api/agent/computer { action: run|read|write|edit|preview|lint|list|download|end|search|fetch, sandboxId?, ... }
+//   GET  /api/pollinations/agent          -> { signedIn, username, machines }
+//   POST /api/pollinations/agent/chat     { messages, moderationPass?, final? } -> { message, finishReason, usage, ms }
+//   POST /api/pollinations/agent/computer { action: run|read|write|edit|preview|lint|list|download|end|search|fetch, sandboxId?, ... }
+//
+// The computer: a Pollinations Machines (E2B) sandbox, created with POST
+// /alpha/e2b/sandboxes on the first tool call (its id goes back to the page
+// as `sandboxId`) and used through the Machines MCP server's tools. Its lease
+// is renewed as it is used; Pollinations deletes it after 10 minutes unused,
+// and the page deletes it when the chat ends. A lease is paid for when it is
+// granted and not refunded, so a computer costs at least 10 minutes.
+//
+// The user's files: each computer has one folder, OUTPUTS_DIR, where the agent
+// saves what the user should get. The page's Files panel lists it (`list`)
+// and downloads from it (`download`, paths inside that folder only). Neither
+// starts a computer or renews its lease.
+//
+// The web: `search` and `fetch` go to Pollinations' Exa MCP server on the
+// same key (billed per search and per page). They need no computer.
+//
+// Fetch primitives only, like the other handlers.
 
 import { isNewAgentTask } from './moderationPass.js';
 import { AGENT_MAX_STEPS, compactConversation, sanitizeMessages } from './agentContext.js';
-import { isForeignOrigin } from './chatProxy.js';
-import { verifyClerkBearer } from './clerkAuth.js';
-import { resolveUserProvider, applyProviderSettings, providerLabel, defaultBuildMaxTokens } from './providers.js';
-import { callAnthropic } from './anthropic.js';
-import { handleWebToolsApi } from './webToolsApi.js';
-import {
-  createE2bClient,
-  DEFAULT_E2B_LEASE_SECONDS,
-  isE2bBusyError,
-  isE2bConfigured,
-  isE2bGoneError,
-  isE2bTimeoutError,
-  readE2bConfig,
-  signSandboxId,
-  verifySandboxId,
-} from './e2bSandbox.js';
 
+const POLLINATIONS = 'https://gen.pollinations.ai';
+// Chosen by measurement (testing/agentEval.mjs): against openai/gpt-5.4-nano,
+// the model before it, it finished the same tasks more often, in fewer
+// steps, at half the price per token. It runs on the Quest balance too.
+export const AGENT_MODEL = 'openai/gpt-6-luna';
+export const AGENT_REASONING_EFFORT = 'low';
+const SANDBOX_TEMPLATE = 'pollinations';
+// Each renewal sets the lease to this many seconds from then; an unused
+// sandbox is deleted by Pollinations when it runs out.
+const SANDBOX_LEASE_SECONDS = 600;
 // A lease renewed less than this long ago is not renewed again before an
-// action: an unused computer still lives most of its lease.
-const LEASE_FRESH_MS = 90_000;
+// action: the renewal is a round trip of about a second on every step, and
+// an unused computer still lives at least 8 of its 10 minutes.
+const LEASE_FRESH_MS = 120_000;
 const SANDBOX_TAG = 'aicodezero-agent';
+const SANDBOX_ID_RE = /^[A-Za-z0-9-]{1,100}$/;
 
 export const MAX_OUTPUT_TOKENS = 8000;
+// One model call: how long it may take, how often it is tried, and the
+// pauses between tries. Pollinations answers a repeat of the same
+// non-streaming request from the generation already running (or its cached
+// result) and bills it once, so trying again is safe.
 const CHAT_TIMEOUT_MS = 150_000;
 const CHAT_ATTEMPTS = 3;
 const CHAT_RETRY_DELAYS_MS = [600, 1800];
+// A 429 that asks for a longer wait than this goes back to the page.
 const MAX_RETRY_AFTER_SECONDS = 8;
 export const DEFAULT_AGENT_RUNS_PER_VISITOR_HOUR = 120;
 export const DEFAULT_AGENT_COOLDOWN_MS = 10_000;
@@ -61,6 +81,8 @@ export function createMemoryAgentAbuseLimiter({
     if (!perHour && !minIntervalMs) return { allowed: true };
     const id = String(visitor || 'unknown');
     const current = now();
+    // Visitors whose hour is over are forgotten, so a long-running server
+    // doesn't keep every address it has ever seen.
     if (counts.size > MAX_TRACKED_VISITORS) {
       for (const [key, seen] of counts) if (current - seen.start >= HOUR_MS) counts.delete(key);
     }
@@ -106,19 +128,25 @@ export async function enforceAgentAbuse(allowAgent, visitor, { kind = 'chat' } =
     { status: 429, headers: { 'cache-control': 'no-store', 'retry-after': String(retryAfterSeconds) } },
   );
 }
-
 export const MAX_TOOL_OUTPUT = 20_000;
 const MAX_COMMAND_SECONDS = 120;
+// Downloads go through run_command stdout (which Pollinations cuts at
+// 100,000 chars), so larger files are read in 60 KB (multiple-of-3) chunks.
 const DOWNLOAD_CHUNK_BYTES = 60_000;
 export const MAX_DOWNLOAD_BYTES = 1_000_000;
 export const OUTPUTS_DIR = '/home/user/outputs';
 export const UPLOADS_DIR = '/home/user/uploads';
 const MAX_LISTED_FILES = 300;
+// Room for a long conversation and the images of one message
+// (MAX_MESSAGE_IMAGES of MAX_IMAGE_CHARS in agentContext.js).
 export const MAX_AGENT_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_WRITE_CHARS = 500_000;
 const MAX_SEARCH_RESULTS = 8;
 
-const systemPrompt = (now = Date.now(), leaseMinutes = Math.round(DEFAULT_E2B_LEASE_SECONDS / 60)) => `You are the Agent in AI Code Zero: a capable, general-purpose assistant with your own Linux computer (Debian, user "user", Node.js, npm, Python 3, git, curl, zip, internet access). The computer is private to this user, starts when you first use a tool, and is deleted when the chat ends or after about ${leaseMinutes} minutes without use.
+// Kept short on purpose: the model is a small one, and every rule here
+// competes with the user's request. The date is last so the rest stays the
+// same from day to day.
+const systemPrompt = (now = Date.now()) => `You are the Agent in AI Code Zero: a capable, general-purpose assistant with your own Linux computer (Debian, user "user" with passwordless sudo, Node.js 24, npm, Python 3.11, git, curl, zip, internet access). The computer is private to this user, starts when you first use a tool, and is deleted when the chat ends or after about 10 minutes without use.
 
 How to work
 - If the request needs no computer (conversation, a quick fact, simple arithmetic, an explanation), just answer. Otherwise use the computer: run code to compute or check answers, write and test programs, fetch and process data, convert files.
@@ -150,6 +178,8 @@ Safety
 
 Today is ${new Date(now).toISOString().slice(0, 10)} (UTC).`;
 
+// Added on the last step of a message (the page sends `final`), where the
+// model can no longer call tools.
 const FINAL_STEP_NOTE = 'This is your last step for this message, so you cannot use tools now. Tell the user what is done and what is left, and that they can say "continue" to carry on.';
 
 const tool = (name, description, properties, required = []) => ({
@@ -196,25 +226,34 @@ const TOOLS = [
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (status, error, extra = {}) => json({ error, ...extra }, status);
 
-export const NO_PROVIDER = 'Choose an AI provider and add your API key in Settings → AI to use the Live Agent.';
-export const NO_SANDBOX = 'The Live Agent computer service is not configured on this server.';
-export const COMPUTERS_BUSY = 'All Live Agent computers are currently busy (or you already have one running). Close another Agent chat or try again in a few minutes.';
+export const SIGNED_OUT = 'Sign in to Pollinations to use the Agent. It runs on your own Pollen.';
+export const NO_POLLEN = 'Your Pollinations sign-in has used up its Pollen budget, or your account is out of Pollen. Add Pollen on Pollinations, or sign in again with a bigger budget.';
+export const NO_MACHINES = 'Your Pollinations sign-in doesn’t allow Linux computers. Sign in again and check “Run hosted sandboxes” on the Pollinations approval page.';
+export const NO_MODEL = `Your Pollinations sign-in doesn’t allow the Agent’s model (${AGENT_MODEL}). Sign in again and allow text models.`;
+export const COMPUTERS_BUSY = 'Your Pollinations account is running as many computers as it can. Close other Agent chats, or wait up to 10 minutes for unused computers to stop, then try again.';
 const UNAVAILABLE = 'The Agent is unavailable right now. Please try again later.';
-const ENDED = 'This chat’s computer is no longer available (computers are deleted after a few minutes without use). Send your message again to start a new one.';
+const ENDED = 'This chat’s computer is no longer available (computers are deleted after about 10 minutes without use). Send your message again to start a new one.';
+
 const COMPUTER_SILENT = 'The computer did not respond. Please try again.';
 const WEB_UNAVAILABLE = 'Web search is unavailable right now. Carry on without it.';
 const MODEL_SLOW = 'The Agent took too long to answer. Say “continue” to carry on.';
 const OUT_OF_OUTPUT = 'The Agent ran out of room for its reply. Ask for a smaller step, or say “continue”.';
 
+// The conversation as the model gets it: plain turns only (the system prompt
+// is always ours), within the size budget. The page keeps its conversation
+// inside the same budget (src/lib/agent.js), so this rarely changes anything.
 export const cleanMessages = (input) => {
   const clean = sanitizeMessages(input);
   return clean && compactConversation(clean);
 };
 
+// A user message with images as the model takes it: text and image parts.
 const forModel = (m) => (m.role === 'user' && m.images?.length
   ? { role: 'user', content: [{ type: 'text', text: m.content || '(images attached)' }, ...m.images.map((url) => ({ type: 'image_url', image_url: { url } }))] }
   : m);
 
+// A path inside OUTPUTS_DIR as the Files panel names it ("report.csv",
+// "charts/a.png"), or '' if it is absolute, empty or climbs out.
 export const cleanOutputPath = (value) => {
   const path = String(value || '').replace(/^\.\/+/, '');
   if (!path || path.length > 500 || path.startsWith('/') || /[\0\n\r]/.test(path)) return '';
@@ -239,6 +278,12 @@ const sleepFor = (ms, signal) => new Promise((resolve, reject) => {
 const timeoutError = (what) => Object.assign(new Error(`${what} timed out`), { name: 'TimeoutError', timedOut: true });
 const stoppedError = () => Object.assign(new Error('The request was stopped.'), { name: 'AbortError', stopped: true });
 
+// One request to Pollinations, read to the end. It gives up after `ms`, or
+// when `signal` (the page's own request) is aborted, also on a host whose
+// fetch ignores signals (the Android app's native fetch, which is why this is
+// a race and not AbortSignal.any).
+// -> { status, ok, headers, text }. Throws TimeoutError, AbortError or the
+// network error.
 const requestText = (fetchImpl, url, init, { ms, signal = null, what = 'The request' }) => new Promise((resolve, reject) => {
   if (signal?.aborted) { reject(stoppedError()); return; }
   const controller = new AbortController();
@@ -259,14 +304,113 @@ const requestText = (fetchImpl, url, init, { ms, signal = null, what = 'The requ
     .then((reply) => settle(resolve, reply), (err) => settle(reject, err));
 });
 
-const toChatCompletionsUrl = (baseUrl) => {
-  const trimmed = (baseUrl || '').trim().replace(/\/+$/, '');
-  if (!trimmed) return '';
-  return /\/chat\/completions$/.test(trimmed) ? trimmed : `${trimmed}/chat/completions`;
+// A failure worth one more try: nothing was answered (network, timeout) or
+// Pollinations says its side failed. Never a refusal, and never a stop.
+const isTransient = (err) => !err?.stopped && !err?.tool && (err?.timedOut || !err?.status || err.status >= 500);
+
+// One tool call on a Pollinations MCP server (machines, exa). Answers come
+// as an event stream; the result's text is usually JSON. Throws:
+//   { status, body }  Pollinations refused or failed the request
+//   { tool: true }    the tool ran and reported an error (a missing file, a
+//                     sandbox that is gone, a command that timed out)
+//   TimeoutError / AbortError / a network error
+// `retries` is for calls that are safe to repeat.
+const callMcp = async (ctx, server, name, args, { timeoutMs = 30_000, retries = 0 } = {}) => {
+  const { fetchImpl, key, signal = null } = ctx;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await requestText(fetchImpl, `${POLLINATIONS}/mcp/${server}`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${key}`,
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+      }, { ms: timeoutMs, signal, what: `${server} ${name}` });
+      if (!res.ok) throw Object.assign(new Error(`${server} ${name} failed (${res.status})`), { status: res.status, body: res.text });
+      const line = res.text.split('\n').find((l) => l.startsWith('data:')) ?? res.text;
+      let reply;
+      try { reply = JSON.parse(line.replace(/^data:\s*/, '')); } catch { throw Object.assign(new Error(`${server} ${name} sent an unreadable answer`), { status: 502, body: res.text.slice(0, 300) }); }
+      if (reply.error) throw Object.assign(new Error(reply.error.message || `${server} ${name} failed`), { rpc: true, body: res.text });
+      const text = (reply.result?.content || []).map((part) => part?.text || '').join('');
+      let value = text;
+      try { value = JSON.parse(text); } catch { /* plain text */ }
+      // A command that exits non-zero is reported as an error, but it ran: its
+      // exit code and output are the result.
+      if (reply.result?.isError && !(value && typeof value === 'object' && 'exitCode' in value)) {
+        throw Object.assign(new Error(text || `${server} ${name} failed`), { tool: true });
+      }
+      return value;
+    } catch (err) {
+      if (attempt >= retries || !isTransient(err)) throw err;
+      await sleepFor(400, signal).catch(() => { throw stoppedError(); });
+    }
+  }
+};
+const callMachines = (ctx, name, args, options) => callMcp(ctx, 'machines', name, args, options);
+
+// Pollinations' answer when the sandbox no longer exists (checked live):
+// "Paused sandbox <id> not found", from every Machines tool.
+const sandboxGone = (err) => Boolean(err?.status === 404
+  || ((err?.tool || err?.rpc) && /\bsandbox [\w-]+ (?:was )?not found\b/i.test(String(err.message || ''))));
+
+const looksBusy = (status, body) => status === 429
+  || /concurren|max(?:imum)?\s*running|maxRunning|too many (?:running )?sandbox|sandbox limit/i.test(String(body || ''));
+
+// What a Pollinations refusal about the user's sign-in (rather than about
+// the request) means for the page: it stops the agent and says what to offer.
+const refusalInfoFor = (status, body, { model = false } = {}) => {
+  const text = String(body || '');
+  if (status === 401) return { status: 401, error: 'Your Pollinations sign-in has ended. Sign in again to use the Agent.', info: { signIn: true }, clearToken: true };
+  if (status === 402) return { status: 402, error: NO_POLLEN, info: { pollen: true } };
+  if (/account:machines/i.test(text) || (status === 403 && !model)) return { status: 403, error: NO_MACHINES, info: { signIn: true, machines: true } };
+  if (status === 403) return { status: 403, error: NO_MODEL, info: { signIn: true } };
+  return null;
+};
+
+// The failure to answer with for such a refusal, or null when the answer is
+// something else. A 401 means the key expired or was revoked, so it is
+// forgotten, as the image requests do.
+const refusalResult = async (status, body, tokens, { model = false } = {}) => {
+  const refusal = refusalInfoFor(status, body, { model });
+  if (!refusal) return null;
+  if (refusal.clearToken) await tokens?.clear?.();
+  return { ok: false, status: refusal.status, error: refusal.error, info: refusal.info };
+};
+
+// The same for an error thrown by callMcp.
+const refusalForError = async (err, tokens) => {
+  const text = `${err?.body || ''} ${err?.message || ''}`;
+  if (!err?.status && !/account:machines/i.test(text)) return null;
+  return refusalResult(err.status, text, tokens);
 };
 
 const STOPPED = { ok: false, status: 499, error: 'Stopped.' };
+
 const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`;
+
+// GET /api/pollinations/agent: whether the saved sign-in can run the Agent.
+// `machines` is null when Pollinations couldn't be asked (the Agent then
+// just tries).
+const agentStatus = async (key, tokens, fetchImpl) => {
+  if (!key) return json({ signedIn: false, username: '', machines: false });
+  try {
+    const res = await requestText(fetchImpl, `${POLLINATIONS}/account/key`, {
+      headers: { authorization: `Bearer ${key}`, accept: 'application/json' },
+    }, { ms: 10_000 });
+    if (res.status === 401) {
+      await tokens.clear();
+      return json({ signedIn: false, username: '', machines: false, expired: true });
+    }
+    let info = null;
+    if (res.ok) try { info = JSON.parse(res.text); } catch { /* not asked */ }
+    const account = info?.permissions?.account;
+    return json({ signedIn: true, username: tokens.describe().id, machines: Array.isArray(account) ? account.includes('machines') : null });
+  } catch {
+    return json({ signedIn: true, username: tokens.describe().id, machines: null });
+  }
+};
 
 const resultToResponse = (res) => {
   if (res.ok) return json(res.data, res.status || 200);
@@ -274,6 +418,9 @@ const resultToResponse = (res) => {
 };
 
 const tokenCount = (value) => (Number(value) > 0 ? Math.round(Number(value)) : 0);
+// What the call used, for the page's totals. Cached tokens are part of the
+// prompt tokens (billed at the cached rate); reasoning tokens are part of the
+// completion tokens.
 const usageOf = (usage) => (usage && typeof usage === 'object' ? {
   promptTokens: tokenCount(usage.prompt_tokens),
   cachedTokens: tokenCount(usage.prompt_tokens_details?.cached_tokens),
@@ -281,99 +428,82 @@ const usageOf = (usage) => (usage && typeof usage === 'object' ? {
   reasoningTokens: tokenCount(usage.completion_tokens_details?.reasoning_tokens),
 } : null);
 
+// Pollinations can answer a text request it refused for the key's budget or
+// the account's balance with an ordinary reply that used no tokens.
+const isBudgetReply = (text, usage, calls) => Boolean(!calls.length && usage
+  && usage.promptTokens === 0 && usage.completionTokens === 0
+  && /\bpollen\b|\bbudget\b|\bbalance\b/i.test(text));
+
 const retryAfterSeconds = (headers) => {
   const seconds = Number(headers?.get?.('retry-after'));
   return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 0;
 };
 
-// GET /api/agent: whether the user is signed in with Clerk, Settings → AI has
-// a provider, and the server has E2B configured.
-const agentStatus = (userProvider, env, auth = null) => {
-  const fromBrowserKey = Boolean(userProvider?.hasKey && userProvider?.id);
-  const resolved = !fromBrowserKey && userProvider ? resolveUserProvider(userProvider) : null;
-  const hasProvider = fromBrowserKey || Boolean(resolved && !resolved.error);
-  const providerId = fromBrowserKey ? userProvider.id : (resolved && !resolved.error ? resolved.id : '');
-  const hasSandbox = isE2bConfigured(env);
-  const authConfigured = !auth?.unconfigured;
-  const signedIn = Boolean(auth?.userId);
-  return json({
-    ready: signedIn && hasProvider && hasSandbox,
-    signedIn,
-    authConfigured,
-    hasProvider,
-    hasSandbox,
-    providerLabel: providerId ? providerLabel(providerId) : '',
-  });
-};
-
-// One step of the agent using the user's configured Settings → AI provider.
+// One step of the agent: Pollinations chat completions with the server's
+// prompt and tools. `final` is the last step of a message: the model gets no
+// tools and is asked to wrap up.
+//
+// Tried again, up to CHAT_ATTEMPTS times: no answer (network), 502/503/504,
+// and a 429 that asks for a short wait. A reply that ran out of output tokens
+// before it said anything usable is asked for once more with twice the room,
+// and so is a request the provider's content filter refused. Everything else
+// is answered at once.
+//
+// -> { ok: true, status: 200, data: { message, finishReason, usage, ms } }
+//    or { ok: false, status, error, info }.
 export async function requestAgentChat(rawMessages, {
-  userProvider = null, env = {}, fetchImpl = globalThis.fetch, log = console, signal = null, final = false,
-  sleep = sleepFor, now = Date.now, timeoutMs = CHAT_TIMEOUT_MS, callAnthropicImpl = callAnthropic,
+  key, tokens = null, fetchImpl = globalThis.fetch, log = console, signal = null, final = false,
+  sleep = sleepFor, now = Date.now, timeoutMs = CHAT_TIMEOUT_MS,
 } = {}) {
-  if (!userProvider) return { ok: false, status: 400, error: NO_PROVIDER, info: { needsProvider: true } };
-  const provider = resolveUserProvider(userProvider);
-  if (provider.error) {
-    return { ok: false, status: 400, error: `Your AI provider settings are incomplete: ${provider.error}`, info: { needsProvider: true } };
-  }
   const messages = cleanMessages(rawMessages);
   if (!messages) return { ok: false, status: 400, error: 'The conversation could not be read.' };
-
   const started = now();
-  const leaseMinutes = Math.max(1, Math.round(readE2bConfig(env).leaseSeconds / 60));
   const payload = {
-    model: provider.model,
+    model: AGENT_MODEL,
     messages: [
-      { role: 'system', content: systemPrompt(started, leaseMinutes) },
+      { role: 'system', content: systemPrompt(started) },
       ...messages.map(forModel),
       ...(final ? [{ role: 'system', content: FINAL_STEP_NOTE }] : []),
     ],
     tools: TOOLS,
     tool_choice: final ? 'none' : 'auto',
-    max_tokens: Math.min(MAX_OUTPUT_TOKENS, defaultBuildMaxTokens(provider.id, provider.model)),
+    max_tokens: MAX_OUTPUT_TOKENS,
+    reasoning_effort: AGENT_REASONING_EFFORT,
     stream: false,
   };
-  applyProviderSettings(payload, provider, { effort: 'low' });
-
   let tries = 0;
   let failures = 0;
   let grown = false;
+  let blockedOnce = false;
+  // One line per step, without any of the conversation.
   const report = (outcome, extra = {}) => log.info?.(`[agent] chat ${JSON.stringify({
-    outcome, provider: provider.id, ms: now() - started, tries, messages: messages.length, final, ...extra,
+    outcome, ms: now() - started, tries, messages: messages.length, final, ...extra,
   })}`);
   const growOnce = () => {
     if (grown) return false;
     grown = true;
-    const field = Object.hasOwn(payload, 'max_completion_tokens') ? 'max_completion_tokens' : 'max_tokens';
-    payload[field] = MAX_OUTPUT_TOKENS * 2;
+    payload.max_tokens = MAX_OUTPUT_TOKENS * 2;
     return true;
   };
 
-  const url = toChatCompletionsUrl(provider.baseUrl);
   for (;;) {
     tries += 1;
     let res = null;
     let problem = '';
     try {
-      if (provider.id === 'anthropic') {
-        const upstream = await callAnthropicImpl(payload, provider);
-        res = { status: upstream.status, ok: upstream.ok, headers: upstream.headers, text: await upstream.text() };
-      } else {
-        res = await requestText(fetchImpl, url, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${provider.apiKey}`, 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
-        }, { ms: timeoutMs, signal, what: providerLabel(provider.id) });
-      }
+      res = await requestText(fetchImpl, `${POLLINATIONS}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      }, { ms: timeoutMs, signal, what: 'The model' });
     } catch (err) {
-      if (err?.stopped || signal?.aborted) return STOPPED;
+      if (err?.stopped) return STOPPED;
       if (err?.timedOut) {
         report('timeout');
         return { ok: false, status: 504, error: MODEL_SLOW };
       }
       problem = String(err?.message || err);
     }
-
     let data = null;
     if (res) try { data = JSON.parse(res.text); } catch { /* below */ }
     const choice = res?.ok ? data?.choices?.[0] : null;
@@ -389,6 +519,12 @@ export async function requestAgentChat(rawMessages, {
         }));
       const usage = usageOf(data.usage);
       const finishReason = choice.finish_reason || null;
+      if (isBudgetReply(text, usage, calls)) {
+        report('no_pollen');
+        return { ok: false, status: 402, error: NO_POLLEN, info: { pollen: true } };
+      }
+      // Cut off at the output limit with nothing usable: an unfinished tool
+      // call can't be run, and an empty reply says nothing.
       if (finishReason === 'length' && (calls.length || !text.trim()) && growOnce()) continue;
       report('ok', {
         finish: finishReason,
@@ -401,12 +537,7 @@ export async function requestAgentChat(rawMessages, {
         ok: true,
         status: 200,
         data: {
-          message: {
-            role: 'assistant',
-            content: text,
-            ...(calls.length ? { tool_calls: calls } : {}),
-            ...(choice.message.reasoning_details ? { reasoning_details: choice.message.reasoning_details } : {}),
-          },
+          message: { role: 'assistant', content: text, ...(calls.length ? { tool_calls: calls } : {}) },
           finishReason,
           usage,
           ms: now() - started,
@@ -415,14 +546,21 @@ export async function requestAgentChat(rawMessages, {
     }
 
     if (res) {
-      if (res.status === 401 || res.status === 403) {
+      const refusal = await refusalResult(res.status, res.text, tokens, { model: true });
+      if (refusal) {
         report('refused', { status: res.status });
-        return {
-          ok: false,
-          status: 400,
-          error: `${providerLabel(provider.id)} rejected the API key in Settings → AI.`,
-          info: { needsProvider: true },
-        };
+        return refusal;
+      }
+      // The provider's own filter. It also refuses harmless requests now and
+      // then (seen live), and a refused request costs nothing, so it is asked
+      // once more before the user is told.
+      if (res.status === 422 || (res.status === 400 && /content_blocked/.test(res.text))) {
+        if (!blockedOnce) {
+          blockedOnce = true;
+          continue;
+        }
+        report('blocked', { status: res.status });
+        return { ok: false, status: 400, error: 'This request was blocked by the content policy.' };
       }
       if (res.status === 400 && /output_token_limit_exceeded/.test(res.text)) {
         if (growOnce()) continue;
@@ -430,7 +568,6 @@ export async function requestAgentChat(rawMessages, {
         return { ok: false, status: 502, error: OUT_OF_OUTPUT };
       }
     }
-
     const status = res?.status || 0;
     const askedWait = status === 429 ? retryAfterSeconds(res.headers) : 0;
     const again = failures < CHAT_ATTEMPTS - 1 && (
@@ -438,10 +575,10 @@ export async function requestAgentChat(rawMessages, {
       || (status === 429 && askedWait <= MAX_RETRY_AFTER_SECONDS)
     );
     if (!again) {
-      log.error?.('[agent] chat failed:', provider.id, status || problem, res ? res.text.slice(0, 300) : '');
+      log.error?.('[agent] chat failed:', status || problem, res ? res.text.slice(0, 300) : '');
       report('failed', { status });
       return status === 429
-        ? { ok: false, status: 429, error: `${providerLabel(provider.id)} is busy. Please try again in a moment.`, info: askedWait ? { retryAfterSeconds: askedWait } : undefined }
+        ? { ok: false, status: 429, error: 'The Agent is busy. Please try again in a moment.', info: askedWait ? { retryAfterSeconds: askedWait } : undefined }
         : { ok: false, status: 502, error: UNAVAILABLE };
     }
     const delay = Math.max(askedWait * 1000, CHAT_RETRY_DELAYS_MS[failures] ?? CHAT_RETRY_DELAYS_MS.at(-1));
@@ -453,112 +590,109 @@ export async function requestAgentChat(rawMessages, {
 
 const handleChat = async (body, ctx) => resultToResponse(await requestAgentChat(body?.messages, { ...ctx, final: body?.final === true }));
 
-// When this process last renewed each computer's lease (rawSandboxId -> time).
+// When this process last renewed each computer's lease (sandbox id -> time).
+// Only a hint: another process or isolate may hold a newer one, and a missing
+// entry just means the lease is renewed before the next action.
 const leases = new Map();
 const MAX_TRACKED_LEASES = 2000;
-const noteLease = (rawId) => {
-  leases.delete(rawId);
-  leases.set(rawId, Date.now());
+const noteLease = (sandboxId) => {
+  leases.delete(sandboxId);
+  leases.set(sandboxId, Date.now());
   if (leases.size > MAX_TRACKED_LEASES) leases.delete(leases.keys().next().value);
 };
+// For tests.
 export const resetAgentLeases = () => leases.clear();
 
-const renewLease = async (rawId, ctx) => {
-  const { e2b, sandboxLimiter, log } = ctx;
+// Renews a computer's lease. -> null, or the failure to answer with: the
+// computer is gone (410), the sign-in was refused, or Pollinations didn't
+// answer (502, the computer may be fine).
+const renewLease = async (sandboxId, ctx) => {
   try {
-    await e2b.renew(rawId, { timeoutSeconds: e2b.config.leaseSeconds });
-    noteLease(rawId);
-    await sandboxLimiter?.touch?.(rawId, e2b.config.leaseSeconds * 1000);
+    await callMachines(ctx, 'connect_sandbox', { sandboxId, timeout: SANDBOX_LEASE_SECONDS }, { timeoutMs: 20_000, retries: 1 });
+    noteLease(sandboxId);
     return null;
   } catch (err) {
-    leases.delete(rawId);
-    if (err?.stopped || ctx.signal?.aborted) return STOPPED;
-    if (isE2bGoneError(err)) {
-      await sandboxLimiter?.release?.(rawId);
+    leases.delete(sandboxId);
+    if (err?.stopped) return STOPPED;
+    const refused = await refusalForError(err, ctx.tokens);
+    if (refused) return refused;
+    // connect_sandbox only looks the sandbox up, so any "not found" is it.
+    if (sandboxGone(err) || ((err?.tool || err?.rpc) && /not found|not running|does not exist/i.test(String(err.message || '')))) {
       return { ok: false, status: 410, error: ENDED, info: { ended: true } };
     }
-    log.error?.('[agent] could not renew sandbox:', err?.message || err);
+    ctx.log.error?.('[agent] could not renew a sandbox:', err?.message || err);
     return { ok: false, status: 502, error: COMPUTER_SILENT };
   }
 };
 
-const sandboxFor = async (signedId, ctx) => {
-  const { e2b, visitor, sandboxLimiter, allowAgent, log } = ctx;
-  const secret = e2b.config.ownershipSecret;
-  if (signedId) {
-    const rawId = await verifySandboxId(signedId, visitor, secret);
-    if (!rawId) return { failure: { ok: false, status: 403, error: 'Invalid or unauthorized sandboxId.' } };
-    const renewed = leases.get(rawId);
-    if (renewed && Date.now() - renewed < LEASE_FRESH_MS) return { rawId, signedId, assumed: true };
-    const failure = await renewLease(rawId, ctx);
-    return failure ? { failure } : { rawId, signedId };
+// The chat's computer: the one the page names, with a live lease, or a new
+// one. -> { sandboxId, started?, assumed? } or { failure }. `assumed` means
+// the lease was renewed recently enough that it wasn't checked now.
+const sandboxFor = async (sandboxId, ctx) => {
+  const { key, tokens, fetchImpl, log, signal } = ctx;
+  if (sandboxId) {
+    const renewed = leases.get(sandboxId);
+    if (renewed && Date.now() - renewed < LEASE_FRESH_MS) return { sandboxId, assumed: true };
+    const failure = await renewLease(sandboxId, ctx);
+    return failure ? { failure } : { sandboxId };
   }
-
-  // Enforce abuse rate-limit on new sandbox creation in its own bucket so it
-  // prevents direct /computer spam without colliding with /chat's per-message
-  // cooldown during the same turn.
-  if (allowAgent) {
-    const blocked = await enforceAgentAbuse(allowAgent, `sandbox:${visitor || 'unknown'}`, { kind: 'sandbox' });
+  // New computers are rate-limited in their own bucket, so direct /computer
+  // calls can't spin up sandboxes without limit, and /chat's per-message
+  // cooldown doesn't collide with the computer started in the same turn.
+  if (ctx.allowAgent) {
+    const blocked = await enforceAgentAbuse(ctx.allowAgent, `sandbox:${ctx.visitor || 'unknown'}`, { kind: 'sandbox' });
     if (blocked) {
       const data = await blocked.clone().json().catch(() => ({}));
       return { failure: { ok: false, status: blocked.status, error: data.error || COMPUTERS_BUSY, info: data } };
     }
   }
-
-  // Reserve a concurrency slot before provisioning a microVM on the host.
-  const reservationId = `pending:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`;
-  if (sandboxLimiter) {
-    const verdict = await sandboxLimiter.acquire(visitor, reservationId, { ttlMs: e2b.config.leaseSeconds * 1000 });
-    if (!verdict?.allowed) {
-      return { failure: { ok: false, status: 503, error: COMPUTERS_BUSY, info: { busy: true } } };
-    }
+  let res;
+  try {
+    res = await requestText(fetchImpl, `${POLLINATIONS}/alpha/e2b/sandboxes`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        templateID: SANDBOX_TEMPLATE,
+        timeout: SANDBOX_LEASE_SECONDS,
+        autoPause: false,
+        metadata: { app: SANDBOX_TAG },
+      }),
+    }, { ms: 45_000, signal, what: 'Starting the computer' });
+  } catch (err) {
+    if (err?.stopped) return { failure: STOPPED };
+    log.error?.('[agent] could not create a sandbox:', err?.message || err);
+    return { failure: { ok: false, status: 502, error: UNAVAILABLE } };
   }
-
+  if (!res.ok) {
+    const refused = await refusalResult(res.status, res.text, tokens);
+    if (refused) return { failure: refused };
+    if (looksBusy(res.status, res.text)) return { failure: { ok: false, status: 503, error: COMPUTERS_BUSY, info: { busy: true } } };
+    log.error?.('[agent] could not create a sandbox:', res.status, res.text.slice(0, 300));
+    return { failure: { ok: false, status: 502, error: UNAVAILABLE } };
+  }
   let created = '';
-  try {
-    const res = await e2b.create({
-      timeoutSeconds: e2b.config.leaseSeconds,
-      metadata: { app: SANDBOX_TAG },
-    });
-    created = String(res?.sandboxId || '');
-  } catch (err) {
-    await sandboxLimiter?.release?.(reservationId);
-    if (err?.stopped || ctx.signal?.aborted) return { failure: STOPPED };
-    if (isE2bBusyError(err)) return { failure: { ok: false, status: 503, error: COMPUTERS_BUSY, info: { busy: true } } };
-    log.error?.('[agent] could not create E2B sandbox:', err?.message || err);
-    return { failure: { ok: false, status: 502, error: UNAVAILABLE } };
-  }
-
-  if (!created) {
-    await sandboxLimiter?.release?.(reservationId);
-    return { failure: { ok: false, status: 502, error: UNAVAILABLE } };
-  }
-
-  if (sandboxLimiter) {
-    await sandboxLimiter.release(reservationId);
-    await sandboxLimiter.acquire(visitor, created, { ttlMs: e2b.config.leaseSeconds * 1000 });
-  }
-
-  const nextSignedId = await signSandboxId(created, visitor, secret);
+  try { created = String(JSON.parse(res.text).sandboxID || ''); } catch { /* below */ }
+  if (!SANDBOX_ID_RE.test(created)) return { failure: { ok: false, status: 502, error: UNAVAILABLE } };
   noteLease(created);
+  // The user's folder exists from the start, so the Files panel and the
+  // agent agree on where it is.
   try {
-    await e2b.runCommand(created, { command: `mkdir -p ${OUTPUTS_DIR} ${UPLOADS_DIR}`, timeoutMs: 10_000 });
+    await callMachines(ctx, 'run_command', { sandboxId: created, command: `mkdir -p ${OUTPUTS_DIR} ${UPLOADS_DIR}`, timeoutMs: 10_000 }, { timeoutMs: 20_000, retries: 1 });
   } catch (err) {
-    log.warn?.('[agent] could not create outputs folder:', err?.message || err);
+    log.warn?.('[agent] could not create the outputs folder:', err?.message || err);
   }
-  return { rawId: created, signedId: nextSignedId, started: true };
+  return { sandboxId: created, started: true };
 };
 
-const handleFilesData = async (signedId, action, body, ctx) => {
+// The Files panel: list OUTPUTS_DIR, or download one file from it. Only a
+// computer that is already running is read; none means no files yet.
+const handleFilesData = async (sandboxId, action, body, ctx) => {
   const gone = () => (action === 'list'
     ? { ok: true, status: 200, data: { running: false, files: [] } }
     : { ok: false, status: 410, error: 'This chat’s computer is no longer running, so its files are gone.', info: { ended: true } });
-  if (!signedId) return gone();
-  const { e2b, visitor, sandboxLimiter, log } = ctx;
-  const rawId = await verifySandboxId(signedId, visitor, e2b.config.ownershipSecret);
-  if (!rawId) return { ok: false, status: 403, error: 'Invalid or unauthorized sandboxId.' };
-
-  const run = (command, timeoutMs) => e2b.runCommand(rawId, { command, timeoutMs });
+  if (!sandboxId) return gone();
+  // Read-only commands, so each is tried again once if nothing answered.
+  const run = (command, timeoutMs) => callMachines(ctx, 'run_command', { sandboxId, command, timeoutMs }, { timeoutMs: timeoutMs + 15_000, retries: 1 });
   try {
     if (action === 'list') {
       const out = await run(`mkdir -p ${OUTPUTS_DIR} && cd ${OUTPUTS_DIR} && find . -type f -printf '%P\t%s\t%T@\n' | sort | head -n ${MAX_LISTED_FILES + 1}`, 15_000);
@@ -570,6 +704,8 @@ const handleFilesData = async (signedId, action, body, ctx) => {
     }
     const rel = cleanOutputPath(body?.path);
     if (!rel) return { ok: false, status: 400, error: 'That file is not in the outputs folder.' };
+    // The file's real path must still be inside the folder, so a symlink
+    // there can't hand out anything else on the computer.
     const inFolder = `f=$(realpath -e -- ${shellQuote(`${OUTPUTS_DIR}/${rel}`)}) && test -f "$f" && case "$f" in ${OUTPUTS_DIR}/*) ;; *) exit 3;; esac`;
     const size = await run(`${inFolder} && stat -c %s "$f"`, 10_000);
     const bytes = Number(String(size?.stdout ?? '').trim());
@@ -589,13 +725,14 @@ const handleFilesData = async (signedId, action, body, ctx) => {
     }
     return { ok: true, status: 200, data: { name: rel.split('/').pop(), size: bytes, base64 } };
   } catch (err) {
-    if (err?.stopped || ctx.signal?.aborted) return STOPPED;
-    if (isE2bGoneError(err)) {
-      leases.delete(rawId);
-      await sandboxLimiter?.release?.(rawId);
+    if (err?.stopped) return STOPPED;
+    const refused = await refusalForError(err, ctx.tokens);
+    if (refused) return refused;
+    if (sandboxGone(err) || /not found|404|not running|does not exist/i.test(`${err.message} ${err.body || ''}`)) {
+      leases.delete(sandboxId);
       return gone();
     }
-    log.error?.('[agent] files request failed:', err?.message || err);
+    ctx.log.error?.('[agent] files request failed:', err.message);
     return { ok: false, status: 502, error: COMPUTER_SILENT };
   }
 };
@@ -648,8 +785,13 @@ const buildLintCommand = (targetPath) => {
   ].join('\n');
 };
 
+// The syntax check for a file that was just written, as a shell command, or
+// '' for a file that has none. Only checks that can't be wrong about a
+// correct file: JSX in a .js file and JSON files that allow comments are left
+// to the project's own tools (the `lint` action).
 const JSON_WITH_COMMENTS = /(?:^|\/)(?:(?:ts|js)config[^/]*|\.eslintrc|\.?devcontainer[^/]*)\.json$|(?:^|\/)\.vscode\/[^/]+\.json$/i;
 const LOOKS_LIKE_JSX = /<\/[A-Za-z]|\/>|<>|<[A-Z][\w.]*[\s>]/;
+// ast.parse, not py_compile: it leaves no __pycache__ beside the file.
 const PYTHON_CHECK = [
   'import ast, sys',
   'p = sys.argv[1]',
@@ -669,13 +811,16 @@ export const syntaxCheckCommand = (path, content = '') => {
   return '';
 };
 
-const syntaxCheck = async (rawId, path, content, ctx) => {
+// -> { ok: true }, { ok: false, output }, or null when the file has no check
+// or the check itself couldn't run. Advisory: the file is written either way.
+const syntaxCheck = async (sandboxId, path, content, ctx) => {
   const command = syntaxCheckCommand(path, content);
   if (!command) return null;
   try {
-    const result = await ctx.e2b.runCommand(rawId, { command, cwd: '/home/user', timeoutMs: 10_000 });
+    const result = await callMachines(ctx, 'run_command', { sandboxId, command, cwd: '/home/user', timeoutMs: 10_000 }, { timeoutMs: 20_000 });
     if (result?.exitCode === 0) return { ok: true };
     if (result?.exitCode === 1) {
+      // Without Node's own stack frames and version line.
       const output = String(result.stderr || result.stdout || '').split('\n').filter((line) => !/^\s+at |^Node\.js v/.test(line)).join('\n').trim();
       return { ok: false, output: clip(output, 1500) };
     }
@@ -694,76 +839,69 @@ const cleanWebUrl = (value) => {
   }
 };
 
-// `search` and `fetch`: routed through webToolsApi.js on the user's own
-// Settings → AI provider. Needs no sandbox.
+// `search` and `fetch`: Pollinations' Exa MCP server, on the user's key. No
+// computer is involved. A failure is a result the model reads (it can carry
+// on without the web), except a refused sign-in or an empty balance.
 const handleWeb = async (action, body, ctx) => {
   const done = (data) => ({ ok: true, status: 200, data });
-  if (!ctx.userProvider) return done({ error: WEB_UNAVAILABLE });
-  const endpoint = action === 'search' ? '/api/web/search' : '/api/web/fetch';
-  let payload;
+  let name;
+  let args;
   if (action === 'search') {
     const query = String(body?.query || '').trim().slice(0, 400);
     if (!query) return done({ error: 'Missing query.' });
-    payload = { query, user_provider: ctx.userProvider };
+    const wanted = Number(body?.maxResults);
+    name = 'web_search_exa';
+    args = { query, numResults: Math.min(MAX_SEARCH_RESULTS, Math.max(1, Number.isInteger(wanted) ? wanted : 5)) };
   } else {
     const url = cleanWebUrl(body?.url);
     if (!url) return done({ error: 'That is not a full http(s) URL.' });
-    payload = { url, user_provider: ctx.userProvider };
+    name = 'web_fetch_exa';
+    args = { urls: [url], maxCharacters: MAX_TOOL_OUTPUT };
   }
   try {
-    const req = new Request(`https://agent.local${endpoint}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const res = await handleWebToolsApi(req, ctx.env || {});
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data) return done({ error: data?.error || WEB_UNAVAILABLE });
-    return done({ content: clip(typeof data === 'string' ? data : JSON.stringify(data)) });
+    const result = await callMcp(ctx, 'exa', name, args, { timeoutMs: 30_000 });
+    return done({ content: clip(typeof result === 'string' ? result : JSON.stringify(result)) });
   } catch (err) {
-    ctx.log.warn?.('[agent] web request failed:', err?.message || err);
+    if (err?.stopped) return STOPPED;
+    if (err?.status === 401 || err?.status === 402) return refusalResult(err.status, err.body, ctx.tokens);
+    if (err?.tool) return done({ error: clip(err.message, 1000) });
+    ctx.log.warn?.('[agent] web request failed:', err?.status || '', err?.message || err);
     return done({ error: WEB_UNAVAILABLE });
   }
 };
 
 const COMPUTER_ACTIONS = ['run', 'read', 'write', 'edit', 'preview', 'lint'];
 
+// One computer action. -> { ok: true, status, data } or
+// { ok: false, status, error, info }.
+//
+// `data.error` is a failure the model should read and react to (a missing
+// file, a command that timed out, a computer that didn't answer once): the
+// run goes on. `ok: false` ends the run: the computer is gone (410), the
+// sign-in was refused, or the request was wrong.
 export async function executeComputerAction(body, {
-  env = {}, userProvider = null, e2b = null, visitor = 'local', allowAgent = null, sandboxLimiter = null,
-  log = console, signal = null,
+  key, tokens = null, fetchImpl = globalThis.fetch, log = console, signal = null, allowAgent = null, visitor = '',
 } = {}) {
+  const ctx = { key, tokens, fetchImpl, log, signal, allowAgent, visitor };
   const action = String(body?.action || '');
-  if (action === 'search' || action === 'fetch') {
-    return handleWeb(action, body, { env, userProvider, log, signal });
-  }
-
-  const client = e2b || createE2bClient(env);
-  if (!client.config?.configured) {
-    if (action === 'end') return { ok: true, status: 200, data: { ended: true } };
-    return { ok: false, status: 503, error: NO_SANDBOX };
-  }
-
-  const ctx = { env, userProvider, e2b: client, visitor, allowAgent, sandboxLimiter, log, signal };
   const given = String(body?.sandboxId || '');
-
+  if (given && !SANDBOX_ID_RE.test(given)) return { ok: false, status: 400, error: 'Invalid sandboxId.' };
   if (action === 'end') {
     if (given) {
-      const rawId = await verifySandboxId(given, visitor, client.config.ownershipSecret);
-      if (!rawId) return { ok: false, status: 403, error: 'Invalid or unauthorized sandboxId.' };
-      leases.delete(rawId);
-      await sandboxLimiter?.release?.(rawId);
+      leases.delete(given);
       try {
-        await client.kill(rawId);
+        // Not tied to the page's request: the page asks as it goes away.
+        await callMachines({ ...ctx, signal: null }, 'kill_sandbox', { sandboxId: given }, { timeoutMs: 20_000, retries: 1 });
       } catch (err) {
-        if (!isE2bGoneError(err)) log.warn?.('[agent] could not delete sandbox:', err?.message || err);
+        // Already gone (its lease ran out) is fine.
+        if (!sandboxGone(err) && !/not found|404/i.test(`${err.message} ${err.body || ''}`)) log.warn?.('[agent] could not delete a sandbox:', err.message);
       }
     }
     return { ok: true, status: 200, data: { ended: true } };
   }
-
   if (action === 'list' || action === 'download') return handleFilesData(given, action, body, ctx);
+  if (action === 'search' || action === 'fetch') return handleWeb(action, body, ctx);
   if (!COMPUTER_ACTIONS.includes(action)) return { ok: false, status: 400, error: 'Unknown action.' };
-
   const path = String(body?.path || '');
   if (['read', 'write', 'edit'].includes(action) && !path) return { ok: false, status: 400, error: 'Missing path.' };
   const command = String(body?.command || '');
@@ -773,7 +911,6 @@ export async function executeComputerAction(body, {
   const oldText = String(body?.old_text ?? '');
   const newText = String(body?.new_text ?? '');
   if (action === 'edit' && !oldText) return { ok: false, status: 400, error: 'Missing old_text.' };
-
   let previewPort = 0;
   let previewPath = '/';
   if (action === 'preview') {
@@ -786,8 +923,11 @@ export async function executeComputerAction(body, {
 
   const sandbox = await sandboxFor(given, ctx);
   if (sandbox.failure) return sandbox.failure;
-  const { rawId, signedId, started = false } = sandbox;
-  const okData = (result) => ({ ok: true, status: 200, data: { sandboxId: signedId, started, ...result } });
+  const { sandboxId, started = false } = sandbox;
+  const okData = (result) => ({ ok: true, status: 200, data: { sandboxId, started, ...result } });
+  // Reading and writing a file can be repeated safely, so they are tried
+  // again once when nothing answered. A command is never run twice.
+  const repeatable = { timeoutMs: 30_000, retries: 1 };
   const outputOf = (result) => ({
     exitCode: typeof result === 'object' ? result.exitCode ?? null : null,
     stdout: clip(typeof result === 'object' ? result.stdout : result),
@@ -796,39 +936,33 @@ export async function executeComputerAction(body, {
 
   const act = async () => {
     if (action === 'preview') {
-      const previewUrl = client.previewUrl(rawId, previewPort, previewPath);
-      if (!previewUrl) {
-        return { error: 'Live preview URLs are not configured on this server (E2B_SANDBOX_DOMAIN is not set).' };
-      }
-      const probe = await client.runCommand(rawId, {
+      const probe = await callMachines(ctx, 'run_command', {
+        sandboxId,
         command: `curl -sS -o /dev/null --max-time 3 ${shellQuote(`http://127.0.0.1:${previewPort}${previewPath}`)} || ss -tln | grep -q ':${previewPort} '`,
         timeoutMs: 8000,
-      });
+      }, { timeoutMs: 20_000, retries: 1 });
       if (probe?.exitCode !== 0) {
         return { error: `Nothing is listening on port ${previewPort}. Start the server in the background bound to 0.0.0.0 first and check its log.` };
       }
-      return { previewUrl, port: previewPort, path: previewPath };
+      return { previewUrl: `https://${previewPort}-${sandboxId}.pollinations.app${previewPath}`, port: previewPort, path: previewPath };
     }
     if (action === 'lint') {
       const targetPath = path || '/home/user';
-      const result = await client.runCommand(rawId, {
-        command: buildLintCommand(targetPath),
-        cwd: '/home/user',
-        timeoutMs: 60_000,
-      });
+      const result = await callMachines(ctx, 'run_command', {
+        sandboxId, command: buildLintCommand(targetPath), cwd: '/home/user', timeoutMs: 60_000,
+      }, { timeoutMs: 80_000 });
       const output = outputOf(result);
       return { ok: output.exitCode === 0, path: targetPath, ...output };
     }
     if (action === 'run') {
-      const result = await client.runCommand(rawId, {
-        command,
-        cwd: String(body?.cwd || '/home/user'),
-        timeoutMs: seconds * 1000,
-      });
+      const result = await callMachines(ctx, 'run_command', {
+        sandboxId, command, cwd: String(body?.cwd || '/home/user'), timeoutMs: seconds * 1000,
+      }, { timeoutMs: seconds * 1000 + 20_000 });
       return outputOf(result);
     }
     if (action === 'read') {
-      let text = await client.readFile(rawId, path);
+      const result = await callMachines(ctx, 'read_file', { sandboxId, path }, repeatable);
+      let text = String(typeof result === 'object' ? result.content ?? JSON.stringify(result) : result);
       const startLine = Number(body?.start_line);
       const endLine = Number(body?.end_line);
       if (Number.isInteger(startLine) || Number.isInteger(endLine)) {
@@ -840,41 +974,50 @@ export async function executeComputerAction(body, {
       return { content: clip(text) };
     }
     if (action === 'edit') {
-      const existing = await client.readFile(rawId, path);
+      const result = await callMachines(ctx, 'read_file', { sandboxId, path }, repeatable);
+      const existing = String(typeof result === 'object' ? result.content ?? '' : result);
       const firstIdx = existing.indexOf(oldText);
       if (firstIdx === -1) return { error: 'old_text was not found in the file. Read the file and copy the text exactly.' };
       if (existing.indexOf(oldText, firstIdx + 1) !== -1) {
         return { error: 'old_text matched multiple locations; include more surrounding context.' };
       }
       const updated = existing.replace(oldText, () => newText);
-      await client.writeFile(rawId, path, updated);
-      const check = await syntaxCheck(rawId, path, updated, ctx);
+      await callMachines(ctx, 'write_file', { sandboxId, path, content: updated }, repeatable);
+      const check = await syntaxCheck(sandboxId, path, updated, ctx);
       return { edited: true, written: updated.length, ...(check ? { check } : {}) };
     }
-    await client.writeFile(rawId, path, content);
-    const check = body?.check === false ? null : await syntaxCheck(rawId, path, content, ctx);
+    // write_file creates the parent folders itself.
+    await callMachines(ctx, 'write_file', { sandboxId, path, content }, repeatable);
+    const check = body?.check === false ? null : await syntaxCheck(sandboxId, path, content, ctx);
     return { written: content.length, ...(check ? { check } : {}) };
   };
 
   try {
     return okData(await act());
   } catch (err) {
-    if (err?.stopped || signal?.aborted) return STOPPED;
-    let ended = isE2bGoneError(err);
-    if (!ended && sandbox.assumed) ended = (await renewLease(rawId, ctx))?.status === 410;
+    if (err?.stopped) return STOPPED;
+    const refused = await refusalForError(err, tokens);
+    if (refused) return refused;
+    const answered = Boolean(err?.tool || err?.rpc);
+    // A lease that wasn't checked before the action may have run out: ask
+    // now, so "the computer is gone" is told apart from "that file is missing".
+    let ended = sandboxGone(err);
+    if (!ended && sandbox.assumed && (answered || err?.status)) ended = (await renewLease(sandboxId, ctx))?.status === 410;
     if (ended) {
-      leases.delete(rawId);
-      await sandboxLimiter?.release?.(rawId);
+      leases.delete(sandboxId);
       return { ok: false, status: 410, error: ENDED, info: { ended: true } };
     }
-    if (action === 'run' && isE2bTimeoutError(err)) {
-      return okData({ error: `The command did not finish within ${seconds} seconds and was stopped. Run long jobs in the background (nohup ... > /tmp/job.log 2>&1 &) and read their log.` });
+    if (answered) {
+      if (action === 'run' && /deadline_exceeded|timed out/i.test(err.message)) {
+        return okData({ error: `The command did not finish within ${seconds} seconds and was stopped. Run long jobs in the background (nohup ... > /tmp/job.log 2>&1 &) and read their log.` });
+      }
+      return okData({ error: clip(err.message, 2000) });
     }
-    log.error?.('[agent] computer request failed:', action, err?.message || err);
+    log.error?.('[agent] computer request failed:', action, err?.status || '', err?.message || err);
     return okData({
       error: action === 'run' || action === 'lint'
         ? 'The computer did not answer, so it is unknown whether the command ran. Check its effects before running it again.'
-        : clip(err?.message || COMPUTER_SILENT, 2000),
+        : COMPUTER_SILENT,
     });
   }
 }
@@ -882,6 +1025,10 @@ export async function executeComputerAction(body, {
 const handleComputer = async (body, ctx) => resultToResponse(await executeComputerAction(body, ctx));
 
 const encoder = new TextEncoder();
+
+// The request's body as text, or null when it is larger than `limit` bytes.
+// Counted as it arrives: a content-length header is not always there (the
+// Node hosts and the Android app pass none on) and is the sender's claim.
 const readBodyText = async (request, limit) => {
   if (Number(request.headers.get('content-length')) > limit) return null;
   const reader = request.body?.getReader?.();
@@ -910,32 +1057,19 @@ const readBodyText = async (request, limit) => {
   return new TextDecoder().decode(all);
 };
 
-const verifyAgentClerk = (request, env) => verifyClerkBearer(request, env, { logPrefix: '[agent]' });
-
-// Top-level handler for /api/agent, /api/agent/chat, /api/agent/computer.
-// `userProvider` is the active provider from Settings → AI (attached via
-// withSavedProvider or providerKeys.active()). All requests authenticate via
-// Clerk Bearer token; sandbox ownership and abuse limits are bound to the
-// authenticated Clerk user ID (`clerk:<userId>`).
-export async function handleAgentApi(request, env = {}, {
-  userProvider = null, e2b = null, fetchImpl = (...args) => fetch(...args), log = console,
-  allowAgent = null, sandboxLimiter = null, visitor = 'local', verifyAgentPass = null,
-  authenticate = verifyAgentClerk,
-} = {}) {
-  if (isForeignOrigin(request, env)) return fail(403, 'Not allowed.');
-  const path = new URL(request.url).pathname.replace(/\/+$/, '');
-  if (path === '/api/agent') {
+// Called by handlePollinationsApi (which has already refused other origins)
+// for /api/pollinations/agent and below. `key` is the user's saved
+// Pollinations key ('' when signed out) and `tokens` its store.
+export async function handleAgentApi(request, path, {
+  key, tokens, fetchImpl = (...args) => fetch(...args), log = console, allowAgent = null, visitor = '', verifyAgentPass = null,
+}) {
+  if (path === '/api/pollinations/agent') {
     if (request.method !== 'GET') return fail(405, 'Method not allowed.');
-    const auth = await authenticate(request, env);
-    return agentStatus(userProvider, env, auth);
+    return agentStatus(key, tokens, fetchImpl);
   }
-  const handlers = { '/api/agent/chat': handleChat, '/api/agent/computer': handleComputer };
+  const handlers = { '/api/pollinations/agent/chat': handleChat, '/api/pollinations/agent/computer': handleComputer };
   if (!handlers[path]) return fail(404, 'Not found.');
   if (request.method !== 'POST') return fail(405, 'Method not allowed.');
-  const auth = await authenticate(request, env);
-  if (auth?.unconfigured) return fail(503, 'Live Agent sign-in is not configured on this server.');
-  if (!auth?.userId) return fail(401, 'Sign in to use Live Agent.', { signIn: true });
-  const authedVisitor = `clerk:${auth.userId}`;
   if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return fail(400, 'Invalid request.');
   let text;
   try { text = await readBodyText(request, MAX_AGENT_BODY_BYTES); } catch { return fail(400, 'The request could not be read.'); }
@@ -943,33 +1077,24 @@ export async function handleAgentApi(request, env = {}, {
   let body;
   try { body = JSON.parse(text); } catch { return fail(400, 'The request is not valid JSON.'); }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'Invalid request.');
-
-  const resolvedProvider = body.user_provider || userProvider;
-  if (path === '/api/agent/chat') {
-    if (!resolvedProvider) return fail(400, NO_PROVIDER, { needsProvider: true });
+  // Ending a computer works without a key only in the sense that there is
+  // nothing to end: the sandbox belongs to the key that made it.
+  if (!key) return path.endsWith('/computer') && body.action === 'end' ? json({ ended: true }) : fail(401, SIGNED_OUT, { signIn: true });
+  if (path === '/api/pollinations/agent/chat') {
     if (verifyAgentPass) {
       const verified = await verifyAgentPass(body.moderationPass, body.messages);
       if (!verified?.ok) {
         return fail(403, verified?.error || 'Your message must pass content moderation first.', { moderationRequired: true });
       }
     }
+    // The page calls /chat once per step; only a new message counts.
     if (isNewAgentTask(body.messages)) {
-      const blocked = await enforceAgentAbuse(allowAgent, authedVisitor);
+      const blocked = await enforceAgentAbuse(allowAgent, visitor);
       if (blocked) return blocked;
     }
   }
   try {
-    return await handlers[path](body, {
-      env,
-      userProvider: resolvedProvider,
-      e2b,
-      fetchImpl,
-      log,
-      allowAgent,
-      sandboxLimiter,
-      visitor: authedVisitor || visitor,
-      signal: request.signal || null,
-    });
+    return await handlers[path](body, { key, tokens, fetchImpl, log, allowAgent, visitor, signal: request.signal || null });
   } catch (err) {
     log.error?.('[agent] request failed:', err);
     return fail(503, UNAVAILABLE);

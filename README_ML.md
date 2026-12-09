@@ -59,7 +59,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 
 ### Aġent
 - **Assistent bil-Kompjuter Tiegħu** — Agħżel **Agent** fil-paġna ewlenija biex titkellem ma' assistent li jħaddem kodiċi, jinstalla pakketti u jaħdem bil-fajls fuq kompjuter Linux privat. Niżżel dak li jagħmel mill-pannell tal-Fajls.
-- **Iċ-Ċavetta tal-AI Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'kont ta' AI Code Zero u uża l-fornitur tal-AI tiegħek stess minn **Settings → AI**. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 5 minuti bla użu. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
+- **Jaħdem bil-Pollen Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'Pollinations u l-Agent (it-tweġibiet, it-tfittxijiet fuq il-web u l-kompjuter) jaħdem bil-Pollen tiegħek stess. M'għandekx bżonn ċavetta tal-API. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 10 minuti bla użu. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.

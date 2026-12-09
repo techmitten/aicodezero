@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { ClerkProvider, useAuth, useClerk, useReverification, useUser } from '@clerk/react';
 import { FALLBACK_AUTH, StoreAuthContext } from './authContext.js';
-import { forgetAgentStatus, setAgentAuthProvider } from '../agent.js';
 import { DRIVE_SCOPE, setDriveAccountTokenGetter } from '../googleDrive/auth.js';
 import { logError } from '../errorLog.js';
 
@@ -123,16 +122,6 @@ function ClerkAuthBridge({ children }) {
     if (!user) return;
     await deleteUserWithReverification();
   }, [user, deleteUserWithReverification]);
-
-  useEffect(() => {
-    forgetAgentStatus();
-    if (!isSignedIn) {
-      setAgentAuthProvider(null);
-      return undefined;
-    }
-    setAgentAuthProvider(getToken);
-    return () => setAgentAuthProvider(null);
-  }, [isSignedIn, userId, getToken]);
 
   // Drive sync takes its Google token from the account when the account's
   // Google sign-in allowed Drive (lib/googleDrive/auth.js). Set in

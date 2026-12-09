@@ -13,7 +13,7 @@ An API key is a secret code that lets AI Code Zero use your account with an AI p
 - **Desktop app:** the key is encrypted with your computer's keychain and stored only on your computer. Only the app's background process reads it. On Linux without GNOME Keyring or KWallet, the encryption is weak, and AI Code Zero warns you.
 - **Browser version** ([web.aicodezero.com](/quickstart-browser), [from source](/quickstart-source) or [Docker](/self-hosting/docker)): the key is saved in your web browser, for that address only. It is not encrypted, so anyone who can use your browser profile on that computer could read it. Use a computer and browser profile only you use. Your browser sends the key straight to your provider, so it never reaches the AI Code Zero server. Your Pixabay and Tavily keys work the same way.
 
-  Your Surge sign-in for [Publish](/features/publishing), your Pollinations sign-in, and [Live Agent](/features/agent) requests are the exception: those services don't accept requests directly from a browser (or require server-side sandbox tools), so each request carries the sign-in or key to the server, which passes it on and doesn't store it. One person's sign-ins or keys never reach another person on the same server.
+  Your Surge sign-in for [Publish](/features/publishing), your Pollinations sign-in, and [Live Agent](/features/agent) requests are the exception: those services don't accept requests directly from a browser, so each request carries the sign-in or key to the server, which passes it on and doesn't store it. One person's sign-ins or keys never reach another person on the same server.
 
 Clearing your browser data for AI Code Zero removes saved keys. So does **Settings → Danger Zone → Factory Reset** in either version.
 

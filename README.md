@@ -69,7 +69,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### Agent
 - **An Assistant with Its Own Computer** — Pick **Agent** on the home page to chat with an assistant that runs code, installs packages and works with files on a private Linux computer. Download what it makes from the Files panel.
-- **Your Own AI Key, Private Cloud Sandbox** — Sign in with an AI Code Zero account and use your own AI provider from **Settings → AI**. The computer is deleted when the chat ends or after about 5 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
+- **Runs on Your Pollen, Private Cloud Sandbox** — Sign in with Pollinations and the Agent (its replies, web searches and computer) runs on your own Pollen. No API key needed. The computer is deleted when the chat ends or after about 10 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download any project as a self-contained HTML file, or export App Studio projects as a full React + Vite codebase.

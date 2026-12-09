@@ -8,8 +8,7 @@ import { handleProviderApi } from './electron/server/providerApi.js'
 import { handleSurgeApi } from './electron/server/surgeApi.js'
 import { handleVercelApi } from './electron/server/vercelApi.js'
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js'
-import { createMemoryAgentAbuseLimiter, handleAgentApi } from './electron/server/agentApi.js'
-import { createMemorySandboxLimiter } from './electron/server/e2bSandbox.js'
+import { createMemoryAgentAbuseLimiter } from './electron/server/agentApi.js'
 import { handlePixabayApi } from './electron/server/pixabayApi.js'
 import { handleTavilyApi } from './electron/server/tavilyApi.js'
 import { handleWebToolsApi } from './electron/server/webToolsApi.js'
@@ -128,22 +127,6 @@ function llmProxyDevMiddleware(mode) {
       // The Pollinations connector's sign-in and the Agent studio, with the
       // user's key from the browser.
       const allowAgent = createMemoryAgentAbuseLimiter()
-      const sandboxLimiter = createMemorySandboxLimiter()
-      server.middlewares.use('/api/agent', guarded(async (req, res) => {
-        if (!hostAllowed(req.headers.host || '', env)) {
-          res.statusCode = 403
-          res.end('The Live Agent is only available on this computer. To allow this address, add it to AICODEZERO_ALLOWED_HOSTS.')
-          return
-        }
-        const request = await toFetchRequest(req, res)
-        const response = await withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), env, {
-          userProvider: keys.active?.() ?? (keys.describe?.().hasKey ? { id: keys.describe().id, hasKey: true } : null),
-          allowAgent,
-          sandboxLimiter,
-          visitor: 'local',
-        }))
-        sendWebResponse(res, response, {}, '[dev-proxy]')
-      }))
       server.middlewares.use('/api/pollinations', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
           res.statusCode = 403

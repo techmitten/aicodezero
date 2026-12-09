@@ -24,7 +24,6 @@ import { createSurgeStore } from './surgeStore.js';
 import { handleSurgeApi } from './server/surgeApi.js';
 import { handleVercelApi } from './server/vercelApi.js';
 import { handlePollinationsApi } from './server/pollinationsApi.js';
-import { handleAgentApi } from './server/agentApi.js';
 import { handlePixabayApi } from './server/pixabayApi.js';
 import { handleTavilyApi } from './server/tavilyApi.js';
 import { handleImageGenApi } from './server/imageGenApi.js';
@@ -242,17 +241,13 @@ async function handleAppRequest(request) {
       case '/api/vercel/status':
       case '/api/vercel/unpublish':
         return withSecurityHeaders(await handleVercelApi(request, process.env, vercelStore));
-      case '/api/agent':
-      case '/api/agent/chat':
-      case '/api/agent/computer':
-        return withSecurityHeaders(await handleAgentApi(await withSavedProvider(request, providerStore), process.env, {
-          userProvider: providerStore.active(),
-          visitor: 'desktop',
-        }));
       case '/api/pollinations':
       case '/api/pollinations/login':
       case '/api/pollinations/login/check':
       case '/api/pollinations/image':
+      case '/api/pollinations/agent':
+      case '/api/pollinations/agent/chat':
+      case '/api/pollinations/agent/computer':
         return withSecurityHeaders(await handlePollinationsApi(request, process.env, pollinationsStore));
       case '/api/pixabay':
       case '/api/pixabay/key':

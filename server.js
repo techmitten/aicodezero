@@ -26,8 +26,7 @@ import { handleProviderApi } from './electron/server/providerApi.js';
 import { handleSurgeApi } from './electron/server/surgeApi.js';
 import { handleVercelApi } from './electron/server/vercelApi.js';
 import { handlePollinationsApi } from './electron/server/pollinationsApi.js';
-import { createMemoryAgentAbuseLimiter, handleAgentApi } from './electron/server/agentApi.js';
-import { createMemorySandboxLimiter } from './electron/server/e2bSandbox.js';
+import { createMemoryAgentAbuseLimiter } from './electron/server/agentApi.js';
 import { handlePixabayApi } from './electron/server/pixabayApi.js';
 import { handleTavilyApi } from './electron/server/tavilyApi.js';
 import { handleWebToolsApi } from './electron/server/webToolsApi.js';
@@ -72,7 +71,6 @@ const handleStoreApi = createAppStoreApi();
 // CLERK_SECRET_KEY; without it the page uses Google's own sign-in popup).
 const handleDriveTokenApi = createDriveTokenApi();
 const allowAgent = createMemoryAgentAbuseLimiter();
-const sandboxLimiter = createMemorySandboxLimiter();
 removeLegacyKeyFiles();
 
 const sendText = (res, status, text, headers = {}) => {
@@ -180,20 +178,6 @@ const server = createServer((req, res) => {
   if (req.url === '/api/vercel' || req.url.startsWith('/api/vercel/')) {
     toFetchRequest(req, res)
       .then((request) => withKeys('vercel', request, (keys) => handleVercelApi(request, process.env, keys)))
-      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
-      .catch(fail);
-    return;
-  }
-
-  if (req.url === '/api/agent' || req.url.startsWith('/api/agent/')) {
-    const visitor = visitorKey(clientIp(req.headers['x-forwarded-for'], req.socket.remoteAddress));
-    toFetchRequest(req, res)
-      .then((request) => withKeys('provider', request, async (keys) => handleAgentApi(await withSavedProvider(request, keys), process.env, {
-        userProvider: keys.active?.() ?? (keys.describe?.().hasKey ? { id: keys.describe().id, hasKey: true } : null),
-        allowAgent,
-        sandboxLimiter,
-        visitor,
-      })))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

@@ -674,7 +674,7 @@ function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, ski
       ? 'Continue'
       : finishing
         ? 'Connecting Drive…'
-        : needsSignIn ? 'Sign in with Google' : 'Connect Google Drive';
+        : needsSignIn ? 'Sign in with Google' : 'Finish connecting';
 
     return createPortal(
       <Modal
@@ -697,11 +697,13 @@ function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, ski
         </header>
         <h2 id="onboarding-drive-title" ref={driveTitleRef} tabIndex={-1}>
           {driveConnected ? 'Google Drive is connected' : signedIn ? (
-            <>One last step: <span className="onboarding-title-accent">connect Google Drive.</span></>
+            <>One last step: <span className="onboarding-title-accent">we need to finish the connection.</span></>
           ) : 'Back up projects to Google Drive'}
         </h2>
         <p id="onboarding-drive-description">
-          Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.
+          {signedIn && !driveConnected
+            ? 'This gives you Google Drive saving for your projects and access to App Store features. Projects go in a private “AI Code Zero” folder, and AI Code Zero can access only the files it creates.'
+            : 'Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.'}
         </p>
         {signedIn && (
           <p className="onboarding-account-note is-success" role="status">
@@ -754,15 +756,6 @@ function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, ski
             )}
           </header>
           <ul className="onboarding-google-list" aria-label="What signing in unlocks">
-            <li className={auth.isSignedIn ? 'is-done' : ''}>
-              <span className="onboarding-google-step">
-                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Cpu size={15} aria-hidden="true" />}
-              </span>
-              <span>
-                <strong>Live Agent with a cloud sandbox</strong>
-                <span>Get an AI assistant with its own private Linux computer to run scripts and analyze files.</span>
-              </span>
-            </li>
             <li className={auth.isSignedIn ? 'is-done' : ''}>
               <span className="onboarding-google-step">
                 {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Star size={15} aria-hidden="true" />}

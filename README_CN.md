@@ -59,7 +59,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### Agent（智能体）
 - **自带电脑的助手** — 在首页选择 **Agent**，即可与一位在私有 Linux 电脑上运行代码、安装软件包并处理文件的助手对话。它生成的文件可在“文件”面板中下载。
-- **自有 AI 密钥与私有云沙盒** — 登录 AI Code Zero 账户，并使用你在 **Settings → AI** 中配置的自有 AI 提供商。电脑会在对话结束或闲置约 5 分钟后自动删除。[了解更多](https://docs.aicodezero.com/features/agent)。
+- **使用你的 Pollen，私有云沙盒** — 登录 Pollinations 后，Agent（回复、网页搜索和电脑）都使用你自己的 Pollen 运行，无需 API 密钥。电脑会在对话结束或闲置约 10 分钟后自动删除。[了解更多](https://docs.aicodezero.com/features/agent)。
 
 ### 导入、导出与发布
 - **灵活导出** — 可将任意项目下载为独立的单文件 HTML，也可将 App Studio 项目导出为完整的 React + Vite 代码工程。

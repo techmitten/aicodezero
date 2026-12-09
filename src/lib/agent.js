@@ -10,60 +10,34 @@
 // first tool call starts a computer, cleared when it ends.
 
 import { AGENT_MAX_STEPS, compactConversation, isAutoLintMessage } from '../../electron/server/agentContext.js';
-import { isDesktop, webProviderStore } from './desktop.js';
 
 export { AGENT_MAX_STEPS };
 
-const CHAT = '/api/agent/chat';
-const COMPUTER = '/api/agent/computer';
+const CHAT = '/api/pollinations/agent/chat';
+const COMPUTER = '/api/pollinations/agent/computer';
 
 export const createComputer = () => ({ sandboxId: '' });
 
-// Clerk Bearer token provider, wired by StoreAuthProvider (src/lib/store/auth.jsx).
-// `lastAuthToken` lets keepalive cleanup (endComputer on pagehide/beforeunload)
-// attach the Bearer token synchronously.
-let agentTokenGetter = null;
-let lastAuthToken = '';
-export const setAgentAuthProvider = (getter) => {
-  agentTokenGetter = typeof getter === 'function' ? getter : null;
-  if (!agentTokenGetter) lastAuthToken = '';
-};
-
-const readAuthHeaders = async (base = {}) => {
-  if (!agentTokenGetter) return base;
-  try {
-    const token = await agentTokenGetter();
-    if (token) {
-      lastAuthToken = token;
-      return { ...base, authorization: `Bearer ${token}` };
-    }
-  } catch { /* fall through unauthenticated */ }
-  lastAuthToken = '';
-  return base;
-};
-
 // A status that says the Agent can run is remembered for a minute, so a
-// message doesn't start with a round trip each time.
+// message doesn't start with a round trip to Pollinations each time.
 const STATUS_TTL_MS = 60_000;
 let knownStatus = null;
 export const forgetAgentStatus = () => { knownStatus = null; };
 
-// Whether the user is signed in with Clerk, Settings → AI has a provider, and
-// the server has E2B configured:
-// { ready, signedIn, authConfigured, hasProvider, hasSandbox, providerLabel }.
+// Whether the saved Pollinations sign-in can run the Agent:
+// { signedIn, username, machines (true, false, or null if unknown) }.
 // `cached` accepts a recent "yes" instead of asking again.
 export const agentStatus = async ({ cached = false } = {}) => {
   if (cached && knownStatus && Date.now() - knownStatus.at < STATUS_TTL_MS) return knownStatus.status;
   knownStatus = null;
   try {
-    const headers = await readAuthHeaders({ accept: 'application/json' });
-    const res = await fetch('/api/agent', { headers });
+    const res = await fetch('/api/pollinations/agent', { headers: { accept: 'application/json' } });
     const data = await res.json();
-    if (!res.ok) return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: data?.error };
-    if (data?.ready) knownStatus = { at: Date.now(), status: data };
+    if (!res.ok) return { signedIn: false, machines: false, error: data?.error };
+    if (data?.signedIn && data.machines === true) knownStatus = { at: Date.now(), status: data };
     return data;
   } catch {
-    return { ready: false, signedIn: false, hasProvider: false, hasSandbox: false, error: 'Couldn’t reach AI Code Zero’s Agent service. Try again.' };
+    return { signedIn: false, machines: false, error: 'Couldn’t reach AI Code Zero’s Pollinations service. Try again.' };
   }
 };
 
@@ -115,7 +89,6 @@ export class AgentError extends Error {
     this.name = 'AgentError';
     this.status = Number(info.status) || 0;
     this.transport = Boolean(info.transport);
-    this.needsProvider = Boolean(info.needsProvider);
     this.signIn = Boolean(info.signIn);
     this.machines = Boolean(info.machines);
     this.pollen = Boolean(info.pollen);
@@ -144,20 +117,13 @@ const wait = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', onAbort, { once: true });
 });
 
-const withProvider = (body) => {
-  if (isDesktop || body?.user_provider != null) return body;
-  const provider = webProviderStore.forRequest();
-  return provider ? { ...body, user_provider: provider } : body;
-};
-
 const post = async (path, body, signal) => {
   let res;
   try {
-    const headers = await readAuthHeaders({ 'content-type': 'application/json' });
     res = await fetch(path, {
       method: 'POST',
-      headers,
-      body: JSON.stringify(withProvider(body)),
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
       signal,
     });
   } catch (err) {
@@ -167,7 +133,7 @@ const post = async (path, body, signal) => {
   let data = null;
   try { data = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
-    if (data?.signIn || data?.needsProvider) forgetAgentStatus();
+    if (data?.signIn) forgetAgentStatus();
     // An error that isn't ours (a gateway's page) says nothing got through.
     throw new AgentError(data?.error || `The Agent request failed (${res.status}).`, { ...data, status: res.status, transport: !data && res.status >= 500 });
   }
@@ -214,6 +180,8 @@ const parseArgs = (call) => {
   }
 };
 
+// Starting a new computer can meet the host's wait between new computers,
+// which is waited out once when it is short.
 const callComputer = async (chatComputer, body, signal) => {
   let waitedCooldown = false;
   for (;;) {
@@ -417,11 +385,9 @@ export function endComputer(computer) {
   const sandboxId = computer?.sandboxId;
   if (!sandboxId) return Promise.resolve();
   computer.sandboxId = '';
-  const headers = { 'content-type': 'application/json' };
-  if (lastAuthToken) headers.authorization = `Bearer ${lastAuthToken}`;
   return fetch(COMPUTER, {
     method: 'POST',
-    headers,
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ action: 'end', sandboxId }),
     keepalive: true,
   }).catch(() => {});

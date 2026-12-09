@@ -1,5 +1,5 @@
 // Shared Clerk Bearer token verification for server-side API routes
-// (/api/store/*, /api/agent/*). Uses @clerk/backend verifyToken with
+// (/api/store/*, /api/drive/token). Uses @clerk/backend verifyToken with
 // CLERK_JWT_KEY and/or CLERK_SECRET_KEY so the same code runs on Cloudflare
 // Workers (nodejs_compat), Node (server.js / Vite), and Electron.
 

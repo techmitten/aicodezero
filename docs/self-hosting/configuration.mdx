@@ -54,7 +54,7 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 
 ## Authentication (Clerk)
 
-Required if you want to enable [Live Agent](/features/agent) sign-in or App Store review moderation.
+Required if you want to enable AI Code Zero account sign-in (App Store reviews and Google Drive sync).
 
 <ParamField body="CLERK_PUBLISHABLE_KEY" type="string">
   Your Clerk publishable key for browser sign-in.
@@ -81,51 +81,3 @@ Optional. Lets people using your server sync their projects with their own Googl
 To let one Google sign-in create the AI Code Zero account and connect Drive together (the **Continue with Google** button in setup), also set up Clerk (above) with Google sign-in on **your own Google OAuth credentials** (Clerk Dashboard → **SSO connections → Google** → **Use custom credentials**), using an OAuth client from the same Google Cloud project as `GOOGLE_CLIENT_ID`. Add `https://<your Clerk frontend API>/v1/oauth_callback` to that client's **Authorized redirect URIs**, and add `https://www.googleapis.com/auth/drive.file` under **Scopes** in the same Clerk Google connection. Clerk's shared development credentials can't ask for Drive access.
 
 Google then shows a single screen that covers both the account and Drive access, and the server hands the page a Google token for Drive from the account (`/api/drive/token`, which needs `CLERK_SECRET_KEY`). If the scope isn't set, or someone unticks Drive on Google's screen, they're signed in without it and can connect Drive with a separate step. Without any of this, people can still sign in with Google and connect Drive separately.
-
-## Live Agent (Self-hosted E2B)
-
-Optional server-side settings for running [Live Agent](/features/agent) Linux sandboxes on your own E2B cluster. Requires Clerk authentication above.
-
-<ParamField body="E2B_API_KEY" type="string">
-  API key for your E2B cluster. Kept on the server and never sent to the browser.
-</ParamField>
-
-<ParamField body="E2B_API_URL" type="string">
-  Base URL of your E2B API endpoint.
-</ParamField>
-
-<ParamField body="E2B_SANDBOX_URL" type="string">
-  Base URL for connecting to running E2B sandboxes.
-</ParamField>
-
-<ParamField body="E2B_SANDBOX_DOMAIN" type="string">
-  Domain used for sandbox preview URLs.
-</ParamField>
-
-<ParamField body="E2B_TEMPLATE" type="string" default="base">
-  E2B sandbox template name.
-</ParamField>
-
-<ParamField body="E2B_SANDBOX_TIMEOUT_SECONDS" type="number" default="300">
-  How long an idle sandbox stays alive before automatic deletion (60–3600 seconds).
-</ParamField>
-
-<ParamField body="E2B_MAX_SANDBOXES" type="number" default="10">
-  Maximum total concurrent sandboxes allowed across the server.
-</ParamField>
-
-<ParamField body="E2B_MAX_SANDBOXES_PER_VISITOR" type="number" default="1">
-  Maximum concurrent sandboxes allowed per signed-in user.
-</ParamField>
-
-<ParamField body="E2B_TOKEN_SECRET" type="string">
-  Optional HMAC secret for signing sandbox IDs to bind them to their creator. Defaults to a key derived from `E2B_API_KEY`.
-</ParamField>
-
-<ParamField body="E2B_CF_ACCESS_CLIENT_ID" type="string">
-  Optional Cloudflare Access Service Token Client ID when `E2B_API_URL` is protected by Cloudflare Access.
-</ParamField>
-
-<ParamField body="E2B_CF_ACCESS_CLIENT_SECRET" type="string">
-  Optional Cloudflare Access Service Token Client Secret paired with `E2B_CF_ACCESS_CLIENT_ID`.
-</ParamField>

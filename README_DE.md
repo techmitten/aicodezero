@@ -59,7 +59,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 
 ### Agent
 - **Ein Assistent mit eigenem Computer** — Wähle auf der Startseite **Agent**, um mit einem Assistenten zu chatten, der auf einem privaten Linux-Computer Code ausführt, Pakete installiert und mit Dateien arbeitet. Was er erstellt, lädst du im Dateien-Bereich herunter.
-- **Eigener KI-Schlüssel, private Cloud-Sandbox** — Melde dich mit einem AI Code Zero-Konto an und nutze deinen eigenen KI-Anbieter aus **Settings → AI**. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 5 Minuten Inaktivität. [Mehr erfahren](https://docs.aicodezero.com/features/agent).
+- **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.aicodezero.com/features/agent).
 
 ### Import, Export & Veröffentlichung
 - **Flexibler Export** — Lade jedes Projekt als eigenständige Einzeldatei-HTML herunter oder exportiere App-Studio-Projekte als vollständige React-+-Vite-Codebasis.
