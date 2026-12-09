@@ -26,7 +26,7 @@ export default function useKeyboardShortcuts({ onUndo, onRedo, onOpenApps, onOpe
       // A modal owns the keyboard while it is open, and the mobile drawer
       // marks the workspace inert. Both are cheap to detect and save threading
       // a dozen isOpen booleans through here.
-      if (document.querySelector('.modal-scrim')) return;
+      if (document.querySelector('.modal-scrim, dialog:modal')) return;
       if (document.getElementById('root')?.inert) return;
 
       const { onUndo: undo, onRedo: redo, onOpenApps: apps, onOpenHelp: help, isBusy: busy } = latest.current;

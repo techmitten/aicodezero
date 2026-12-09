@@ -15,12 +15,6 @@ const STEP_ICONS = {
   studios: LayoutGrid, start: Plus, explore: Store, extensions: Plug, settings: Settings,
 };
 
-// The invitation's words for each part of the tour (lib/tourSteps.js).
-const INVITE_COPY = {
-  home: { title: 'New here?', text: 'Take a quick tour of the basics.' },
-  build: { title: 'Your build is ready', text: 'Take a one-minute tour of your workspace.' },
-};
-
 function useMediaQuery(query) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
@@ -32,7 +26,38 @@ function useMediaQuery(query) {
   return matches;
 }
 
-// First-visit offer. Floats over the workspace instead of pushing it down, and
+export function HomeTourInvitation({ onStart, onDecline }) {
+  const dialogRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="tour-prompt bg-surface text-slate-900 rounded-2xl p-6 shadow-xl"
+      aria-labelledby="tour-prompt-title"
+      aria-describedby="tour-prompt-description"
+      onCancel={(event) => { event.preventDefault(); onDecline(); }}
+    >
+      <h2 id="tour-prompt-title" className="text-lg font-semibold">Would you like a guided tour?</h2>
+      <p id="tour-prompt-description" className="mt-2 text-sm text-slate-600">
+        Get a quick introduction to AI Code Zero.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onDecline} className="tour-button text-slate-700 hover:bg-slate-100">No thanks</button>
+        <button type="button" onClick={onStart} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
+          Yes, start tour
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+// First-build offer. Floats over the workspace instead of pushing it down, and
 // never returns once the tour has been started, finished, or dismissed. If it
 // is ignored it fades away after a while; that counts as dismissed too, so it
 // does not keep reappearing on every visit (Help > Take the tour stays open).
@@ -40,13 +65,11 @@ const INVITE_TIMEOUT_MS = 20000;
 // Must match the .tour-invite.is-leaving animation duration in tour.css.
 const INVITE_FADE_MS = 400;
 
-// `part` is which tour it offers: 'home' on the home page, 'build' in the
-// workspace. Each part is offered once.
-export function TourInvitation({ onStart, building = false, part = 'build' }) {
+export function TourInvitation({ onStart, building = false }) {
   // On a phone the toast would cover the build in progress, so it waits.
   const wideScreen = useMediaQuery(WIDE_LAYOUT_QUERY);
   const held = building && !wideScreen;
-  const [visible, setVisible] = useState(() => getTourState(part) == null);
+  const [visible, setVisible] = useState(() => getTourState('build') == null);
   const asideRef = useRef(null);
   const [leaving, setLeaving] = useState(false);
   // Hovering or focusing the toast pauses the countdown, so it cannot vanish
@@ -104,13 +127,13 @@ export function TourInvitation({ onStart, building = false, part = 'build' }) {
     if (!leaving) return;
     const timer = setTimeout(() => {
       setVisible(false);
-      setTourState('dismissed', part);
+      setTourState('dismissed', 'build');
     }, INVITE_FADE_MS);
     return () => clearTimeout(timer);
-  }, [leaving, part]);
+  }, [leaving]);
 
   if (!visible || held) return null;
-  const dismiss = () => { setVisible(false); setTourState('dismissed', part); };
+  const dismiss = () => { setVisible(false); setTourState('dismissed', 'build'); };
   return (
     <aside
       ref={asideRef}
@@ -124,8 +147,8 @@ export function TourInvitation({ onStart, building = false, part = 'build' }) {
     >
       <span className="tour-invite-icon" aria-hidden="true"><Compass size={18} /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold leading-tight">{INVITE_COPY[part].title}</p>
-        <p className="text-xs text-slate-600 mt-0.5">{INVITE_COPY[part].text}</p>
+        <p className="text-sm font-semibold leading-tight">Your build is ready</p>
+        <p className="text-xs text-slate-600 mt-0.5">Take a one-minute tour of your workspace.</p>
       </div>
       <button type="button" onClick={() => { dismiss(); onStart(); }} className="tour-button tour-button-primary bg-brand brand-fill-text text-white hover:bg-brand-hover">
         Start tour

@@ -9,7 +9,8 @@ const BUILD_PANE_WIDTH = 'lg:w-(--build-pane-w)';
 const PreviewPane = lazy(() => import('./components/PreviewPane'));
 const InsertMenu = lazy(() => import('./components/InsertMenu'));
 const GuidedTour = lazy(() => import('./components/GuidedTour'));
-import { getTourState, hasBuildToTour } from './lib/tourSteps';
+import { getTourState, hasBuildToTour, setTourState } from './lib/tourSteps';
+const HomeTourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.HomeTourInvitation })));
 const TourInvitation = lazy(() => import('./components/GuidedTour').then((m) => ({ default: m.TourInvitation })));
 const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
@@ -206,6 +207,7 @@ export default function App({ coldStart = false }) {
   // Which part of the guided tour is open: 'home' (the home page) or 'build'
   // (the workspace), or null (lib/tourSteps.js).
   const [tourPart, setTourPart] = useState(null);
+  const [homeTourSeen, setHomeTourSeen] = useState(() => getTourState('home') != null);
   // The guided tour opens the side rail while it points at the rail's keys.
   const tourLayoutRef = useRef(null);
 
@@ -3448,6 +3450,7 @@ export default function App({ coldStart = false }) {
   // the build tour after.
   const startTour = () => {
     if (showHero) {
+      setHomeTourSeen(true);
       tourLayoutRef.current = null;
       setTourPart('home');
       return;
@@ -3464,20 +3467,10 @@ export default function App({ coldStart = false }) {
     }
   };
 
-  // A first-time visitor gets the home tour straight away, once nothing else
-  // is in front of the home page (AI setup, the terms, Settings, a resuming
-  // project). Finishing or closing it marks it seen, so it runs only once.
-  const homeTourReady = showHero && !tourPart && !desktopOnboarding && !isResumingProject && !isGenerating
-    && !isSettingsOpen && !needsAgreement(legalAgreement, legalDates) && getTourState('home') == null;
-  useEffect(() => {
-    if (!homeTourReady) return;
-    // Let the home page settle so the first spotlight lands on the composer.
-    const timer = setTimeout(() => {
-      tourLayoutRef.current = null;
-      setTourPart('home');
-    }, 600);
-    return () => clearTimeout(timer);
-  }, [homeTourReady]);
+  const declineHomeTour = () => {
+    setTourState('dismissed', 'home');
+    setHomeTourSeen(true);
+  };
 
   const splashOverlay = splashVisible ? (
     <SplashScreen onDone={() => setSplashVisible(false)} />
@@ -3631,11 +3624,15 @@ export default function App({ coldStart = false }) {
     {splashOverlay}
     <div className="app-shell fixed inset-0 overflow-hidden bg-slate-50 flex flex-col font-sans">
 
-      {/* The home tour starts on its own (homeTourReady); only the build tour is
-          offered, and only once there is a build (not while clarifying questions wait). */}
+      {showHero && !homeTourSeen && !tourPart && !splashVisible && !legalGate
+        && !isResumingProject && !isGenerating && !isSettingsOpen && (
+          <Suspense fallback={null}>
+            <HomeTourInvitation onStart={startTour} onDecline={declineHomeTour} />
+          </Suspense>
+        )}
       {!isResumingProject && !showHero && hasBuildToTour(versions) && (
         <Suspense fallback={null}>
-          <TourInvitation part="build" onStart={startTour} building={isGenerating} />
+          <TourInvitation onStart={startTour} building={isGenerating} />
         </Suspense>
       )}
       {tourPart && (

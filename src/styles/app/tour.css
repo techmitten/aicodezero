@@ -20,7 +20,7 @@
   --tour-card-bg: #222;
 }
 /* Unlayered, so this beats the bg-surface utility on the same elements. */
-:is(html.dark, .force-dark) :is(.tour-card, .tour-arrow, .tour-invite) { background-color: var(--tour-card-bg); }
+:is(html.dark, .force-dark) :is(.tour-card, .tour-arrow, .tour-invite, .tour-prompt) { background-color: var(--tour-card-bg); }
 :is(html.dark, .force-dark) .tour-tips { background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.78); }
 
 .tour-layer { position: fixed; inset: 0; z-index: 90; isolation: isolate; }
@@ -142,7 +142,7 @@
 .tour-button:active { transform: translateY(1px); }
 .tour-button-primary { padding-inline: 14px; box-shadow: 0 1px 2px rgb(var(--shadow-color) / 0.2); }
 .tour-close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; flex-shrink: 0; }
-.tour-card button:focus-visible, .tour-invite button:focus-visible { outline: 2px solid var(--color-indigo-400); outline-offset: 2px; }
+:is(.tour-card, .tour-invite, .tour-prompt) button:focus-visible { outline: 2px solid var(--color-indigo-400); outline-offset: 2px; }
 /* Arrow-key hint is noise on touch devices. */
 @media (hover: none) { .tour-kbd-hint { display: none; } }
 
@@ -153,7 +153,14 @@
 /* A plain fade between steps: no sideways slide, which read as a shake. */
 @keyframes tour-step-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* First-visit invitation: a floating toast, so it never shifts the layout. */
+.tour-prompt {
+  margin: auto;
+  width: min(400px, calc(100% - 32px));
+  border: 1px solid var(--tour-card-border);
+}
+.tour-prompt::backdrop { background: var(--tour-scrim); }
+
+/* First-build invitation: a floating toast, so it never shifts the layout. */
 .tour-invite {
   position: fixed;
   right: 20px;

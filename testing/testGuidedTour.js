@@ -33,9 +33,33 @@ try {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
 
-    // Part one: the home tour, started on its own on a first visit to the home page.
+    // Part one: wait for an explicit choice before starting the home tour.
+    const homeInvitation = page.getByRole('dialog', { name: 'Would you like a guided tour?' });
+    await homeInvitation.waitFor();
+    assert.equal(await page.locator('.tour-card').count(), 0);
+
+    if (viewport.width === 1440 || viewport.width === 390) {
+      if (viewport.hasTouch) {
+        await page.keyboard.press('Escape');
+      } else {
+        await homeInvitation.getByRole('button', { name: 'No thanks' }).click();
+      }
+      await homeInvitation.waitFor({ state: 'detached' });
+      assert.equal(await page.locator('.tour-card').count(), 0);
+      assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-home-v1')), 'dismissed');
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#prompt').waitFor();
+      await page.getByRole('status', { name: 'Loading AI Code Zero' }).waitFor({ state: 'detached' });
+      assert.equal(await homeInvitation.count(), 0);
+      assert.equal(await page.locator('.tour-card').count(), 0);
+      await page.evaluate(() => localStorage.removeItem('appblips-tour-home-v1'));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+    }
+
+    await homeInvitation.getByRole('button', { name: 'Yes, start tour' }).click();
+    await homeInvitation.waitFor({ state: 'detached' });
     await page.getByRole('dialog', { name: 'Describe what you want', exact: true }).waitFor();
     const homeSteps = await page.locator('.tour-dot').count();
     assert.equal(homeSteps, viewport.width >= 1024 ? 8 : 3, `Home tour steps at ${viewport.width}x${viewport.height}`);
@@ -144,7 +168,7 @@ try {
     }
 
     // Both parts are done: a reload offers neither again.
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.locator('#prompt').waitFor();
     await page.waitForTimeout(1000);
     assert.equal(await page.locator('.tour-invite').count(), 0);
