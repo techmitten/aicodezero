@@ -391,6 +391,22 @@ function startEmailSignIn(auth) {
   return auth.openSignIn();
 }
 
+function handleOnboardingModalKeys(event, onEscape) {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    onEscape();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const buttons = event.currentTarget.querySelectorAll('button:not(:disabled)');
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (!first || !Array.from(buttons).includes(document.activeElement) || document.activeElement === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  }
+}
+
 // Continue on the accounts slide with the backup or the account still
 // missing: what that costs, with one more chance to sign in. Portaled like
 // NeedKeyModal.
@@ -432,7 +448,7 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
         'aria-modal': true,
         'aria-labelledby': 'onboarding-skip-title',
         'aria-describedby': 'onboarding-skip-text',
-        onKeyDown: (event) => { if (event.key === 'Escape') { event.stopPropagation(); onStay(); } },
+        onKeyDown: (event) => handleOnboardingModalKeys(event, onStay),
       }}
     >
       <span className="onboarding-info-icon"><CircleAlert size={22} /></span>
@@ -475,11 +491,25 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
   );
 }
 
-function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
+function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, skipWarning, stepLabel }) {
   const drive = useDriveSyncStatus();
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const driveConnected = drive.state !== 'off';
+  const driveTitleRef = useRef(null);
+  const skipDriveRef = useRef(null);
+  const restoreSkipFocus = useRef(false);
+
+  useEffect(() => {
+    if (!showDrive) return;
+    if (skipWarning) {
+      restoreSkipFocus.current = true;
+      return;
+    }
+    const target = (restoreSkipFocus.current && skipDriveRef.current) || driveTitleRef.current;
+    target?.focus({ preventScroll: true });
+    restoreSkipFocus.current = false;
+  }, [showDrive, skipWarning]);
 
   const run = async (what, task, failure) => {
     setBusy(what);
@@ -617,6 +647,7 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
         onDone();
         return;
       }
+      driveTitleRef.current?.focus({ preventScroll: true });
       if (auth.enabled) {
         if (!auth.isSignedIn) {
           continueWithGoogle();
@@ -632,24 +663,46 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
       }
     };
 
-    // Back from Google's sign-in, the slide must say so: otherwise it looks
-    // exactly like it did before, as if the sign-in didn't work.
     const signedIn = auth.enabled && auth.isSignedIn;
-    // Still finishing on its own after the sign-in (asking for Drive, then
-    // turning the backup on): show that work instead of a fresh "Sign in".
+    const needsSignIn = auth.enabled && !signedIn;
+    // A Google redirect can leave a Drive handoff pending before the request starts.
     const hasPendingDrive = Boolean(safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY));
     const finishing = signedIn && !driveConnected && (Boolean(busy) || hasPendingDrive);
-    const isDisabled = Boolean(busy) || finishing || (auth.enabled && !auth.isSignedIn && !auth.isLoaded);
+    const driveBusy = Boolean(busy) || finishing;
+    const isDisabled = driveBusy || (needsSignIn && !auth.isLoaded);
     const yesLabel = driveConnected
       ? 'Continue'
       : finishing
         ? 'Connecting Drive…'
-        : signedIn
-          ? (accountDriveRefused ? 'Connect Google Drive' : 'Yes, save to Drive')
-          : 'Sign in';
+        : needsSignIn ? 'Sign in with Google' : 'Connect Google Drive';
 
-    return (
-      <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onNo(); }}>
+    return createPortal(
+      <Modal
+        zIndex={1190}
+        cardClass="onboarding-info-modal onboarding-drive-modal animate-scale-in"
+        cardProps={{
+          role: 'dialog',
+          'aria-modal': !skipWarning,
+          'aria-labelledby': 'onboarding-drive-title',
+          'aria-describedby': 'onboarding-drive-step onboarding-drive-description',
+          inert: skipWarning,
+          onKeyDown: (event) => handleOnboardingModalKeys(event, () => { if (!driveBusy) onBack(); }),
+        }}
+      >
+        <header className="onboarding-drive-header">
+          <span id="onboarding-drive-step" className="onboarding-eyebrow"><Sparkles size={14} aria-hidden="true" /> {stepLabel}</span>
+          <button type="button" className="onboarding-drive-close" aria-label="Back to theme setup" onClick={onBack} disabled={driveBusy}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <h2 id="onboarding-drive-title" ref={driveTitleRef} tabIndex={-1}>
+          {driveConnected ? 'Google Drive is connected' : signedIn ? (
+            <>One last step: <span className="onboarding-title-accent">connect Google Drive.</span></>
+          ) : 'Back up projects to Google Drive'}
+        </h2>
+        <p id="onboarding-drive-description">
+          Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.
+        </p>
         {signedIn && (
           <p className="onboarding-account-note is-success" role="status">
             <Check size={16} aria-hidden="true" />
@@ -657,28 +710,24 @@ function AccountsPanel({ formRef, onSubmit, onNo, onDone, showDrive, auth }) {
               <strong>You’re signed in</strong>{(auth.userEmail || auth.userName) ? <> as {auth.userEmail || auth.userName}</> : null}.
               {' '}{driveConnected
                 ? 'Your projects now save to Google Drive.'
-                : accountDriveRefused
-                  ? 'Click Connect Google Drive below to finish setting up your backup.'
-                  : 'One last step: allow saving to Google Drive.'}
+                : finishing ? 'Finishing your backup setup…' : null}
             </span>
           </p>
         )}
-        <div className="onboarding-drive-choice">
-          <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={isDisabled}>
-            {busy || finishing ? <Loader2 className="animate-spin" size={18} /> : signedIn ? <Check size={18} aria-hidden="true" /> : <GoogleMark />} {yesLabel}
-          </button>
-          <button type="button" className="onboarding-drive-option" onClick={onNo} disabled={Boolean(busy)}>
-            No
-          </button>
-        </div>
-        <p className="onboarding-account-note is-info" role="note">
-          <Info size={16} aria-hidden="true" />
-          <span>
-            <strong>{signedIn ? 'Yes, save to Drive' : 'Sign in'}</strong> saves your projects to a private “AI Code Zero” folder in Google Drive (we only see files the app creates) so you won’t lose them if browser data is cleared. <strong>No</strong> keeps projects in this browser only—you can always connect Drive later in <strong>Settings</strong>.
-          </span>
-        </p>
+        {!driveConnected && <p className="onboarding-drive-later">If you skip, projects stay in this browser. You can connect Google Drive later in Settings.</p>}
         {errorNote}
-      </form>
+        <footer className="onboarding-drive-choice">
+          <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={isDisabled}>
+            {driveBusy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : driveConnected ? <Check size={18} aria-hidden="true" /> : <GoogleMark />} {yesLabel}
+          </button>
+          {(!driveConnected || needsSignIn) && (
+            <button type="button" className="onboarding-drive-option" ref={skipDriveRef} onClick={onSubmit} disabled={driveBusy}>
+              {driveConnected ? 'More options' : 'Not now'}
+            </button>
+          )}
+        </footer>
+      </Modal>,
+      document.body,
     );
   }
 
@@ -776,7 +825,7 @@ const WELCOME_PILLARS = [
 
 const WELCOME_PILLAR_NOUNS = WELCOME_PILLARS.map((item) => item.noun);
 
-const PROMPT_TYPE_MS = 32;
+const PROMPT_TYPE_MS = 40;
 const PROMPT_SEND_MS = 320;
 const PROMPT_HOLD_MS = 2600;
 const PROMPT_HOLD_REDUCED_MS = 4200;
@@ -1097,7 +1146,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const setStep = (next) => {
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (old && next !== step && !reduced) {
+    const nextStage = next === 'accounts' && showDrive ? 'theme' : next;
+    if (old && nextStage !== stageStep && !reduced) {
       const viewport = old.parentNode;
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
       const ghost = old.cloneNode(true);
@@ -1150,8 +1200,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const [attempted, setAttempted] = useState(false);
   const titleRef = useRef(null);
   const formRef = useRef(null);
+  const continueRef = useRef(null);
+  const restoreContinueFocus = useRef(false);
 
-  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [step]);
+  useEffect(() => {
+    const target = restoreContinueFocus.current ? continueRef.current : titleRef.current;
+    target?.focus({ preventScroll: true });
+    restoreContinueFocus.current = false;
+  }, [step]);
   // The resume note is used once: dropped on opening (it was read above) and
   // when setup closes, so a sign-in that never left the page doesn't make a
   // later replay of setup open on the accounts slide.
@@ -1286,6 +1342,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   };
   const isStorage = step === 'storage';
   const isAccounts = step === 'accounts';
+  const isDriveModal = isAccounts && showDrive;
+  const stageStep = isDriveModal ? 'theme' : step;
+  const showsTheme = stageStep === 'theme';
   const isLast = step === 'ai';
   // The slides in order; storage and accounts only appear where they apply.
   const steps = termsOnly
@@ -1298,7 +1357,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const back = stepIndex > 0 ? steps[stepIndex - 1] : null;
   const stepCount = steps.length;
   const stepNumber = stepIndex + 1;
+  const visibleStepNumber = isDriveModal ? stepNumber - 1 : stepNumber;
   const goBack = () => {
+    restoreContinueFocus.current = isDriveModal;
     setStatus(null);
     setStep(back);
   };
@@ -1320,11 +1381,12 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           : () => setStep('ai');
 
   return (
-    <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
+    <div className="desktop-onboarding" role={isDriveModal ? undefined : 'dialog'} aria-modal={isDriveModal ? undefined : true} aria-labelledby={isDriveModal ? undefined : 'desktop-onboarding-title'}>
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main
         className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}
         style={isWelcome ? { '--intro-dawn': welcomeTheme.accent } : undefined}
+        inert={isDriveModal}
       >
         {isWelcome && (
           <div className="onboarding-sky" aria-hidden="true">
@@ -1368,14 +1430,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           {!isWelcome && !termsOnly && (
             <ol className="onboarding-progress" aria-hidden="true">
               {steps.map((id, index) => (
-                <li key={id} className={index <= stepIndex ? 'is-done' : undefined} />
+                <li key={id} className={index < visibleStepNumber ? 'is-done' : undefined} />
               ))}
             </ol>
           )}
         </header>
 
         <div className="onboarding-viewport">
-        <div className={`onboarding-stage${isWelcome ? ' is-intro' : ''}`} key={step} ref={stageRef} data-dir={slide.dir}>
+        <div className={`onboarding-stage${isWelcome ? ' is-intro' : ''}`} key={stageStep} ref={stageRef} data-dir={slide.dir}>
           {isWelcome ? (
             <WelcomeHero
               formRef={formRef}
@@ -1386,14 +1448,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             />
           ) : (<>
           <section className="onboarding-copy has-panel">
-            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : `Step ${stepNumber} of ${stepCount}`}</span>
+            <span className="onboarding-eyebrow"><Sparkles size={14} /> {termsOnly ? 'Updated terms' : `Step ${visibleStepNumber} of ${stepCount}`}</span>
             {isTerms ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 {termsOnly
                   ? <>We’ve updated <span className="onboarding-title-accent">our terms.</span></>
                   : <>First, read <span className="onboarding-title-accent">the legal docs.</span></>}
               </h1>
-            ) : isTheme ? (
+            ) : showsTheme ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Light or dark? <span className="onboarding-title-accent">Your call.</span>
               </h1>
@@ -1407,13 +1469,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </h1>
             ) : isAccounts ? (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                {showDrive
-                  ? (auth.enabled && auth.isSignedIn
-                    ? (safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY)
-                      ? <>Connecting <span className="onboarding-title-accent">Google Drive…</span></>
-                      : <>One last step: <span className="onboarding-title-accent">connect Google Drive.</span></>)
-                    : <>Do you want to save your projects to <span className="onboarding-title-accent">Google Drive?</span></>)
-                  : <>Unlock more with <span className="onboarding-title-accent">Google.</span></>}
+                Unlock more with <span className="onboarding-title-accent">Google.</span>
               </h1>
             ) : (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
@@ -1424,7 +1480,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <p>{termsOnly
                 ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
                 : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
-            ) : isTheme ? (
+            ) : showsTheme ? (
               <p>Pick the look you like. You can switch any time with the sun and moon button.</p>
             ) : isProfile ? (
               <p>{isDesktop
@@ -1433,7 +1489,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isStorage ? (
               <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
             ) : isAccounts ? (
-              showDrive ? null : <p>Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.</p>
+              <p>Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}
@@ -1451,8 +1507,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           <section className="onboarding-visual-wrap">
             {isTerms ? (
               <TermsPanel formRef={formRef} onSubmit={agree} />
-            ) : isTheme ? (
-              <ThemeForm formRef={formRef} onSubmit={() => setStep('profile')} theme={resolvedTheme} onPick={pickTheme} />
+            ) : showsTheme ? (
+              <ThemeForm formRef={formRef} onSubmit={next} theme={resolvedTheme} onPick={pickTheme} />
             ) : isProfile ? (
               <ProfileForm
                 formRef={formRef}
@@ -1464,7 +1520,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             ) : isStorage ? (
               <StoragePanel formRef={formRef} onSubmit={() => setStep('ai')} />
             ) : isAccounts ? (
-              <AccountsPanel formRef={formRef} onSubmit={continueFromAccounts} onNo={continueFromAccounts} onDone={afterAccounts} showDrive={showDrive} auth={auth} />
+              <AccountsPanel formRef={formRef} onSubmit={continueFromAccounts} onDone={afterAccounts} showDrive={false} auth={auth} />
             ) : (
               <SetupForm
                 formRef={formRef}
@@ -1480,6 +1536,18 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
           </>)}
         </div>
         </div>
+
+        {isDriveModal && (
+          <AccountsPanel
+            onSubmit={continueFromAccounts}
+            onDone={afterAccounts}
+            showDrive
+            auth={auth}
+            onBack={goBack}
+            skipWarning={skipWarning}
+            stepLabel={`Step ${stepNumber} of ${stepCount}`}
+          />
+        )}
 
         {isAccounts && skipWarning && (
           <SkipAccountsModal
@@ -1514,11 +1582,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </button>
             )}
             {!isLast ? (
-              !(isAccounts && showDrive) && (
-                <button type="button" className="onboarding-next" onClick={next}>
-                  {isWelcome ? 'Get started' : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
-                </button>
-              )
+              <button type="button" className="onboarding-next" ref={continueRef} onClick={next}>
+                {isWelcome ? 'Get started' : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
+              </button>
             ) : (
               <button
                 type="button"

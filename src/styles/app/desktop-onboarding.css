@@ -603,6 +603,39 @@
 .onboarding-info-modal p { font-size: 0.95rem; line-height: 1.55; }
 .onboarding-info-modal .onboarding-next { align-self: flex-end; min-width: 0; height: 44px; margin-top: 8px; padding: 0 22px; }
 .onboarding-info-modal .onboarding-next:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+.onboarding-drive-modal {
+  width: min(510px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: stretch;
+}
+.onboarding-drive-header { display: flex; align-items: center; justify-content: space-between; }
+.onboarding-drive-header .onboarding-eyebrow { --ob-red: #ec6452; }
+.onboarding-drive-modal h2 { margin: 0; font-size: clamp(1.45rem, 3.5vw, 2rem); font-weight: 700; line-height: 1.15; }
+.onboarding-drive-modal h2:focus { outline: none; }
+.onboarding-drive-modal .onboarding-account-note { overflow-wrap: anywhere; }
+.onboarding-drive-modal .onboarding-drive-later { font-size: 0.875rem; }
+.onboarding-drive-modal .onboarding-drive-choice { margin-top: 0.25rem; }
+.onboarding-drive-modal .onboarding-drive-option:only-child { grid-column: 1 / -1; }
+.onboarding-drive-modal .onboarding-drive-option { min-height: 44px; height: auto; padding-block: 0.65rem; }
+.onboarding-drive-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: inherit;
+  cursor: pointer;
+}
+.onboarding-drive-close:hover:not(:disabled) { background: rgb(127 127 127 / 0.15); }
+.onboarding-drive-close:disabled { opacity: 0.5; cursor: default; }
+.onboarding-drive-close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 440px) {
+  .onboarding-drive-modal .onboarding-drive-choice { grid-template-columns: 1fr; }
+}
+
 /* Continue on the accounts slide without signing in: what that costs. */
 .onboarding-skip-modal { width: min(460px, 100%); }
 .onboarding-skip-cons { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; line-height: 1.45; }
@@ -1248,25 +1281,43 @@
   animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.2s both;
 }
 .welcome-prompt-modes {
+  --mode-ink: #f4f4f6;
+  --mode-muted: #b6b6be;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.35rem;
-  margin-bottom: 0.4rem;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
 }
 .welcome-prompt-mode {
-  padding: 0.25rem 0;
-  border: 0;
-  color: rgb(255 255 255 / 0.42);
-  background: none;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--mode-muted);
+  background: transparent;
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
-.welcome-prompt-mode:hover { color: rgb(255 255 255 / 0.78); }
-.welcome-prompt-mode.is-active { color: #f4f4f6; }
-.welcome-prompt-mode:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; border-radius: 3px; }
+.welcome-prompt-mode:hover {
+  color: var(--mode-ink);
+  background: color-mix(in srgb, var(--mode-ink) 8%, transparent);
+}
+.welcome-prompt-mode.is-active {
+  color: var(--mode-ink);
+  border-color: color-mix(in srgb, var(--prompt-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--prompt-accent) 16%, transparent);
+}
+.welcome-prompt-mode:focus-visible {
+  outline: 2px solid var(--mode-ink);
+  outline-offset: 2px;
+}
 
 .welcome-prompt-line {
   position: relative;
@@ -1437,10 +1488,10 @@
   text-shadow: none;
 }
 
-:root:not(.dark) .welcome-prompt-mode { color: #64748b; }
-:root:not(.dark) .welcome-prompt-mode:hover { color: #1e293b; }
-:root:not(.dark) .welcome-prompt-mode.is-active { color: #0b1220; }
-:root:not(.dark) .welcome-prompt-mode:focus-visible { outline-color: #0b1220; }
+:root:not(.dark) .welcome-prompt-modes {
+  --mode-ink: #0b1220;
+  --mode-muted: #475569;
+}
 :root:not(.dark) .welcome-prompt-line::before { background: rgb(15 23 42 / 0.18); }
 :root:not(.dark) .welcome-prompt-line::after { background: color-mix(in srgb, var(--prompt-accent) 80%, #0f172a); }
 :root:not(.dark) .welcome-prompt-text { color: #0b1220; text-shadow: none; }
@@ -1477,14 +1528,13 @@
   .welcome-headline { font-size: 1.48rem; }
   .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
   .welcome-prompt { margin-top: 0.55rem; }
-  .welcome-prompt-modes { gap: 0 0.9rem; margin-bottom: 0.1rem; }
-  .welcome-prompt-mode { font-size: 0.76rem; }
   .welcome-prompt-line { padding: 0.2rem 0 0.45rem; }
   .welcome-prompt-text { font-size: 0.88rem; }
   .welcome-foot { margin-top: 0.45rem; padding: 5px 10px; font-size: 0.7rem; gap: 4px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .welcome-prompt-mode,
   .welcome-prompt-line::after,
   .welcome-prompt-send { transition: none; }
   .desktop-onboarding-card.is-setup::before,
@@ -1775,19 +1825,11 @@
     border-radius: 12px;
     background: var(--m-ground);
   }
-  .desktop-onboarding :is(.onboarding-account-button, .onboarding-google-button, .onboarding-github-button, .onboarding-vercel-button, .onboarding-email-button, .onboarding-drive-option) {
+  .desktop-onboarding :is(.onboarding-account-button, .onboarding-google-button, .onboarding-github-button, .onboarding-vercel-button, .onboarding-email-button) {
     height: 48px;
     border-radius: var(--m-radius);
     font-size: 0.9375rem;
     box-shadow: none;
-  }
-  .desktop-onboarding .onboarding-drive-option:hover:not(:disabled) { transform: none; }
-  .desktop-onboarding .onboarding-drive-choice { gap: 10px; }
-  .desktop-onboarding .onboarding-drive-option:not(.is-primary),
-  :root:not(.dark) .desktop-onboarding .onboarding-drive-option:not(.is-primary) {
-    border-color: var(--m-line-strong);
-    color: var(--m-ink);
-    background: var(--m-ground);
   }
   .desktop-onboarding .onboarding-account-note,
   .desktop-onboarding .onboarding-account-note.is-info,
@@ -1941,23 +1983,12 @@
 
   .desktop-onboarding .welcome-prompt { width: 100%; margin: 1.75rem 0 0; }
   .desktop-onboarding .welcome-prompt-modes {
-    gap: 0 1.25rem;
-    margin-bottom: 0.6rem;
-    border-bottom: 1px solid var(--m-line);
+    gap: 0.25rem;
   }
-  .desktop-onboarding .welcome-prompt-mode,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt-mode {
-    margin-bottom: -1px;
-    padding: 0.55rem 0;
-    border-bottom: 2px solid transparent;
-    color: var(--m-muted);
-    font-size: 0.875rem;
-  }
-  .desktop-onboarding .welcome-prompt-mode.is-active,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt-mode.is-active {
-    border-bottom-color: var(--m-ink);
-    color: var(--m-ink);
-    font-weight: 600;
+  .desktop-onboarding .welcome-prompt-mode {
+    min-height: 44px;
+    padding-inline: 0.375rem;
+    font-size: 0.8125rem;
   }
   /* The example prompt sits in a field frame, so it reads as the composer it
      stands for. The fill along its bottom edge is still the timer. */
