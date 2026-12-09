@@ -1168,47 +1168,35 @@
   text-align: center;
 }
 
-/* Kinetic two-part headline, stacked rather than one long line: a smaller
-   white lead sits over the start of a much larger studio-tinted noun, nudged
-   left of it and dipping into its top, so the two overlap like a magazine
-   cover line. The lead is drawn above the noun (z-index) with a dark shadow
-   that keeps it readable where they cross. */
+/* Kinetic two-part headline: crisp lead + studio-tinted rotating noun. */
 .welcome-headline {
   margin-top: 0;
   color: var(--ob-ink);
-  font-size: clamp(2.4rem, min(7.4vw, 10.5vh), 5.25rem);
-  font-size: clamp(2.4rem, min(7.4vw, 12.5cqh), 5.25rem);
+  font-size: clamp(1.85rem, min(4.6vw, 6.2vh), 3.4rem);
+  font-size: clamp(1.85rem, min(4.6vw, 7.6cqh), 3.4rem);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.05em;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
   outline: none;
-  display: grid;
-  justify-items: start;
-  width: max-content;
-  max-width: 100%;
-  margin-inline: auto;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 0.28em;
+  row-gap: 0.06em;
   animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.07s both;
 }
 .welcome-headline-lead {
-  position: relative;
-  z-index: 2;
-  /* Its own size, so the offsets below are in the lead's ems. */
-  font-size: 0.5em;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  margin-bottom: -0.3em;
   white-space: nowrap;
   color: var(--ob-ink);
   background: linear-gradient(180deg, #ffffff 32%, #d4d4dc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.85)) drop-shadow(0 6px 22px rgb(0 0 0 / 0.6));
+  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
 }
 .welcome-headline-rotor {
   position: relative;
-  z-index: 1;
-  margin-left: 0.9em;
   display: inline-grid;
   align-items: baseline;
   justify-items: start;
@@ -1220,7 +1208,7 @@
   transition: color 0.45s ease, filter 0.45s ease;
 }
 /* Invisible stack of every rotating phrase so the rotor keeps the widest
-   phrase's width on desktop and "Natural Language into" never shifts left/right. */
+   phrase's width on desktop and "Lets Build" never shifts left/right. */
 .welcome-headline-sizer {
   grid-area: 1 / 1;
   display: grid;
@@ -1511,18 +1499,21 @@
 /* Stacked & mobile layouts. */
 @media (max-width: 850px) {
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding: 1.15rem 1.2rem 0.9rem; }
-  .welcome-headline { font-size: clamp(2.1rem, 9.5vw, 3.6rem); }
+  .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
   .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
   .welcome-prompt { margin-top: 1rem; }
   .welcome-foot { margin-top: 0.85rem; border-radius: 16px; }
 }
 @media (max-width: 640px) {
-  .welcome-headline-rotor { margin-left: 0.5em; }
+  .welcome-headline { flex-wrap: wrap; }
+  .welcome-headline-rotor { justify-items: center; }
   .welcome-headline-sizer { display: none; }
+  .welcome-headline-rotor .welcome-rotating-noun { justify-items: center; }
+  .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: center; }
   .welcome-foot-dot { display: none; }
 }
 @media (max-width: 560px) and (max-height: 750px) {
-  .welcome-headline { font-size: 1.9rem; }
+  .welcome-headline { font-size: 1.48rem; }
   .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
   .welcome-prompt { margin-top: 0.55rem; }
   .welcome-prompt-line { padding: 0.2rem 0 0.45rem; }
@@ -1956,9 +1947,6 @@
   .desktop-onboarding .welcome-headline-lead,
   :root:not(.dark) .desktop-onboarding .welcome-headline-lead {
     display: block;
-    font-size: 1em;
-    letter-spacing: inherit;
-    margin-bottom: 0;
     white-space: normal;
     color: var(--m-ink);
     background: none;
@@ -1967,7 +1955,6 @@
   }
   .desktop-onboarding .welcome-headline-rotor,
   :root:not(.dark) .desktop-onboarding .welcome-headline-rotor {
-    margin-left: 0;
     color: var(--m-ink);
     filter: none;
   }

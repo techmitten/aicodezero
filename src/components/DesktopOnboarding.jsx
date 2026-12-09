@@ -594,7 +594,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
     >
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
-        <span className="welcome-headline-lead">Natural Language into</span>{' '}
+        <span className="welcome-headline-lead">Lets Build</span>{' '}
         <span className="welcome-headline-rotor">
           <span className="welcome-headline-sizer" aria-hidden="true">
             {WELCOME_PILLAR_NOUNS.map((noun) => <span key={noun}>{noun}</span>)}
