@@ -42,6 +42,7 @@ export default function BuildPanel({
   onChatModeChange,
   onNewChat,
   onRewind,
+  onReactToReply,
   onApproveImages,
   onAnswerClarifyingQuestions,
   gallery = null,
@@ -188,6 +189,7 @@ export default function BuildPanel({
                 studioMode={studioMode}
                 chatBottomRef={chatBottomRef}
                 onRewind={onRewind}
+                onReactToReply={onReactToReply}
                 onApproveImages={chatMode === 'build' ? onApproveImages : undefined}
                 onAnswerClarifyingQuestions={chatMode === 'build' ? onAnswerClarifyingQuestions : undefined}
                 gallery={gallery}

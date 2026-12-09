@@ -33,8 +33,14 @@
     "html_handling": "none",
     "not_found_handling": "none"
   },
+  // Drafts made through the connector for Claude, served on
+  // preview.aicodezero.com (read-only; the app-blips Worker writes them).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "appblips", "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4" }
+  ],
   "routes": [
     { "pattern": "apps.aicodezero.com", "custom_domain": true },
+    { "pattern": "preview.aicodezero.com", "custom_domain": true },
     { "pattern": "pinball-hero.apps.aicodezero.com", "custom_domain": true },
     { "pattern": "paperglide.apps.aicodezero.com", "custom_domain": true },
     { "pattern": "operation.apps.aicodezero.com", "custom_domain": true },

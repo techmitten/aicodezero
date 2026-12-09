@@ -7,6 +7,7 @@ import { CODEBASE_READ_TOOLS, CODEBASE_TOOLS, describeCodebaseToolCall, executeC
 import { CODEBASE_ASK_PROMPT, CODEBASE_ROUTED_ASK_PROMPT, CODEBASE_SYSTEM_PROMPT, buildRepairInstruction, formatCodebaseContext } from './prompts.js';
 import { changedProjectPaths, createCodebaseDiagnostics, toolDiagnostic } from './diagnostics.js';
 import { startWebSearch } from '../webSearch.js';
+import { REACTION_NOTE } from '../reactions.js';
 
 export const MAX_CODEBASE_TURNS = 20;
 export const MAX_CODEBASE_ASK_TURNS = 8;
@@ -97,7 +98,7 @@ async function runCodebaseEdit({
   // the globe is on), in edits and Ask answers.
   const webSearch = startWebSearch({ signal });
   const basePrompt = isAsk ? (routedFromBuild ? CODEBASE_ROUTED_ASK_PROMPT : CODEBASE_ASK_PROMPT) : CODEBASE_SYSTEM_PROMPT;
-  const systemPrompt = [basePrompt, webSearch?.guidance].filter(Boolean).join('\n\n');
+  const systemPrompt = [basePrompt, webSearch?.guidance].filter(Boolean).join('\n\n') + (isAsk ? REACTION_NOTE : '');
   const messages = [
     { role: 'system', content: systemPrompt },
     ...chatHistory,

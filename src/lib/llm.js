@@ -26,6 +26,7 @@ import {
 } from './pages';
 import { parseClarifyingQuestionsArgs } from './clarifyingQuestions';
 import { parseSkillCommand, stripSkillCommand } from './skills';
+import { REACTION_NOTE } from './reactions';
 import {
   buildHtmlSystemPrompt,
   buildAskConnectorNote,
@@ -431,7 +432,7 @@ export const generateChatReply = async ({
       .join('\n')
     : '';
   const messages = [
-    { role: 'system', content: replyPrompt + (screenshot ? SCREENSHOT_ACK_NOTE : '') + (checkPublicWriting ? PUBLIC_WRITING_REPLY_NOTE : '') },
+    { role: 'system', content: replyPrompt + (screenshot ? SCREENSHOT_ACK_NOTE : '') + (checkPublicWriting ? PUBLIC_WRITING_REPLY_NOTE : '') + REACTION_NOTE },
     {
       role: 'user',
       content: buildUserContent(`${recent ? `Recent conversation:\n${recent}\n\n` : ''}${currentCode
@@ -1196,6 +1197,7 @@ const generateAppCodeCore = async (
             : 'You are a helpful coding assistant. The user has not built an app yet. Answer their question directly and concisely. Do NOT generate or output any HTML/app code — if they want an app built, tell them to switch to Build mode.')
           + buildAskConnectorNote(getActiveConnectors(), studioMode, routedFromBuild)
           + (getActiveGallery().length ? `\n\n${buildImageGalleryNote(getActiveGallery(), studioMode)}` : '')
+          + REACTION_NOTE
       },
       ...chatHistory,
       {

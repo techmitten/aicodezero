@@ -13,7 +13,7 @@ import { blobBytes, blobText, ensureBlobs, putBlobs } from '../lib/blobStore';
 import { normalizeGallery } from '../lib/galleryImages';
 import { normalizeSeoProfile } from '../lib/seo';
 import { normalizeChatUsage } from '../lib/tokenUsage';
-import { parseRemixUrl } from '../lib/remix';
+import { parseDraftId, parseRemixUrl } from '../lib/remix';
 import { logError, logWarn } from '../lib/errorLog';
 import { driveSync } from '../lib/googleDrive';
 
@@ -290,7 +290,7 @@ export default function useProjects({ workspace }) {
         // project. Stays set until a project is adopted or they go back, so
         // reloads keep showing the home page for the whole new-app flow.
         const startFresh = isStartFresh();
-        const hasRemixParam = typeof window !== 'undefined' && Boolean(parseRemixUrl(window.location.search));
+        const hasRemixParam = typeof window !== 'undefined' && Boolean(parseRemixUrl(window.location.search) || parseDraftId(window.location.search));
 
         if (!currentProjectId && !startFresh && !hasRemixParam) {
           const lastProjectId = safeStorage('local')?.getItem('orion-current-project-id') ?? null;

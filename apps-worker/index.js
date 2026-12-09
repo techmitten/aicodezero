@@ -12,13 +12,25 @@
 // store/catalog.json; this Worker adds the manifest, the service worker and
 // the install button (pwa.js).
 //
+//   https://preview.aicodezero.com/p/<id>           a draft made through the
+//                                                     connector for Claude
+//
+// Drafts (electron/server/mcpDrafts.js) come from the D1 database the
+// app-blips Worker writes. They share one host, so each is served as an
+// opaque origin (CSP sandbox without allow-same-origin): no draft can reach
+// another's storage. DRAFTS_HOST and EDITOR_ORIGIN override that host and
+// the editor the badge links to.
+//
 // APPS_DOMAIN overrides the domain for scripts/storePreview.js ("localhost",
 // for http://pinball-hero.localhost:8790/).
 import { ICON_FILES, SCREENSHOT_RE, SLUG_RE } from '../src/lib/store/catalog.js';
+import { DRAFT_ID_RE, PREVIEW_CSP, createD1DraftStore, editorUrl, renderDraftPreview } from '../electron/server/mcpDrafts.js';
 import { MANIFEST_PATH, SW_PATH, injectPwa, manifestFor, serviceWorkerFor } from './pwa.js';
 
 const DEFAULT_DOMAIN = 'apps.aicodezero.com';
 const HOME = 'https://www.aicodezero.com/';
+const DEFAULT_DRAFTS_HOST = 'preview.aicodezero.com';
+const DEFAULT_EDITOR_ORIGIN = 'https://web.aicodezero.com';
 
 const BASE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -121,11 +133,29 @@ async function serveApp(request, env, url, entry) {
   return withHeaders(response, { 'cache-control': 'public, max-age=3600' });
 }
 
+async function serveDraft(request, env, url) {
+  const match = url.pathname.match(/^\/p\/([^/]+)$/);
+  if (!match || !DRAFT_ID_RE.test(match[1]) || !env.DB) return text(404, 'Not found');
+  const draft = await createD1DraftStore(env.DB).get(match[1], Date.now());
+  if (!draft) return text(404, 'This draft has expired or doesn’t exist.');
+  const html = renderDraftPreview(draft.html, { editor: editorUrl(env.EDITOR_ORIGIN || DEFAULT_EDITOR_ORIGIN, draft.id) });
+  return new Response(request.method === 'HEAD' ? null : html, {
+    headers: {
+      ...BASE_HEADERS,
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': PREVIEW_CSP,
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex',
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed');
     try {
+      if (url.hostname.toLowerCase() === (env.DRAFTS_HOST || DEFAULT_DRAFTS_HOST)) return await serveDraft(request, env, url);
       const slug = slugForHost(url.hostname, env.APPS_DOMAIN || DEFAULT_DOMAIN);
       if (slug === null) return text(404, 'Not found');
       if (slug === '') return await serveCatalogHost(request, env, url);

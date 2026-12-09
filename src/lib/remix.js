@@ -172,3 +172,29 @@ export async function fetchRemixProject(siteOrigin) {
   }
   return data;
 }
+
+// A draft made through the AI Code Zero connector for Claude
+// (electron/server/mcpApi.js) opens from its editor link,
+// `https://web.aicodezero.com/?draft=<id>`. Returns the id, or ''.
+export const DRAFT_PARAM = 'draft';
+export function parseDraftId(search) {
+  try {
+    const id = new URLSearchParams(search || '').get(DRAFT_PARAM) || '';
+    return /^[A-Za-z0-9_-]{22}$/.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+}
+
+// -> { name, studioMode, files }, as fetchRemixProject.
+export async function fetchDraftProject(id) {
+  const response = await fetch(`/api/mcp/drafts/${encodeURIComponent(id)}`);
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(`Could not load the draft (error ${response.status}).`);
+  }
+  if (!response.ok || data?.error) throw new Error(data?.error || 'Could not load the draft.');
+  return data;
+}

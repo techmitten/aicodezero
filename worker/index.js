@@ -34,7 +34,11 @@ import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
-import { publishedEntries } from '../src/lib/store/catalog.js';
+import { appUrl, publishedEntries } from '../src/lib/store/catalog.js';
+import { MAX_MCP_BODY_BYTES, createDraftLoadApi, createMcpApi } from '../electron/server/mcpApi.js';
+import { DEFAULT_PREVIEW_ORIGIN, createD1DraftStore } from '../electron/server/mcpDrafts.js';
+import { checkTextWithKey } from '../electron/server/moderationApi.js';
+import pkg from '../package.json';
 import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
 import { SECURITY_HEADERS } from '../electron/server/staticFiles.js';
@@ -145,7 +149,26 @@ const agentAbuseLimiterFor = (env) => {
 
 // App Store votes in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
-const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
+const storeEntries = publishedEntries(storeCatalog);
+const handleStoreApi = createStoreApi({ slugs: storeEntries.map((entry) => entry.slug) });
+
+// The AI Code Zero connector for Claude (mcpApi.js): drafts in the D1
+// database, checked with the moderation key (no key, no drafts), previewed
+// by the apps Worker on MCP_PREVIEW_ORIGIN.
+const mcpFor = (request, env) => createMcpApi({
+  store: createD1DraftStore(env.DB),
+  moderate: (text) => {
+    const key = moderationKey(env);
+    if (!key) throw new Error('OPENAI_MODERATION_API_KEY is not set');
+    return checkTextWithKey(key, text);
+  },
+  storeEntries,
+  appUrl: (slug) => appUrl(slug),
+  previewOrigin: env.MCP_PREVIEW_ORIGIN || DEFAULT_PREVIEW_ORIGIN,
+  editorOrigin: new URL(request.url).origin,
+  version: pkg.version,
+  writesPerHour: Number(env.MCP_WRITES_PER_HOUR) || undefined,
+});
 
 const WORKER_SECURITY_HEADERS = {
   ...SECURITY_HEADERS,
@@ -171,6 +194,8 @@ const tooLarge = (request, limit) => Number(request.headers.get('content-length'
 const startsWithPath = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
 
 async function handleApi(request, env, path) {
+  const draft = path.match(/^\/api\/mcp\/drafts\/([^/]+)$/);
+  if (draft) return createDraftLoadApi({ store: createD1DraftStore(env.DB) })(request, draft[1]);
   if (path === '/api/chat') {
     if (request.method !== 'POST') return text(405, 'Method not allowed');
     if (tooLarge(request, MAX_CHAT_BODY_BYTES)) return Response.json({ error: 'The request is too large.' }, { status: 413 });
@@ -207,6 +232,10 @@ export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     try {
+      if (path === '/mcp') {
+        if (tooLarge(request, MAX_MCP_BODY_BYTES)) return text(413, 'The request is too large.');
+        return withSecurityHeaders(await mcpFor(request, env)(request));
+      }
       const response = path.startsWith('/api/') ? await handleApi(request, env, path) : null;
       // Anything else (an unknown /api/ path included) is the app, as in server.js.
       return withSecurityHeaders(response ?? await env.ASSETS.fetch(request));

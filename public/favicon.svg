@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AI Code Zero">
-  <title>AI Code Zero</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AppBlips">
+  <title>AppBlips</title>
   <path fill="#0A0A0A" d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z"/>
   <path fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" d="M106 296C146 166 206 166 246 252S348 346 382 214"/>
   <circle fill="#E9604F" cx="388" cy="196" r="46"/>

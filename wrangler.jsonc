@@ -1,6 +1,6 @@
 // The browser version on Cloudflare Workers (worker/index.js). `npx wrangler
 // deploy` builds the client and uploads it with the Worker; Cloudflare serves
-// dist/ itself, and only /api/* runs the Worker. Settings (UNSPLASH_ACCESS_KEY,
+// dist/ itself, and only /api/* and /mcp run the Worker. Settings (UNSPLASH_ACCESS_KEY,
 // the OPENAI_MODERATION_API_KEY secret, …) go in the dashboard's Variables and Secrets, or `npx wrangler secret put NAME`;
 // for `npx wrangler dev`, in a .dev.vars file. The desktop app, `npm start`
 // and Docker don't use any of this.
@@ -27,7 +27,8 @@
     "binding": "ASSETS",
     // Client-side routes get index.html, like server.js's fallback.
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    // /mcp is the connector for Claude (electron/server/mcpApi.js).
+    "run_worker_first": ["/api/*", "/mcp"]
   },
   // Per-visitor Unsplash search counts (worker/unsplashLimitsObject.js) and
   // moderation check counts (worker/moderationLimitsObject.js). The free plan
@@ -44,7 +45,8 @@
       "binding": "DB",
       "database_name": "appblips",
       "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4",
-      // App Store reviews (0002_store_reviews.sql). Apply before deploying:
+      // App Store votes (0004_store_votes.sql) and the connector for Claude's
+      // drafts (0005_mcp_drafts.sql, also read by the apps Worker). Apply before deploying:
       // npx wrangler d1 migrations apply appblips --remote
       "migrations_dir": "worker/migrations"
     }

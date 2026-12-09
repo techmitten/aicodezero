@@ -24,7 +24,7 @@ import SplashScreen from './components/SplashScreen';
 import UpdateNotice from './components/UpdateNotice';
 const DesktopOnboarding = lazy(() => import('./components/DesktopOnboarding'));
 import { BUNDLED_LEGAL_DATES, fetchLegalDates, loadAgreement, needsAgreement, saveAgreement } from './lib/legal';
-import { fetchRemixProject, parseRemixUrl } from './lib/remix';
+import { DRAFT_PARAM, fetchDraftProject, fetchRemixProject, parseDraftId, parseRemixUrl } from './lib/remix';
 
 const loadSettingsModal = () => import('./components/SettingsModal');
 const SettingsModal = lazy(loadSettingsModal);
@@ -103,6 +103,7 @@ import { blobBytes, ensureBlobs, putBlobs } from './lib/blobStore';
 import { logError, logWarn } from './lib/errorLog';
 import { confirmExternal } from './lib/externalLinks';
 import { saveFile, isAndroidApp } from './lib/saveFile';
+import { historyReply, splitReaction } from './lib/reactions';
 
 // App owns the workspace/generation state (prompt, versions, streaming) and
 // composes everything else from hooks (src/hooks) and components
@@ -616,6 +617,18 @@ export default function App({ coldStart = false }) {
     setVersions(nextVersions);
     setFiles((current) => renameGalleryRefs(current, oldName, newName));
     if (currentProjectId) saveProjectRef.current({ versionsToSave: nextVersions, imagesToSave: nextImages, force: true });
+  }, [versions, currentProjectId]);
+  // The person's emoji reaction to a reply; the same emoji again takes it
+  // back. Only offered while nothing is generating: a running turn saves the
+  // versions it started from and would drop the change.
+  const handleReactToReply = useCallback((versionIndex, emoji) => {
+    const nextVersions = versions.map((version, index) => {
+      if (index !== versionIndex) return version;
+      const { userReaction: previous, ...rest } = version;
+      return emoji && emoji !== previous ? { ...rest, userReaction: emoji } : rest;
+    });
+    setVersions(nextVersions);
+    if (currentProjectId) saveProjectRef.current({ versionsToSave: nextVersions, force: true });
   }, [versions, currentProjectId]);
   const gallery = useImageGallery({
     images: galleryImages,
@@ -2258,7 +2271,9 @@ export default function App({ coldStart = false }) {
       // An image sent with an earlier turn is remembered as its saved
       // description (llm.js describeAttachment), not sent again.
       { role: 'user', content: v.imageNote ? `${v.prompt}\n\n[The user attached an image to this message. Description of it: ${v.imageNote}]` : v.prompt },
-      { role: 'assistant', content: v.reply || (v.editMode === 'clarify' ? '' : 'I have updated the code.') }
+      // The person's emoji reaction to a reply goes along with it, so the AI
+      // notices it with the next request rather than as a message of its own.
+      { role: 'assistant', content: historyReply(v.reply || (v.editMode === 'clarify' ? '' : 'I have updated the code.'), v.userReaction) }
     ]);
 
     // Every AI request this turn makes, added to this chat's total in the
@@ -2529,6 +2544,9 @@ export default function App({ coldStart = false }) {
       if (!(activePage in newFiles)) setActivePage(LANDING_PAGE);
 
       const imageNote = imageNotePromise ? await imageNotePromise : '';
+      // The AI's emoji reaction to this prompt arrives as a tag at the start
+      // of its reply (lib/reactions.js): kept apart, shown on the prompt.
+      const { reaction: aiReaction, text: replyText } = splitReaction(generationResult.reply || '');
       const newVersion = {
         id: Date.now(),
         prompt: currentPrompt,
@@ -2539,7 +2557,8 @@ export default function App({ coldStart = false }) {
         editMode: generationResult.editMode,
         editSummary: isAutoFix ? AUTO_FIX_PROMPT : generationResult.editSummary,
         isAutoFix,
-        reply: isAutoFix ? AUTO_FIX_REPLY : generationResult.reply || null,
+        reply: isAutoFix ? AUTO_FIX_REPLY : replyText.trim() || null,
+        ...(aiReaction && !isAutoFix ? { aiReaction } : {}),
         // A question asked in Build mode is answered as an Ask turn.
         chatMode: generationResult.editMode === 'ask' ? 'ask' : chatMode,
         // The images the user is asked to confirm before the build starts.
@@ -2960,30 +2979,34 @@ export default function App({ coldStart = false }) {
   const myProjectsRef = useRef(myProjects);
   myProjectsRef.current = myProjects;
   const resetCurrentWorkspaceRef = useRef(null);
-  const handleRemixFromUrl = useCallback(async (rawInput) => {
-    const sourceUrl = parseRemixUrl(rawInput);
-    if (!sourceUrl || remixInFlightRef.current) return;
+  // Also opens a draft made through the connector for Claude (`?draft=<id>`).
+  const openProjectCopy = useCallback(async (load, kind) => {
+    if (remixInFlightRef.current) return;
     remixInFlightRef.current = true;
     setIsResumingProject(true);
     try {
-      const remixed = await fetchRemixProject(sourceUrl);
-      const baseName = `${remixed.name} (Remix)`;
+      const remixed = await load();
+      const isDraft = kind === 'draft';
+      const baseName = isDraft ? remixed.name : `${remixed.name} (Remix)`;
       let uniqueName = baseName;
       for (let n = 2; isProjectNameTaken(myProjectsRef.current, uniqueName); n += 1) {
-        uniqueName = `${remixed.name} (Remix ${n})`;
+        uniqueName = isDraft ? `${remixed.name} (${n})` : `${remixed.name} (Remix ${n})`;
       }
       const mode = remixed.studioMode || 'app';
       const projectId = Date.now().toString();
       const sessionId = newChatSessionId();
       const pageCount = Object.keys(remixed.files).length;
+      const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
       const version = {
         id: Date.now(),
-        prompt: `Remixed ${remixed.name}`,
+        prompt: isDraft ? `Opened ${remixed.name} from Claude` : `Remixed ${remixed.name}`,
         files: remixed.files,
         timestamp: new Date().toLocaleTimeString(),
         editMode: 'import',
-        editSummary: 'Remixed project',
-        reply: `Opened a remix copy of **${remixed.name}** (${pageCount === 1 ? '1 page' : `${pageCount} pages`}). It’s ready to edit — describe any changes you’d like below.`,
+        editSummary: isDraft ? 'Opened from Claude' : 'Remixed project',
+        reply: isDraft
+          ? `Opened **${remixed.name}** (${pages}), made with Claude. It’s ready to edit — describe any changes you’d like below.`
+          : `Opened a remix copy of **${remixed.name}** (${pages}). It’s ready to edit — describe any changes you’d like below.`,
         chatMode: 'build',
         sessionId,
       };
@@ -3011,14 +3034,22 @@ export default function App({ coldStart = false }) {
         imagesToSave: [],
       });
     } catch (err) {
-      console.error('[remix] failed to open project:', err);
+      console.error(`[${kind}] failed to open project:`, err);
       setIsResumingProject(false);
     } finally {
       remixInFlightRef.current = false;
     }
   }, []);
+  const handleRemixFromUrl = useCallback((rawInput) => {
+    const sourceUrl = parseRemixUrl(rawInput);
+    if (sourceUrl) openProjectCopy(() => fetchRemixProject(sourceUrl), 'remix');
+  }, [openProjectCopy]);
 
+  // Waits for first-run setup to finish: the workspace that holds the
+  // project isn't there until then (the link stays in the address bar).
+  const onboardingDone = desktopOnboarding === null;
   useEffect(() => {
+    if (!onboardingDone) return undefined;
     // 1. Web: `?remix=<encodedUrl>` query parameter.
     if (window.location.search && parseRemixUrl(window.location.search)) {
       const search = window.location.search;
@@ -3026,6 +3057,12 @@ export default function App({ coldStart = false }) {
       cleanUrl.searchParams.delete('remix');
       window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
       handleRemixFromUrl(search);
+    } else if (parseDraftId(window.location.search)) {
+      const draftId = parseDraftId(window.location.search);
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete(DRAFT_PARAM);
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      openProjectCopy(() => fetchDraftProject(draftId), 'draft');
     }
 
     // 2. Desktop (Electron): pending or live `aicodezero://remix?url=...` deep links.
@@ -3050,7 +3087,7 @@ export default function App({ coldStart = false }) {
       unsubscribeDesktop?.();
       window.removeEventListener('aicodezero:remix', onAndroidRemix);
     };
-  }, [handleRemixFromUrl]);
+  }, [handleRemixFromUrl, openProjectCopy, onboardingDone]);
 
   // The project back as a .zip, every file at its original path. The lockfile
   // is exported as imported, so if the AI changed package.json the user is
@@ -3893,6 +3930,7 @@ export default function App({ coldStart = false }) {
                 studioMode={studioMode}
                 onChatModeChange={setChatMode}
                 onRewind={setRewindTargetIndex}
+                onReactToReply={handleReactToReply}
                 onApproveImages={handleApproveImages}
                 onAnswerClarifyingQuestions={handleAnswerClarifyingQuestions}
                 gallery={chatGallery}

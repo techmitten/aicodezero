@@ -1,5 +1,5 @@
-import { Check, Copy, Loader2, RotateCcw } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { Check, Copy, Loader2, RotateCcw, SmilePlus } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Markdown from './Markdown';
 import ImageLightbox from './ImageLightbox';
 import ThinkingElapsed from './ThinkingElapsed';
@@ -10,6 +10,7 @@ import { STUDIO_MODES } from '../lib/constants';
 import { loadReviewPhotoUrls } from '../lib/reviewPhotos';
 import { loadProfile } from '../lib/profile';
 import { imageApprovalText } from '../lib/galleryImages';
+import { REACTION_EMOJIS, splitReaction } from '../lib/reactions';
 import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 
 // The conversation: the person's prompts are tinted bubbles on the right, the
@@ -41,7 +42,7 @@ function BotMark() {
 }
 
 // One small text-less key in a message footer.
-function ActionKey({ label, onClick, children }) {
+function ActionKey({ label, onClick, expanded, children }) {
   return (
     <button
       type="button"
@@ -49,6 +50,7 @@ function ActionKey({ label, onClick, children }) {
       className="chat-action-key"
       aria-label={label}
       title={label}
+      aria-expanded={expanded}
     >
       {children}
     </button>
@@ -94,11 +96,66 @@ function RewindKey({ onRewind, versionNumber }) {
   );
 }
 
-function PromptRow({ children, className = '', copyText, onRewind, versionNumber, isLatest = false }) {
+// Opens the emoji palette for reacting to a reply. Picking the emoji already
+// chosen takes the reaction back. Closes on a pick, Escape or a click outside.
+function ReactKey({ current, onReact }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      ref.current?.querySelector('.chat-action-key')?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    ref.current?.querySelector('.chat-react-option')?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+  if (!onReact) return null;
+  return (
+    <span className="chat-react" ref={ref}>
+      <ActionKey label={current ? 'Change your reaction' : 'React to this reply'} onClick={() => setOpen((value) => !value)} expanded={open}>
+        <SmilePlus size={14} aria-hidden="true" />
+      </ActionKey>
+      {open && (
+        <span className="chat-react-picker" role="group" aria-label="Reactions">
+          {REACTION_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              className={`chat-react-option ${emoji === current ? 'is-current' : ''}`}
+              aria-pressed={emoji === current}
+              aria-label={emoji === current ? `Remove your ${emoji} reaction` : `React with ${emoji}`}
+              onClick={() => { onReact(emoji); setOpen(false); }}
+            >
+              {emoji}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+// The AI's reaction, tagged onto the corner of the person's prompt bubble.
+function PromptRow({ children, className = '', copyText, onRewind, versionNumber, isLatest = false, reaction = null }) {
   return (
     <div className={`chat-msg chat-msg-user ${isLatest ? 'is-latest' : ''}`}>
-      <div className={`chat-bubble chat-bubble-user ${className}`}>
-        {children}
+      <div className={`chat-bubble-wrap ${reaction ? 'has-reaction' : ''}`}>
+        <div className={`chat-bubble chat-bubble-user ${className}`}>
+          {children}
+        </div>
+        {reaction && (
+          <span key={reaction} className="chat-reaction chat-reaction-ai" role="img" aria-label={`AI Code Zero reacted with ${reaction}`} title={`AI Code Zero reacted with ${reaction}`}>
+            {reaction}
+          </span>
+        )}
       </div>
       <div className="chat-msg-footer">
         <span className="chat-actions">
@@ -113,17 +170,35 @@ function PromptRow({ children, className = '', copyText, onRewind, versionNumber
 
 // `versionNumber` is left out while a reply streams or a status line shows:
 // no version exists yet, and the footer then carries only the mark.
-function ReplyRow({ className = '', copyText, versionNumber, onRewind, isLatest = false, children }) {
+// The person's own reaction sits under the reply; clicking it takes it back.
+function ReplyRow({ className = '', copyText, versionNumber, onRewind, isLatest = false, reaction = null, onReact, children }) {
   return (
     <div className={`chat-msg chat-msg-bot ${isLatest ? 'is-latest' : ''}`}>
       <div className={`chat-reply ${className}`}>
         {children}
       </div>
+      {reaction && (onReact ? (
+        <button
+          key={reaction}
+          type="button"
+          className="chat-reaction chat-reaction-user"
+          onClick={() => onReact(reaction)}
+          aria-label={`You reacted with ${reaction}. Remove reaction`}
+          title="You reacted. Click to remove."
+        >
+          {reaction}
+        </button>
+      ) : (
+        <span key={reaction} className="chat-reaction chat-reaction-user" role="img" aria-label={`You reacted with ${reaction}`}>
+          {reaction}
+        </span>
+      ))}
       {versionNumber && (
         <div className="chat-msg-footer">
           <BotMark />
           <span className="chat-version" title={`This reply produced version ${versionNumber}`}>v{versionNumber}</span>
           <span className="chat-actions">
+            <ReactKey current={reaction} onReact={onReact} />
             <CopyKey text={copyText} />
             <RewindKey onRewind={onRewind} versionNumber={versionNumber} />
           </span>
@@ -252,6 +327,8 @@ export default function ChatTranscript({
   studioMode = 'app',
   chatBottomRef,
   onRewind,
+  // (versionIndex, emoji): the person reacts to a reply, or takes it back.
+  onReactToReply,
   onApproveImages,
   onAnswerClarifyingQuestions,
   // The project's My images ({ images, bytesVersion }), for the thumbnails
@@ -267,6 +344,9 @@ export default function ChatTranscript({
     return names.size ? (galleryList || []).filter((image) => names.has(image.name)) : [];
   }, [versions, galleryList]);
   const thumbnailUrls = useGalleryThumbnails(confirmedImages, gallery?.bytesVersion);
+  // The streaming reply without its reaction tag; the reaction already shows
+  // on the pending prompt.
+  const { reaction: streamingReaction, text: shownStreamingReply } = splitReaction(streamingReply);
 
   // Opening a saved project mounts a long transcript whose height keeps
   // changing for a moment (markdown, fonts, fade-ins), so a single scroll to
@@ -328,6 +408,7 @@ export default function ChatTranscript({
               versionNumber={versionNumber}
               onRewind={canRewind && !ver.reply ? () => onRewind(versionIndex) : undefined}
               isLatest={isLatest && !ver.reply}
+              reaction={ver.aiReaction}
             >
               {displayBuildPrompt(ver)}
             </PromptRow>
@@ -337,6 +418,8 @@ export default function ChatTranscript({
                 versionNumber={versionNumber}
                 onRewind={canRewind ? () => onRewind(versionIndex) : undefined}
                 isLatest={isLatest}
+                reaction={ver.userReaction}
+                onReact={onReactToReply && !isGenerating ? (emoji) => onReactToReply(versionIndex, emoji) : undefined}
               >
                 {showClarifyingForm ? (
                   <p className="font-medium">
@@ -392,16 +475,16 @@ export default function ChatTranscript({
               )}
             </div>
           )}
-          <PromptRow className="animate-fade-in" copyText={pendingPrompt}>{pendingPrompt}</PromptRow>
-          {streamingReply && (
+          <PromptRow className="animate-fade-in" copyText={pendingPrompt} reaction={streamingReaction}>{pendingPrompt}</PromptRow>
+          {shownStreamingReply && (
             <ReplyRow className="animate-fade-in">
-              <Markdown text={streamingReply} />
+              <Markdown text={shownStreamingReply} />
             </ReplyRow>
           )}
           {/* One live status line for the whole turn. The reply usually
               finishes streaming long before the work does, so it stays under
               the reply to explain the pauses after the edits. */}
-          {isGenerating && (!streamingReply || (chatMode !== 'ask' && (thinkingSince || generationStatus))) && (
+          {isGenerating && (!shownStreamingReply || (chatMode !== 'ask' && (thinkingSince || generationStatus))) && (
             <p key={thinkingSince ? 'thinking' : generationStatus} role="status" className="chat-status-line animate-fade-in">
               <Loader2 className="animate-spin shrink-0" size={14} aria-hidden="true" />
               {thinkingSince ? (
