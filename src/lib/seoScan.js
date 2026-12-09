@@ -14,6 +14,6 @@ export async function scanSite(url, signal) {
     return { error: data?.error || 'Couldn’t read that site. You can carry on without it.' };
   } catch {
     if (signal?.aborted) return { error: '' };
-    return { error: 'Couldn’t reach AI Code Zero to scan the site. You can carry on without it.' };
+    return { error: 'Couldn’t reach AppBlips to scan the site. You can carry on without it.' };
   }
 }

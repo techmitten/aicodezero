@@ -138,7 +138,7 @@ function SignIn({ account, onAccount }) {
         <>
           <p role="status" className="inline-flex items-start gap-1.5 text-xs text-emerald-600">
             <CircleCheck size={14} className="mt-px shrink-0" aria-hidden="true" />
-            Signed in as {account || 'your Pollinations account'}.{balance !== null && ` Pollen left for AI Code Zero: ${formatPollen(balance)}.`}
+            Signed in as {account || 'your Pollinations account'}.{balance !== null && ` Pollen left for AppBlips: ${formatPollen(balance)}.`}
           </p>
           <button type="button" onClick={() => setSignOutOpen(true)} className={SECONDARY_BUTTON}>Sign out</button>
         </>
@@ -146,7 +146,7 @@ function SignIn({ account, onAccount }) {
       {(step === 'signed-out' || step === 'starting') && (
         <>
           <p className="text-xs leading-snug text-slate-600">{page.signInHelp}</p>
-          <button type="button" onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AI Code Zero. Pollinations hosts the sign-in, so AI Code Zero never sees your password.' }, start)} disabled={step === 'starting'} className={PRIMARY_BUTTON}>
+          <button type="button" onClick={() => ask({ site: 'Pollinations', url: 'https://enter.pollinations.ai', why: 'To sign in to your Pollinations account and approve AppBlips. Pollinations hosts the sign-in, so AppBlips never sees your password.' }, start)} disabled={step === 'starting'} className={PRIMARY_BUTTON}>
             {step === 'starting' ? 'Starting…' : 'Sign in with Pollinations'}
           </button>
         </>
@@ -154,8 +154,8 @@ function SignIn({ account, onAccount }) {
       {step === 'waiting' && code && (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs leading-snug text-slate-800">
-            Approve AI Code Zero on the Pollinations page that opened in your browser. If no page opened,{' '}
-            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AI Code Zero on your Pollinations account." className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline">
+            Approve AppBlips on the Pollinations page that opened in your browser. If no page opened,{' '}
+            <ConfirmedLink href={code.verificationUrl} site="Pollinations" why="To approve AppBlips on your Pollinations account." className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline">
               open it here<ExternalLink size={11} aria-hidden="true" />
             </ConfirmedLink>.
           </p>
@@ -200,8 +200,8 @@ function SiteKey({ state, onChange }) {
             </ConfirmedLink>{' '}
             and sign in.
           </li>
-          <li>Create a new secret key. Name it something like “My AI Code Zero sites”.</li>
-          <li>Set a small Pollen budget, for example 2. AI Code Zero won’t accept a key without one.</li>
+          <li>Create a new secret key. Name it something like “My AppBlips sites”.</li>
+          <li>Set a small Pollen budget, for example 2. AppBlips won’t accept a key without one.</li>
           <li>Allow only the models your sites need: text for chat features, and image if visitors make pictures.</li>
           <li>Set an end date if you can, so a leaked key stops working on its own.</li>
           <li>Leave every account permission off.</li>
@@ -332,13 +332,13 @@ function AiPayer({ state, onChange }) {
           <div className="-mt-2 flex items-start gap-3">
             <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-500" aria-hidden="true" />
             <p className="text-sm text-slate-600 leading-relaxed">
-              This key has to be inside your sites so visitors’ browsers can use it. AI Code Zero scrambles it so it isn’t in plain
+              This key has to be inside your sites so visitors’ browsers can use it. AppBlips scrambles it so it isn’t in plain
               sight, but <strong>this is not foolproof</strong>: anyone with technical knowledge can find it and spend its Pollen.
               Use a key made only for this, with a small budget, so the most you can lose is that budget.
             </p>
           </div>
           {/* Opens straight away: the user is already reading a warning, so a
-              second "this leaves AI Code Zero" dialog on top would be noise. The
+              second "this leaves AppBlips" dialog on top would be noise. The
               preventDefault also tells ExternalLinkGuard to leave it alone. */}
           <a
             href={KEYS_DOCS_URL}

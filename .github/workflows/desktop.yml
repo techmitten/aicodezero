@@ -18,7 +18,7 @@ name: Desktop
 # builds check the latest published release, using the latest*.yml file
 # uploaded alongside. The release also gets
 # build/windows/AICodeZero-Windows-Installer.exe, the small installer Microsoft
-# generates for the Store listing: it holds no app, just AI Code Zero's Store ID
+# generates for the Store listing: it holds no app, just AppBlips's Store ID
 # (stamped into its signature, so renaming it is safe), and installs whatever
 # version the Store currently serves. It never needs replacing per release.
 

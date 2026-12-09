@@ -1,4 +1,4 @@
-// Adds a submitted project to the App Store as a pending entry, for the AI Code Zero
+// Adds a submitted project to the App Store as a pending entry, for the AppBlips
 // team to review before anything is published.
 //
 //   npm run store:add -- --url https://my-game.surge.sh --name "My Game" \
@@ -208,14 +208,14 @@ async function main() {
   const wranglerPath = join(REPO, 'wrangler.apps.jsonc');
   const wrangler = readFileSync(wranglerPath, 'utf8');
   if (!wrangler.includes(MARKER)) fail('the marker line is missing from wrangler.apps.jsonc; add the domain by hand');
-  writeFileSync(wranglerPath, wrangler.replace(MARKER, `    { "pattern": "${slug}.apps.aicodezero.com", "custom_domain": true },\n${MARKER}`));
+  writeFileSync(wranglerPath, wrangler.replace(MARKER, `    { "pattern": "${slug}.apps.appblips.com", "custom_domain": true },\n${MARKER}`));
 
   console.log(`
 Added ${slug} as pending. To approve it:
   1. Try it: npm run store:preview, then open http://${slug}.localhost:8790/
   2. In store/catalog.json, write longDescription and features, set the colors,
      and set "status" to "approved".
-  3. Commit and push. It goes live at https://${slug}.apps.aicodezero.com/`);
+  3. Commit and push. It goes live at https://${slug}.apps.appblips.com/`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

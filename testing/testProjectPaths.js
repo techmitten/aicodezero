@@ -7,7 +7,7 @@ const options = {
   platform: 'linux',
   env: { SNAP: '/snap/aicodezero/2', SNAP_USER_DATA: `${base}/2`, SNAP_USER_COMMON: `${base}/common` },
   userData: `${base}/2/.config/aicodezero`,
-  legacy: '/home/techray/Documents/AI Code Zero/Projects',
+  legacy: '/home/techray/Documents/AppBlips/Projects',
   hasProjects: () => false,
 };
 

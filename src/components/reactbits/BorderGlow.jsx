@@ -1,9 +1,9 @@
 // BorderGlow from React Bits (https://reactbits.dev/components/border-glow),
 // JavaScript + CSS variant. Copyright (c) 2026 David Haz, MIT + Commons Clause
-// (full text in Settings → About → Licenses). Used here as part of AI Code Zero'
+// (full text in Settings → About → Licenses). Used here as part of AppBlips'
 // own UI, which the licence allows; it must not be offered on its own.
 // Kept as close to upstream as possible so it can be refreshed by pasting;
-// AI Code Zero-specific tweaks live in the stylesheet of the screen using it
+// AppBlips-specific tweaks live in the stylesheet of the screen using it
 // (e.g. studio-choice.css), not here.
 
 import { useRef, useCallback, useEffect } from 'react';

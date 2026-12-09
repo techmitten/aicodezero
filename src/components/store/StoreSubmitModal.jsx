@@ -10,7 +10,7 @@ import { makeStoreIcon, makeStoreScreenshot } from '../../lib/store/images';
 
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 
-// "Submit to the App Store": sends a published project to the AI Code Zero team
+// "Submit to the App Store": sends a published project to the AppBlips team
 // for review (lib/store/submit.js). Opened from the App Store and from Publish,
 // which pre-fills the address. Sits above whichever modal opened it, and
 // Escape closes only this dialog.
@@ -168,7 +168,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
         <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
           <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
             <p className="text-xs leading-snug text-slate-600">
-              Built something you&rsquo;re proud of? Send us its public link. The AI Code Zero team reviews every
+              Built something you&rsquo;re proud of? Send us its public link. The AppBlips team reviews every
               submission. Approved projects appear in the App Store, where anyone can install them as an app.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -413,7 +413,7 @@ export default function StoreSubmitModal({ onClose, initialUrl = '', initialProj
                 className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
               />
               <span>
-                I made this project, and AI Code Zero may copy it, its name and a screenshot into the App Store for anyone to use and install, credited to my name.
+                I made this project, and AppBlips may copy it, its name and a screenshot into the App Store for anyone to use and install, credited to my name.
               </span>
             </label>
             {/* Honeypot: clipped out of view rather than display:none, which

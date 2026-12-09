@@ -38,7 +38,7 @@ const pickProvider = (payload) => {
 };
 
 // A single-user install has no sign-in, so a browser may call /api/chat only
-// from AI Code Zero's own page. Browsers label every cross-site POST with Origin --
+// from AppBlips's own page. Browsers label every cross-site POST with Origin --
 // including "simple" text/plain requests that skip the CORS preflight, which
 // any web page, or a sandboxed generated app (Origin "null"), could otherwise
 // send to spend the configured key without reading the reply. A request with

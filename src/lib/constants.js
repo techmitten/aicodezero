@@ -1,5 +1,5 @@
 // Docs site, opened from the Help key and the "?" shortcut.
-export const DOCS_URL = 'https://docs.aicodezero.com/';
+export const DOCS_URL = 'https://docs.appblips.com/';
 export const GITHUB_URL = 'https://github.com/TechMitten/aicodezero';
 export const DISCORD_URL = 'https://discord.gg/a7QfqbvaF9';
 

@@ -19,7 +19,7 @@ const result = (flagged = [], scores = {}) => ({
   category_scores: Object.fromEntries(CATEGORIES.map((name) => [name, scores[name] ?? (flagged.includes(name) ? 0.9 : 0.001)])),
 });
 
-const request = (body, { origin = null, url = 'https://web.aicodezero.com/api/moderation', method = 'POST' } = {}) => new Request(url, {
+const request = (body, { origin = null, url = 'https://web.appblips.com/api/moderation', method = 'POST' } = {}) => new Request(url, {
   method,
   headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) },
   ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
@@ -158,9 +158,9 @@ test('hosted: refuses other sites, bad bodies, no key, the visitor limit and Ope
   const never = () => assert.fail('OpenAI must not be called');
   const api = createModerationApi({ fetch: never });
   assert.equal((await api(request({ text: 'x' }, { origin: 'https://evil.example' }), ENV)).status, 403);
-  assert.equal((await api(request({ text: 'x' }, { origin: 'https://web.aicodezero.com' }), {})).status, 503, 'its own origin passes the origin check');
+  assert.equal((await api(request({ text: 'x' }, { origin: 'https://web.appblips.com' }), {})).status, 503, 'its own origin passes the origin check');
   assert.equal((await api(request(null, { method: 'GET' }), ENV)).status, 405);
-  assert.equal((await api(request({ text: 'x' }, { url: 'https://web.aicodezero.com/api/moderation/other' }), ENV)).status, 404);
+  assert.equal((await api(request({ text: 'x' }, { url: 'https://web.appblips.com/api/moderation/other' }), ENV)).status, 404);
   assert.equal((await api(request('not json'), ENV)).status, 400);
   assert.equal((await api(request({ images: ['https://example.com/a.png'] }), ENV)).status, 400);
   const noKey = await read(await api(request({ text: 'x' }), {}));
@@ -204,7 +204,7 @@ test('apps: forward to the hosted server, keep only known fields', async () => {
     method: 'POST', headers: { 'content-type': 'application/json', origin: 'appblips://app' }, body: JSON.stringify({ text: 'x' }),
   });
   const forwarded = await read(await api(local, {}));
-  assert.equal(sent[0].url, 'https://web.aicodezero.com/api/moderation');
+  assert.equal(sent[0].url, 'https://web.appblips.com/api/moderation');
   assert.equal(sent[0].init.headers.origin, undefined, 'the forwarded request carries no Origin');
   assert.deepEqual(Object.keys(forwarded.body).sort(), ['allowed', 'categories', 'message']);
   assert.deepEqual(forwarded.body.categories, ['hate']);
@@ -231,16 +231,16 @@ test('apps: fail closed when the hosted server can’t answer', async () => {
   assert.equal((await createAppModerationApi({ fetch: async () => assert.fail('not forwarded') })(request({ text: 'x' }, { origin: 'https://evil.example' }), {})).status, 403);
 });
 
-test('apps: always AI Code Zero’s hosted check, whatever the environment says', async () => {
+test('apps: always AppBlips’s hosted check, whatever the environment says', async () => {
   const sent = [];
   const api = createAppModerationApi({ fetch: async (url) => { sent.push(url); return Response.json({ allowed: true }); } });
   for (const env of [ENV, { AICODEZERO_MODERATION: 'off' }, { AICODEZERO_MODERATION_URL: 'https://elsewhere.example' }, { AICODEZERO_MODERATION_URL: 'off' }]) {
     assert.deepEqual((await read(await api(request({ text: 'x' }), env))).body, { allowed: true });
   }
-  assert.deepEqual(sent, Array(4).fill('https://web.aicodezero.com/api/moderation'));
+  assert.deepEqual(sent, Array(4).fill('https://web.appblips.com/api/moderation'));
 });
 
-test('self-hosted: their own key only, never AI Code Zero’s hosted check', async () => {
+test('self-hosted: their own key only, never AppBlips’s hosted check', async () => {
   const { fetch, seen } = stubOpenAI(() => result());
   const api = createSelfHostedModerationApi({ fetch });
   const res = await read(await api(request({ text: 'x' }), ENV));

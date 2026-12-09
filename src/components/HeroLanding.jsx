@@ -444,10 +444,10 @@ export default function HeroLanding({
           {/* Community and legal links along the foot of the home page. */}
           {!isResuming && (
             <footer className="hero-footer animate-stagger-3">
-              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AI Code Zero on GitHub" title="AI Code Zero on GitHub">
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" aria-label="AppBlips on GitHub" title="AppBlips on GitHub">
                 <Github size={14} aria-hidden="true" />
               </a>
-              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AI Code Zero Discord" title="Join the AI Code Zero Discord">
+              <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join the AppBlips Discord" title="Join the AppBlips Discord">
                 <DiscordIcon size={14} />
               </a>
               <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">Privacy</a>

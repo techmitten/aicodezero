@@ -1,4 +1,4 @@
-// The browser version of AI Code Zero on Cloudflare Workers: the same /api/*
+// The browser version of AppBlips on Cloudflare Workers: the same /api/*
 // handlers as server.js (the desktop app and Docker are unchanged), with the
 // built client (dist/) served as static assets by Cloudflare before this runs
 // (wrangler.jsonc). Settings come from the Worker's variables and secrets.
@@ -11,7 +11,7 @@
 //   (worker/moderationLimitsObject.js).
 // - It answers App Store votes from its D1 database (storeApi.js); every
 //   other host forwards them here.
-// - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
+// - It holds AppBlips's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
 // - No Host allow-list: Cloudflare only routes this Worker's own addresses.
 // - The SEO scan has no DNS check (no resolver here); its name check stays,
@@ -31,6 +31,7 @@ import { createUnsplashApi } from '../electron/server/unsplashApi.js';
 import { checkImageWithKey, createModerationApi, moderationKey } from '../electron/server/moderationApi.js';
 import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from '../electron/server/moderationPass.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
+import { handleGoogleTokenApi } from '../electron/server/googleTokenApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
@@ -152,7 +153,7 @@ const agentAbuseLimiterFor = (env) => {
 const storeEntries = publishedEntries(storeCatalog);
 const handleStoreApi = createStoreApi({ slugs: storeEntries.map((entry) => entry.slug) });
 
-// The AI Code Zero connector for Claude (mcpApi.js): drafts in the D1
+// The AppBlips connector for Claude (mcpApi.js): drafts in the D1
 // database, checked with the moderation key (no key, no drafts), previewed
 // by the apps Worker on MCP_PREVIEW_ORIGIN.
 const mcpFor = (request, env) => createMcpApi({
@@ -223,6 +224,7 @@ async function handleApi(request, env, path) {
   if (path.startsWith('/api/unsplash/')) return unsplashApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
+  if (path === '/api/google/token') return handleGoogleTokenApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
   if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;

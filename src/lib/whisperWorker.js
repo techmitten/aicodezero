@@ -3,7 +3,7 @@
 // the recording is transcribed on this computer and never uploaded. A worker
 // keeps the UI responsive while the model downloads, loads and runs.
 //
-// The model isn't bundled with AI Code Zero (src/lib/whisperModel.js). It's
+// The model isn't bundled with AppBlips (src/lib/whisperModel.js). It's
 // downloaded only on a 'download' message, which the app sends after the user
 // agrees; 'load' and 'transcribe' use kept files and never go online. Every
 // downloaded file is checked against its pinned SHA-256 before it's used or

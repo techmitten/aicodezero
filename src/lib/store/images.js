@@ -30,7 +30,7 @@ const loadImage = (file) => new Promise((resolve, reject) => {
   image.onload = () => resolve({ image, release: () => URL.revokeObjectURL(url) });
   image.onerror = () => {
     URL.revokeObjectURL(url);
-    reject(new Error('That file isn’t an image AI Code Zero can read. Try a PNG or JPEG.'));
+    reject(new Error('That file isn’t an image AppBlips can read. Try a PNG or JPEG.'));
   };
   image.src = url;
 });

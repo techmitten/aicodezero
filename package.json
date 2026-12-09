@@ -2,7 +2,7 @@
   "name": "appblips",
   "description": "Turn a text prompt into a working single-file app or website, with a live sandboxed preview.",
   "author": "TechMitten",
-  "homepage": "https://aicodezero.com",
+  "homepage": "https://appblips.com",
   "private": true,
   "version": "0.1.51",
   "license": "MIT",

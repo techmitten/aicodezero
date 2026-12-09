@@ -122,7 +122,7 @@ test('SEO is on per project: off unless the project turned it on', () => {
   assert.equal(normalizeSeoProfile({ enabled: 'yes', form: FORM }).enabled, true);
 });
 
-test('the note carries the answers as data and the checklist, and leaves sitemap/robots to AI Code Zero', () => {
+test('the note carries the answers as data and the checklist, and leaves sitemap/robots to AppBlips', () => {
   const note = buildSeoNote(FORM, 'website');
   assert.match(note, /Maple Street Bakery/);
   assert.match(note, /"sourdough bakery portland", "fresh bread"/);

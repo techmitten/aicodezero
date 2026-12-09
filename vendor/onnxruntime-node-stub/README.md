@@ -1,7 +1,7 @@
 # onnxruntime-node-stub
 
 `package.json` overrides `onnxruntime-node` (pulled in by
-`@huggingface/transformers`) with this no-op stub. AI Code Zero only uses
+`@huggingface/transformers`) with this no-op stub. AppBlips only uses
 `@huggingface/transformers` in the browser (`src/lib/whisperWorker.js` via
 `onnxruntime-web`), never in Node.
 

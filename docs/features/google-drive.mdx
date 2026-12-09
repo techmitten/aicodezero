@@ -4,7 +4,7 @@ sidebarTitle: "Google Drive sync"
 description: "Keep a copy of your projects in your Google Drive and open them in any browser you connect. Browser version only."
 ---
 
-In the browser version, AI Code Zero saves your projects in your browser. If you connect **Google Drive**, it also keeps a copy of each project in your Drive. Any other browser you connect to the same Google account gets those projects too.
+In the browser version, AppBlips saves your projects in your browser. If you connect **Google Drive**, it also keeps a copy of each project in your Drive. Any other browser you connect to the same Google account gets those projects too.
 
 <Note>
   Google Drive sync is only in the browser version. The desktop and Android apps save projects on your device. To move projects between them, use **Settings → Data → Export all projects** and **Import projects**.
@@ -18,20 +18,20 @@ You can also connect later:
 
 1. Open **Settings → Data**.
 2. Under **Google Drive sync**, click **Connect Google Drive**.
-3. Choose your Google account. Allow AI Code Zero to **see, edit, create and delete only the specific Google Drive files you use with this app**.
+3. Choose your Google account. Allow AppBlips to **see, edit, create and delete only the specific Google Drive files you use with this app**.
 
-AI Code Zero uploads your projects right away. After that, changes are uploaded a few seconds after each save. When you come back to the tab, it also checks Drive for changes made in other browsers.
+AppBlips uploads your projects right away. After that, changes are uploaded a few seconds after each save. When you come back to the tab, it also checks Drive for changes made in other browsers.
 
-AI Code Zero can only see the files it creates. It can't read anything else in your Drive.
+AppBlips can only see the files it creates. It can't read anything else in your Drive.
 
 ## What's in your Drive
 
-Your projects go in a folder named **AI Code Zero**:
+Your projects go in a folder named **AppBlips**:
 
 - **One `.json` file per project**: the project with its full version history and the data the app has saved.
 - **A `blobs` folder**: the files of imported sites and the images from **My images**. Each file is named after its content, so a file that several projects share is stored once.
 
-You can rename or move the **AI Code Zero** folder. Don't edit the files in it.
+You can rename or move the **AppBlips** folder. Don't edit the files in it.
 
 ## Use more than one browser
 
@@ -42,18 +42,26 @@ Connect each browser to the same Google account.
 - **Deleting a project** moves its Drive file to your Drive's trash, where you can restore it for 30 days. It isn't deleted from other browsers that already have it.
 - **Deleting a project's file in Drive** doesn't delete the project from your browser. It's uploaded again the next time it syncs.
 
+## Staying connected
+
+After you connect once, AppBlips stays connected to Google Drive in that browser, also when you close the app and open it again. It stays connected until you disconnect, clear this site's data in your browser, or remove AppBlips's access in your [Google Account](https://myaccount.google.com/connections).
+
+Your browser must allow the Google sign-in pop-up when you connect.
+
 ## When sync pauses
 
-Google sign-ins for browser apps last about an hour. After that, AI Code Zero needs one click to continue: a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
+If Google stops accepting the sign-in (for example, after you removed AppBlips's access), a notice says **Google Drive sync is paused**, with a **Reconnect** button. You can also reconnect from **Settings → Data**. Your projects are still saved in your browser while sync is paused, and anything you changed is uploaded when you reconnect.
 
-Your browser must allow the Google sign-in pop-up.
+<Note>
+  On a self-hosted server without [`GOOGLE_CLIENT_SECRET`](/self-hosting/configuration#google-drive-sync), Google sign-ins last about an hour, so you click **Reconnect** after that, including each time you reopen the app later.
+</Note>
 
 ## Disconnect
 
-In **Settings → Data**, click **Disconnect**. Sync stops and AI Code Zero signs out of Google. Your files stay in Drive. If you connect again later, AI Code Zero picks them up again.
+In **Settings → Data**, click **Disconnect**. Sync stops and AppBlips signs out of Google. Your files stay in Drive. If you connect again later, AppBlips picks them up again.
 
 **Reset app to factory defaults** disconnects Google Drive before it deletes your projects, so their Drive copies are kept. **Delete all saved projects** moves their Drive copies to the trash.
 
 ## Self-hosting
 
-Google Drive sync only appears when AI Code Zero is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync).
+Google Drive sync only appears when AppBlips is built with a Google OAuth client ID. See [`GOOGLE_CLIENT_ID`](/self-hosting/configuration#google-drive-sync).

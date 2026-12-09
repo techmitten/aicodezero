@@ -32,33 +32,33 @@ before(() => {
 });
 
 test('slugForHost', () => {
-  assert.equal(slugForHost('apps.aicodezero.com'), '');
-  assert.equal(slugForHost('Pinball-Hero.apps.aicodezero.com'), 'pinball-hero');
-  assert.equal(slugForHost('a.b.apps.aicodezero.com'), null);
-  assert.equal(slugForHost('web.aicodezero.com'), null);
-  assert.equal(slugForHost('evilapps.aicodezero.com'), null);
+  assert.equal(slugForHost('apps.appblips.com'), '');
+  assert.equal(slugForHost('Pinball-Hero.apps.appblips.com'), 'pinball-hero');
+  assert.equal(slugForHost('a.b.apps.appblips.com'), null);
+  assert.equal(slugForHost('web.appblips.com'), null);
+  assert.equal(slugForHost('evilapps.appblips.com'), null);
   assert.equal(slugForHost('pinball-hero.localhost', 'localhost'), 'pinball-hero');
 });
 
-test('catalog and media on apps.aicodezero.com', async () => {
-  let response = await fetchAt('https://apps.aicodezero.com/catalog.json');
+test('catalog and media on apps.appblips.com', async () => {
+  let response = await fetchAt('https://apps.appblips.com/catalog.json');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('access-control-allow-origin'), '*');
   const { apps } = await response.json();
   assert.ok(apps.some((app) => app.slug === 'pinball-hero'));
   assert.ok(apps.every((app) => app.status === undefined));
 
-  response = await fetchAt('https://apps.aicodezero.com/media/pinball-hero/icon-192.png');
+  response = await fetchAt('https://apps.appblips.com/media/pinball-hero/icon-192.png');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-type'), 'image/png');
-  assert.equal((await fetchAt('https://apps.aicodezero.com/media/pinball-hero/index.html')).status, 404);
-  assert.equal((await fetchAt('https://apps.aicodezero.com/media/unknown/icon-192.png')).status, 404);
-  assert.equal((await fetchAt('https://apps.aicodezero.com/pinball-hero/index.html')).status, 404);
-  assert.equal((await fetchAt('https://apps.aicodezero.com/')).status, 302);
+  assert.equal((await fetchAt('https://apps.appblips.com/media/pinball-hero/index.html')).status, 404);
+  assert.equal((await fetchAt('https://apps.appblips.com/media/unknown/icon-192.png')).status, 404);
+  assert.equal((await fetchAt('https://apps.appblips.com/pinball-hero/index.html')).status, 404);
+  assert.equal((await fetchAt('https://apps.appblips.com/')).status, 302);
 });
 
 test('each app on its own subdomain, with the PWA parts', async () => {
-  let response = await fetchAt('https://pinball-hero.apps.aicodezero.com/');
+  let response = await fetchAt('https://pinball-hero.apps.appblips.com/');
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /text\/html/);
   assert.equal(response.headers.get('x-frame-options'), null);
@@ -73,23 +73,23 @@ test('each app on its own subdomain, with the PWA parts', async () => {
   assert.match(html, /if\s*\(!window\.closed\)\s*reveal\(\)/);
   assert.ok(html.indexOf('rel="manifest"') < html.indexOf('</head>'));
 
-  response = await fetchAt('https://pinball-hero.apps.aicodezero.com/manifest.webmanifest');
+  response = await fetchAt('https://pinball-hero.apps.appblips.com/manifest.webmanifest');
   const manifest = await response.json();
   assert.equal(manifest.name, 'Pinball Hero');
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, '/');
   assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '512x512']);
 
-  response = await fetchAt('https://pinball-hero.apps.aicodezero.com/sw.js');
+  response = await fetchAt('https://pinball-hero.apps.appblips.com/sw.js');
   assert.match(response.headers.get('content-type'), /javascript/);
   assert.match(await response.text(), /addEventListener\('fetch'/);
 
-  assert.equal((await fetchAt('https://pinball-hero.apps.aicodezero.com/icon-512.png')).status, 200);
-  assert.equal((await fetchAt('https://pinball-hero.apps.aicodezero.com/index.html')).status, 200);
-  assert.equal((await fetchAt('https://pinball-hero.apps.aicodezero.com/missing.js')).status, 404);
-  assert.equal((await fetchAt('https://pinball-hero.apps.aicodezero.com/%2e%2e/shooter/index.html')).status, 404);
-  assert.equal((await fetchAt('https://pinball-hero.apps.aicodezero.com/', { method: 'POST' })).status, 405);
-  assert.equal((await fetchAt('https://not-approved.apps.aicodezero.com/')).status, 404);
+  assert.equal((await fetchAt('https://pinball-hero.apps.appblips.com/icon-512.png')).status, 200);
+  assert.equal((await fetchAt('https://pinball-hero.apps.appblips.com/index.html')).status, 200);
+  assert.equal((await fetchAt('https://pinball-hero.apps.appblips.com/missing.js')).status, 404);
+  assert.equal((await fetchAt('https://pinball-hero.apps.appblips.com/%2e%2e/shooter/index.html')).status, 404);
+  assert.equal((await fetchAt('https://pinball-hero.apps.appblips.com/', { method: 'POST' })).status, 405);
+  assert.equal((await fetchAt('https://not-approved.apps.appblips.com/')).status, 404);
   assert.equal((await fetchAt('https://example.com/')).status, 404);
   assert.equal((await worker.fetch(new Request('http://shooter.localhost:8787/'), { ...env, APPS_DOMAIN: 'localhost' })).status, 200);
 });

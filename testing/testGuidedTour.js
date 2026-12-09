@@ -51,7 +51,7 @@ try {
       assert.equal(await page.evaluate(() => localStorage.getItem('appblips-tour-home-v1')), 'dismissed');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.locator('#prompt').waitFor();
-      await page.getByRole('status', { name: 'Loading AI Code Zero' }).waitFor({ state: 'detached' });
+      await page.getByRole('status', { name: 'Loading AppBlips' }).waitFor({ state: 'detached' });
       assert.equal(await homeInvitation.count(), 0);
       assert.equal(await page.locator('.tour-card').count(), 0);
       await page.evaluate(() => localStorage.removeItem('appblips-tour-home-v1'));

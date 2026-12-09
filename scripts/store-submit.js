@@ -135,7 +135,7 @@ export async function waitForSubmission({
     }
     if (!['CommitStarted', 'PreProcessing'].includes(status.status)) return status
     if (now() > deadline) {
-      log(`Still ${status.status} after 30 minutes; not waiting longer. Check Partner Center → AI Code Zero.`)
+      log(`Still ${status.status} after 30 minutes; not waiting longer. Check Partner Center → AppBlips.`)
       return status
     }
     await sleep(pollIntervalMs)
@@ -190,8 +190,8 @@ async function main() {
   const app = await api('GET', API, token)
   if (app.pendingApplicationSubmission) {
     die(
-      `AI Code Zero already has a pending submission (id ${app.pendingApplicationSubmission.id}). ` +
-        'It is probably still in certification: wait for it to go live, or delete it in Partner Center → AI Code Zero, then run this again.',
+      `AppBlips already has a pending submission (id ${app.pendingApplicationSubmission.id}). ` +
+        'It is probably still in certification: wait for it to go live, or delete it in Partner Center → AppBlips, then run this again.',
     )
   }
   if (mode === 'check') {

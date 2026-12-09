@@ -8,7 +8,7 @@ import {
   buildBlueprintStage as rawStage,
 } from '../lib/buildMessages';
 
-// The AI Code Zero mark draws itself while the build runs: the wave strokes in
+// The AppBlips mark draws itself while the build runs: the wave strokes in
 // with the coral dot riding its tip, then unwinds, on a loop. Paths are the
 // ones in public/favicon.svg.
 const LOGO_TILE = 'M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z';
@@ -60,7 +60,7 @@ function useLogoDraw(visible) {
   return { waveRef, dotRef };
 }
 
-// Replaces the plain spinner while a build runs: the AI Code Zero logo drawing
+// Replaces the plain spinner while a build runs: the AppBlips logo drawing
 // itself, the current step with a row of progress pips and a quiet footer. The raw code stays one click away
 // (`codeSlot`), since some people like watching it. Presentational only: it
 // reads the stream text through a ref and never touches generatedCode.

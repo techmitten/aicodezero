@@ -59,7 +59,7 @@ const providerSearchConnector = ({ id, provider, providerName, name, engine, pri
   about: {
     what: `${engine} lets the AI look things up on the web while it builds${pageReads ? ' and read whole pages' : ''}, using your ${providerName} key. It works only while ${providerName} is your AI provider in Settings → AI.`,
     steps: [
-      `Choose ${providerName} in Settings → AI. AI Code Zero detects it and switches this tool on, and its card says “In use”. While you use another provider, it shows as Off.`,
+      `Choose ${providerName} in Settings → AI. AppBlips detects it and switches this tool on, and its card says “In use”. While you use another provider, it shows as Off.`,
       'Being in use adds the globe button to the chat box. Web search starts on, and the globe is red while it is.',
       'Click the globe to turn web search off for your prompts, and again to turn it back on. It stays the way you leave it.',
       'To remove the globe from the chat box, switch this tool off. It stays off for this provider until you switch it on again.',
@@ -231,7 +231,7 @@ const ANALYTICS_PROMPTS = (name) => [
 ];
 
 const ANALYTICS_NOTES = (name) => [
-  'Visits from the AI Code Zero preview, including the AI’s own testing, are not counted. Your exported pages count every visitor once they are online.',
+  'Visits from the AppBlips preview, including the AI’s own testing, are not counted. Your exported pages count every visitor once they are online.',
   'The tracking code is written into every page and any HTML you export. That is how it is designed: anyone who sees it can only add visits to your stats, not read them.',
   `Projects built before you connected don’t change on their own. Copy a prompt from this page into the builder chat to add ${name} to one.`,
   `${name} uses no cookies, so the AI doesn’t add a cookie banner for it. Check the privacy rules where you live if you are unsure.`,
@@ -388,7 +388,7 @@ export const CONNECTOR_DEFINITIONS = {
         'Put your project online. Visits then show up in Google Analytics, first in its Realtime report.',
       ],
       notes: [
-        'Visits from the AI Code Zero preview, including the AI’s own testing, are not counted: the preview doesn’t load the Google tag. Your exported pages count every visitor once they are online.',
+        'Visits from the AppBlips preview, including the AI’s own testing, are not counted: the preview doesn’t load the Google tag. Your exported pages count every visitor once they are online.',
         'The Google tag is written into every page and any HTML you export. That is how Google designed it: anyone who sees your tag ID can only add visits to your stats, not read them.',
         'Projects built before you connected don’t change on their own. Copy a prompt from this page into the builder chat to add Google Analytics to one.',
         'Google Analytics uses cookies. In some places, such as the EU and UK, you must ask visitors before using them. The AI doesn’t add a cookie banner unless you ask: copy the cookie banner prompt from this page if you need one.',
@@ -455,7 +455,7 @@ export const CONNECTOR_DEFINITIONS = {
       keyHelp: 'In the Square Dashboard, create a payment link, click Copy link and paste it here. To sell several things, put each one on its own line with its name before the link, like “T-shirt https://square.link/u/…”.',
       keyLinkLabel: 'Learn about Square Payment Links',
       invalid: 'That doesn’t look like a Square payment link. It starts with https://square.link/u/. Copy it from Payment links in the Square Dashboard.',
-      secret: 'That looks like a secret Square access token. Never paste it here or anywhere public. AI Code Zero only needs your payment links, which start with https://square.link/u/. If you shared the token anywhere, replace it in the Square Developer Console.',
+      secret: 'That looks like a secret Square access token. Never paste it here or anywhere public. AppBlips only needs your payment links, which start with https://square.link/u/. If you shared the token anywhere, replace it in the Square Developer Console.',
       connected: 'Connected. Buy and pay buttons in websites and apps you build or edit from now on will open your Square checkout.',
       needsKey: 'Add a payment link to finish setting up.',
     },
@@ -478,7 +478,7 @@ export const CONNECTOR_DEFINITIONS = {
         'Payments are real, including from the preview. In the desktop app, the checkout opens in your normal web browser.',
         'Prices are set in Square. To change one, edit the payment link in Square; your website doesn’t need to change.',
         'Your payment links are written into your pages and any HTML you export. That is how they are designed: a link only lets people pay you.',
-        'AI Code Zero never needs your Square access token or any other secret. Don’t paste one here.',
+        'AppBlips never needs your Square access token or any other secret. Don’t paste one here.',
         'Projects built before you connected don’t change on their own. Copy a prompt from this page into the builder chat to add Square to one.',
         'The Browser Game studio doesn’t use it.',
         'Square is a separate service. It charges a fee on each payment.',
@@ -497,7 +497,7 @@ export const CONNECTOR_DEFINITIONS = {
     isValidKey: () => false,
     page: {
       enableDescription: 'When you ask for it, the AI makes images for websites and apps it builds, and adds AI features that run on Pollinations.',
-      signInHelp: 'A Pollinations page opens in your web browser. Sign in there and approve AI Code Zero. On that page you choose the most Pollen (Pollinations’ credits) AI Code Zero may spend and for how many days.',
+      signInHelp: 'A Pollinations page opens in your web browser. Sign in there and approve AppBlips. On that page you choose the most Pollen (Pollinations’ credits) AppBlips may spend and for how many days.',
       connected: 'Connected. Ask for generated images or AI features in the builder chat.',
       needsSignIn: 'Sign in with Pollinations first, then turn this on.',
     },
@@ -511,16 +511,16 @@ export const CONNECTOR_DEFINITIONS = {
       what: 'Pollinations is an open-source service for AI images and text. With it connected, you can ask the AI for custom images in your websites and apps instead of stock photos, and for AI features such as a chatbot, a writing helper or an image generator.',
       steps: [
         'Click Sign in with Pollinations here.',
-        'A Pollinations page opens in your web browser. Sign in there and approve AI Code Zero. On that page you choose the most Pollen it may spend and how many days the sign-in lasts.',
-        'Back in AI Code Zero, the page shows your account name. Now turn on the Enable Pollinations switch.',
-        'When you ask for generated images in a Responsive Website or a Mobile & Web App, AI Code Zero makes them with your account and puts their web addresses in your project. When you publish, AI Code Zero copies them to your Surge site so they stay online with it.',
+        'A Pollinations page opens in your web browser. Sign in there and approve AppBlips. On that page you choose the most Pollen it may spend and how many days the sign-in lasts.',
+        'Back in AppBlips, the page shows your account name. Now turn on the Enable Pollinations switch.',
+        'When you ask for generated images in a Responsive Website or a Mobile & Web App, AppBlips makes them with your account and puts their web addresses in your project. When you publish, AppBlips copies them to your Surge site so they stay online with it.',
         'For AI features in your sites, such as a chatbot, choose who pays under “AI features in your sites”. Safer: each visitor connects their own Pollinations account with a “Connect Pollinations” button and uses their own Pollen. Or: your own site key pays, so visitors need no account, but the key is in your sites’ code. The AI builds the features to match your choice.',
       ],
       notes: [
         'Each image is paid from your Pollen. Most image models cost a small fraction of one Pollen per image. The AI only uses Pollinations when you ask for generated images or AI features.',
-        'Your sign-in stays inside AI Code Zero and is never written into your projects. It only pays for the images AI Code Zero makes for you.',
+        'Your sign-in stays inside AppBlips and is never written into your projects. It only pays for the images AppBlips makes for you.',
         'Pollinations deletes a stored image when nobody has viewed it for 30 days. Published and exported sites keep their own copy, but in a project you haven’t opened for a month an image can disappear. Ask the AI to make it again if that happens.',
-        'A site key is different: if you choose it, it has to be in your sites so visitors’ browsers can use it. AI Code Zero scrambles it so it isn’t in plain sight, but this is not foolproof: anyone with a little know-how can find it and spend it. Only use a key made for this, with a small Pollen budget.',
+        'A site key is different: if you choose it, it has to be in your sites so visitors’ browsers can use it. AppBlips scrambles it so it isn’t in plain sight, but this is not foolproof: anyone with a little know-how can find it and spend it. Only use a key made for this, with a small Pollen budget.',
         'The sign-in ends after the number of days you chose, or when it has spent its Pollen limit. Pollinations then turns off; sign in again here and turn it back on. You can cancel it, or a site key, at any time on the Keys page at enter.pollinations.ai.',
         'Projects built before you connected don’t change on their own. Copy a prompt from this page into the builder chat to use Pollinations in one.',
         'The Browser Game studio and imported codebases don’t use it.',
@@ -529,7 +529,7 @@ export const CONNECTOR_DEFINITIONS = {
       ],
     },
   },
-  // Google Sheets: the user's own Sheet, with AI Code Zero's Apps Script deployed
+  // Google Sheets: the user's own Sheet, with AppBlips's Apps Script deployed
   // as a web app (lib/sheetsHelper.js). The key is the web app's URL, which
   // pages call anyway, so it is public like Web3Forms' key. It reaches pages
   // through the SheetDB helper at preview/export time, not the AI.
@@ -626,7 +626,7 @@ export const CONNECTOR_DEFINITIONS = {
   // and file storage with no key. Each visitor signs in to their own Puter
   // account and their free allowance pays, so nothing secret is ever in a
   // page; `keyless` connectors are connected as soon as they are on. The AI
-  // writes plain Puter.js calls; AI Code Zero adds the script to exports. Puter
+  // writes plain Puter.js calls; AppBlips adds the script to exports. Puter
   // can't run in the sandboxed preview, so there a stand-in asks the user to
   // test on the published site.
   puter: {
@@ -684,7 +684,7 @@ export const CONNECTOR_DEFINITIONS = {
     isValidKey: () => false,
     page: {
       enableDescription: 'Search Pixabay’s free photos here and on the My images page, and add the ones you pick to your project.',
-      keyHelp: 'Sign in to Pixabay, open its API documentation page and copy the key shown under “Parameters”. It stays inside AI Code Zero and is never written into your projects.',
+      keyHelp: 'Sign in to Pixabay, open its API documentation page and copy the key shown under “Parameters”. It stays inside AppBlips and is never written into your projects.',
       keyLinkLabel: 'Get your free key',
       connected: 'Search below, or use “Find free photos on Pixabay” on the My images page.',
       needsKey: 'Add your key to finish setting up.',
@@ -692,7 +692,7 @@ export const CONNECTOR_DEFINITIONS = {
     // No `prompts`: the AI never uses Pixabay itself, only the photos added to
     // My images, whose page has the prompts for them.
     about: {
-      what: 'Pixabay is a library of millions of free photos. With your own free Pixabay key, you can search it from inside AI Code Zero and add the photos you like to a project’s My images, so the AI builds with them.',
+      what: 'Pixabay is a library of millions of free photos. With your own free Pixabay key, you can search it from inside AppBlips and add the photos you like to a project’s My images, so the AI builds with them.',
       steps: [
         'Create a free account at pixabay.com, or sign in.',
         'Open pixabay.com/api/docs. Your API key is shown in the “Parameters” section, next to “key”. Copy it.',
@@ -702,7 +702,7 @@ export const CONNECTOR_DEFINITIONS = {
       ],
       notes: [
         'Pixabay photos are free to use, also commercially, under the Pixabay Content License. Crediting the photographer isn’t required, but it is appreciated. Each photo’s note in My images says who took it.',
-        'Your key stays inside AI Code Zero and is never written into your projects. Only your search words and the photos you add travel between AI Code Zero and Pixabay.',
+        'Your key stays inside AppBlips and is never written into your projects. Only your search words and the photos you add travel between AppBlips and Pixabay.',
         'Photos are downloaded into the project like images you upload yourself, so they keep working after you export or publish.',
         'Searches are remembered for a day, as Pixabay asks, and Pixabay limits how many searches a key can make each minute.',
         'Imported codebases don’t use it, since they don’t have My images.',
@@ -726,7 +726,7 @@ export const CONNECTOR_DEFINITIONS = {
     isValidKey: () => false,
     page: {
       enableDescription: 'The AI can search the web while it builds and edits your projects, using your Tavily key.',
-      keyHelp: 'Sign in to Tavily and copy the API key shown on your dashboard (it starts with tvly-). It stays inside AI Code Zero and is never written into your projects.',
+      keyHelp: 'Sign in to Tavily and copy the API key shown on your dashboard (it starts with tvly-). It stays inside AppBlips and is never written into your projects.',
       keyLinkLabel: 'Get your free key',
       connected: 'The AI will search the web when a request needs real or up-to-date facts.',
       needsKey: 'Add your key to finish setting up.',
@@ -747,7 +747,7 @@ export const CONNECTOR_DEFINITIONS = {
       ],
       notes: [
         'Each search uses one Tavily credit. Tavily’s free plan includes 1,000 credits a month. The AI makes at most 5 searches for each request, and none when it doesn’t need to.',
-        'Your key stays inside AI Code Zero and is never written into your projects. Only the AI’s search words go to Tavily, never your project’s code.',
+        'Your key stays inside AppBlips and is never written into your projects. Only the AI’s search words go to Tavily, never your project’s code.',
         'Search results come from the open web and can be wrong or out of date. Check important facts, like prices and opening hours, before you publish.',
         'It works in every studio, including imported codebases.',
         'Tavily is a separate service with its own terms and limits.',
@@ -779,7 +779,7 @@ export const CONNECTOR_DEFINITIONS = {
         'In Edit Mode, you can also right-click the page and choose Add AI image, or right-click an image and choose Replace with AI image. The image is saved to My images too, and Undo reverts the change.',
       ],
       notes: [
-        'Each image is billed by the provider to your own account, at that provider’s prices. AI Code Zero doesn’t charge for it.',
+        'Each image is billed by the provider to your own account, at that provider’s prices. AppBlips doesn’t charge for it.',
         'Your keys are encrypted: with your system keychain on desktop, the Android Keystore on Android, and in the browser version with a key the browser won’t export. They go only to the provider they belong to, and are never written into your projects.',
         'OpenAI only makes images for verified organizations. Verify yours in the OpenAI dashboard if it says so.',
         'The AI that builds your projects doesn’t make images itself. Add them here, then ask it to use them by name.',
@@ -813,13 +813,13 @@ export const CONNECTOR_DEFINITIONS = {
         'Turn on SEO and open a project.',
         'Answer the questions, two or three at a time: what your site is called and does, who it is for, the phrases people might search for, and how it should look when shared.',
         'Press Save. The AI is told your answers once, with your next request (or right away if you choose), and adds titles, descriptions, sharing tags, headings, image descriptions and structured data to your pages.',
-        'When you export or publish, AI Code Zero also adds a sitemap.xml and robots.txt file for you, if you gave a website address.',
+        'When you export or publish, AppBlips also adds a sitemap.xml and robots.txt file for you, if you gave a website address.',
       ],
       notes: [
         'Your answers are saved with the project, not with your other settings. Each project has its own.',
         'The AI only hears about your answers after you save them for the first time or change them, so ordinary requests aren’t slowed down or made more expensive by them.',
         'Nothing goes to a third party. Your answers go only to the AI provider you already use for building.',
-        'If you type your website address, AI Code Zero asks before it reads the site. Only if you say yes does it visit that one page, once, and keep its title, description and headings with your answers. You can say no, or forget what it read.',
+        'If you type your website address, AppBlips asks before it reads the site. Only if you say yes does it visit that one page, once, and keep its title, description and headings with your answers. You can say no, or forget what it read.',
         'Good SEO helps search engines find and describe your site, but nobody can promise a ranking.',
         'Imported codebases don’t use it.',
       ],

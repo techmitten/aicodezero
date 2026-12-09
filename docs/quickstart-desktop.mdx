@@ -1,7 +1,7 @@
 ---
 title: "Install the desktop app"
 sidebarTitle: "Desktop App"
-description: "Install AI Code Zero on Windows or Linux, set it up, and learn where your projects are saved and how to back them up. Mac users can use Pinokio."
+description: "Install AppBlips on Windows or Linux, set it up, and learn where your projects are saved and how to back them up. Mac users can use Pinokio."
 ---
 
 The desktop app saves each project as a folder on your computer and keeps your API key in your computer's keychain. There's no account to create.
@@ -10,9 +10,9 @@ The desktop app saves each project as a folder on your computer and keeps your A
 
 ### Windows
 
-1. Open [AI Code Zero in the Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k).
+1. Open [AppBlips in the Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k).
 2. Click **Get** (or **Install**).
-3. Open AI Code Zero from the Start menu.
+3. Open AppBlips from the Start menu.
 
 You can also download `AICodeZero-Windows-Installer.exe` from the [latest release](https://github.com/TechMitten/aicodezero/releases/latest). It's Microsoft's small installer, and it installs the same Store version.
 
@@ -20,21 +20,21 @@ You can also download `AICodeZero-Windows-Installer.exe` from the [latest releas
 
 Pick one:
 
-- **Ubuntu App Center (snap).** Search for AI Code Zero, or run `sudo snap install aicodezero --stable`.
+- **Ubuntu App Center (snap).** Search for AppBlips, or run `sudo snap install aicodezero --stable`.
 - **`.deb`** for Ubuntu, Debian, Linux Mint and similar. Download it from the [latest release](https://github.com/TechMitten/aicodezero/releases/latest), then run `sudo apt install ./AICodeZero-*.deb` in the download folder.
 - **AppImage** for other systems. Download it from the same page, run `chmod +x AICodeZero-*.AppImage`, then start it with `./AICodeZero-*.AppImage`.
 
 ### macOS
 
-There's no Mac desktop installer. The easiest way to run your own local copy is [Pinokio](https://pinokio.co), a free app that installs and runs AI Code Zero in a few clicks:
+There's no Mac desktop installer. The easiest way to run your own local copy is [Pinokio](https://pinokio.co), a free app that installs and runs AppBlips in a few clicks:
 
 1. Install Pinokio from [pinokio.co](https://pinokio.co).
-2. Open the [AI Code Zero page in Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio) and click **Download**.
+2. Open the [AppBlips page in Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio) and click **Download**.
 3. Click **Install**, then **Start**, then **Open Web UI** (or **Open in Browser**).
 
 This runs the browser version locally, so your projects and key stay in the browser you open it in. See the full [Pinokio guide](/quickstart-pinokio) for updating, backups and troubleshooting, or [run from source](/quickstart-source).
 
-## Set up AI Code Zero
+## Set up AppBlips
 
 The first launch asks a few questions and takes about a minute.
 
@@ -64,11 +64,11 @@ The first launch asks a few questions and takes about a minute.
 
 To change your name, avatar or folder later, open **Settings → Workspace** and click **Replay** next to **Replay onboarding**. Your projects and AI setup are kept.
 
-Your key is encrypted by your computer's keychain and never goes into your projects. On Linux without a keychain, the protection is weak. AI Code Zero warns you and suggests installing one such as GNOME Keyring or KWallet.
+Your key is encrypted by your computer's keychain and never goes into your projects. On Linux without a keychain, the protection is weak. AppBlips warns you and suggests installing one such as GNOME Keyring or KWallet.
 
 ## Build your first project
 
-1. AI Code Zero opens in **Smart studio (auto-pick)**, which picks App, Website or Game from your prompt — or click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box to choose yourself.
+1. AppBlips opens in **Smart studio (auto-pick)**, which picks App, Website or Game from your prompt — or click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box to choose yourself.
 2. Describe what you want, for example "a habit tracker with a checkbox for each day".
 3. Press Enter.
 
@@ -82,11 +82,9 @@ Each project is a folder:
 - **Linux:** `~/.config/appblips/Projects`
 - **Snap:** `~/snap/aicodezero/common/Projects` for new installs. Existing projects stay where they were.
 
-These folders still use the app's former name, AppBlips, so existing projects stay where they are.
+To open the folder, go to **Settings → Data**, find **Projects folder** and click **Open**. Click **Change…** to move it somewhere else. AppBlips offers to move your existing projects.
 
-To open the folder, go to **Settings → Data**, find **Projects folder** and click **Open**. Click **Change…** to move it somewhere else. AI Code Zero offers to move your existing projects.
-
-Each folder holds the whole project, including versions and chat, plus a `site` folder with plain `.html` copies of the pages. You can share those files, but editing them doesn't change the project in AI Code Zero. Deleting a project moves its folder to your trash.
+Each folder holds the whole project, including versions and chat, plus a `site` folder with plain `.html` copies of the pages. You can share those files, but editing them doesn't change the project in AppBlips. Deleting a project moves its folder to your trash.
 
 <Warning>
   Uninstalling the Microsoft Store version can delete the default projects folder. Back up first, or pick your own folder with **Change…**.
@@ -105,6 +103,6 @@ Imported React + Vite sites aren't in the backup. Download each as a `.zip` inst
 Updates never touch your projects or settings. To check now, open **Settings → Workspace** and click **Check now** next to **Check for updates**. The switch beside it turns automatic checks off. Checks contact GitHub, which sees your IP address.
 
 - **Microsoft Store:** the Store updates the app. The notice has an **Open Microsoft Store** button.
-- **Snap:** App Center updates it. The notice has an **Open App Center** button. Close AI Code Zero before updating.
+- **Snap:** App Center updates it. The notice has an **Open App Center** button. Close AppBlips before updating.
 - **AppImage:** new versions download in the background. Click **Restart to update** when it appears, or **Later** to install when you next close the app.
-- **`.deb`:** AI Code Zero tells you when a version is out and shows a command to copy. It looks like `sudo apt install ~/Downloads/AI Code Zero-<version>.deb`, after you download the file.
+- **`.deb`:** AppBlips tells you when a version is out and shows a command to copy. It looks like `sudo apt install ~/Downloads/AppBlips-<version>.deb`, after you download the file.

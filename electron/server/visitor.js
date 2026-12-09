@@ -6,7 +6,7 @@
 // right end of the list is trustworthy and the left end is whatever the
 // visitor wrote. Walking from the right past private addresses (the hosting
 // platform's internal hops) gives the address that reached the platform. When
-// that is Cloudflare (web.aicodezero.com is proxied by it), the entry Cloudflare
+// that is Cloudflare (web.appblips.com is proxied by it), the entry Cloudflare
 // added just before it is the visitor.
 
 const v4ToInt = (ip) => {

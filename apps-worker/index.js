@@ -1,18 +1,18 @@
 // The App Store's apps, on Cloudflare Workers (wrangler.apps.jsonc): every
 // approved app on its own origin, installable as a PWA.
 //
-//   https://apps.aicodezero.com/catalog.json         the published catalog
-//   https://apps.aicodezero.com/media/<slug>/<file>  icons and screenshots
-//   https://<slug>.apps.aicodezero.com/...            the app itself
+//   https://apps.appblips.com/catalog.json         the published catalog
+//   https://apps.appblips.com/media/<slug>/<file>  icons and screenshots
+//   https://<slug>.apps.appblips.com/...            the app itself
 //
-// Apps are generated code, so they never run on web.aicodezero.com (whose
+// Apps are generated code, so they never run on web.appblips.com (whose
 // storage holds visitors' keys), and each has its own subdomain, so one app
 // can't read another's saved data. The files come from store/dist, built by
 // scripts/buildStore.js from store/apps and the approved entries of
 // store/catalog.json; this Worker adds the manifest, the service worker and
 // the install button (pwa.js).
 //
-//   https://preview.aicodezero.com/p/<id>           a draft made through the
+//   https://preview.appblips.com/p/<id>           a draft made through the
 //                                                     connector for Claude
 //
 // Drafts (electron/server/mcpDrafts.js) come from the D1 database the
@@ -27,10 +27,10 @@ import { ICON_FILES, SCREENSHOT_RE, SLUG_RE } from '../src/lib/store/catalog.js'
 import { DRAFT_ID_RE, PREVIEW_CSP, createD1DraftStore, editorUrl, renderDraftPreview } from '../electron/server/mcpDrafts.js';
 import { MANIFEST_PATH, SW_PATH, injectPwa, manifestFor, serviceWorkerFor } from './pwa.js';
 
-const DEFAULT_DOMAIN = 'apps.aicodezero.com';
-const HOME = 'https://www.aicodezero.com/';
-const DEFAULT_DRAFTS_HOST = 'preview.aicodezero.com';
-const DEFAULT_EDITOR_ORIGIN = 'https://web.aicodezero.com';
+const DEFAULT_DOMAIN = 'apps.appblips.com';
+const HOME = 'https://www.appblips.com/';
+const DEFAULT_DRAFTS_HOST = 'preview.appblips.com';
+const DEFAULT_EDITOR_ORIGIN = 'https://web.appblips.com';
 
 const BASE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -160,7 +160,7 @@ export default {
       if (slug === null) return text(404, 'Not found');
       if (slug === '') return await serveCatalogHost(request, env, url);
       const entry = (await loadCatalog(env)).get(slug);
-      if (!entry) return text(404, 'This app isn’t in the AI Code Zero App Store.');
+      if (!entry) return text(404, 'This app isn’t in the AppBlips App Store.');
       return await serveApp(request, env, url, entry);
     } catch (err) {
       console.error('[apps] request failed:', url.hostname, url.pathname, err);

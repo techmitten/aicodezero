@@ -37,7 +37,7 @@ const replying = (status, json) => async (url, init) => {
   const { url, body } = calls[0];
   assert.equal(url, WEB3FORMS_URL);
   assert.equal(body.access_key, KEY);
-  assert.equal(body.subject, 'AI Code Zero: AI image report (Violent or graphic)');
+  assert.equal(body.subject, 'AppBlips: AI image report (Violent or graphic)');
   assert.equal(body.reason, 'Violent or graphic');
   assert.equal(body.details, 'gore');
   assert.equal(body.image_base64, JPEG);

@@ -28,7 +28,7 @@ export const parseSkillCommand = (prompt) => {
 };
 
 // The prompt without its skill command, for the chat history the AI sees
-// later: the command was for AI Code Zero, the rest is what the user asked.
+// later: the command was for AppBlips, the rest is what the user asked.
 export const stripSkillCommand = (prompt) => {
   const call = parseSkillCommand(prompt);
   return call ? call.request : prompt;

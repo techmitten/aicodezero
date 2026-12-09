@@ -46,7 +46,7 @@ const dedent = (code) => {
 
 const README = (title) => `# ${title}
 
-Made with AI Code Zero. This is a React project built with Vite.
+Made with AppBlips. This is a React project built with Vite.
 
 ## Run it
 

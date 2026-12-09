@@ -1,4 +1,4 @@
--- Drafts made through the AI Code Zero connector for Claude
+-- Drafts made through the AppBlips connector for Claude
 -- (electron/server/mcpApi.js, mcpDrafts.js). No accounts: id is an
 -- unguessable link and edit_key_hash the SHA-256 of the key that changes the
 -- draft. Times are milliseconds since 1970. Expired rows are deleted the next

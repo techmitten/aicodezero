@@ -7,7 +7,7 @@ import { REACT_BITS_LICENSE } from '../lib/reactBitsLicense';
 import { PUTER_LICENSE } from '../lib/puterLicense';
 import { POLLINATIONS_LICENSE } from '../lib/pollinationsLicense';
 
-// Settings → About → Licenses: AI Code Zero's own license and credits for the open
+// Settings → About → Licenses: AppBlips's own license and credits for the open
 // source code it ships. The package list is generated from what each build
 // actually bundles (scripts/licenses.js) and loaded only when About opens, since
 // the full license texts are tens of kilobytes.
@@ -21,7 +21,7 @@ const FONTS = [
   { name: 'IBM Plex Mono', author: 'IBM', href: 'https://fonts.google.com/specimen/IBM+Plex+Mono' },
 ];
 
-// Not an npm package, so scripts/licenses.js can't see it: AI Code Zero's own UI
+// Not an npm package, so scripts/licenses.js can't see it: AppBlips's own UI
 // uses a few React Bits components (components/reactbits/), so it's credited
 // here by hand.
 const REACT_BITS = {
@@ -120,7 +120,7 @@ export default function LicensesSettings() {
           this row only offers the license text itself. */}
       <SettingRow
         id="licenses-aicodezero"
-        title="AI Code Zero"
+        title="AppBlips"
         headingLevel={4}
         details={data && (
           <details className="group">
@@ -136,7 +136,7 @@ export default function LicensesSettings() {
       <div className="py-4">
         <h4 className="text-sm font-semibold text-slate-900">Open source packages</h4>
         <p className="mt-0.5 text-xs leading-snug text-slate-600">
-          AI Code Zero is built with {data ? `these ${data.packages.length}` : 'these'} open source projects. Thank you to everyone who makes them. Click one to read its license.
+          AppBlips is built with {data ? `these ${data.packages.length}` : 'these'} open source projects. Thank you to everyone who makes them. Click one to read its license.
         </p>
         {failed && <p role="alert" className="mt-3 text-xs text-red-600">The license list couldn&rsquo;t be loaded.</p>}
         {!data && !failed && <p className="mt-3 text-xs text-slate-500">Loading&hellip;</p>}
@@ -172,7 +172,7 @@ export default function LicensesSettings() {
             <div className="py-2.5">
               <p className="text-sm font-semibold text-slate-900">Chromium</p>
               <p className="mt-0.5 text-xs leading-snug text-slate-600">
-                The desktop app runs on Electron, which includes Chromium and the open source projects it uses. Their licenses come with the app, in the file LICENSES.chromium.html in the AI Code Zero install folder.
+                The desktop app runs on Electron, which includes Chromium and the open source projects it uses. Their licenses come with the app, in the file LICENSES.chromium.html in the AppBlips install folder.
               </p>
             </div>
           )}

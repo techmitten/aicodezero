@@ -150,8 +150,8 @@ function ProviderSelect({ options, value, onChange, invalid }) {
 function NeedKeyModal({ providerLabel, onClose }) {
   // No label = no provider chosen yet.
   const copy = providerLabel
-    ? { title: 'Add your API key first', text: `AI Code Zero gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
-    : { title: 'Choose a provider first', text: 'AI Code Zero gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
+    ? { title: 'Add your API key first', text: `AppBlips gets the list of models from ${providerLabel}, so it needs your ${providerLabel} API key before you can choose one. Paste your key in the API key box, then pick a model.`, action: 'Add my key' }
+    : { title: 'Choose a provider first', text: 'AppBlips gets the list of models from your AI provider, so choose a provider and paste its API key before you pick a model.', action: 'Choose a provider' };
   return createPortal(
     <Modal
       zIndex={1200}
@@ -299,7 +299,7 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
 // are hosted online and aren't affected.
 function StoragePanel({ formRef, onSubmit }) {
   const points = [
-    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside AI Code Zero on this device, not as files on your computer, and not on AI Code Zero’s servers.' },
+    { icon: HardDrive, title: 'Kept in the app', text: 'Your projects are stored inside AppBlips on this device, not as files on your computer, and not on AppBlips’s servers.' },
     { icon: Trash2, title: 'Clearing browser data deletes them', text: 'Clearing your cache, cookies, or site data, using a private window, or switching browsers or devices will remove your projects.' },
     { icon: Globe, title: 'Published sites stay online', text: 'Anything you publish is hosted online, so clearing your browser won’t take it down.' },
     { icon: Download, title: 'Keep a backup', text: 'Use Settings → Data → Export all projects to save a backup file you can import later.' },
@@ -315,7 +315,7 @@ function StoragePanel({ formRef, onSubmit }) {
         ))}
       </ul>
       <p className="onboarding-key-help">
-        AI Code Zero is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
+        AppBlips is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
       </p>
     </form>
   );
@@ -351,7 +351,7 @@ function handleOnboardingModalKeys(event, onEscape) {
 
 // Browser version only, after the theme: the optional Google Drive backup,
 // through Google's own sign-in popup (lib/googleDrive). There is no
-// AI Code Zero account.
+// AppBlips account.
 //
 // Continue without Drive: what that costs, with one more chance to connect.
 // Portaled like NeedKeyModal.
@@ -479,7 +479,7 @@ function DrivePanel({ onSubmit, onDone, onBack, skipWarning, stepLabel }) {
         {driveConnected ? 'Google Drive is connected' : 'Back up projects to Google Drive'}
       </h2>
       <p id="onboarding-drive-description">
-        Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.
+        Save projects in a private “AppBlips” folder in your Google Drive. AppBlips can access only the files it creates.
       </p>
       {driveConnected && (
         <p className="onboarding-account-note is-success" role="status">
@@ -664,8 +664,8 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
           <li><Sparkles size={13} aria-hidden="true" /> Export &amp; own your code</li>
         </ul>
         <span className="welcome-foot-dot" aria-hidden="true" />
-        <a className="welcome-more-link" href="https://aicodezero.com" target="_blank" rel="noopener noreferrer">
-          aicodezero.com <ArrowUpRight size={13} aria-hidden="true" />
+        <a className="welcome-more-link" href="https://appblips.com" target="_blank" rel="noopener noreferrer">
+          appblips.com <ArrowUpRight size={13} aria-hidden="true" />
         </a>
       </div>
     </form>
@@ -676,7 +676,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
 // Privacy Policy, agreed to with the "I agree" button before continuing.
 function TermsPanel({ formRef, onSubmit }) {
   const documents = [
-    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using AI Code Zero and the projects you build with it.' },
+    { icon: FileText, title: 'Terms of Service', href: TERMS_URL, text: 'The rules for using AppBlips and the projects you build with it.' },
     { icon: ShieldCheck, title: 'Privacy Policy', href: PRIVACY_URL, text: 'What information is collected, how it is used, and the choices you have.' },
   ];
   return (
@@ -1005,7 +1005,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
 
   const isWelcome = step === 'welcome';
   const [welcomePillar, setWelcomePillar] = useState(0);
-  const welcomeTheme = WELCOME_PILLARS[welcomePillar] || WELCOME_PILLARS[0];
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
   const isProfile = step === 'profile';
@@ -1058,7 +1057,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main
         className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}
-        style={isWelcome ? { '--intro-dawn': welcomeTheme.accent } : undefined}
         inert={isDriveModal}
       >
         {isWelcome && (
@@ -1086,8 +1084,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         )}
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
-            <img src="/aicodezero-logo-dark.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-dark" />
-            <img src="/aicodezero-logo-light.svg" alt="AI Code Zero" width={1756} height={271} className="onboarding-wordmark-light" />
+            <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
+            <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>
           <div className="onboarding-topbar-actions">
             {onExit ? (
@@ -1147,8 +1145,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             )}
             {isTerms ? (
               <p>{termsOnly
-                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AI Code Zero.'
-                : 'Please review how AI Code Zero works and how your data is handled before you continue.'}</p>
+                ? 'Please review the latest Terms of Service and Privacy Policy before you continue using AppBlips.'
+                : 'Please review how AppBlips works and how your data is handled before you continue.'}</p>
             ) : showsTheme ? (
               <p>Pick the look you like. You can switch any time with the sun and moon button.</p>
             ) : isProfile ? (
@@ -1156,7 +1154,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 ? 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat. Then choose where your projects are saved. You can change these later by replaying onboarding in Settings.'
                 : 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat.'}</p>
             ) : isStorage ? (
-              <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
+              <p>Before you start, here is how saving works in the web version of AppBlips.</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}

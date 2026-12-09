@@ -2,7 +2,7 @@
 // encrypted in this browser. The keys are sealed with AES-GCM (256-bit, a
 // fresh random 12-byte IV for every write) under a WebCrypto key that is
 // created non-extractable and kept in IndexedDB: page scripts can use it to
-// decrypt, but nothing (not even AI Code Zero) can read its raw bytes, so a copy
+// decrypt, but nothing (not even AppBlips) can read its raw bytes, so a copy
 // of localStorage, a synced profile or a backup holds no readable key.
 // Ciphertext and IVs live in localStorage.
 //
@@ -14,7 +14,7 @@
 // { describe, keyFor, save, clear, setDefault }.
 
 const PROVIDERS = ['gemini', 'openai', 'openrouter'];
-// legacy AppBlips id: kept so saved image keys survive the AI Code Zero rename.
+// fixed AppBlips id: kept so saved image keys survive any rename.
 const STORAGE_KEY = 'appblips-image-keys';
 const DB_NAME = 'appblips-keys';
 const DB_STORE = 'keys';

@@ -1,9 +1,9 @@
 // Galaxy from React Bits (https://reactbits.dev/backgrounds/galaxy),
 // JavaScript + CSS variant. Copyright (c) 2026 David Haz, MIT + Commons Clause
-// (full text in Settings → About → Licenses). Used here as part of AI Code Zero's
+// (full text in Settings → About → Licenses). Used here as part of AppBlips's
 // own UI, which the licence allows; it must not be offered on its own.
 // Kept as close to upstream as possible so it can be refreshed by pasting;
-// AI Code Zero-specific settings live where it is used (DesktopOnboarding.jsx and
+// AppBlips-specific settings live where it is used (DesktopOnboarding.jsx and
 // desktop-onboarding.css), not here.
 
 import { useEffect, useRef } from 'react';

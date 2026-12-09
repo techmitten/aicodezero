@@ -2,7 +2,7 @@
 //
 // Votes are one shared set, kept in the hosted Worker's D1 database
 // (worker/migrations/0004_store_votes.sql). Only the Worker behind
-// web.aicodezero.com answers them (createStoreApi). The desktop app, the
+// web.appblips.com answers them (createStoreApi). The desktop app, the
 // Android app and self-hosted servers forward every request there
 // (createAppStoreApi), like content checks (moderationApi.js).
 //
@@ -115,9 +115,9 @@ export function createStoreApi({ slugs } = {}) {
   };
 }
 
-// AI Code Zero's own apps and self-hosted servers have no votes database:
+// AppBlips's own apps and self-hosted servers have no votes database:
 // every request goes to the hosted server, so everyone sees the same votes.
-export const DEFAULT_STORE_URL = 'https://web.aicodezero.com';
+export const DEFAULT_STORE_URL = 'https://web.appblips.com';
 const FORWARD_TIMEOUT_MS = 20_000;
 
 export function createAppStoreApi({ fetch: fetchImpl = globalThis.fetch, base = DEFAULT_STORE_URL } = {}) {

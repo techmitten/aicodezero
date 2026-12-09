@@ -40,7 +40,7 @@ async function call(path, body, { signal = null } = {}) {
     });
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
-    return { error: 'Couldn’t reach AI Code Zero’s web search. Try again.' };
+    return { error: 'Couldn’t reach AppBlips’s web search. Try again.' };
   }
   try {
     const answer = await response.json();

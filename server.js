@@ -1,4 +1,4 @@
-// Runs AI Code Zero in a browser instead of the desktop app: serves the built
+// Runs AppBlips in a browser instead of the desktop app: serves the built
 // client (dist/) and answers POST /api/chat with the same handler the desktop
 // app uses. Started by `npm start` (from source) and by the Docker image.
 //
@@ -33,6 +33,7 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
+import { handleGoogleTokenApi } from './electron/server/googleTokenApi.js';
 import { createRemixApi } from './electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createAppStoreApi } from './electron/server/storeApi.js';
@@ -60,10 +61,10 @@ const withKeys = createBrowserKeys();
 // The built-in photo library, with this server's Unsplash key (unsplashApi.js).
 const handleUnsplashApi = createUnsplashApi();
 // Content checks with this server's own OPENAI_MODERATION_API_KEY, never
-// AI Code Zero's hosted check. The key is optional: without one nothing is
+// AppBlips's hosted check. The key is optional: without one nothing is
 // checked (moderationApi.js).
 const handleModerationApi = createSelfHostedModerationApi();
-// App Store votes are one shared set, kept by AI Code Zero's hosted server:
+// App Store votes are one shared set, kept by AppBlips's hosted server:
 // this server only passes them on (storeApi.js), so to the hosted server
 // every visitor here votes from this server's address.
 const handleStoreApi = createAppStoreApi();
@@ -128,7 +129,7 @@ async function serveStatic(req, res) {
 
 const server = createServer((req, res) => {
   if (!hostAllowed(req.headers.host || '')) {
-    sendText(res, 403, `This address isn't allowed. To open AI Code Zero at ${req.headers.host || 'this address'}, add it to AICODEZERO_ALLOWED_HOSTS and restart.`);
+    sendText(res, 403, `This address isn't allowed. To open AppBlips at ${req.headers.host || 'this address'}, add it to AICODEZERO_ALLOWED_HOSTS and restart.`);
     return;
   }
 
@@ -239,6 +240,15 @@ const server = createServer((req, res) => {
     return;
   }
 
+  // Google Drive sync's sign-in refresh (needs GOOGLE_CLIENT_SECRET).
+  if (req.url === '/api/google/token') {
+    toFetchRequest(req, res)
+      .then((request) => handleGoogleTokenApi(request, process.env))
+      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
+      .catch(fail);
+    return;
+  }
+
   if (req.url === '/api/seo/scan') {
     toFetchRequest(req, res)
       .then((request) => handleSeoScanApi(request, process.env, { lookup: resolveAddresses }))
@@ -263,13 +273,13 @@ const server = createServer((req, res) => {
 });
 
 if (!existsSync(INDEX_FILE)) {
-  console.error('AI Code Zero isn\'t built yet: dist/index.html is missing. Run `npm start` (it builds first), or `npm run build` and then `node server.js`.');
+  console.error('AppBlips isn\'t built yet: dist/index.html is missing. Run `npm start` (it builds first), or `npm run build` and then `node server.js`.');
   process.exit(1);
 }
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`Port ${PORT} is already in use. Stop whatever is using it, or start AI Code Zero on another port with PORT=3001.`);
+    console.error(`Port ${PORT} is already in use. Stop whatever is using it, or start AppBlips on another port with PORT=3001.`);
   } else {
     console.error('[server]', err.message);
   }
@@ -280,5 +290,5 @@ server.listen(PORT, HOST, () => {
   // Inside Docker, HOST is 0.0.0.0 but the address to open is the published
   // one; localhost is right for the default compose file.
   const shown = HOST === '0.0.0.0' || HOST === '::' || HOST === '127.0.0.1' ? 'localhost' : HOST;
-  console.log(`AI Code Zero is running. Open http://${shown}:${process.env.AICODEZERO_PUBLIC_PORT || PORT} in your browser.`);
+  console.log(`AppBlips is running. Open http://${shown}:${process.env.AICODEZERO_PUBLIC_PORT || PORT} in your browser.`);
 });

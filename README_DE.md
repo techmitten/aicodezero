@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — Text-zu-App- und Website-Generator" width="440" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-framed-dark.png" />
+    <img src=".github/readme/logo-framed-light.png" alt="AppBlips — Text-zu-App- und Website-Generator" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -18,7 +21,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Für Windows herunterladen" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Für Ubuntu herunterladen" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
-  <a href="https://web.aicodezero.com/"><img alt="Im Browser ausprobieren" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://web.appblips.com/"><img alt="Im Browser ausprobieren" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/aicodezero"><img alt="Im Snap Store holen" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Auf Pinokio herunterladen" src=".github/readme/pinokio.png" height="48"></a>
 </p>
@@ -30,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-Mit **AI Code Zero** kann jeder funktionsfähige Apps, Websites und 3D-Spiele aus Beschreibungen in natürlicher Sprache erstellen – ganz ohne Programmierkenntnisse, aber mit vollem Zugriff auf den Quellcode, wann immer du ihn brauchst.
+Mit **AppBlips** kann jeder funktionsfähige Apps, Websites und 3D-Spiele aus Beschreibungen in natürlicher Sprache erstellen – ganz ohne Programmierkenntnisse, aber mit vollem Zugriff auf den Quellcode, wann immer du ihn brauchst.
 
 Führe es lokal mit deinem eigenen API-Schlüssel aus (Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter). Es gibt keinen Vendor-Lock-in: Der generierte Code gehört immer dir.
 
 ## Live-Demo
 
-Probiere AI Code Zero direkt in deinem Browser unter **[web.aicodezero.com](https://web.aicodezero.com/)** aus.
+Probiere AppBlips direkt in deinem Browser unter **[web.appblips.com](https://web.appblips.com/)** aus.
 
 Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speichern und ein verschlüsselter Schlüsselspeicher über den OS-Schlüsselbund) lade oben die Desktop-App herunter oder starte deine eigene Instanz mit `npm start` oder Docker.
 
@@ -59,7 +62,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 
 ### Agent
 - **Ein Assistent mit eigenem Computer** — Wähle auf der Startseite **Agent**, um mit einem Assistenten zu chatten, der auf einem privaten Linux-Computer Code ausführt, Pakete installiert und mit Dateien arbeitet. Was er erstellt, lädst du im Dateien-Bereich herunter.
-- **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.aicodezero.com/features/agent).
+- **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Veröffentlichung
 - **Flexibler Export** — Lade jedes Projekt als eigenständige Einzeldatei-HTML herunter oder exportiere App-Studio-Projekte als vollständige React-+-Vite-Codebasis.
@@ -74,7 +77,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ### 1. Desktop-App (Windows, Linux, macOS)
 - **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/aicodezero/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
 - **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** herunter.
-- **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[AI Code Zero Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.aicodezero.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
+- **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[AppBlips Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.appblips.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
 
 > **Erster Start:** Wähle einen Ordner für deine Projekte aus und gib anschließend einen API-Schlüssel ein (verschlüsselt über den Schlüsselbund deines Betriebssystems).
 
@@ -123,9 +126,9 @@ scripts/             # Build-Skripte, einschließlich des Herunterladens des Whi
 
 ```
 
-## AI Code Zero unterstützen
+## AppBlips unterstützen
 
-Wenn dir AI Code Zero gefällt, hilft ein Upvote auf Product Hunt oder ein Stern auf GitHub dabei, dass noch mehr Menschen das Projekt entdecken – und ein Trinkgeld auf Ko-fi unterstützt die Weiterentwicklung.
+Wenn dir AppBlips gefällt, hilft ein Upvote auf Product Hunt oder ein Stern auf GitHub dabei, dass noch mehr Menschen das Projekt entdecken – und ein Trinkgeld auf Ko-fi unterstützt die Weiterentwicklung.
 
 ## Lizenz
 

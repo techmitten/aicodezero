@@ -113,7 +113,7 @@ function SiteIconRow({ icon, onIcon, disabled }) {
             ? <p role="alert" className="mt-0.5 text-xs leading-snug text-red-600">{error}</p>
             : (
               <p className="mt-0.5 text-xs leading-snug text-slate-600">
-                Shown in browser tabs and bookmarks. Square works best. Without one, your site uses the AI Code Zero icon.
+                Shown in browser tabs and bookmarks. Square works best. Without one, your site uses the AppBlips icon.
               </p>
             )}
         </div>
@@ -195,11 +195,11 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
       <OptionRow
         id="opt-remix"
         icon={Sparkles}
-        title="Show “Remix on AI Code Zero” widget"
+        title="Show “Remix on AppBlips” widget"
         description={locked
           ? 'Password-protected sites don’t include the remix widget so your code stays encrypted.'
           : remix
-            ? 'Adds a “Remix on AI Code Zero” button so visitors can open a copy of your project. Your code is shared, but not your chat history.'
+            ? 'Adds a “Remix on AppBlips” button so visitors can open a copy of your project. Your code is shared, but not your chat history.'
             : 'No remix widget is added to your published site.'}
         checked={remix && !locked}
         onChange={onRemix}
@@ -245,7 +245,7 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
               </div>
             </div>
             <p id="site-password-help" className="text-xs leading-snug text-slate-600">
-              At least {MIN_GATE_PASSWORD_LENGTH} characters. A few random words work well. AI Code Zero doesn&rsquo;t save it, so keep it somewhere safe.
+              At least {MIN_GATE_PASSWORD_LENGTH} characters. A few random words work well. AppBlips doesn&rsquo;t save it, so keep it somewhere safe.
               {wasProtected && ' Type it again to update the site, or a new one to change it.'}
             </p>
           </div>
@@ -582,7 +582,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
         <form onSubmit={signIn} className="flex min-h-0 flex-col">
           <div className="p-6 space-y-4 overflow-y-auto text-sm text-slate-700">
             <p className="text-xs leading-snug text-slate-600">
-              AI Code Zero publishes with <a href="https://surge.sh" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Surge</a>,
+              AppBlips publishes with <a href="https://surge.sh" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Surge</a>,
               free hosting that gives your site its own web address with HTTPS.
               {creating
                 ? ' Type your email and choose a password for your free Surge account.'
@@ -645,7 +645,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
             )}
             {errorLine}
             <p className="text-xs leading-snug text-slate-600">
-              Your password goes to Surge once and isn&rsquo;t saved. AI Code Zero keeps only the sign-in Surge sends back, on this computer.
+              Your password goes to Surge once and isn&rsquo;t saved. AppBlips keeps only the sign-in Surge sends back, on this computer.
               By signing in you agree to <a href="https://surge.sh/terms" target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Surge&rsquo;s terms</a>.
             </p>
           </div>
@@ -726,7 +726,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
           <div className="p-6 space-y-3 text-sm text-slate-700">
             <p className="font-semibold text-slate-900">Unpublish {publishedHost}?</p>
             <p className="text-xs leading-snug text-slate-600">
-              The site goes offline right away and the link stops working. Your project stays in AI Code Zero, so you can publish it again later.
+              The site goes offline right away and the link stops working. Your project stays in AppBlips, so you can publish it again later.
               {publishedCustom
                 ? ' Your domain stays yours; you can also remove its DNS record for Surge.'
                 : ' Someone else could take this address in the meantime.'}
@@ -840,7 +840,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
               </SitePreview>
               <p id="surge-name-help" className="text-xs leading-snug text-slate-600">
                 {ownDomain
-                  ? 'A domain you’ve bought, like example.com or www.example.com. After publishing, AI Code Zero shows the one DNS record to add where you bought it.'
+                  ? 'A domain you’ve bought, like example.com or www.example.com. After publishing, AppBlips shows the one DNS record to add where you bought it.'
                   : 'Letters, numbers and dashes. If someone else already uses the name, pick another.'}
                 {published && ` This makes a second copy. ${publishedHost} stays online until you unpublish it.`}
               </p>

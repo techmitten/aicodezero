@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — Ġeneratur ta' Apps u Siti Web minn Test" width="440" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-framed-dark.png" />
+    <img src=".github/readme/logo-framed-light.png" alt="AppBlips — Ġeneratur ta' Apps u Siti Web minn Test" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -18,7 +21,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Niżżel għal Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
-  <a href="https://web.aicodezero.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://web.appblips.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/aicodezero"><img alt="Ikseb mis-Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
@@ -30,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AI Code Zero** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
+**AppBlips** jippermetti lil kulħadd jibni apps funzjonali, siti web u logħob 3D minn deskrizzjonijiet b'lingwaġġ naturali—mingħajr ħtieġa ta' kodifikazzjoni, u b'aċċess sħiħ għall-kodiċi kull meta tridu.
 
 Ħaddmu lokalment biċ-ċavetta tal-API tiegħek stess (Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter). M'hemm l-ebda dipendenza fuq fornitur wieħed (vendor lock-in): il-kodiċi ġġenerat jibqa' dejjem tiegħek.
 
 ## Demo Live
 
-Ipprova AI Code Zero fil-browser tiegħek fuq **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Ipprova AppBlips fil-browser tiegħek fuq **[web.appblips.com](https://web.appblips.com/)**.
 
 Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħażna kriptata taċ-ċwievet permezz tal-OS keychain), niżżel l-app tad-desktop hawn fuq jew ħaddem il-kopja tiegħek permezz ta' `npm start` jew Docker.
 
@@ -59,7 +62,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 
 ### Aġent
 - **Assistent bil-Kompjuter Tiegħu** — Agħżel **Agent** fil-paġna ewlenija biex titkellem ma' assistent li jħaddem kodiċi, jinstalla pakketti u jaħdem bil-fajls fuq kompjuter Linux privat. Niżżel dak li jagħmel mill-pannell tal-Fajls.
-- **Jaħdem bil-Pollen Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'Pollinations u l-Agent (it-tweġibiet, it-tfittxijiet fuq il-web u l-kompjuter) jaħdem bil-Pollen tiegħek stess. M'għandekx bżonn ċavetta tal-API. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 10 minuti bla użu. [Aktar informazzjoni](https://docs.aicodezero.com/features/agent).
+- **Jaħdem bil-Pollen Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'Pollinations u l-Agent (it-tweġibiet, it-tfittxijiet fuq il-web u l-kompjuter) jaħdem bil-Pollen tiegħek stess. M'għandekx bżonn ċavetta tal-API. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 10 minuti bla użu. [Aktar informazzjoni](https://docs.appblips.com/features/agent).
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
 - **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.
@@ -74,7 +77,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ### 1. App tad-Desktop (Windows, Linux, macOS)
 - **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
 - **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' AI Code Zero fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.aicodezero.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
+- **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' AppBlips fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.appblips.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
 
 > **L-ewwel darba li tħaddmu:** Agħżel folder għall-proġetti tiegħek, imbagħad daħħal ċavetta tal-API (kriptata permezz tal-keychain tas-sistema operattiva tiegħek).
 
@@ -123,9 +126,9 @@ scripts/             # Skripts tal-bini, inkluż it-tniżżil tal-mudell Whisper
 
 ```
 
-## Appoġġja lil AI Code Zero
+## Appoġġja lil AppBlips
 
-Jekk AI Code Zero huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
+Jekk AppBlips huwa utli għalik, upvote fuq Product Hunt jew stilla fuq GitHub jgħinu lil nies oħra jsibuh, u donazzjoni żgħira fuq Ko-fi tgħin biex l-iżvilupp ikompli għaddej.
 
 ## Liċenzja
 

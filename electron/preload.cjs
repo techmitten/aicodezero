@@ -1,4 +1,4 @@
-// Preload for the AI Code Zero window. CommonJS because sandboxed preloads cannot
+// Preload for the AppBlips window. CommonJS because sandboxed preloads cannot
 // be ES modules. Exposes window.aicodezeroDesktop only to the app's own page:
 // the blob: window Open in new tab creates inherits this preload, so the
 // protocol check keeps the API away from it (its generated code is sandboxed

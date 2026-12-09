@@ -1,6 +1,6 @@
 // Settings → Data → "Download all projects": every saved project's current
 // version as files in one .zip, one folder per project. Unlike the JSON
-// backup (lib/projectBackup.js) it is for using the code outside AI Code Zero,
+// backup (lib/projectBackup.js) it is for using the code outside AppBlips,
 // not for importing back, so it carries no version history and includes
 // imported codebases too.
 //

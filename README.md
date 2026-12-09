@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — Text to App and Website Generator" width="440" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-framed-dark.png" />
+    <img src=".github/readme/logo-framed-light.png" alt="AppBlips — Text to App and Website Generator" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -18,7 +21,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Download for Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
-  <a href="https://web.aicodezero.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://web.appblips.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/aicodezero"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
@@ -40,13 +43,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AI Code Zero** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
+**AppBlips** lets anyone build functional apps, websites, and 3D games from natural-language descriptions—no coding required, with full code access when you want it.
 
 Run it locally with your own API key (Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter). There is no vendor lock-in: the generated code is always yours to keep.
 
 ## Live Demo
 
-Try AI Code Zero in your browser at **[web.aicodezero.com](https://web.aicodezero.com/)**.
+Try AppBlips in your browser at **[web.appblips.com](https://web.appblips.com/)**.
 
 For the full experience (projects saved as folders on disk, and an encrypted OS-keychain key store), download the desktop app above or run your own copy with `npm start` or Docker.
 
@@ -69,7 +72,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 
 ### Agent
 - **An Assistant with Its Own Computer** — Pick **Agent** on the home page to chat with an assistant that runs code, installs packages and works with files on a private Linux computer. Download what it makes from the Files panel.
-- **Runs on Your Pollen, Private Cloud Sandbox** — Sign in with Pollinations and the Agent (its replies, web searches and computer) runs on your own Pollen. No API key needed. The computer is deleted when the chat ends or after about 10 minutes idle. [Learn more](https://docs.aicodezero.com/features/agent).
+- **Runs on Your Pollen, Private Cloud Sandbox** — Sign in with Pollinations and the Agent (its replies, web searches and computer) runs on your own Pollen. No API key needed. The computer is deleted when the chat ends or after about 10 minutes idle. [Learn more](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Publishing
 - **Flexible Export** — Download any project as a self-contained HTML file, or export App Studio projects as a full React + Vite codebase.
@@ -84,7 +87,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ### 1. Desktop App (Windows, Linux, macOS)
 - **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/aicodezero/releases/latest) also has `AICodeZero-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
 - **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
-- **macOS:** No native installer — use **[Pinokio](https://pinokio.co)** to run the local browser edition with your own API key: install Pinokio, open the **[AI Code Zero Pinokio page](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, click **Download**, then **Install** → **Start** → **Open Web UI** (or **Open in Browser**). Projects and key stay in your browser, and **Update** pulls new versions. See the **[Pinokio guide](https://docs.aicodezero.com/quickstart-pinokio)**, or use Docker / source below.
+- **macOS:** No native installer — use **[Pinokio](https://pinokio.co)** to run the local browser edition with your own API key: install Pinokio, open the **[AppBlips Pinokio page](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, click **Download**, then **Install** → **Start** → **Open Web UI** (or **Open in Browser**). Projects and key stay in your browser, and **Update** pulls new versions. See the **[Pinokio guide](https://docs.appblips.com/quickstart-pinokio)**, or use Docker / source below.
 
 > **First run:** Pick a folder for your projects, then enter an API key (encrypted via your OS keychain).
 
@@ -133,9 +136,9 @@ scripts/             # Build scripts, including Whisper model fetching
 
 ```
 
-## Support AI Code Zero
+## Support AppBlips
 
-If AI Code Zero is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
+If AppBlips is useful to you, an upvote on Product Hunt or a star on GitHub helps other people find it, and a tip on Ko-fi helps keep development going.
 
 ## License
 

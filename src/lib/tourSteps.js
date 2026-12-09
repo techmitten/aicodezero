@@ -19,7 +19,7 @@ import { SHORTCUT_HINTS } from './shortcuts.js';
 // The build tour keeps the key of the single tour it grew out of (bumped
 // from v1 when that was rewritten), so people who already finished or
 // dismissed it aren't offered it again. The home tour is new.
-// legacy AppBlips id: kept so finished tours survive the AI Code Zero rename.
+// fixed AppBlips id: kept so finished tours survive any rename.
 export const TOUR_KEY = 'appblips-tour-v2';
 export const HOME_TOUR_KEY = 'appblips-tour-home-v1';
 const TOUR_KEYS = { build: TOUR_KEY, home: HOME_TOUR_KEY };
@@ -51,7 +51,7 @@ export function buildHomeTourSteps({ wideScreen }) {
       icon: 'idea',
       target: ['prompt'],
       title: 'Describe what you want',
-      body: 'Say who it is for and what it should do. AI Code Zero builds it and runs it right here, then you refine it one message at a time.',
+      body: 'Say who it is for and what it should do. AppBlips builds it and runs it right here, then you refine it one message at a time.',
       tips: [
         'Attach an image to show what you mean, or use the mic to speak.',
         'Enter sends, Shift + Enter adds a new line.',
@@ -62,7 +62,7 @@ export function buildHomeTourSteps({ wideScreen }) {
       icon: 'studios',
       target: ['studios', 'prompt'],
       title: 'Smart studio picker',
-      body: 'Leave it on Auto and AI Code Zero picks App, Website or Game for you from your prompt — or choose one yourself.',
+      body: 'Leave it on Auto and AppBlips picks App, Website or Game for you from your prompt — or choose one yourself.',
       tips: ['Switching keeps what you have typed.'],
     },
   ];
@@ -90,14 +90,14 @@ export function buildHomeTourSteps({ wideScreen }) {
         icon: 'explore',
         target: ['explore', 'start'],
         title: 'Get inspired',
-        body: 'The App Store has apps, websites and games built with AI Code Zero. Try one, or install it on your device.',
+        body: 'The App Store has apps, websites and games built with AppBlips. Try one, or install it on your device.',
       },
       {
         id: 'extensions',
         icon: 'extensions',
         target: ['extensions'],
         title: 'Add real services',
-        body: 'Extensions connect what you build to services like contact forms, payments, analytics, live chat and AI images. Turn one on and AI Code Zero wires it in for you.',
+        body: 'Extensions connect what you build to services like contact forms, payments, analytics, live chat and AI images. Turn one on and AppBlips wires it in for you.',
       },
       {
         id: 'settings',
@@ -128,7 +128,7 @@ export function buildHomeTourSteps({ wideScreen }) {
       title: 'Everything else is in the menu',
       body: 'Start a new app, website or game, import a site you already have, or reopen your saved projects.',
       tips: [
-        'The App Store has apps built with AI Code Zero to try and install.',
+        'The App Store has apps built with AppBlips to try and install.',
         'Settings, Extensions, Help, What’s New and this tour live here too.',
         'Once you have a build, a second tour walks through the workspace.',
       ],
@@ -153,7 +153,7 @@ export function buildTourSteps({ wideScreen, hasCode, showCodeView, studioMode, 
     view: 'chat',
     title: 'Keep refining',
     body: codebase
-      ? 'Tell AI Code Zero what to change in your imported site. It reads and edits the project\'s real files, one change at a time.'
+      ? 'Tell AppBlips what to change in your imported site. It reads and edits the project\'s real files, one change at a time.'
       : `Each message changes your ${noun} in place, one step at a time. Say what to add, fix or restyle.`,
     tips: ['Attach a screenshot of the preview to point at what you mean.'],
   });

@@ -6,7 +6,7 @@ import { BetaBadge, CopyButton, LINK_CLASS, StatusDot } from './PublishControls'
 
 // The Publish window's view of a custom domain on its way to going live
 // (the done and manage steps of PublishDialog). Four steps, each saying
-// what AI Code Zero found and what, if anything, is the user's move:
+// what AppBlips found and what, if anything, is the user's move:
 //   1. Uploaded       the files are on Surge, with a surge.sh link that
 //                     works right away
 //   2. DNS            the records, as the public sees them (Cloudflare's
@@ -112,7 +112,7 @@ function DnsDetail({ host, snapshot, state }) {
   } else if (dns.status === 'connected') {
     main = <p>Found <Mono>{found(dns)}</Mono>{snapshot.provider === 'surge' ? ' (Surge’s name servers)' : ''}.</p>;
   } else if (dns.status === 'missing') {
-    main = <p>No record for {host} yet. Add the records below; AI Code Zero notices as soon as they’re live.</p>;
+    main = <p>No record for {host} yet. Add the records below; AppBlips notices as soon as they’re live.</p>;
   } else if (dns.status === 'elsewhere') {
     main = (
       <p>
@@ -137,7 +137,7 @@ function DnsDetail({ host, snapshot, state }) {
       </p>
     );
   } else {
-    main = <p>Couldn’t look up {host} just now. AI Code Zero keeps trying.</p>;
+    main = <p>Couldn’t look up {host} just now. AppBlips keeps trying.</p>;
   }
   return (
     <>
@@ -346,7 +346,7 @@ function CheckFooter({ check }) {
   const text = checking
     ? 'Checking…'
     : paused
-      ? 'Checks are paused while AI Code Zero is in the background.'
+      ? 'Checks are paused while AppBlips is in the background.'
       : checkedAt
         ? `Checked ${formatAgo(now - checkedAt)}${nextAt ? ` · next check in ${Math.max(1, Math.ceil((nextAt - now) / 1000))} s` : ''}`
         : '';

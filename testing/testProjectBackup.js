@@ -22,11 +22,11 @@ test('round trip keeps rows and non-empty app data', () => {
 
 test('non-backups are rejected with a readable message', () => {
   assert.throws(() => parseBackup('not json'), /not valid JSON/);
-  assert.throws(() => parseBackup('{"projects":[]}'), /not an AI Code Zero backup/);
+  assert.throws(() => parseBackup('{"projects":[]}'), /not an AppBlips backup/);
   assert.throws(() => parseBackup('{"format":"aicodezero-backup","version":2,"projects":[]}'), /newer version/);
 });
 
-test('backups made before the AI Code Zero rename still restore', () => {
+test('backups made under the AI Code Zero name still restore', () => {
   const text = JSON.stringify({ format: 'appblips-backup', version: 1, projects: [{ row: row('old', '2026-01-01T00:00:00.000Z') }] });
   assert.deepEqual(parseBackup(text).projects.map((p) => p.row.id), ['old']);
 });

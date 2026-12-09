@@ -1,4 +1,4 @@
-// /mcp: the AI Code Zero connector for Claude, a remote MCP server
+// /mcp: the AppBlips connector for Claude, a remote MCP server
 // (Streamable HTTP, stateless: every POST is one JSON-RPC message answered
 // with JSON, no sessions and no server-sent events). Claude writes the page;
 // these tools keep it as a draft (mcpDrafts.js) and hand back a live preview
@@ -33,7 +33,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 const rpcError = (id, code, message) => json({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 const rpcResult = (id, result) => json({ jsonrpc: '2.0', id, result });
 
-const INSTRUCTIONS = `AI Code Zero hosts web apps, websites and browser games that you write as one self-contained HTML document (inline CSS and JavaScript; libraries from a CDN are fine). create_project saves the page and returns a live preview link and a link that opens an editable copy in AI Code Zero. Drafts last ${DRAFT_TTL_DAYS} days. Keep the project_id and edit_key from create_project to change the page later with update_project. Show the user the preview_url and editor_url.`;
+const INSTRUCTIONS = `AppBlips hosts web apps, websites and browser games that you write as one self-contained HTML document (inline CSS and JavaScript; libraries from a CDN are fine). create_project saves the page and returns a live preview link and a link that opens an editable copy in AppBlips. Drafts last ${DRAFT_TTL_DAYS} days. Keep the project_id and edit_key from create_project to change the page later with update_project. Show the user the preview_url and editor_url.`;
 
 const HTML_FIELD = {
   type: 'string',
@@ -44,7 +44,7 @@ export const TOOLS = [
   {
     name: 'create_project',
     title: 'Create project',
-    description: `Saves a new app, website or game page as an AI Code Zero draft. Returns project_id, edit_key, preview_url (the page running live) and editor_url (opens an editable copy in AI Code Zero). The draft is public to anyone with its links and expires after ${DRAFT_TTL_DAYS} days.`,
+    description: `Saves a new app, website or game page as an AppBlips draft. Returns project_id, edit_key, preview_url (the page running live) and editor_url (opens an editable copy in AppBlips). The draft is public to anyone with its links and expires after ${DRAFT_TTL_DAYS} days.`,
     inputSchema: {
       type: 'object',
       properties: {
@@ -89,7 +89,7 @@ export const TOOLS = [
   {
     name: 'search_store',
     title: 'Search App Store',
-    description: 'Searches the published apps and games in the AI Code Zero App Store by words in their name, author, category or description. Returns each one\'s name, kind, description and link.',
+    description: 'Searches the published apps and games in the AppBlips App Store by words in their name, author, category or description. Returns each one\'s name, kind, description and link.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -160,7 +160,7 @@ export function createMcpApi({
 
   const checkWrites = async () => {
     if (await store.writesSince(now() - 60 * 60 * 1000) >= writesPerHour) {
-      throw new ToolError('AI Code Zero is saving too many drafts right now. Try again in a few minutes.');
+      throw new ToolError('AppBlips is saving too many drafts right now. Try again in a few minutes.');
     }
   };
 
@@ -170,9 +170,9 @@ export function createMcpApi({
       verdict = await moderate(draftText(title, html));
     } catch (err) {
       console.error('[mcp] the content check failed:', err?.message || err);
-      throw new ToolError('AI Code Zero couldn’t check this page right now, so it wasn’t saved. Try again in a minute.');
+      throw new ToolError('AppBlips couldn’t check this page right now, so it wasn’t saved. Try again in a minute.');
     }
-    if (!verdict?.allowed) throw new ToolError('This page breaks AI Code Zero’s content policy, so it wasn’t saved.');
+    if (!verdict?.allowed) throw new ToolError('This page breaks AppBlips’s content policy, so it wasn’t saved.');
   };
 
   const tools = {
@@ -192,7 +192,7 @@ export function createMcpApi({
         id, editKeyHash: await hashEditKey(editKey), title, studio, html, createdAt: at, updatedAt: at, expiresAt: at + DRAFT_TTL_MS,
       });
       const result = { project_id: id, edit_key: editKey, ...links(id), expires_at: new Date(at + DRAFT_TTL_MS).toISOString() };
-      return toolResult(result, `Saved “${title}”.\nPreview: ${result.preview_url}\nOpen in AI Code Zero: ${result.editor_url}\nproject_id: ${id}\nedit_key: ${editKey}\nExpires: ${result.expires_at}`);
+      return toolResult(result, `Saved “${title}”.\nPreview: ${result.preview_url}\nOpen in AppBlips: ${result.editor_url}\nproject_id: ${id}\nedit_key: ${editKey}\nExpires: ${result.expires_at}`);
     },
 
     async update_project(args) {
@@ -208,7 +208,7 @@ export function createMcpApi({
       const at = now();
       await store.update(id, { title, html, updatedAt: at, expiresAt: at + DRAFT_TTL_MS });
       const result = { project_id: id, ...links(id), expires_at: new Date(at + DRAFT_TTL_MS).toISOString() };
-      return toolResult(result, `Updated “${title}”.\nPreview: ${result.preview_url}\nOpen in AI Code Zero: ${result.editor_url}`);
+      return toolResult(result, `Updated “${title}”.\nPreview: ${result.preview_url}\nOpen in AppBlips: ${result.editor_url}`);
     },
 
     async get_project(args) {
@@ -228,7 +228,7 @@ export function createMcpApi({
       const apps = filterEntries(storeEntries, { kind, query }).slice(0, MAX_SEARCH_RESULTS).map((entry) => ({
         name: entry.name, kind: entry.kind, category: entry.category, author: entry.author, description: entry.description, url: appUrl(entry.slug),
       }));
-      return toolResult({ apps }, apps.length ? undefined : 'No apps in the AI Code Zero App Store match that search.');
+      return toolResult({ apps }, apps.length ? undefined : 'No apps in the AppBlips App Store match that search.');
     },
   };
 
@@ -246,7 +246,7 @@ export function createMcpApi({
         return rpcResult(id, {
           protocolVersion: MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0],
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: 'aicodezero', title: 'AI Code Zero', version },
+          serverInfo: { name: 'aicodezero', title: 'AppBlips', version },
           instructions: INSTRUCTIONS,
         });
       }
@@ -262,7 +262,7 @@ export function createMcpApi({
         } catch (err) {
           if (err instanceof ToolError) return rpcResult(id, toolFailure(err.message));
           console.error('[mcp] tool failed:', params.name, err);
-          return rpcResult(id, toolFailure('AI Code Zero couldn’t finish that just now. Try again in a minute.'));
+          return rpcResult(id, toolFailure('AppBlips couldn’t finish that just now. Try again in a minute.'));
         }
       }
       default:
@@ -288,7 +288,7 @@ export function createMcpApi({
   };
 }
 
-// GET /api/mcp/drafts/<id> on web.aicodezero.com: a draft as the editor
+// GET /api/mcp/drafts/<id> on web.appblips.com: a draft as the editor
 // opens it (the same shape as /api/remix).
 export function createDraftLoadApi({ store, now = Date.now }) {
   return async function handleDraftLoad(request, id) {

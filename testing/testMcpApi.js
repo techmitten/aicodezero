@@ -1,4 +1,4 @@
-// The AI Code Zero connector for Claude: the MCP endpoint (mcpApi.js), the
+// The AppBlips connector for Claude: the MCP endpoint (mcpApi.js), the
 // draft store on the real migration (mcpDrafts.js, worker/migrations/
 // 0005_mcp_drafts.sql, in node:sqlite behind a D1-shaped wrapper), the
 // editor's draft loader and the preview on the apps Worker.
@@ -41,18 +41,18 @@ function setup({ allowed = true, writesPerHour, moderateThrows = false } = {}) {
       return { allowed };
     },
     storeEntries: [
-      { slug: 'pinball-hero', name: 'Pinball Hero', author: 'AI Code Zero', kind: 'game', category: 'Arcade game', description: 'Neon pinball' },
+      { slug: 'pinball-hero', name: 'Pinball Hero', author: 'AppBlips', kind: 'game', category: 'Arcade game', description: 'Neon pinball' },
       { slug: 'notes', name: 'Notes', author: 'Someone', kind: 'app', category: 'Productivity', description: 'Take notes' },
     ],
-    appUrl: (slug) => `https://${slug}.apps.aicodezero.com/`,
-    previewOrigin: 'https://preview.aicodezero.com',
-    editorOrigin: 'https://web.aicodezero.com',
+    appUrl: (slug) => `https://${slug}.apps.appblips.com/`,
+    previewOrigin: 'https://preview.appblips.com',
+    editorOrigin: 'https://web.appblips.com',
     writesPerHour,
     now: () => clock,
   });
   let nextId = 1;
   const rpc = async (method, params) => {
-    const response = await handle(new Request('https://web.aicodezero.com/mcp', {
+    const response = await handle(new Request('https://web.appblips.com/mcp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
@@ -102,8 +102,8 @@ test('create, get and update a draft', async () => {
   assert.equal(created.isError, undefined);
   const { project_id: id, edit_key: key, preview_url: preview, editor_url: editor } = created.structuredContent;
   assert.match(id, /^[A-Za-z0-9_-]{22}$/);
-  assert.equal(preview, `https://preview.aicodezero.com/p/${id}`);
-  assert.equal(editor, `https://web.aicodezero.com/?draft=${id}`);
+  assert.equal(preview, `https://preview.appblips.com/p/${id}`);
+  assert.equal(editor, `https://web.appblips.com/?draft=${id}`);
   assert.match(checked[0], /^My Game\n.*Hello/);
   const stored = await store.get(id, now());
   assert.equal(stored.title, 'My Game');
@@ -170,7 +170,7 @@ test('content policy, failed checks and the hourly cap refuse to save', async ()
 test('search_store', async () => {
   const { call } = setup();
   let result = await call('search_store', { query: 'pinball' });
-  assert.deepEqual(result.structuredContent.apps.map((app) => app.url), ['https://pinball-hero.apps.aicodezero.com/']);
+  assert.deepEqual(result.structuredContent.apps.map((app) => app.url), ['https://pinball-hero.apps.appblips.com/']);
   result = await call('search_store', { kind: 'app' });
   assert.deepEqual(result.structuredContent.apps.map((app) => app.name), ['Notes']);
   result = await call('search_store', {});
@@ -181,7 +181,7 @@ test('the editor loads a draft as a project', async () => {
   const { call, store } = setup();
   const { project_id: id } = (await call('create_project', { title: 'Site', studio: 'website', html: PAGE })).structuredContent;
   const load = createDraftLoadApi({ store, now: () => 1_800_000_000_000 });
-  const body = await (await load(new Request('https://web.aicodezero.com/api/mcp/drafts/x'), id)).json();
+  const body = await (await load(new Request('https://web.appblips.com/api/mcp/drafts/x'), id)).json();
   assert.deepEqual(body, { name: 'Site', studioMode: 'website', files: { 'index.html': PAGE } });
   assert.equal((await load(new Request('https://x'), 'bad')).status, 400);
   assert.equal((await load(new Request('https://x'), 'A'.repeat(22))).status, 404);
@@ -193,17 +193,17 @@ test('the apps Worker serves a draft sandboxed on the preview host only', async 
   const { call, db } = setup();
   const { project_id: id } = (await call('create_project', { title: 'A', studio: 'app', html: PAGE })).structuredContent;
   const env = { DB: db, ASSETS: { fetch: async () => new Response('nf', { status: 404 }) } };
-  const response = await appsWorker.fetch(new Request(`https://preview.aicodezero.com/p/${id}`), env);
+  const response = await appsWorker.fetch(new Request(`https://preview.appblips.com/p/${id}`), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-security-policy'), PREVIEW_CSP);
   assert.ok(!PREVIEW_CSP.includes('allow-same-origin'));
   const html = await response.text();
   assert.ok(html.indexOf('defineProperty(window') < html.indexOf('<title>'));
-  assert.ok(html.includes(`https://web.aicodezero.com/?draft=${id}`));
-  assert.equal((await appsWorker.fetch(new Request('https://preview.aicodezero.com/'), env)).status, 404);
-  assert.equal((await appsWorker.fetch(new Request(`https://preview.aicodezero.com/p/${'A'.repeat(22)}`), env)).status, 404);
+  assert.ok(html.includes(`https://web.appblips.com/?draft=${id}`));
+  assert.equal((await appsWorker.fetch(new Request('https://preview.appblips.com/'), env)).status, 404);
+  assert.equal((await appsWorker.fetch(new Request(`https://preview.appblips.com/p/${'A'.repeat(22)}`), env)).status, 404);
   // Not on an app's own host.
-  assert.equal((await appsWorker.fetch(new Request(`https://pinball-hero.apps.aicodezero.com/p/${id}`), env)).status, 404);
+  assert.equal((await appsWorker.fetch(new Request(`https://pinball-hero.apps.appblips.com/p/${id}`), env)).status, 404);
 });
 
 test('renderDraftPreview handles pages without head or body', () => {

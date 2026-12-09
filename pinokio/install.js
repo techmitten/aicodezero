@@ -26,7 +26,7 @@ module.exports = {
     {
       method: "notify",
       params: {
-        html: "AI Code Zero is installed! Click 'Start' to launch."
+        html: "AppBlips is installed! Click 'Start' to launch."
       }
     }
   ]

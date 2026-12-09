@@ -45,7 +45,7 @@ export function HomeTourInvitation({ onStart, onDecline }) {
     >
       <h2 id="tour-prompt-title" className="text-lg font-semibold">Would you like a guided tour?</h2>
       <p id="tour-prompt-description" className="mt-2 text-sm text-slate-600">
-        Get a quick introduction to AI Code Zero.
+        Get a quick introduction to AppBlips.
       </p>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <button type="button" onClick={onDecline} className="tour-button text-slate-700 hover:bg-slate-100">No thanks</button>
@@ -138,7 +138,7 @@ export function TourInvitation({ onStart, building = false }) {
     <aside
       ref={asideRef}
       className={`tour-invite bg-surface text-slate-900${leaving ? ' is-leaving' : ''}`}
-      aria-label="Welcome to AI Code Zero"
+      aria-label="Welcome to AppBlips"
       inert={leaving || undefined}
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}

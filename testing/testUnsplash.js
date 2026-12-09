@@ -133,7 +133,7 @@ test('the system prompt gets the photo library rules except in games', () => {
 });
 
 test('the desktop and Android apps forward to the hosted server unless they have a key', async () => {
-  assert.equal(photoLibraryUrl({}), 'https://web.aicodezero.com');
+  assert.equal(photoLibraryUrl({}), 'https://web.appblips.com');
   assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'https://my.example/path' }), 'https://my.example');
   assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'off' }), '');
   assert.equal(photoLibraryUrl({ AICODEZERO_PHOTO_LIBRARY_URL: 'http://plain.example' }), '');
@@ -144,7 +144,7 @@ test('the desktop and Android apps forward to the hosted server unless they have
   const res = await app(request('/api/unsplash/search', { query: 'bakery' }, { origin: 'appblips://app' }), { AICODEZERO_CHAT_ALLOWED_ORIGINS: 'appblips://app' });
   assert.equal(res.status, 200);
   assert.equal((await res.json()).results.length, 1);
-  assert.equal(sent[0].url, 'https://web.aicodezero.com/api/unsplash/search');
+  assert.equal(sent[0].url, 'https://web.appblips.com/api/unsplash/search');
   assert.equal(JSON.parse(sent[0].init.body).query, 'bakery');
   // No Origin goes along (the app's own process), so the hosted server's
   // other-site check lets it through.

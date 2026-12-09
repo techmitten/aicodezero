@@ -11,7 +11,7 @@ import {
 import { AGENT_REOPENED_NOTE, MODERATION_PASS_TTL_MS, signModerationPass } from '../electron/server/moderationPass.js';
 import { truncateAgentHistory } from '../src/lib/agent.js';
 
-const ORIGIN = 'https://web.aicodezero.com';
+const ORIGIN = 'https://web.appblips.com';
 const ENV = { AICODEZERO_ALLOWED_ORIGINS: ORIGIN };
 
 const memoryTokens = (id = 'octo', key = 'sk_user') => {

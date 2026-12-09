@@ -65,7 +65,7 @@ if apparmor_status --enabled > /dev/null 2>&1; then
   fi
 fi
 
-# Versions up to 0.1.29 could add an AI Code Zero apt source hosted on GitHub
+# Versions up to 0.1.29 could add an AppBlips apt source hosted on GitHub
 # Pages. That repository is gone, so take the source and its key away again,
 # or every `apt update` would fail on it.
 if grep -qs 'techmitten.github.io/app-blips' /etc/apt/sources.list.d/appblips.list; then

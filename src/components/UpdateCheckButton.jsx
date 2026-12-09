@@ -45,12 +45,12 @@ export function UpdateCheckResult({ result }) {
   const text = {
     current: "You're up to date.",
     failed: `Couldn't reach ${result.snap ? 'the Snap Store' : 'GitHub'} to check. Check your internet connection and try again.`,
-    downloading: `AI Code Zero ${result.version} is downloading in the background. You'll be offered a restart when it's ready.`,
-    ready: `AI Code Zero ${result.version} has downloaded. Restart to use it now, or it installs the next time you close AI Code Zero.`,
-    available: `AI Code Zero ${result.version} is available.`,
+    downloading: `AppBlips ${result.version} is downloading in the background. You'll be offered a restart when it's ready.`,
+    ready: `AppBlips ${result.version} has downloaded. Restart to use it now, or it installs the next time you close AppBlips.`,
+    available: `AppBlips ${result.version} is available.`,
     store: result.snap
-      ? 'Ubuntu updates AI Code Zero for you in the background. To check for a new version now, open AI Code Zero in App Center.'
-      : 'The Microsoft Store updates AI Code Zero for you. To check for a new version now, open AI Code Zero in the Store.',
+      ? 'Ubuntu updates AppBlips for you in the background. To check for a new version now, open AppBlips in App Center.'
+      : 'The Microsoft Store updates AppBlips for you. To check for a new version now, open AppBlips in the Store.',
   }[result.status];
 
   return (
@@ -58,7 +58,7 @@ export function UpdateCheckResult({ result }) {
       <p className={result.status === 'failed' ? 'text-red-600' : 'text-slate-600'}>{text}</p>
       {installFailed && (
         <p className="mt-1.5 text-red-600">
-          The update couldn't start. Close AI Code Zero to install it, or download the new installer from the releases page.
+          The update couldn't start. Close AppBlips to install it, or download the new installer from the releases page.
         </p>
       )}
       {result.status === 'ready' && (
@@ -76,17 +76,17 @@ export function UpdateCheckResult({ result }) {
       {(result.status === 'store' || (result.status === 'available' && (result.snap || result.store === 'microsoft'))) && (
         <div className="mt-2">
           {/* Opens the Store app, not a website, so it skips the "leaves
-              AI Code Zero for this website" confirm: the label says where it goes. */}
+              AppBlips for this website" confirm: the label says where it goes. */}
           <button type="button" onClick={openStore} className={SECONDARY_BUTTON}>
             {result.snap ? 'Open App Center' : 'Open Microsoft Store'}
           </button>
-          {result.snap && result.status === 'available' && <p className="mt-1.5 text-slate-600">Close AI Code Zero before updating it in App Center.</p>}
+          {result.snap && result.status === 'available' && <p className="mt-1.5 text-slate-600">Close AppBlips before updating it in App Center.</p>}
           {result.store === 'microsoft' && <p className="mt-1.5 text-slate-600">The update may take a little longer to appear while Microsoft approves it.</p>}
         </div>
       )}
       {result.status === 'available' && !result.snap && result.store !== 'microsoft' && !(isDesktop && result.deb) && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <ConfirmedLink href={isDesktop && result.downloadUrl ? result.downloadUrl : result.url} why={isDesktop ? 'To download the newer version of AI Code Zero from the AI Code Zero release page.' : 'To read what changed in the newest version of AI Code Zero.'} className={SECONDARY_BUTTON}>
+          <ConfirmedLink href={isDesktop && result.downloadUrl ? result.downloadUrl : result.url} why={isDesktop ? 'To download the newer version of AppBlips from the AppBlips release page.' : 'To read what changed in the newest version of AppBlips.'} className={SECONDARY_BUTTON}>
             {isDesktop ? 'Download' : "What's new"}
           </ConfirmedLink>
           {!isDesktop && (

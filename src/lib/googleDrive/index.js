@@ -6,7 +6,7 @@ import { loadPreviewStorage, savePreviewStorage } from '../previewStorage.js';
 import { ensureBlobs, blobBytes, putBlobs } from '../blobStore.js';
 import { sha256Hex } from '../codebase/hash.js';
 import { driveSyncAvailable } from './config.js';
-import { getDriveToken, requestDriveToken, revokeDriveToken, forgetDriveToken } from './auth.js';
+import { getDriveToken, requestDriveToken, revokeDriveToken, forgetDriveToken, driveRefreshSupported } from './auth.js';
 
 export { DRIVE_SCOPE } from './auth.js';
 import { createDriveApi } from './api.js';
@@ -94,6 +94,8 @@ export const driveSync = {
   /** On app load: resumes sync if it was turned on. */
   start() {
     if (!driveSyncAvailable()) return Promise.resolve();
+    // Known before a Connect click, so Google's popup opens right on the click.
+    driveRefreshSupported();
     watchFocus();
     lastFullSync = Date.now();
     return engine.start();

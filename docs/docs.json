@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
-  "name": "AI Code Zero",
+  "name": "AppBlips",
   "colors": {
     "primary": "#080808",
     "light": "#58b9ea",
@@ -92,11 +92,11 @@
       },
       {
         "label": "Terms",
-        "href": "https://www.aicodezero.com/terms"
+        "href": "https://www.appblips.com/terms"
       },
       {
         "label": "Privacy",
-        "href": "https://www.aicodezero.com/privacy"
+        "href": "https://www.appblips.com/privacy"
       }
     ],
     "primary": {
@@ -113,14 +113,14 @@
   },
   "seo": {
     "metatags": {
-      "og:image": "https://docs.aicodezero.com/images/og-image.jpg",
+      "og:image": "https://docs.appblips.com/images/og-image.jpg",
       "og:image:width": "1200",
       "og:image:height": "630",
       "twitter:card": "summary_large_image",
-      "twitter:image": "https://docs.aicodezero.com/images/og-image.jpg"
+      "twitter:image": "https://docs.appblips.com/images/og-image.jpg"
     }
   },
-  "description": "Documentation for AI Code Zero, which turns plain-English descriptions into working apps, websites and browser games, with a live preview and export. Try it in your browser, install it on Windows or Linux, or run it from source or Docker.",
+  "description": "Documentation for AppBlips, which turns plain-English descriptions into working apps, websites and browser games, with a live preview and export. Try it in your browser, install it on Windows or Linux, or run it from source or Docker.",
   "logo": {
     "light": "/logo-light.png",
     "dark": "/logo-dark.png"

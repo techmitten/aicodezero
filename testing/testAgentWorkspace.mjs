@@ -145,7 +145,7 @@ try {
   await page.waitForTimeout(3000);
   const listed = seen.computer.slice(before).filter((c) => c.action === 'list').length;
   assert.ok(seen.computer.length - before <= 2, `${seen.computer.length - before} computer requests after reopening (${listed} lists)`);
-  assert.equal(await page.locator('[aria-label="Loading AI Code Zero"]').count(), 0, 'the splash is gone');
+  assert.equal(await page.locator('[aria-label="Loading AppBlips"]').count(), 0, 'the splash is gone');
   assert.deepEqual(await bubbles.allInnerTexts(), ['do three things', 'continue', 'what did you save?']);
   await page.getByText('Computer running').waitFor({ timeout: 5000 });
 

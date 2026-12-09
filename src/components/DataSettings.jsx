@@ -188,7 +188,7 @@ export default function DataSettings() {
         id="set-import"
         title="Import projects"
         details={statusLine}
-        description={`Add projects from a backup file${isDesktop ? ', such as one exported from AI Code Zero in your browser' : ''}. A project you already have is replaced only if the backup's copy is newer.`}
+        description={`Add projects from a backup file${isDesktop ? ', such as one exported from AppBlips in your browser' : ''}. A project you already have is replaced only if the backup's copy is newer.`}
       >
         <button type="button" onClick={() => fileInputRef.current?.click()} disabled={status?.kind === 'busy'} className={SECONDARY_BUTTON}>
           <Upload size={14} aria-hidden="true" /> Import…

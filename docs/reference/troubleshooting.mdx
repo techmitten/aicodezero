@@ -1,17 +1,17 @@
 ---
 title: "Troubleshooting"
 sidebarTitle: "Troubleshooting"
-description: "Find the message or symptom you're seeing in AI Code Zero and fix it: installing, saving projects, running it yourself, the preview, voice input and AI errors."
+description: "Find the message or symptom you're seeing in AppBlips and fix it: installing, saving projects, running it yourself, the preview, voice input and AI errors."
 ---
 
 Look for the message or symptom you see. If nothing here helps, [find the error details](#find-the-error-details) and [report a bug](https://github.com/TechMitten/aicodezero/issues/new).
 
 ## Windows installer is blocked
 
-**Windows blocks an AI Code Zero installer from GitHub.** Old versions offered an unsigned `.exe` on GitHub, which Windows 11's Smart App Control can block. It no longer gets updates.
+**Windows blocks an AppBlips installer from GitHub.** Old versions offered an unsigned `.exe` on GitHub, which Windows 11's Smart App Control can block. It no longer gets updates.
 
 1. In the old copy, open **Settings → Data** and click **Export** to back up your projects.
-2. Install [AI Code Zero from the Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k). It's signed by Microsoft and the Store keeps it updated.
+2. Install [AppBlips from the Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k). It's signed by Microsoft and the Store keeps it updated.
 3. In the new copy, open **Settings → Data** and click **Import…**.
 
 Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked this way.
@@ -30,7 +30,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     Clearing your browser's data for that address deletes the projects. Back up now and then with **Settings → Data → Export**.
   </Accordion>
 
-  <Accordion title="&quot;This project could not be saved: the browser's storage for AI Code Zero is full&quot;">
+  <Accordion title="&quot;This project could not be saved: the browser's storage for AppBlips is full&quot;">
     Your browser has run out of room. Your latest change isn't saved yet.
 
     1. Open **Settings → Data** and click **Export** to back up.
@@ -41,13 +41,13 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
   </Accordion>
 
   <Accordion title="&quot;… failed: … Your latest changes may not be saved to disk&quot; (desktop app)">
-    AI Code Zero couldn't write to your projects folder.
+    AppBlips couldn't write to your projects folder.
 
     1. Open **Settings → Data** and look at **Projects folder**.
     2. Make sure that folder exists and you can save files in it. If it's on a removable drive, plug the drive in.
     3. Or click **Change…** to pick another folder.
 
-    On the Snap version, `EACCES: permission denied` for a path like `~/snap/aicodezero/1/.config/appblips/Projects` can mean it's using an older Snap revision's folder. Update AI Code Zero in App Center, then close and reopen it. Export unsaved work from **Settings → Data** first.
+    On the Snap version, `EACCES: permission denied` for a path like `~/snap/aicodezero/1/.config/appblips/Projects` can mean it's using an older Snap revision's folder. Update AppBlips in App Center, then close and reopen it. Export unsaved work from **Settings → Data** first.
   </Accordion>
 </AccordionGroup>
 
@@ -57,7 +57,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
 
 <AccordionGroup>
   <Accordion title="&quot;Port 3000 is already in use&quot;">
-    Another program is using port 3000. Start AI Code Zero on another port.
+    Another program is using port 3000. Start AppBlips on another port.
 
     - **From source** (macOS or Linux): `PORT=3001 npm start`. On Windows PowerShell: `$env:PORT=3001; npm start`. Then open `http://localhost:3001`.
     - **Docker:** add `AICODEZERO_PORT=3001` to a `.env` file and run `docker compose up -d` again. See [Use another port](/self-hosting/docker#use-another-port).
@@ -66,11 +66,11 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
   </Accordion>
 
   <Accordion title="&quot;This address isn't allowed&quot;">
-    AI Code Zero only answers on `localhost` and `127.0.0.1`. Open [http://localhost:3000](http://localhost:3000). To use another name, such as behind a reverse proxy, add it to `AICODEZERO_ALLOWED_HOSTS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
+    AppBlips only answers on `localhost` and `127.0.0.1`. Open [http://localhost:3000](http://localhost:3000). To use another name, such as behind a reverse proxy, add it to `AICODEZERO_ALLOWED_HOSTS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
   </Accordion>
 
   <Accordion title="&quot;Requests from other sites are not allowed.&quot;">
-    AI Code Zero thinks the request came from another website. This usually happens behind a reverse proxy. Add the exact address you open AI Code Zero at to `AICODEZERO_CHAT_ALLOWED_ORIGINS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
+    AppBlips thinks the request came from another website. This usually happens behind a reverse proxy. Add the exact address you open AppBlips at to `AICODEZERO_CHAT_ALLOWED_ORIGINS` in `.env` and restart. See the [Configuration reference](/self-hosting/configuration#server).
   </Accordion>
 
   <Accordion title="&quot;Choose an AI provider and add your API key in Settings → AI.&quot;">
@@ -78,11 +78,11 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
   </Accordion>
 
   <Accordion title="npm install or npm start fails">
-    Run `node --version`. AI Code Zero needs Node.js 22.12 or newer. Install the **LTS** version from [nodejs.org](https://nodejs.org/), delete the `node_modules` folder and run `npm install` again.
+    Run `node --version`. AppBlips needs Node.js 22.12 or newer. Install the **LTS** version from [nodejs.org](https://nodejs.org/), delete the `node_modules` folder and run `npm install` again.
   </Accordion>
 
   <Accordion title="npm run desktop on Linux fails with a chrome-sandbox error">
-    Some systems, such as Ubuntu 24.04, need Electron's sandbox helper to belong to root. In the AI Code Zero folder, run:
+    Some systems, such as Ubuntu 24.04, need Electron's sandbox helper to belong to root. In the AppBlips folder, run:
 
     ```bash
     sudo chown root:root node_modules/electron/dist/chrome-sandbox
@@ -103,7 +103,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
 
 <AccordionGroup>
   <Accordion title="The preview is blank after a build">
-    The app's code probably has an error. AI Code Zero fixes most of these by itself. If it stays blank:
+    The app's code probably has an error. AppBlips fixes most of these by itself. If it stays blank:
 
     1. Send a follow-up, such as `The preview is blank. Fix any JavaScript errors`.
     2. Click the camera button next to the prompt box to attach a screenshot, so the AI sees what you see.
@@ -127,13 +127,13 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
 
 <AccordionGroup>
   <Accordion title="&quot;The voice model could not be downloaded. Check your internet connection and try again.&quot;">
-    The first time you use voice input, AI Code Zero asks to download a speech model (about 76 MB) from Hugging Face. It's saved on your device afterwards. Check your internet connection and try again. Once the model is saved, your recordings stay on your device.
+    The first time you use voice input, AppBlips asks to download a speech model (about 76 MB) from Hugging Face. It's saved on your device afterwards. Check your internet connection and try again. Once the model is saved, your recordings stay on your device.
   </Accordion>
 
   <Accordion title="&quot;Microphone access is blocked&quot;">
-    AI Code Zero needs permission to use the microphone.
+    AppBlips needs permission to use the microphone.
 
-    - **Windows:** open **Start → Settings → Privacy & security → Microphone**. Turn on **Microphone access**, **Let apps access your microphone** and the switch next to **AI Code Zero**. Then close and reopen AI Code Zero.
+    - **Windows:** open **Start → Settings → Privacy & security → Microphone**. Turn on **Microphone access**, **Let apps access your microphone** and the switch next to **AppBlips**. Then close and reopen AppBlips.
     - **Browser version:** click the icon to the left of the address bar, set **Microphone** to **Allow** and reload the page.
   </Accordion>
 
@@ -150,7 +150,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     2. Speak closer to the microphone, for at least a second or two.
     3. Click the microphone button and try again.
 
-    Still failing? Close and reopen AI Code Zero, then [find the error details](#find-the-error-details).
+    Still failing? Close and reopen AppBlips, then [find the error details](#find-the-error-details).
   </Accordion>
 </AccordionGroup>
 
@@ -169,7 +169,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
   </Accordion>
 
   <Accordion title="&quot;Couldn't reach …. Check your internet connection, then check your API key and credit&quot;">
-    AI Code Zero couldn't get an answer from your AI provider.
+    AppBlips couldn't get an answer from your AI provider.
 
     1. Check that your computer is online and that no firewall, VPN, ad blocker or proxy blocks the provider.
     2. In **Settings → AI**, click **Refresh models**. If the models load, your key works. If you see "rejected the API key", enter a new key.
@@ -211,23 +211,23 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
 
 ## Find the error details
 
-When something fails without a clear message, AI Code Zero writes details to its log. Include them when you report a problem.
+When something fails without a clear message, AppBlips writes details to its log. Include them when you report a problem.
 
 <AccordionGroup>
   <Accordion title="Desktop app">
     1. Press `Ctrl+Alt+Shift+I` to open the developer tools.
     2. Click the **Console** tab.
     3. Repeat the action that failed.
-    4. Copy the yellow and red lines that start with `[AI Code Zero]`.
+    4. Copy the yellow and red lines that start with `[AppBlips]`.
   </Accordion>
 
   <Accordion title="Browser version">
     1. Press `F12` (on a Mac, `Cmd+Option+J`).
     2. Click the **Console** tab.
     3. Repeat the action that failed.
-    4. Copy the yellow and red lines that start with `[AI Code Zero]`.
+    4. Copy the yellow and red lines that start with `[AppBlips]`.
 
-    If you run AI Code Zero yourself, AI connection messages also appear where it runs: the terminal for `npm start`, or `docker compose logs -f` for Docker. Lines starting with `[anthropic]` show each Claude request. In `[anthropic] done:` lines, `cache_read` is how many tokens came from Anthropic's prompt cache at a lower price, and `cache_write` is how many were stored for the next step.
+    If you run AppBlips yourself, AI connection messages also appear where it runs: the terminal for `npm start`, or `docker compose logs -f` for Docker. Lines starting with `[anthropic]` show each Claude request. In `[anthropic] done:` lines, `cache_read` is how many tokens came from Anthropic's prompt cache at a lower price, and `cache_write` is how many were stored for the next step.
   </Accordion>
 </AccordionGroup>
 

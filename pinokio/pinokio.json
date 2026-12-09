@@ -1,10 +1,10 @@
 {
-  "title": "AI Code Zero",
+  "title": "AppBlips",
   "description": "FOSS software studio to build apps, websites, and 3D games from plain-English prompts with live preview, visual editing, and an autonomous AI agent.",
   "icon": "icon.png",
   "links": [
     {
-      "title": "AI Code Zero",
+      "title": "AppBlips",
       "links": [
         {
           "title": "GitHub",
@@ -12,11 +12,11 @@
         },
         {
           "title": "Website",
-          "value": "https://aicodezero.com"
+          "value": "https://appblips.com"
         },
         {
           "title": "Documentation",
-          "value": "https://docs.aicodezero.com"
+          "value": "https://docs.appblips.com"
         }
       ]
     }

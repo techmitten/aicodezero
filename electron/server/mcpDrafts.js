@@ -1,7 +1,7 @@
-// Drafts made through the AI Code Zero connector for Claude (mcpApi.js):
+// Drafts made through the AppBlips connector for Claude (mcpApi.js):
 // a page Claude wrote, kept for DRAFT_TTL_DAYS so its owner can see it
 // (the preview, served by apps-worker/index.js on its own host) and open a
-// copy in the editor (`?draft=<id>` on web.aicodezero.com, which reads
+// copy in the editor (`?draft=<id>` on web.appblips.com, which reads
 // /api/mcp/drafts/<id>). There are no accounts: the draft id is an
 // unguessable link, and changing a draft takes the edit key returned when
 // it was made (only its SHA-256 is stored). Stored in the D1 table of
@@ -15,7 +15,7 @@ export const MAX_DRAFT_BYTES = MAX_FILES_BYTES;
 export const MAX_TITLE_LENGTH = 80;
 export const DRAFT_STUDIOS = ['app', 'website', 'game'];
 export const DRAFT_ID_RE = /^[A-Za-z0-9_-]{22}$/;
-export const DEFAULT_PREVIEW_ORIGIN = 'https://preview.aicodezero.com';
+export const DEFAULT_PREVIEW_ORIGIN = 'https://preview.appblips.com';
 
 const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const randomToken = () => base64url(crypto.getRandomValues(new Uint8Array(16)));
@@ -88,7 +88,7 @@ const STORAGE_SHIM = `<script>(function(){function m(){var d=Object.create(null)
 
 const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-const badge = (editor) => `<a href="${escapeAttr(editor)}" target="_blank" rel="noopener" style="position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:6px 10px;border-radius:999px;background:rgba(17,17,17,.85);color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)">Edit in AI Code Zero</a>`;
+const badge = (editor) => `<a href="${escapeAttr(editor)}" target="_blank" rel="noopener" style="position:fixed;z-index:2147483647;right:12px;bottom:12px;padding:6px 10px;border-radius:999px;background:rgba(17,17,17,.85);color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)">Edit in AppBlips</a>`;
 
 // The draft's page with the storage shim first and the editor badge last.
 export function renderDraftPreview(html, { editor }) {

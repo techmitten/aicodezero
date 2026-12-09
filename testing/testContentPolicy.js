@@ -1,4 +1,4 @@
-// AI Code Zero's content policy (prompts.js): the check before every request and
+// AppBlips's content policy (prompts.js): the check before every request and
 // the backstop in each build prompt.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

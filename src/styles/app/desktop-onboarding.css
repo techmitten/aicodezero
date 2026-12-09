@@ -73,10 +73,10 @@
 
 .desktop-onboarding-card {
   position: relative;
-  width: min(1372px, 100%);
-  /* One fixed height for every slide, sized for the setup form (the tallest),
-     so the card doesn't resize when moving between steps. */
-  height: min(900px, calc(100dvh - 2 * var(--ob-pad-y)));
+  width: 100%;
+  /* Fills the window inside the even margin, at one fixed height for every
+     slide so the card doesn't resize when moving between steps. */
+  height: calc(100dvh - 2 * var(--ob-pad-y));
   display: grid;
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
@@ -1047,6 +1047,27 @@
     height 0.9s cubic-bezier(.65,0,.35,1),
     box-shadow 0.9s ease;
 }
+/* The planet's surface on slide 1, drawn from SVG noise so there are no image
+   files: streaky cloud bands, rust-grey land masses, fine surface grain, and a
+   faint sunlit patch at the crest of the horizon, all over the base gradient,
+   under shading that follows the sphere: haze thickening toward the limb all
+   along the arc, and shadow deepening in rings toward the middle. Both are
+   concentric with the planet, so they keep it reading as round even though
+   the noise itself is flat.
+   The noise is stretched sideways because only the top of the sphere shows,
+   where its surface is seen nearly edge-on. Colours and opacity are baked into
+   each SVG (a background layer has no opacity of its own). */
+.desktop-onboarding-card.is-intro {
+  --planet-surface:
+    radial-gradient(circle closest-side, rgb(6 6 8 / 0.55) 82%, rgb(6 6 8 / 0) 91.5%, var(--planet-haze-clear) 93%, var(--planet-haze) 99.6%),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1700' height='850'><filter id='c' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.004 0.02' numOctaves='5' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.95  6 0 0 0 -3.1'/><feComponentTransfer><feFuncA type='linear' slope='0.2'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23c)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 1.25'/><feComponentTransfer><feFuncA type='linear' slope='0.16'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>"),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='800'><filter id='l' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.0055 0.011' numOctaves='6' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.62  0 0 0 0 0.47  0 0 0 0 0.42  9 0 0 0 -4.7'/><feComponentTransfer><feFuncA type='linear' slope='0.2'/></feComponentTransfer></filter><rect width='100%25' height='100%25' filter='url(%23l)'/></svg>"),
+    radial-gradient(ellipse 30% 6% at 50% 0%, rgb(255 238 232 / 0.1), transparent 70%);
+  --planet-haze: rgb(52 34 32 / 0.9);
+  --planet-haze-clear: rgb(52 34 32 / 0);
+  --planet-surface-size: 100% 100%, 1700px 850px, 240px 240px, 1600px 800px, 100% 100%;
+}
 .desktop-onboarding-card.is-intro::before {
   width: 2600px;
   height: 2600px;
@@ -1054,10 +1075,16 @@
   top: 76%;
   /* Fully opaque colours: the Galaxy sky sits behind the planet, so any
      transparency here lets stars show through the planet's surface. */
-  background: radial-gradient(circle at 50% 5%, #232122, #121012 26%, #09090b 56%);
-  /* Rim light straight on top, and a low studio-colored dawn glowing above it. */
+  background:
+    var(--planet-surface),
+    radial-gradient(circle at 50% 5%, #232122, #121012 26%, #09090b 56%);
+  background-size: var(--planet-surface-size), 100% 100%;
+  background-repeat: no-repeat, repeat, repeat, repeat, no-repeat, no-repeat;
+  /* Rim light straight on top, a thin red band of atmosphere just inside it,
+     and a low red dawn glowing above it. */
   box-shadow:
     inset 0 2px 1px rgb(255 255 255 / 0.42),
+    inset 0 12px 26px -12px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 48%, transparent),
     inset 0 48px 110px -54px rgb(255 255 255 / 0.1),
     0 -28px 160px -36px color-mix(in srgb, var(--intro-dawn, var(--ob-red)) 70%, transparent);
 }
@@ -1141,35 +1168,47 @@
   text-align: center;
 }
 
-/* Kinetic two-part headline: crisp lead + studio-tinted rotating noun. */
+/* Kinetic two-part headline, stacked rather than one long line: a smaller
+   white lead sits over the start of a much larger studio-tinted noun, nudged
+   left of it and dipping into its top, so the two overlap like a magazine
+   cover line. The lead is drawn above the noun (z-index) with a dark shadow
+   that keeps it readable where they cross. */
 .welcome-headline {
   margin-top: 0;
   color: var(--ob-ink);
-  font-size: clamp(1.85rem, min(4.6vw, 6.2vh), 3.4rem);
-  font-size: clamp(1.85rem, min(4.6vw, 7.6cqh), 3.4rem);
+  font-size: clamp(2.4rem, min(7.4vw, 10.5vh), 5.25rem);
+  font-size: clamp(2.4rem, min(7.4vw, 12.5cqh), 5.25rem);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.045em;
+  line-height: 1;
+  letter-spacing: -0.05em;
   outline: none;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: 0.28em;
-  row-gap: 0.06em;
+  display: grid;
+  justify-items: start;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
   animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.07s both;
 }
 .welcome-headline-lead {
+  position: relative;
+  z-index: 2;
+  /* Its own size, so the offsets below are in the lead's ems. */
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin-bottom: -0.3em;
   white-space: nowrap;
   color: var(--ob-ink);
   background: linear-gradient(180deg, #ffffff 32%, #d4d4dc 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.85)) drop-shadow(0 6px 22px rgb(0 0 0 / 0.6));
 }
 .welcome-headline-rotor {
   position: relative;
+  z-index: 1;
+  margin-left: 0.9em;
   display: inline-grid;
   align-items: baseline;
   justify-items: start;
@@ -1404,10 +1443,19 @@
     radial-gradient(circle at 0% 100%, rgb(217 71 47 / 0.08), transparent 45%),
     linear-gradient(180deg, #c2cde0 0%, #d8e1ee 46%, #e9eef6 78%);
 }
+:root:not(.dark) .desktop-onboarding-card.is-intro {
+  --planet-haze: rgb(120 110 122 / 0.85);
+  --planet-haze-clear: rgb(120 110 122 / 0);
+}
 :root:not(.dark) .desktop-onboarding-card.is-intro::before {
-  background: radial-gradient(circle at 50% 6%, #475569 0%, #334155 26%, #1e293b 58%);
+  background:
+    var(--planet-surface),
+    radial-gradient(circle at 50% 6%, #475569 0%, #334155 26%, #1e293b 58%);
+  background-size: var(--planet-surface-size), 100% 100%;
+  background-repeat: no-repeat, repeat, repeat, repeat, no-repeat, no-repeat;
   box-shadow:
     inset 0 2px 1px rgb(255 255 255 / 0.65),
+    inset 0 12px 26px -12px color-mix(in srgb, var(--intro-dawn, #d9472f) 40%, transparent),
     inset 0 50px 100px -50px rgb(255 255 255 / 0.18),
     0 -32px 130px -38px color-mix(in srgb, var(--intro-dawn, #d9472f) 55%, transparent);
 }
@@ -1463,21 +1511,18 @@
 /* Stacked & mobile layouts. */
 @media (max-width: 850px) {
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding: 1.15rem 1.2rem 0.9rem; }
-  .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
+  .welcome-headline { font-size: clamp(2.1rem, 9.5vw, 3.6rem); }
   .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
   .welcome-prompt { margin-top: 1rem; }
   .welcome-foot { margin-top: 0.85rem; border-radius: 16px; }
 }
 @media (max-width: 640px) {
-  .welcome-headline { flex-wrap: wrap; }
-  .welcome-headline-rotor { justify-items: center; }
+  .welcome-headline-rotor { margin-left: 0.5em; }
   .welcome-headline-sizer { display: none; }
-  .welcome-headline-rotor .welcome-rotating-noun { justify-items: center; }
-  .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: center; }
   .welcome-foot-dot { display: none; }
 }
 @media (max-width: 560px) and (max-height: 750px) {
-  .welcome-headline { font-size: 1.48rem; }
+  .welcome-headline { font-size: 1.9rem; }
   .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
   .welcome-prompt { margin-top: 0.55rem; }
   .welcome-prompt-line { padding: 0.2rem 0 0.45rem; }
@@ -1911,6 +1956,9 @@
   .desktop-onboarding .welcome-headline-lead,
   :root:not(.dark) .desktop-onboarding .welcome-headline-lead {
     display: block;
+    font-size: 1em;
+    letter-spacing: inherit;
+    margin-bottom: 0;
     white-space: normal;
     color: var(--m-ink);
     background: none;
@@ -1919,6 +1967,7 @@
   }
   .desktop-onboarding .welcome-headline-rotor,
   :root:not(.dark) .desktop-onboarding .welcome-headline-rotor {
+    margin-left: 0;
     color: var(--m-ink);
     filter: none;
   }

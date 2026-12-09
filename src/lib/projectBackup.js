@@ -15,7 +15,7 @@ import { validatePageName } from './pages.js';
 import { HASH_RE } from './codebase/paths.js';
 
 export const BACKUP_FORMAT = 'aicodezero-backup';
-// legacy AppBlips id: backups made before the AI Code Zero rename still restore.
+// fixed AppBlips id: backups made under the AI Code Zero name still restore.
 export const LEGACY_BACKUP_FORMAT = 'appblips-backup';
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_PROJECTS = 1000;
@@ -108,10 +108,10 @@ export function parseBackup(text) {
     throw new Error('That file is not valid JSON.', { cause: err });
   }
   if (!isPlainObject(parsed) || (parsed.format !== BACKUP_FORMAT && parsed.format !== LEGACY_BACKUP_FORMAT)) {
-    throw new Error('That file is not an AI Code Zero backup.');
+    throw new Error('That file is not an AppBlips backup.');
   }
   if (parsed.version !== BACKUP_VERSION) {
-    throw new Error('This backup was made by a newer version of AI Code Zero.');
+    throw new Error('This backup was made by a newer version of AppBlips.');
   }
   if (!Array.isArray(parsed.projects)) throw new Error('The backup has no project list.');
 

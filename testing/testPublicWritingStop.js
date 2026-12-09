@@ -1,5 +1,5 @@
 // Run: node testing/testPublicWritingStop.js
-// With Google Sheets Backend connected, AI Code Zero doesn't build features that
+// With Google Sheets Backend connected, AppBlips doesn't build features that
 // let visitors write to the public (anything a visitor types that other
 // visitors can see). The quick reply that opens every build and edit
 // (llm.js generateChatReply) gets PUBLIC_WRITING_REPLY_NOTE and the ask tool,

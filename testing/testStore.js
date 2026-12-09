@@ -36,9 +36,9 @@ for (const entry of catalog.filter((e) => e.status === 'approved')) {
   assert.ok(wrangler.includes(`"pattern": "${entry.slug}.${APPS_DOMAIN}", "custom_domain": true`), `${entry.slug} has no domain in wrangler.apps.jsonc`);
 }
 assert.equal(new Set(catalog.map((e) => e.slug)).size, catalog.length, 'duplicate slug');
-assert.equal(appUrl('pinball-hero'), 'https://pinball-hero.apps.aicodezero.com/');
-assert.equal(mediaUrl('shooter', 'icon-192.png'), 'https://apps.aicodezero.com/media/shooter/icon-192.png');
-assert.equal(catalogUrl(), 'https://apps.aicodezero.com/catalog.json');
+assert.equal(appUrl('pinball-hero'), 'https://pinball-hero.apps.appblips.com/');
+assert.equal(mediaUrl('shooter', 'icon-192.png'), 'https://apps.appblips.com/media/shooter/icon-192.png');
+assert.equal(catalogUrl(), 'https://apps.appblips.com/catalog.json');
 // The local preview (npm run dev, npm run store:preview) is plain http.
 assert.equal(appUrl('shooter', PREVIEW_APPS_DOMAIN), 'http://shooter.localhost:8790/');
 assert.equal(mediaUrl('shooter', 'icon-192.png', PREVIEW_APPS_DOMAIN), 'http://localhost:8790/media/shooter/icon-192.png');
@@ -174,7 +174,7 @@ let result = await sendShowcaseSubmission({ ...good, consent: false }, { fetchIm
 assert.equal(result.ok, false);
 assert.equal(calls.length, 0);
 
-// A good submission posts trimmed, normalized fields to the AI Code Zero inbox,
+// A good submission posts trimmed, normalized fields to the AppBlips inbox,
 // with the sender's email as the reply-to.
 result = await sendShowcaseSubmission(
   { ...good, description: ` ${'x'.repeat(MAX_DESCRIPTION_LENGTH + 20)} ` },

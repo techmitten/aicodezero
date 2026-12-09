@@ -1,7 +1,7 @@
 // The App Store's apps (apps-worker/index.js): each approved app on its own
-// subdomain of apps.aicodezero.com, installable as a PWA. Separate from the
+// subdomain of apps.appblips.com, installable as a PWA. Separate from the
 // app-blips Worker on purpose: apps are generated code and must never share
-// an origin with web.aicodezero.com.
+// an origin with web.appblips.com.
 //
 // Deploy: npx wrangler deploy -c wrangler.apps.jsonc (the build step runs
 // scripts/buildStore.js). To try the apps locally, use npm run store:preview
@@ -10,7 +10,7 @@
 //
 // Every app is a Workers Custom Domain, so Cloudflare creates its DNS record
 // and its own certificate on deploy (Universal SSL only covers one level of
-// subdomain, so a *.apps.aicodezero.com wildcard would have no certificate).
+// subdomain, so a *.apps.appblips.com wildcard would have no certificate).
 // scripts/storeAdd.js adds an app's domain above the marker line; the
 // store tests check every approved app has one.
 //
@@ -34,18 +34,18 @@
     "not_found_handling": "none"
   },
   // Drafts made through the connector for Claude, served on
-  // preview.aicodezero.com (read-only; the app-blips Worker writes them).
+  // preview.appblips.com (read-only; the app-blips Worker writes them).
   "d1_databases": [
     { "binding": "DB", "database_name": "appblips", "database_id": "c910bde3-a443-453a-b4cf-6dca0c7408a4" }
   ],
   "routes": [
-    { "pattern": "apps.aicodezero.com", "custom_domain": true },
-    { "pattern": "preview.aicodezero.com", "custom_domain": true },
-    { "pattern": "pinball-hero.apps.aicodezero.com", "custom_domain": true },
-    { "pattern": "paperglide.apps.aicodezero.com", "custom_domain": true },
-    { "pattern": "operation.apps.aicodezero.com", "custom_domain": true },
-    { "pattern": "shooter.apps.aicodezero.com", "custom_domain": true },
-    { "pattern": "retro-tape-deck.apps.aicodezero.com", "custom_domain": true },
+    { "pattern": "apps.appblips.com", "custom_domain": true },
+    { "pattern": "preview.appblips.com", "custom_domain": true },
+    { "pattern": "pinball-hero.apps.appblips.com", "custom_domain": true },
+    { "pattern": "paperglide.apps.appblips.com", "custom_domain": true },
+    { "pattern": "operation.apps.appblips.com", "custom_domain": true },
+    { "pattern": "shooter.apps.appblips.com", "custom_domain": true },
+    { "pattern": "retro-tape-deck.apps.appblips.com", "custom_domain": true },
     // store:add inserts app domains above this line
   ],
   "workers_dev": false,

@@ -31,10 +31,10 @@ export const PROJECT_FILE = 'project.json';
 export const APP_DATA_FILE = 'app-data.json';
 export const SITE_DIR = 'site';
 export const BLOBS_DIR = 'blobs';
-// Written in site/ for codebase projects: the paths AI Code Zero put there, so a
+// Written in site/ for codebase projects: the paths AppBlips put there, so a
 // later save deletes only its own stale files (never a node_modules the user
 // installed by hand).
-// legacy AppBlips id: kept so existing project folders survive the AI Code Zero rename.
+// fixed AppBlips id: kept so existing project folders survive any rename.
 const SITE_MANIFEST = '.appblips-tree.json';
 const MAX_BLOB_BATCH_BYTES = 16 * 1024 * 1024;
 const MAX_BLOB_BATCH_COUNT = 2000;

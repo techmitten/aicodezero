@@ -3,9 +3,9 @@
 // three hosts (electron/main.js, server.js, the Vite dev server), so Fetch
 // primitives only, like chatProxy.js and surgeApi.js.
 //
-// Sign-in is Pollinations' device flow with AI Code Zero's App Key: AI Code Zero asks
+// Sign-in is Pollinations' device flow with AppBlips's App Key: AppBlips asks
 // for a code, the user approves it on enter.pollinations.ai in their own
-// browser, and AI Code Zero collects a user key (sk_...) that spends the user's
+// browser, and AppBlips collects a user key (sk_...) that spends the user's
 // Pollen within the budget and expiry they chose there. The device flow needs
 // no redirect address, so it works the same from appblips://, localhost and
 // Docker. The device code and the key stay here like the Surge token: the page
@@ -150,7 +150,7 @@ const savedKey = (tokens) => {
 };
 
 // The URL the AI wrote, cleaned for fetching: only Pollinations' image
-// endpoint, never a key someone else put in it, and always AI Code Zero's own
+// endpoint, never a key someone else put in it, and always AppBlips's own
 // safety checks (a safe=false in the URL is replaced).
 function imageRequestUrl(value) {
   if (typeof value !== 'string' || !value || value.length > MAX_IMAGE_URL) return null;
@@ -236,7 +236,7 @@ async function generateImage({ url, moderationPass }, tokens, fetchImpl, moderat
   }
   if (response.status === 429) return json({ error: 'Pollinations is busy. Try again in a minute.' }, 429);
   if (!stored) return json({ error: `Pollinations couldn’t make the image (error ${response.status}).` }, 502);
-  if (!image) return json({ error: 'Pollinations sent an image AI Code Zero can’t use. Try again.' }, 502);
+  if (!image) return json({ error: 'Pollinations sent an image AppBlips can’t use. Try again.' }, 502);
   if (moderationGate?.checkImage) {
     // Hold returning media.pollinations.ai until the generated image clears
     // moderation (prefer inline data URL when compact, otherwise the public URL).
@@ -244,11 +244,11 @@ async function generateImage({ url, moderationPass }, tokens, fetchImpl, moderat
     if (!imageCheck?.allowed) {
       if (imageCheck?.unavailable) {
         return json(
-          { error: 'AI Code Zero couldn’t check this image right now, so it wasn’t shown. Try again in a moment.', unavailable: true },
+          { error: 'AppBlips couldn’t check this image right now, so it wasn’t shown. Try again in a moment.', unavailable: true },
           imageCheck.retryAfterSeconds ? 429 : 502,
         );
       }
-      return json({ error: 'An image that was made may violate our Terms of Use, so AI Code Zero can’t show it.', blocked: true }, 422);
+      return json({ error: 'An image that was made may violate our Terms of Use, so AppBlips can’t show it.', blocked: true }, 422);
     }
     return json({ url: stored, image, moderated: true });
   }
@@ -285,7 +285,7 @@ const defaultModerationGate = (env, fetchImpl) => {
 export async function handlePollinationsApi(request, env, tokens, {
   fetch: fetchImpl = globalThis.fetch, allowAgent = null, visitor = '', moderation = null,
 } = {}) {
-  // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
+  // Only AppBlips's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

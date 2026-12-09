@@ -1,12 +1,12 @@
 ---
 title: "Pollinations"
 sidebarTitle: "What is Pollinations?"
-description: "What Pollinations is, how Pollen credits work, and the two roles Pollinations plays in AI Code Zero."
+description: "What Pollinations is, how Pollen credits work, and the two roles Pollinations plays in AppBlips."
 ---
 
 [Pollinations](https://pollinations.ai) ([github.com/pollinations/pollinations](https://github.com/pollinations/pollinations)) is an open-source AI platform and unified API for generating text, images, audio, and video. It runs on its own prepaid credits, called **Pollen**.
 
-In AI Code Zero, Pollinations is **optional**. Building apps, websites, and games in the three studios uses your own coding AI provider key (see [Choose an AI provider](/ai-providers)). Pollinations powers the [Agent](/features/agent) and two additional capabilities with a single account sign-in:
+In AppBlips, Pollinations is **optional**. Building apps, websites, and games in the three studios uses your own coding AI provider key (see [Choose an AI provider](/ai-providers)). Pollinations powers the [Agent](/features/agent) and two additional capabilities with a single account sign-in:
 
 <CardGroup cols={2}>
   <Card title="Custom AI images" icon="image" href="#1-custom-ai-images-in-your-projects">
@@ -17,7 +17,7 @@ In AI Code Zero, Pollinations is **optional**. Building apps, websites, and game
   </Card>
 </CardGroup>
 
-## How Pollinations fits into AI Code Zero
+## How Pollinations fits into AppBlips
 
 Instead of asking you to manage separate accounts for image generation and in-app AI, Pollinations connects directly to your Pollinations account:
 
@@ -36,13 +36,13 @@ When the **Pollinations** extension is enabled, the AI can generate custom image
 
 - Each build request can generate up to 12 new images, and most images cost a small fraction of one Pollen.
 - When you [export](/features/exporting) or [publish](/features/publishing) a project, its Pollinations images are copied into your site so they stay online with it. (Pollinations deletes images nobody has viewed for 30 days.)
-- Image prompts and generated images are checked against AI Code Zero's Terms of Use, and you can report any offensive or harmful picture directly from the live preview.
+- Image prompts and generated images are checked against AppBlips's Terms of Use, and you can report any offensive or harmful picture directly from the live preview.
 
 See [Extensions → Pollinations](/features/connectors#pollinations) for setup details.
 
 ### 2. AI features inside your sites and apps
 
-Pollinations lets the websites and apps you build include live AI features, such as a chatbot, summarizer, or image tool. Because someone has to pay each time a visitor uses an AI feature, AI Code Zero gives you two options under **Settings → Extensions → Pollinations**:
+Pollinations lets the websites and apps you build include live AI features, such as a chatbot, summarizer, or image tool. Because someone has to pay each time a visitor uses an AI feature, AppBlips gives you two options under **Settings → Extensions → Pollinations**:
 
 - **Visitors use their own Pollen (safer)** *(default)*: visitors click **Connect Pollinations** on your site and pay from their own Pollinations account. No secret key is placed in your site's code.
 - **My key pays (the key goes in my sites' code)**: you create a separate, budget-capped `sk_` **site key** at [enter.pollinations.ai/keys](https://enter.pollinations.ai/keys) so visitors can use AI features without signing in.
@@ -51,15 +51,15 @@ Pollinations lets the websites and apps you build include live AI features, such
 
 When you click **Sign in with Pollinations** in **Settings → Extensions → Pollinations**, a Pollinations approval page opens in your browser where you choose:
 
-1. **Pollen budget:** the maximum amount of Pollen AI Code Zero may spend on your behalf.
+1. **Pollen budget:** the maximum amount of Pollen AppBlips may spend on your behalf.
 2. **Expiry:** how many days the sign-in remains active.
 
 <Note>
-  Using Pollinations through AI Code Zero costs **20% more** than using Pollinations directly. The extra supports AI Code Zero. Spending stops automatically once your approved Pollen budget or sign-in days run out.
+  Using Pollinations through AppBlips costs **20% more** than using Pollinations directly. The extra supports AppBlips. Spending stops automatically once your approved Pollen budget or sign-in days run out.
 </Note>
 
 ## Privacy and security
 
-- **Your account stays yours:** AI Code Zero never sees your Pollinations password, and your personal sign-in is never written into exported or published sites.
-- **Where your sign-in is stored:** in the desktop app, your sign-in is encrypted in your computer's keychain. In the browser version, it stays in your browser and is passed per request through AI Code Zero's server (because Pollinations does not accept direct browser CORS requests), which forwards it without storing it.
-- **Content checks:** image requests are checked against AI Code Zero's Terms of Use before they are sent.
+- **Your account stays yours:** AppBlips never sees your Pollinations password, and your personal sign-in is never written into exported or published sites.
+- **Where your sign-in is stored:** in the desktop app, your sign-in is encrypted in your computer's keychain. In the browser version, it stays in your browser and is passed per request through AppBlips's server (because Pollinations does not accept direct browser CORS requests), which forwards it without storing it.
+- **Content checks:** image requests are checked against AppBlips's Terms of Use before they are sent.

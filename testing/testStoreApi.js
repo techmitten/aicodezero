@@ -10,7 +10,7 @@ import {
 import { sqliteD1 } from '../scripts/devStoreVotes.js';
 
 const SLUGS = ['pinball-hero', 'shooter'];
-const BASE = 'https://web.aicodezero.com';
+const BASE = 'https://web.appblips.com';
 
 const setup = () => {
   const db = sqliteD1(DatabaseSync);
@@ -100,7 +100,7 @@ test('the apps forward to the hosted server', async () => {
   let response = await api(new Request('appblips://app/api/store/votes?app=shooter&x=<1>'), {});
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { up: 1, down: 0, mine: 0 });
-  assert.equal(seen[0].url, 'https://web.aicodezero.com/api/store/votes?app=shooter');
+  assert.equal(seen[0].url, 'https://web.appblips.com/api/store/votes?app=shooter');
   assert.equal(seen[0].init.headers.origin, undefined);
 
   const payload = JSON.stringify({ app: 'shooter', vote: 1 });
@@ -109,7 +109,7 @@ test('the apps forward to the hosted server', async () => {
   assert.equal(seen[1].init.body, payload);
 
   await api(new Request('appblips://app/api/store/ratings'), {});
-  assert.equal(seen[2].url, 'https://web.aicodezero.com/api/store/ratings');
+  assert.equal(seen[2].url, 'https://web.appblips.com/api/store/ratings');
 
   assert.equal((await api(new Request('appblips://app/api/store/reviews?app=shooter'), {})).status, 404);
   assert.equal((await api(new Request('appblips://app/api/store/admin/reviews'), {})).status, 404);

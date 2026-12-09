@@ -27,7 +27,7 @@ export function manifestFor(entry) {
 // Network first, so an update shows up on the next open; the last copy of
 // every page and file (CDN scripts included) when offline. `version` names
 // the cache, so a new approval starts clean.
-export const serviceWorkerFor = (version) => `// AI Code Zero App Store service worker
+export const serviceWorkerFor = (version) => `// AppBlips App Store service worker
 const CACHE = ${JSON.stringify(`app-${version}`)};
 self.addEventListener('install', (event) => {
   self.skipWaiting();

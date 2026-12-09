@@ -1,4 +1,4 @@
-// Signed moderation passes: proves a request cleared AI Code Zero's moderation
+// Signed moderation passes: proves a request cleared AppBlips's moderation
 // gate before the client or backend may spend the user's Pollen key on image
 // generation or Live Agent turns. Fetch + Web Crypto primitives only.
 

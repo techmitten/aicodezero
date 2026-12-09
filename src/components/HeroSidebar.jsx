@@ -200,7 +200,7 @@ export default function HeroSidebar({
       aria-label="Studio navigation"
     >
       <div className="hero-rail-brand flex items-center gap-2 px-1.5">
-        {/* The brand: the wave mark, plus the "Ai Code Zero" wordmark in the
+        {/* The brand: the wave mark, plus the "AppBlips" wordmark in the
             mobile top bar (the desktop strip has room for the mark only). */}
         {(() => {
           const brandContent = (
@@ -209,8 +209,8 @@ export default function HeroSidebar({
                 <img src="/favicon.svg" alt="" width={512} height={512} className="hero-rail-logo-mark" draggable={false} />
               </span>
               <span className="hero-rail-wordmark" aria-hidden="true">
-                <img src="/aicodezero-logo-dark.svg" alt="" width={1756} height={271} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
-                <img src="/aicodezero-logo-light.svg" alt="" width={1756} height={271} className="hero-rail-logo-img studio-logo-light" draggable={false} />
+                <img src="/appblips-wordmark-dark.svg" alt="" width={1203} height={276} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
+                <img src="/appblips-wordmark-light.svg" alt="" width={1203} height={276} className="hero-rail-logo-img studio-logo-light" draggable={false} />
               </span>
             </>
           );
@@ -219,12 +219,12 @@ export default function HeroSidebar({
               type="button"
               onClick={() => onNewProject('auto')}
               className="hero-rail-brand-mark flex items-center min-w-0"
-              aria-label="AI Code Zero — New project"
+              aria-label="AppBlips — New project"
             >
               {brandContent}
             </button>
           ) : (
-            <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AI Code Zero">
+            <span className="hero-rail-brand-mark flex items-center min-w-0" role="img" aria-label="AppBlips">
               {brandContent}
             </span>
           );
@@ -326,7 +326,7 @@ export default function HeroSidebar({
           )}
         </div>
         {onOpenStore && (
-          <RailItem icon={Store} caption="App Store" tip="Find and install apps built with AI Code Zero" tour="explore" onClick={onOpenStore} />
+          <RailItem icon={Store} caption="App Store" tip="Find and install apps built with AppBlips" tour="explore" onClick={onOpenStore} />
         )}
 
         {/* Library: saved projects, and this project's versions. */}
@@ -463,7 +463,7 @@ export default function HeroSidebar({
             <span className="hero-rail-sep" role="separator" />
             <RailItem icon={DoorOpen} caption="Exit" tip="Close this project and go to the home page" onClick={onExit} />
             {isDesktop && (
-              <RailItem icon={Power} caption="Quit" tip="Quit AI Code Zero" onClick={() => desktopBridge.app.quit()} />
+              <RailItem icon={Power} caption="Quit" tip="Quit AppBlips" onClick={() => desktopBridge.app.quit()} />
             )}
           </>
         )}
@@ -625,7 +625,7 @@ export default function HeroSidebar({
                 <DoorOpen size={18} aria-hidden="true" /> Exit
               </button>
               {isDesktop && (
-                <button type="button" className="studio-menu-item" aria-label="Quit AI Code Zero" onClick={() => desktopBridge.app.quit()}>
+                <button type="button" className="studio-menu-item" aria-label="Quit AppBlips" onClick={() => desktopBridge.app.quit()}>
                   <Power size={18} aria-hidden="true" /> Quit App
                 </button>
               )}

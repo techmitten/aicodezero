@@ -1,12 +1,12 @@
-// The App Store catalog: apps built with AI Code Zero that the AI Code Zero team
+// The App Store catalog: apps built with AppBlips that the AppBlips team
 // has approved. store/catalog.json in the repo is the source; an entry is only
 // published once its status is "approved" (scripts/storeAdd.js adds new ones
 // as "pending"). Each app is served, installable as a PWA, from its own origin
-// by the apps Worker (apps-worker/index.js): https://<slug>.apps.aicodezero.com/.
+// by the apps Worker (apps-worker/index.js): https://<slug>.apps.appblips.com/.
 // Nothing here touches the DOM or Vite, so the build script, the apps Worker
 // and the tests share it with the page.
 
-export const APPS_DOMAIN = 'apps.aicodezero.com';
+export const APPS_DOMAIN = 'apps.appblips.com';
 // Where scripts/storePreview.js serves the apps on this computer, which is
 // also what `npm run dev` uses (src/lib/store/appsHost.js).
 export const PREVIEW_PORT = 8790;
@@ -72,7 +72,7 @@ export const publishedEntries = (entries) => (Array.isArray(entries) ? entries :
   .filter((entry, i, all) => all.findIndex((other) => other.slug === entry.slug) === i)
   .map(publicEntry);
 
-// The catalog as served (apps.aicodezero.com/catalog.json), checked again on
+// The catalog as served (apps.appblips.com/catalog.json), checked again on
 // arrival: whatever the network sent, only well-formed entries are shown.
 export const readCatalog = (body) => publishedEntries(
   (Array.isArray(body?.apps) ? body.apps : []).map((entry) => ({ ...entry, status: 'approved' })),

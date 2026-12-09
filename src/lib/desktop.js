@@ -205,15 +205,15 @@ export function createAppDataStorage(prefix) {
 // key is checked and kept by /api/provider (providerApi.js), which
 // lib/browserKeys.js answers inside the page (lib/browserDirect.js): the key
 // stays in this browser and own-key requests go straight to the provider,
-// never through AI Code Zero's server. Code here only learns `hasKey`.
-// legacy AppBlips id: kept so provider settings survive the AI Code Zero rename.
+// never through AppBlips's server. Code here only learns `hasKey`.
+// fixed AppBlips id: kept so provider settings survive any rename.
 const WEB_PROVIDER_KEY = 'appblips-web-provider';
 
 const readWebProvider = () => {
   try {
     const saved = JSON.parse(safeStorage('local')?.getItem(WEB_PROVIDER_KEY) || '{}');
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
-    // A provider AI Code Zero no longer offers (LM Studio, Ollama) counts as not
+    // A provider AppBlips no longer offers (LM Studio, Ollama) counts as not
     // set, so Settings → AI asks for a new one.
     if (saved.id && !USER_PROVIDER_IDS.includes(saved.id)) return saved.onboardingComplete ? { enabled: false, onboardingComplete: true } : {};
     // Only local servers had a URL.
@@ -242,7 +242,7 @@ const providerRequest = async (path, method = 'GET', body = undefined) => {
   });
   let data = null;
   try { data = await response.json(); } catch { /* not JSON: reported below */ }
-  if (!response.ok) throw new Error(data?.error || `AI Code Zero could not save the AI settings (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(data?.error || `AppBlips could not save the AI settings (HTTP ${response.status}).`);
   return data;
 };
 

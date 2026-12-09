@@ -37,7 +37,7 @@ export const agentStatus = async ({ cached = false } = {}) => {
     if (data?.signedIn && data.machines === true) knownStatus = { at: Date.now(), status: data };
     return data;
   } catch {
-    return { signedIn: false, machines: false, error: 'Couldn’t reach AI Code Zero’s Pollinations service. Try again.' };
+    return { signedIn: false, machines: false, error: 'Couldn’t reach AppBlips’s Pollinations service. Try again.' };
   }
 };
 

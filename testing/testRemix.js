@@ -23,13 +23,13 @@ describe('remix utilities', () => {
     assert.deepEqual(parsed.files, { 'index.html': '<h1>Hi</h1>' });
   });
 
-  it('injects the "Remix on AI Code Zero" widget once before </body>', () => {
+  it('injects the "Remix on AppBlips" widget once before </body>', () => {
     const html = '<!doctype html><html><body><main>Hello</main></body></html>';
     const injected = injectRemixWidget(html, { fallbackOrigin: 'https://demo.surge.sh' });
     assert.ok(injected.includes(`id="${REMIX_WIDGET_ID}"`));
-    assert.ok(injected.includes('Remix on AI Code Zero'));
+    assert.ok(injected.includes('Remix on AppBlips'));
     assert.ok(!injected.includes('://remix?url='));
-    assert.ok(injected.includes('https://web.aicodezero.com'));
+    assert.ok(injected.includes('https://web.appblips.com'));
     assert.ok(injected.indexOf(REMIX_WIDGET_ID) < injected.indexOf('</body>'));
 
     // Idempotent: calling twice does not duplicate the widget.

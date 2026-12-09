@@ -1,5 +1,8 @@
 <p align="center">
-  <img src=".github/readme/logo.png" alt="AI Code Zero — टेक्स्ट से ऐप और वेबसाइट जेनरेटर" width="440" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/logo-framed-dark.png" />
+    <img src=".github/readme/logo-framed-light.png" alt="AppBlips — टेक्स्ट से ऐप और वेबसाइट जेनरेटर" width="440" />
+  </picture>
 </p>
 
 <p align="center">
@@ -18,7 +21,7 @@
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows के लिए डाउनलोड करें" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu के लिए डाउनलोड करें" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
-  <a href="https://web.aicodezero.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
+  <a href="https://web.appblips.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/aicodezero"><img alt="Snap Store से प्राप्त करें" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Pinokio पर डाउनलोड करें" src=".github/readme/pinokio.png" height="48"></a>
 </p>
@@ -30,13 +33,13 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ---
 
-**AI Code Zero** किसी को भी प्राकृतिक-भाषा (natural-language) के विवरणों से कार्यात्मक ऐप्स, वेबसाइट और 3D गेम्स बनाने की सुविधा देता है—इसके लिए कोडिंग की आवश्यकता नहीं है, और जब आप चाहें तो आपको पूरा कोड एक्सेस भी मिलता है।
+**AppBlips** किसी को भी प्राकृतिक-भाषा (natural-language) के विवरणों से कार्यात्मक ऐप्स, वेबसाइट और 3D गेम्स बनाने की सुविधा देता है—इसके लिए कोडिंग की आवश्यकता नहीं है, और जब आप चाहें तो आपको पूरा कोड एक्सेस भी मिलता है।
 
 इसे अपनी खुद की API कुंजी (Anthropic, OpenAI, Gemini, xAI, DeepSeek, या OpenRouter) के साथ स्थानीय रूप से चलाएँ। इसमें कोई वेंडर लॉक-इन नहीं है: जेनरेट किया गया कोड हमेशा आपका अपना रहता है।
 
 ## लाइव डेमो
 
-**[web.aicodezero.com](https://web.aicodezero.com/)** पर अपने ब्राउज़र में AI Code Zero को आज़माएँ।
+**[web.appblips.com](https://web.appblips.com/)** पर अपने ब्राउज़र में AppBlips को आज़माएँ।
 
 पूर्ण अनुभव (डिस्क पर फ़ोल्डर के रूप में सहेजे गए प्रोजेक्ट्स, और एक एन्क्रिप्टेड OS-कीचेन की-स्टोर) के लिए, ऊपर दिया गया डेस्कटॉप ऐप डाउनलोड करें या `npm start` अथवा Docker के साथ अपनी खुद की कॉपी चलाएँ।
 
@@ -59,7 +62,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
 ### एजेंट (Agent)
 - **अपने कंप्यूटर वाला सहायक** — होम पेज पर **Agent** चुनें और ऐसे सहायक से चैट करें जो एक निजी Linux कंप्यूटर पर कोड चलाता है, पैकेज इंस्टॉल करता है और फ़ाइलों पर काम करता है। वह जो बनाता है, उसे Files पैनल से डाउनलोड करें।
-- **आपके Pollen पर चलता है, निजी क्लाउड सैंडबॉक्स** — Pollinations से साइन इन करें और Agent (उसके जवाब, वेब खोज और कंप्यूटर) आपके अपने Pollen पर चलता है। किसी API कुंजी की ज़रूरत नहीं। चैट खत्म होने पर या लगभग 10 मिनट निष्क्रिय रहने पर कंप्यूटर हटा दिया जाता है। [और जानें](https://docs.aicodezero.com/features/agent)।
+- **आपके Pollen पर चलता है, निजी क्लाउड सैंडबॉक्स** — Pollinations से साइन इन करें और Agent (उसके जवाब, वेब खोज और कंप्यूटर) आपके अपने Pollen पर चलता है। किसी API कुंजी की ज़रूरत नहीं। चैट खत्म होने पर या लगभग 10 मिनट निष्क्रिय रहने पर कंप्यूटर हटा दिया जाता है। [और जानें](https://docs.appblips.com/features/agent)।
 
 ### इम्पोर्ट, एक्सपोर्ट और पब्लिशिंग
 - **लचीला एक्सपोर्ट (Flexible Export)** — किसी भी प्रोजेक्ट को एक स्व-निहित (self-contained) HTML फ़ाइल के रूप में डाउनलोड करें, या App Studio प्रोजेक्ट्स को एक पूर्ण React + Vite कोडबेस के रूप में एक्सपोर्ट करें।
@@ -74,7 +77,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ### 1. डेस्कटॉप ऐप (Windows, Linux, macOS)
 - **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** से इंस्टॉल करें (इसमें स्वचालित अपडेट शामिल हैं)। प्रत्येक [GitHub रिलीज़](https://github.com/TechMitten/aicodezero/releases/latest) में `AICodeZero-Windows-Installer.exe` भी होता है, जो Microsoft का छोटा Store इंस्टॉलर है और वही Store संस्करण इंस्टॉल करता है।
 - **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** से `.AppImage` या `.deb` पैकेज डाउनलोड करें।
-- **macOS:** कोई नेटिव इंस्टॉलर नहीं है — अपनी खुद की API कुंजी के साथ लोकल ब्राउज़र संस्करण चलाने के लिए **[Pinokio](https://pinokio.co)** का उपयोग करें: Pinokio इंस्टॉल करें, **[AI Code Zero Pinokio पेज](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** खोलें, **Download** पर क्लिक करें, और फिर **Install** → **Start** → **Open Web UI** (या **Open in Browser**) चुनें। प्रोजेक्ट्स और कुंजी आपके ब्राउज़र में रहते हैं, और **Update** से नए संस्करण मिलते हैं। **[Pinokio गाइड](https://docs.aicodezero.com/quickstart-pinokio)** देखें, या नीचे दिए गए Docker / सोर्स का उपयोग करें।
+- **macOS:** कोई नेटिव इंस्टॉलर नहीं है — अपनी खुद की API कुंजी के साथ लोकल ब्राउज़र संस्करण चलाने के लिए **[Pinokio](https://pinokio.co)** का उपयोग करें: Pinokio इंस्टॉल करें, **[AppBlips Pinokio पेज](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** खोलें, **Download** पर क्लिक करें, और फिर **Install** → **Start** → **Open Web UI** (या **Open in Browser**) चुनें। प्रोजेक्ट्स और कुंजी आपके ब्राउज़र में रहते हैं, और **Update** से नए संस्करण मिलते हैं। **[Pinokio गाइड](https://docs.appblips.com/quickstart-pinokio)** देखें, या नीचे दिए गए Docker / सोर्स का उपयोग करें।
 
 > **पहली बार चलाने पर:** अपने प्रोजेक्ट्स के लिए एक फ़ोल्डर चुनें, फिर एक API कुंजी दर्ज करें (जो आपके OS कीचेन के माध्यम से एन्क्रिप्ट की जाती है)।
 
@@ -123,9 +126,9 @@ scripts/             # बिल्ड स्क्रिप्ट्स, जि
 
 ```
 
-## AI Code Zero का समर्थन करें
+## AppBlips का समर्थन करें
 
-यदि AI Code Zero आपके लिए उपयोगी है, तो Product Hunt पर एक अपवोट या GitHub पर एक स्टार अन्य लोगों को इसे खोजने में मदद करता है, और Ko-fi पर एक टिप डेवलपमेंट को जारी रखने में मदद करती है।
+यदि AppBlips आपके लिए उपयोगी है, तो Product Hunt पर एक अपवोट या GitHub पर एक स्टार अन्य लोगों को इसे खोजने में मदद करता है, और Ko-fi पर एक टिप डेवलपमेंट को जारी रखने में मदद करती है।
 
 ## लाइसेंस
 

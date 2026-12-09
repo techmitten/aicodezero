@@ -11,7 +11,7 @@ import {
   AgentError, agentStatus, createComputer, forgetAgentStatus, runAgent, uploadInputFile,
 } from '../src/lib/agent.js';
 
-const ORIGIN = 'https://web.aicodezero.com';
+const ORIGIN = 'https://web.appblips.com';
 const ENV = { AICODEZERO_ALLOWED_ORIGINS: ORIGIN };
 const realFetch = globalThis.fetch;
 afterEach(() => {

@@ -15,6 +15,7 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
+import { handleGoogleTokenApi } from './electron/server/googleTokenApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
@@ -57,7 +58,7 @@ function guarded(handler) {
 
 // Runs the desktop app's LLM proxy handler (electron/server/chatProxy.js) as
 // dev-server middleware, so the renderer can be developed in a browser with
-// hot-reload. This is for working on AI Code Zero itself; to run a copy in a
+// hot-reload. This is for working on AppBlips itself; to run a copy in a
 // browser, use server.js (npm start, or Docker). Reads a local .env with no
 // prefix filter (UNSPLASH_ACCESS_KEY, …): these never reach the client bundle
 // since they aren't VITE_-prefixed and are only read here, in Node config
@@ -181,7 +182,7 @@ function llmProxyDevMiddleware(mode) {
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // Content checks with the .env's own OPENAI_MODERATION_API_KEY, never
-      // AI Code Zero's hosted check. The key is optional: without one nothing is
+      // AppBlips's hosted check. The key is optional: without one nothing is
       // checked (moderationApi.js).
       const handleModerationApi = createSelfHostedModerationApi()
       server.middlewares.use('/api/moderation', guarded(async (req, res) => {
@@ -236,6 +237,11 @@ function llmProxyDevMiddleware(mode) {
         const request = await toFetchRequest(req, res)
         const votes = await localVotes
         const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
+        sendWebResponse(res, response, {}, '[dev-proxy]')
+      }))
+      // Google Drive sync's sign-in refresh (needs GOOGLE_CLIENT_SECRET).
+      server.middlewares.use('/api/google/token', guarded(async (req, res) => {
+        const response = await handleGoogleTokenApi(await toFetchRequest(req, res), env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.

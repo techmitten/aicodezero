@@ -328,10 +328,10 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
               ? saved?.weakEncryption
                 ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
                 : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
-              : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AI Code Zero’s server or saved in your projects.'}
+              : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
           </p>
           {['anthropic', 'openai', 'gemini', 'xai', 'deepseek'].includes(draft.id) && <p className="text-xs text-slate-500">
-            <ConfirmedLink why="To sign in to your provider's account and create an API key. AI Code Zero needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.
+            <ConfirmedLink why="To sign in to your provider's account and create an API key. AppBlips needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.
           </p>}
           </div>
           <div className="px-4 py-3.5 space-y-2">

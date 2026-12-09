@@ -10,7 +10,7 @@ You can expect an acknowledgement within a few days. Please give us reasonable t
 
 ## What's in scope
 
-AI Code Zero runs LLM-generated code in a sandboxed preview, and the desktop app answers `/api/*` in-process (the browser version's `server.js` answers it over HTTP), so these areas matter most:
+AppBlips runs LLM-generated code in a sandboxed preview, and the desktop app answers `/api/*` in-process (the browser version's `server.js` answers it over HTTP), so these areas matter most:
 
 - **Preview isolation.** Escaping the sandboxed preview iframe, or a generated app reaching the parent page (see `src/previewBridge.js`).
 - **The `/api/chat` proxy.** Leaking provider keys, or letting a foreign web page (or a sandboxed generated app) reach the proxy and spend the configured budget, including through DNS rebinding against `server.js`.
@@ -19,7 +19,7 @@ AI Code Zero runs LLM-generated code in a sandboxed preview, and the desktop app
 
 ## Running from source or Docker
 
-`/api/chat` performs no authentication: anyone who can reach the server (`npm start`, Docker, or the `npm run dev` dev server) can spend your configured LLM budget. That is by design — AI Code Zero is a single-user application meant to run on your own computer. `npm start` listens on 127.0.0.1 and `docker-compose.yml` publishes on 127.0.0.1 only; keep it that way, or put your own access control in front of it. See the Security notes in the README and the [security guide](https://docs.aicodezero.com/self-hosting/security).
+`/api/chat` performs no authentication: anyone who can reach the server (`npm start`, Docker, or the `npm run dev` dev server) can spend your configured LLM budget. That is by design — AppBlips is a single-user application meant to run on your own computer. `npm start` listens on 127.0.0.1 and `docker-compose.yml` publishes on 127.0.0.1 only; keep it that way, or put your own access control in front of it. See the Security notes in the README and the [security guide](https://docs.appblips.com/self-hosting/security).
 
 ## Keys in this repository
 

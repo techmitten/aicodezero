@@ -45,7 +45,7 @@ function indexPage(published, port) {
   }).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App Store preview</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}code{color:#64748b;font-size:.85em}</style></head>
-<body><h1>App Store preview</h1><p>${published.length} app(s), served like <code>&lt;slug&gt;.apps.aicodezero.com</code>. Catalog: <a href="/catalog.json">/catalog.json</a></p><ul>${items}</ul></body></html>`;
+<body><h1>App Store preview</h1><p>${published.length} app(s), served like <code>&lt;slug&gt;.apps.appblips.com</code>. Catalog: <a href="/catalog.json">/catalog.json</a></p><ul>${items}</ul></body></html>`;
 }
 
 // Builds the preview files and serves them. Resolves to { published,
@@ -61,7 +61,7 @@ export function startStorePreview({ port = PORT, quiet = false } = {}) {
   };
   const server = createServer(async (req, res) => {
     // The Worker sends the bare apps domain's root to the live landing page
-    // (www.aicodezero.com). Here that is the address `npm run dev` prints, so
+    // (www.appblips.com). Here that is the address `npm run dev` prints, so
     // list the local apps instead of leaving this computer.
     const host = (req.headers.host || 'localhost').replace(/:\d+$/, '');
     if ((host === 'localhost' || host === '127.0.0.1') && req.url.split('?')[0] === '/') {

@@ -34,7 +34,7 @@ async function hydrateVersions(projectId, data) {
 let codebaseSaveChain = Promise.resolve();
 
 // Project persistence: the saved-apps list, load/save/rename/delete, the
-// auto-save-name debounce, and the resume-last-project effect. AI Code Zero is
+// auto-save-name debounce, and the resume-last-project effect. AppBlips is
 // single-user: rows live in IndexedDB in the browser, or on disk in the desktop app
 // (projectsStorage.js routes to lib/desktop.js there).
 //
@@ -209,7 +209,7 @@ export default function useProjects({ workspace }) {
       // (IndexedDB and disk saves report their own failures, desktop.js.)
       const full = err?.name === 'QuotaExceededError' || /quota|exceeded/i.test(String(err?.message || ''));
       reportStorageError(full
-        ? 'This project could not be saved: the browser\'s storage for AI Code Zero is full. Export your projects from Settings → Data, delete some, and try again.'
+        ? 'This project could not be saved: the browser\'s storage for AppBlips is full. Export your projects from Settings → Data, delete some, and try again.'
         : `This project could not be saved: ${err?.message || err}. Export it from Settings → Data before leaving the page.`);
     }
   }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, codebaseMeta, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
@@ -238,7 +238,7 @@ export default function useProjects({ workspace }) {
       logError(`Could not save Agent chat ${projectId}`, err);
       const full = err?.name === 'QuotaExceededError' || /quota|exceeded/i.test(String(err?.message || ''));
       reportStorageError(full
-        ? 'This chat could not be saved: the browser\'s storage for AI Code Zero is full. Delete some projects and try again.'
+        ? 'This chat could not be saved: the browser\'s storage for AppBlips is full. Delete some projects and try again.'
         : `This chat could not be saved: ${err?.message || err}.`);
     }
     return projectId;

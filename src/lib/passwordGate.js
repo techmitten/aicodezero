@@ -54,8 +54,8 @@ async function deriveKey(password, salt, iterations) {
 // the address bar behave as if it had been published unlocked. The derived key
 // (never the password) is kept in sessionStorage for the tab, so the visitor
 // unlocks once and the site's other pages open without asking again.
-// STORE is a legacy AppBlips id: kept so visitors of already-published sites
-// stay unlocked across the AI Code Zero rename.
+// STORE is a fixed AppBlips id: kept so visitors of already-published sites
+// stay unlocked.
 const GATE_SCRIPT = `(function () {
   var data = JSON.parse(document.getElementById('aicodezero-gate-data').textContent);
   var STORE = 'appblips-gate-key';

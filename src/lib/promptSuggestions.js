@@ -92,7 +92,7 @@ export function describeProjectForSuggestions(files = {}) {
   return `${pageList}Landing page outline:\n${outline || '(nothing found)'}${script}`;
 }
 
-// What a build can and can't do, so suggestions stay within what AI Code Zero can
+// What a build can and can't do, so suggestions stay within what AppBlips can
 // actually deliver. It mirrors the build prompts in prompts.js: the generated
 // project runs only in the visitor's browser, and a connected extension
 // (getActiveConnectors(): [{ id, key }]) is the only way to reach past that.
@@ -137,10 +137,10 @@ export function describeBuildLimits(studioMode = 'app', connectors = []) {
     ? ''
     : ids.has('web3forms') || sheets ? '' : ' Forms can check what is typed and show a thank-you message, but nothing is sent anywhere.';
   return [
-    `WHAT AI CODE ZERO CAN BUILD: ${STUDIO_LIMITS[studioMode] || STUDIO_LIMITS.app}${formsLine}${game && pollinations ? ' Pollinations (below) can also make images for it.' : ''}`,
-    `It runs entirely in the browser with no server of its own, so never suggest: user accounts or logins, data shared between visitors${sheets ? ' beyond what is listed below' : ''}, emails, texts or push notifications${ids.has('web3forms') && !game ? ' (other than the contact forms below)' : ''}, real payments or a checkout${ids.has('square') && !game ? ' (other than the Square links below)' : ''}, online multiplayer or chat between visitors, uploading files for others to see, connecting to outside services or APIs that need a key${aiFeatures ? '' : ', AI features such as a chatbot'}, a native phone or desktop app, or anything the user would have to do outside AI Code Zero (buying a domain, setting up hosting or accounts).`,
+    `WHAT APPBLIPS CAN BUILD: ${STUDIO_LIMITS[studioMode] || STUDIO_LIMITS.app}${formsLine}${game && pollinations ? ' Pollinations (below) can also make images for it.' : ''}`,
+    `It runs entirely in the browser with no server of its own, so never suggest: user accounts or logins, data shared between visitors${sheets ? ' beyond what is listed below' : ''}, emails, texts or push notifications${ids.has('web3forms') && !game ? ' (other than the contact forms below)' : ''}, real payments or a checkout${ids.has('square') && !game ? ' (other than the Square links below)' : ''}, online multiplayer or chat between visitors, uploading files for others to see, connecting to outside services or APIs that need a key${aiFeatures ? '' : ', AI features such as a chatbot'}, a native phone or desktop app, or anything the user would have to do outside AppBlips (buying a domain, setting up hosting or accounts).`,
     unlocked.length ? `The user has also connected services that make these possible: ${unlocked.join('; ')}.` : '',
-    `AI Code Zero has other optional extensions, but ${unlocked.length ? 'only the ones listed here are' : 'none are'} switched on. Never suggest anything that would need an extension or outside service that is not listed here as connected, and never suggest connecting, setting up or switching on one.`,
+    `AppBlips has other optional extensions, but ${unlocked.length ? 'only the ones listed here are' : 'none are'} switched on. Never suggest anything that would need an extension or outside service that is not listed here as connected, and never suggest connecting, setting up or switching on one.`,
     'Only suggest what fits within this. When unsure whether something can be built, leave it out.',
   ].filter(Boolean).join('\n');
 }

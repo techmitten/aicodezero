@@ -9,7 +9,7 @@
 // use, projects an older version kept in localStorage are copied in and then
 // removed from localStorage.
 
-// legacy AppBlips id: kept so saved projects survive the AI Code Zero rename.
+// fixed AppBlips id: kept so saved projects survive any rename.
 const DB_NAME = 'appblips-projects';
 const LEGACY_ROWS_KEY = 'orion-projects';
 const LEGACY_APP_DATA_PREFIX = 'orion-preview-storage:';

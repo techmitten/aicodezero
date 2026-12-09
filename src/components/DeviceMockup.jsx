@@ -577,7 +577,7 @@ export default function DeviceMockup({
                   <iframe
                     key={slot}
                     ref={isLive ? iframeRef : undefined}
-                    title="AI Code Zero Browser"
+                    title="AppBlips Browser"
                     data-aicodezero-browser={isLive ? 'true' : undefined}
                     srcDoc={frames.docs[slot]}
                     onLoad={isLive ? onLiveLoad : undefined}
@@ -631,19 +631,19 @@ export default function DeviceMockup({
                       dark lettering for light, white for dark. */}
                   <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-76' : 'w-80 sm:w-104'}`}>
                     <img
-                      src="/aicodezero-logo-light.svg"
-                      alt="AI Code Zero"
-                      width={1756}
-                      height={271}
+                      src="/appblips-wordmark-light.svg"
+                      alt="AppBlips"
+                      width={1203}
+                      height={276}
                       className="preview-empty-logo-img preview-empty-logo-light select-none"
                       draggable={false}
                     />
                     <img
-                      src="/aicodezero-logo-dark.svg"
+                      src="/appblips-wordmark-dark.svg"
                       alt=""
                       aria-hidden="true"
-                      width={1756}
-                      height={271}
+                      width={1203}
+                      height={276}
                       className="preview-empty-logo-img preview-empty-logo-dark select-none"
                       draggable={false}
                     />

@@ -109,7 +109,7 @@ async function apiCall(key, params, tokens, fetchImpl) {
   } catch {
     body = null;
   }
-  if (!body || !Array.isArray(body.hits)) return { status: 502, error: 'Pixabay sent an answer AI Code Zero couldn’t read. Try again.' };
+  if (!body || !Array.isArray(body.hits)) return { status: 502, error: 'Pixabay sent an answer AppBlips couldn’t read. Try again.' };
   cache.set(query, { body, expires: Date.now() + CACHE_MS });
   while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
   return { body };
@@ -213,7 +213,7 @@ async function download({ id }, tokens, fetchImpl) {
 }
 
 export async function handlePixabayApi(request, env, tokens, { fetch: fetchImpl = globalThis.fetch } = {}) {
-  // Only AI Code Zero's own page may spend the saved key. A JSON body also forces
+  // Only AppBlips's own page may spend the saved key. A JSON body also forces
   // a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
   const path = new URL(request.url).pathname.replace(/\/+$/, '');

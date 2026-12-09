@@ -57,7 +57,7 @@ export default function SplashScreen({ onDone }) {
   return (
     <div
       role="status"
-      aria-label="Loading AI Code Zero"
+      aria-label="Loading AppBlips"
       onClick={startFadeOut}
       className={`fixed inset-0 z-9999 flex flex-col items-center justify-center select-none bg-[#f1f3f5] dark:bg-[#080808] transition-all duration-300 ease-out ${
         fading ? 'opacity-0 scale-[1.015] pointer-events-none' : 'opacity-100 scale-100'
@@ -88,7 +88,7 @@ export default function SplashScreen({ onDone }) {
 
         <div className="text-center">
           <p className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            AI Code Zero
+            AppBlips
           </p>
         </div>
 

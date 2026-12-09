@@ -16,7 +16,7 @@ import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 // The conversation: the person's prompts are tinted bubbles on the right, the
 // app's replies are unboxed text on the left, so the answer gets the column's
 // full width. Each message ends in a footer row that carries its speaker's
-// small mark (the avatar picked in onboarding, or the AI Code Zero mark), the
+// small mark (the avatar picked in onboarding, or the AppBlips mark), the
 // version a reply produced, and the message actions. The actions show on
 // hover or keyboard focus, and always on the latest message and on touch
 // screens (chat-transcript.css). `chatBottomRef` anchors the
@@ -152,7 +152,7 @@ function PromptRow({ children, className = '', copyText, onRewind, versionNumber
           {children}
         </div>
         {reaction && (
-          <span key={reaction} className="chat-reaction chat-reaction-ai" role="img" aria-label={`AI Code Zero reacted with ${reaction}`} title={`AI Code Zero reacted with ${reaction}`}>
+          <span key={reaction} className="chat-reaction chat-reaction-ai" role="img" aria-label={`AppBlips reacted with ${reaction}`} title={`AppBlips reacted with ${reaction}`}>
             {reaction}
           </span>
         )}

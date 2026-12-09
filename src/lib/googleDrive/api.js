@@ -61,7 +61,7 @@ export function createDriveApi({ getToken, onUnauthorized = () => {}, fetch: fet
     return files;
   }
 
-  // The folder AI Code Zero made earlier (found by its marker, so renaming or
+  // The folder AppBlips made earlier (found by its marker, so renaming or
   // moving it in Drive is fine), or a new one.
   async function findOrCreateFolder({ name, parentId = null, marker }) {
     const query = [

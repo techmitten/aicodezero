@@ -10,14 +10,14 @@
 // stored here. The desktop app (OS keychain) and the Android app
 // (Keystore) don't use this.
 //
-// localStorage can be read by scripts on AI Code Zero's own origin. The apps
-// AI Code Zero builds run in sandboxed frames without that origin, so they can't.
+// localStorage can be read by scripts on AppBlips's own origin. The apps
+// AppBlips builds run in sandboxed frames without that origin, so they can't.
 
 const KEY_HEADER = 'x-aicodezero-key';
 const KEY_SET_HEADER = 'x-aicodezero-key-set';
 const SESSION_HEADER = 'x-aicodezero-session';
 const KEY_CLEARED = 'none';
-// legacy AppBlips id: kept so saved keys survive the AI Code Zero rename.
+// fixed AppBlips id: kept so saved keys survive any rename.
 const STORAGE_PREFIX = 'appblips-key-';
 const SESSION_KEY = 'appblips-key-session';
 

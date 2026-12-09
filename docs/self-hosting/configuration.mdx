@@ -1,20 +1,20 @@
 ---
 title: "Configuration reference"
 sidebarTitle: "Configuration"
-description: "Settings for the browser version of AI Code Zero: the photo library, ports and allowed addresses."
+description: "Settings for the browser version of AppBlips: the photo library, ports and allowed addresses."
 ---
 
-You can change how the browser version of AI Code Zero behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
+You can change how the browser version of AppBlips behaves with a `.env` file: a plain text file with one `NAME=value` setting per line. This works when you run [from source](/quickstart-source) or with [Docker](/self-hosting/docker).
 
 **Every setting is optional.** The AI provider, key and model are always chosen in **Settings → AI**, never in `.env`. Each person's key stays in their own browser. The desktop app doesn't read `.env` at all.
 
-Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app was renamed. The old names still work, so an existing `.env` needs no changes.
+Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. The older `APPBLIPS_` names still work, so an existing `.env` needs no changes.
 
 ## Create the file
 
-1. Copy `.env.example` to `.env` in the AI Code Zero folder.
+1. Copy `.env.example` to `.env` in the AppBlips folder.
 2. Fill in only the lines you need.
-3. Restart AI Code Zero. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
+3. Restart AppBlips. From source, stop it with `Ctrl+C` and run `npm start` again. With Docker, run `docker compose up -d`.
 
 ## Photo library
 
@@ -22,8 +22,8 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
   The Access Key of an Unsplash app you register at [unsplash.com/developers](https://unsplash.com/developers). With it, the AI uses real, credited Unsplash photos in websites and apps, and you can add or replace pictures with Unsplash photos from the [right-click menu](/features/editing-apps#photos-from-unsplash). Nobody needs an Unsplash account, and games don't use it. Everyone on your server shares the key's hourly limit: 50 requests for a new app, 1,000 once Unsplash approves it for production. To make that go further, each search is cached for an hour and each visitor can make 50 searches an hour. You don't need the Secret Key.
 </ParamField>
 
-<ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.aicodezero.com">
-  For the desktop app, which holds no Unsplash key: the AI Code Zero server their photo searches go to. Set it to `off` to turn the photo library off.
+<ParamField body="AICODEZERO_PHOTO_LIBRARY_URL" type="string" default="https://web.appblips.com">
+  For the desktop app, which holds no Unsplash key: the AppBlips server their photo searches go to. Set it to `off` to turn the photo library off.
 </ParamField>
 
 ## Server
@@ -33,28 +33,28 @@ Settings that start with `AICODEZERO_` were called `APPBLIPS_` before the app wa
 </ParamField>
 
 <ParamField body="AICODEZERO_PORT" type="number" default="3000">
-  Docker only. The port on your computer where you open AI Code Zero.
+  Docker only. The port on your computer where you open AppBlips.
 </ParamField>
 
 <ParamField body="HOST" type="string" default="127.0.0.1">
-  `npm start` only. The network address the server listens on. The default lets only your own computer connect. Change it only if you put your own sign-in in front. See [Security](/self-hosting/security#if-you-open-ai-code-zero-to-other-devices).
+  `npm start` only. The network address the server listens on. The default lets only your own computer connect. Change it only if you put your own sign-in in front. See [Security](/self-hosting/security#if-you-open-appblips-to-other-devices).
 </ParamField>
 
 <ParamField body="AICODEZERO_ALLOWED_HOSTS" type="string">
-  AI Code Zero only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `aicodezero.home.example`.
+  AppBlips only answers when opened as `localhost`, `127.0.0.1` or `[::1]`. To use another name, such as a reverse proxy's domain, list it here. Separate names with commas, without `http://` or a port. Example: `appblips.home.example`.
 </ParamField>
 
 <ParamField body="AICODEZERO_CHAT_ALLOWED_ORIGINS" type="string">
-  AI Code Zero refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AI Code Zero at, separated by commas. Example: `https://aicodezero.home.example`.
+  AppBlips refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AppBlips at, separated by commas. Example: `https://appblips.home.example`.
 </ParamField>
 
 <ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
-  Older AI Code Zero versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
+  Older AppBlips versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>
 
 ## Google Drive sync
 
-Optional. Lets people using your server sync their projects with their own Google Drive ([Google Drive sync](/features/google-drive)). Sign-in happens in the browser, so you don't need a client secret.
+Optional. Lets people using your server sync their projects with their own Google Drive ([Google Drive sync](/features/google-drive)).
 
 <ParamField body="GOOGLE_CLIENT_ID" type="string">
   An OAuth 2.0 client ID of type **Web application** from the [Google Cloud Console](https://console.cloud.google.com/apis/credentials). Read when the app is built (`npm run build`, `npm start`, the Docker image), so rebuild after you change it. Without it, **Settings → Data** doesn't show Google Drive.
@@ -63,6 +63,12 @@ Optional. Lets people using your server sync their projects with their own Googl
 
   1. In your Google Cloud project, enable the **Google Drive API**.
   2. Set up the **OAuth consent screen** and add the `https://www.googleapis.com/auth/drive.file` scope.
-  3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open AI Code Zero at, for example `http://localhost:3000`.
+  3. Create the OAuth client. Under **Authorized JavaScript origins**, add every address you open AppBlips at, for example `http://localhost:3000`.
+</ParamField>
+
+<ParamField body="GOOGLE_CLIENT_SECRET" type="string">
+  The same OAuth client's secret. Read by the server when it runs, so no rebuild is needed. With it, people stay connected to Google Drive until they disconnect. Without it, Google's sign-in lasts about an hour, and people click **Reconnect** after that, including each time they reopen the app later.
+
+  When you set it, also add every address you open AppBlips at, with a trailing slash, under **Authorized redirect URIs** on the same client, for example `http://localhost:3000/`. The server uses the secret only to exchange and refresh Google sign-ins. It doesn't store anyone's tokens: they stay in each person's browser.
 </ParamField>
 
