@@ -18,13 +18,12 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
-import { createDriveTokenApi } from './electron/server/driveTokenApi.js'
 import { resolveAddresses } from './electron/server/dnsLookup.js'
 import { withSavedProvider } from './electron/server/savedProvider.js'
 import { hostAllowed } from './electron/server/hosts.js'
 import { licensePlugin } from './scripts/licenses.js'
 import { startStorePreview } from './scripts/storePreview.js'
-import { createDevStoreReviews } from './scripts/devStoreReviews.js'
+import { createDevStoreVotes } from './scripts/devStoreVotes.js'
 import { PREVIEW_PORT } from './src/lib/store/catalog.js'
 import { withLegacyEnv } from './electron/server/legacyEnv.js'
 
@@ -209,16 +208,16 @@ function llmProxyDevMiddleware(mode) {
         console.error('[store] the App Store preview could not start:', err?.message || err)
         return null
       })
-      // App Store reviews: a local database of their own, or, with
+      // App Store votes: a local database of their own, or, with
       // AICODEZERO_STORE_URL, passed on to that server (a `npx wrangler dev`
       // or the hosted one) like the desktop app does (storeApi.js).
       const forwardStoreApi = createAppStoreApi({ base: env.AICODEZERO_STORE_URL || undefined })
-      const localReviews = env.AICODEZERO_STORE_URL ? Promise.resolve(null) : storePreview.then(async () => {
+      const localVotes = env.AICODEZERO_STORE_URL ? Promise.resolve(null) : storePreview.then(async () => {
         // Every app in the catalog, pending ones too, like the preview.
         const slugs = () => JSON.parse(readFileSync(new URL('./store/catalog.json', import.meta.url), 'utf8')).map((entry) => entry?.slug).filter(Boolean)
-        const reviews = await createDevStoreReviews({ slugs })
-        if (!reviews) console.warn('[store] this Node has no node:sqlite, so reviews go to the hosted server')
-        return reviews
+        const votes = await createDevStoreVotes({ slugs })
+        if (!votes) console.warn('[store] this Node has no node:sqlite, so votes go to the hosted server')
+        return votes
       })
       // store:add and catalog edits show up without restarting.
       server.watcher.on('all', async (_event, file) => {
@@ -228,21 +227,15 @@ function llmProxyDevMiddleware(mode) {
         if (!preview) return
         try {
           preview.rebuild()
-          ;(await localReviews)?.reset()
+          ;(await localVotes)?.reset()
         } catch (err) {
           console.error('[store] the App Store preview could not be rebuilt:', err?.message || err)
         }
       })
       server.middlewares.use('/api/store', guarded(async (req, res) => {
         const request = await toFetchRequest(req, res)
-        const reviews = await localReviews
-        const response = reviews ? await reviews.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
-        sendWebResponse(res, response, {}, '[dev-proxy]')
-      }))
-      // Drive sync's Google token for visitors signed in with Google.
-      const handleDriveTokenApi = createDriveTokenApi()
-      server.middlewares.use('/api/drive/token', guarded(async (req, res) => {
-        const response = await handleDriveTokenApi(await toFetchRequest(req, res), env)
+        const votes = await localVotes
+        const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // The SEO connector's one-time read of the user's own website.
@@ -278,15 +271,13 @@ const appLicenseModules = new Set()
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const appEnv = loadAppEnv(mode)
-  const clerkPublishableKey = appEnv.VITE_CLERK_PUBLISHABLE_KEY || appEnv.CLERK_PUBLISHABLE_KEY || appEnv.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || ''
   // OAuth client for Google Drive project sync in the browser version
-  // (src/lib/googleDrive). Public, like the Clerk key; empty turns it off.
+  // (src/lib/googleDrive). Public; empty turns it off.
   const googleClientId = appEnv.VITE_GOOGLE_CLIENT_ID || appEnv.GOOGLE_CLIENT_ID || ''
   return {
   // The app's version, for the update check (src/lib/updates.js).
   define: {
     __AICODEZERO_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
-    __CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey),
     __GOOGLE_CLIENT_ID__: JSON.stringify(googleClientId),
   },
   plugins: [

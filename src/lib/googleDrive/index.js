@@ -6,9 +6,9 @@ import { loadPreviewStorage, savePreviewStorage } from '../previewStorage.js';
 import { ensureBlobs, blobBytes, putBlobs } from '../blobStore.js';
 import { sha256Hex } from '../codebase/hash.js';
 import { driveSyncAvailable } from './config.js';
-import { getDriveToken, requestDriveToken, requestAccountDriveToken, revokeDriveToken, forgetDriveToken, hasDriveAccount } from './auth.js';
+import { getDriveToken, requestDriveToken, revokeDriveToken, forgetDriveToken } from './auth.js';
 
-export { DRIVE_SCOPE, setDriveAccountTokenGetter } from './auth.js';
+export { DRIVE_SCOPE } from './auth.js';
 import { createDriveApi } from './api.js';
 import { createDriveSync } from './sync.js';
 
@@ -102,21 +102,6 @@ export const driveSync = {
   /** Settings → Data → Connect (from a click: opens Google's sign-in). */
   async connect() {
     await requestDriveToken();
-    const { email } = await api.about();
-    watchFocus();
-    lastFullSync = Date.now();
-    await engine.connect(email);
-  },
-
-  /** True when the AI Code Zero account's Google sign-in already allows Drive. */
-  get accountReady() { return hasDriveAccount(); },
-
-  /**
-   * Turns sync on with the account's Google sign-in: no popup, so it can run
-   * on its own after the sign-in redirect comes back.
-   */
-  async connectWithAccount() {
-    await requestAccountDriveToken();
     const { email } = await api.about();
     watchFocus();
     lastFullSync = Date.now();

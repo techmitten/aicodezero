@@ -6,6 +6,16 @@ import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../lib/constants';
 // A card has one link (href + label) or several (links: [{ href, label }]).
 const UPDATES = [
   {
+    id: 'store-votes',
+    category: 'App Store',
+    Icon: Store,
+    title: 'Vote on App Store apps. No account needed.',
+    description: 'Give any app in the App Store a thumbs up or down. Votes show right away, with no sign-in, comments or approval. AI Code Zero no longer has accounts, so there’s nothing to sign up for.',
+    highlights: ['Thumbs up or down', 'No sign-in needed', 'Shows right away'],
+    href: `${DOCS_URL}introduction`,
+    label: 'Learn more',
+  },
+  {
     id: 'agent-attachments',
     category: 'Agent studio',
     Icon: Paperclip,

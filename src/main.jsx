@@ -4,7 +4,6 @@ import './index.css'
 import App from './App.jsx'
 import ExternalLinkGuard from './components/ExternalLinkGuard.jsx'
 import AiImageReportHost from './components/AiImageReportModal.jsx'
-import { StoreAuthProvider } from './lib/store/auth.jsx'
 import { initProjectStore, isDesktop, reportStorageError } from './lib/desktop'
 import { installBrowserKeyStorage } from './lib/browserKeys'
 import { beginAppSession } from './lib/config'
@@ -44,11 +43,9 @@ const startStorage = async () => {
 Promise.all([startStorage(), startAndroidApi()]).then(() => {
   createRoot(document.getElementById('root'), reactRootErrorOptions).render(
     <StrictMode>
-      <StoreAuthProvider>
-        <App coldStart={coldStart} />
-        <ExternalLinkGuard />
-        <AiImageReportHost />
-      </StoreAuthProvider>
+      <App coldStart={coldStart} />
+      <ExternalLinkGuard />
+      <AiImageReportHost />
     </StrictMode>,
   )
 }).catch((err) => logError('Could not load saved projects; the app did not start', err))

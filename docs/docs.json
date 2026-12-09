@@ -40,7 +40,6 @@
               "features/showcase",
               "features/importing-sites",
               "features/agent",
-              "features/account",
               "features/cancel-or-delete"
             ]
           },
@@ -127,6 +126,10 @@
     "dark": "/logo-dark.png"
   },
   "redirects": [
+    {
+      "source": "/features/account",
+      "destination": "/introduction"
+    },
     {
       "source": "/quickstart-self-hosted",
       "destination": "/quickstart-source"

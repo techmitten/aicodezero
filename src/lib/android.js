@@ -192,7 +192,7 @@ export async function installAndroidApi() {
     // Content checks, through AI Code Zero's hosted server (moderationApi.js),
     // which holds the moderation key.
     ['/api/moderation', (request) => moderationApi(request, ENV)],
-    // App Store reviews, kept by AI Code Zero's hosted server (storeApi.js).
+    // App Store votes, kept by AI Code Zero's hosted server (storeApi.js).
     ['/api/store', (request) => storeApi(request, ENV)],
     ['/api/seo/scan', (request) => handleSeoScanApi(request, ENV, { fetch: nativeFetch })],
     ['/api/remix', (request) => createRemixApi({ fetchImpl: nativeFetch })(request)],

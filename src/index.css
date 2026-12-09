@@ -591,23 +591,3 @@
     animation: none;
   }
 }
-
-/* Vertically and horizontally center Clerk auth modals (openSignIn / openSignUp).
-   `margin: auto` on modalContent centers when there is room and still allows
-   scrolling from the top if the viewport is shorter than the modal. */
-.cl-modalBackdrop,
-.cl-modalBackdrop.cl-centered-backdrop {
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  overflow-y: auto;
-}
-
-.cl-modalContent,
-.cl-modalContent.cl-centered-modal {
-  color-scheme: light;
-  margin: auto;
-  max-height: calc(100dvh - 2rem);
-}

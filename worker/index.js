@@ -9,7 +9,7 @@
 //   (worker/unsplashLimitsObject.js), since a Worker's memory doesn't last
 //   between requests; the moderation check counts in another
 //   (worker/moderationLimitsObject.js).
-// - It answers App Store reviews from its D1 database (storeApi.js); every
+// - It answers App Store votes from its D1 database (storeApi.js); every
 //   other host forwards them here.
 // - It holds AI Code Zero's OpenAI moderation key (the OPENAI_MODERATION_API_KEY
 //   secret), and the desktop and Android apps send their checks here.
@@ -34,7 +34,6 @@ import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
-import { createDriveTokenApi } from '../electron/server/driveTokenApi.js';
 import { publishedEntries } from '../src/lib/store/catalog.js';
 import storeCatalog from '../store/catalog.json';
 import { withSavedProvider } from '../electron/server/savedProvider.js';
@@ -144,9 +143,8 @@ const agentAbuseLimiterFor = (env) => {
   return agentAbuseLimiters.get(env.AGENT_ABUSE_LIMITS);
 };
 
-// App Store reviews in the D1 database, for the apps published in
+// App Store votes in the D1 database, for the apps published in
 // store/catalog.json (deployed with this Worker on every push).
-const handleDriveTokenApi = createDriveTokenApi();
 const handleStoreApi = createStoreApi({ slugs: publishedEntries(storeCatalog).map((entry) => entry.slug) });
 
 const WORKER_SECURITY_HEADERS = {
@@ -201,7 +199,6 @@ async function handleApi(request, env, path) {
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
-  if (path === '/api/drive/token') return handleDriveTokenApi(request, env);
   if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;
 }

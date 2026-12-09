@@ -11,7 +11,6 @@ import HeroSidebar from './HeroSidebar';
 import PromptInput from './PromptInput';
 import WhatsNew from './WhatsNew';
 import ContactPage from './ContactPage';
-import AccountPage from './AccountPage';
 import ErrorText from './ErrorText';
 import { OPEN_CONTACT_EVENT } from '../lib/contact';
 import Aurora from './reactbits/Aurora';
@@ -213,9 +212,8 @@ export default function HeroLanding({
   }
   const workspaceActive = Boolean(workspace);
 
-  // What's New, Contact & Account: Escape or Back closes the active overlay and puts focus back where it was.
-  const [activeOverlay, setActiveOverlay] = useState(null); // null | 'whatsNew' | 'contact' | 'account'
-  const [accountDeleteRequest, setAccountDeleteRequest] = useState(0);
+  // What's New & Contact: Escape or Back closes the active overlay and puts focus back where it was.
+  const [activeOverlay, setActiveOverlay] = useState(null); // null | 'whatsNew' | 'contact'
   useEffect(() => {
     const onOpenContact = () => setActiveOverlay('contact');
     window.addEventListener(OPEN_CONTACT_EVENT, onOpenContact);
@@ -223,21 +221,17 @@ export default function HeroLanding({
   }, []);
   const showWhatsNew = activeOverlay === 'whatsNew';
   const showContact = activeOverlay === 'contact';
-  const showAccount = activeOverlay === 'account';
   const overlayRef = useRef(null);
   useEffect(() => {
     if (!activeOverlay) return undefined;
     const returnFocus = document.activeElement;
     const backSelector = activeOverlay === 'whatsNew'
       ? '.whats-new-back'
-      : activeOverlay === 'account'
-        ? '.account-page-back'
-        : '.contact-page-back';
+      : '.contact-page-back';
     overlayRef.current?.querySelector(backSelector)?.focus({ preventScroll: true });
     const onKeyDown = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (event.target.closest?.('[role="dialog"]')) return;
-      setAccountDeleteRequest(0);
       setActiveOverlay(null);
     };
     document.addEventListener('keydown', onKeyDown);
@@ -248,11 +242,9 @@ export default function HeroLanding({
   }, [activeOverlay]);
 
   const toggleOverlay = (name) => {
-    setAccountDeleteRequest(0);
     setActiveOverlay((cur) => (cur === name ? null : name));
   };
   const closeOverlay = () => {
-    setAccountDeleteRequest(0);
     setActiveOverlay(null);
   };
   const closeOverlayThen = (fn) => (fn ? (...args) => {
@@ -276,8 +268,6 @@ export default function HeroLanding({
         onToggleWhatsNew={() => toggleOverlay('whatsNew')}
         contactOpen={showContact}
         onToggleContact={() => toggleOverlay('contact')}
-        accountOpen={showAccount}
-        onToggleAccount={() => toggleOverlay('account')}
       />
 
       <div className="relative flex-1 min-h-0 min-w-0 flex px-1.5 pb-1.5 lg:pl-0 lg:pt-1.5">
@@ -289,8 +279,6 @@ export default function HeroLanding({
             <div className="h-full overflow-y-auto overflow-x-hidden chat-scrollbar">
               {showWhatsNew ? (
                 <WhatsNew onBack={closeOverlay} />
-              ) : showAccount ? (
-                <AccountPage onBack={closeOverlay} theme={theme} deleteRequestId={accountDeleteRequest} />
               ) : (
                 <ContactPage onBack={closeOverlay} />
               )}

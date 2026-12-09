@@ -5,19 +5,15 @@ import {
   CircleHelp, MessageSquare, MessageSquareOff, MessageSquarePlus, Plug, Menu, X, Github, ShieldCheck, ScrollText,
   History, Compass, Sun, Moon, DoorOpen, Power,
   Sparkles, FolderUp, Store, Megaphone, BookOpen, ArrowDownUp, Download, FolderDown, Mail,
-  CircleUserRound, UserCog, LogIn, LogOut, UserPlus,
 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL, DISCORD_URL } from '../lib/constants';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { SHORTCUT_HINTS } from '../lib/shortcuts';
 import { isDesktop, desktopBridge } from '../lib/desktop';
 import { displayBuildPrompt } from '../lib/buildMessages';
-import { useStoreAuth } from '../lib/store/authContext';
-import AccountAvatar from './AccountAvatar';
 import DiscordIcon from './DiscordIcon';
 import FeedbackModal from './FeedbackModal';
 import RailMenu, { railMenuItemClass } from './RailMenu';
-import SignOutConfirmModal from './SignOutConfirmModal';
 
 // Saved projects shown in the mobile menu; All projects opens the Saved
 // projects window with the rest.
@@ -97,8 +93,6 @@ export default function HeroSidebar({
   onToggleWhatsNew,
   contactOpen = false,
   onToggleContact,
-  accountOpen = false,
-  onToggleAccount,
   onOpenApps,
   savedAppsCount = 0,
   recents = [],
@@ -122,20 +116,6 @@ export default function HeroSidebar({
   onNewChat,
   canNewChat = false,
 }) {
-  const auth = useStoreAuth();
-  const [signOutOpen, setSignOutOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-  const requestSignOut = () => setSignOutOpen(true);
-  const confirmSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await auth.signOut();
-      setSignOutOpen(false);
-    } finally {
-      setSigningOut(false);
-    }
-  };
   const recentProjects = recents.slice(0, MAX_RECENTS);
 
   const showHistory = workspaceActive && studioMode !== 'agent';
@@ -144,7 +124,7 @@ export default function HeroSidebar({
   const versionLabel = (idx) => (idx === currentVersionIndex ? `Version ${idx + 1}, current` : `Restore version ${idx + 1}`);
 
   // On the home page the studio you are in is the current one.
-  const currentStudio = workspaceActive || whatsNewOpen || contactOpen || accountOpen ? null : studioMode;
+  const currentStudio = workspaceActive || whatsNewOpen || contactOpen ? null : studioMode;
 
   // Help: the docs, the tour, What's New, Contact and Feedback share one key and menu.
   // Hovering Help opens the menu automatically; a short close delay lets the pointer
@@ -196,16 +176,6 @@ export default function HeroSidebar({
   const fromTransfer = (fn) => () => { closeTransfer(false); fn?.(); };
   const hasTransfer = Boolean(onImportSite || onExport || workspaceActive);
   const exportHint = 'Open a project to export it';
-
-  // Account menu at the bottom of the desktop rail.
-  const accountRef = useRef(null);
-  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const closeAccountMenu = (refocus = true) => {
-    setAccountMenuOpen(false);
-    if (refocus) accountRef.current?.focus({ preventScroll: true });
-  };
-  const fromAccount = (fn) => () => { closeAccountMenu(false); fn?.(); };
-  const accountDisplayName = auth.userName || auth.userUsername || auth.userEmail || 'Account';
 
   // Slide-out menu below lg.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -498,98 +468,6 @@ export default function HeroSidebar({
           </>
         )}
 
-        {/* Account: avatar / sign-in icon pinned at the bottom of the left rail. */}
-        <span className="hero-rail-sep" role="separator" />
-        <RailItem
-          ref={accountRef}
-          icon={CircleUserRound}
-          iconNode={auth.isSignedIn ? (
-            <AccountAvatar
-              imageUrl={auth.userImageUrl}
-              initials={auth.userInitials}
-              name={accountDisplayName}
-              size={24}
-              className="hero-rail-avatar"
-            />
-          ) : null}
-          caption={auth.isSignedIn ? 'Account' : 'Sign in'}
-          label={auth.isSignedIn ? `Account (${accountDisplayName})` : 'Account and sign in'}
-          tip={accountMenuOpen ? undefined : (auth.isSignedIn ? accountDisplayName : 'Sign in or manage your account')}
-          onClick={() => setAccountMenuOpen((open) => !open)}
-          active={accountOpen}
-          ariaHaspopup="menu"
-          ariaExpanded={accountMenuOpen}
-        />
-        <RailMenu
-          open={accountMenuOpen}
-          onClose={closeAccountMenu}
-          anchorRef={accountRef}
-          label="Account"
-          width={240}
-        >
-          {auth.isSignedIn ? (
-            <>
-              <div className="flex items-center gap-2.5 border-b border-slate-200/80 px-2.5 py-2 mb-1 dark:border-white/10">
-                <AccountAvatar
-                  imageUrl={auth.userImageUrl}
-                  initials={auth.userInitials}
-                  name={accountDisplayName}
-                  size={30}
-                  className="hero-rail-avatar"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">{accountDisplayName}</p>
-                  {auth.userEmail && auth.userEmail !== accountDisplayName && (
-                    <p className="truncate text-[11px] text-slate-500 dark:text-white/55">{auth.userEmail}</p>
-                  )}
-                </div>
-              </div>
-              {onToggleAccount && (
-                <button type="button" role="menuitemcheckbox" aria-checked={accountOpen} className={railMenuItemClass} onClick={fromAccount(onToggleAccount)}>
-                  <UserCog size={15} aria-hidden="true" />
-                  Account
-                </button>
-              )}
-              <button type="button" role="menuitem" className={railMenuItemClass} onClick={fromAccount(requestSignOut)}>
-                <LogOut size={15} aria-hidden="true" />
-                Sign out
-              </button>
-            </>
-          ) : (
-            <>
-              {auth.enabled && (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={!auth.isLoaded}
-                    className={`${railMenuItemClass} disabled:cursor-not-allowed disabled:opacity-50`}
-                    onClick={fromAccount(auth.openSignIn)}
-                  >
-                    <LogIn size={15} aria-hidden="true" />
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={!auth.isLoaded}
-                    className={`${railMenuItemClass} disabled:cursor-not-allowed disabled:opacity-50`}
-                    onClick={fromAccount(auth.openSignUp)}
-                  >
-                    <UserPlus size={15} aria-hidden="true" />
-                    Create account
-                  </button>
-                </>
-              )}
-              {onToggleAccount && (
-                <button type="button" role="menuitemcheckbox" aria-checked={accountOpen} className={railMenuItemClass} onClick={fromAccount(onToggleAccount)}>
-                  <CircleUserRound size={15} aria-hidden="true" />
-                  Account page
-                </button>
-              )}
-            </>
-          )}
-        </RailMenu>
       </nav>
     </aside>
 
@@ -740,53 +618,6 @@ export default function HeroSidebar({
           <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="studio-menu-item" onClick={fromMenu()}>
             <ScrollText size={18} aria-hidden="true" /> Terms of Service
           </a>
-          <div className="studio-menu-sep" role="separator" />
-          <p className="studio-menu-heading">Account</p>
-          {auth.isSignedIn ? (
-            <>
-              <div className="flex items-center gap-2.5 px-3 py-1.5">
-                <AccountAvatar
-                  imageUrl={auth.userImageUrl}
-                  initials={auth.userInitials}
-                  name={accountDisplayName}
-                  size={28}
-                  className="hero-rail-avatar"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold studio-text-strong">{accountDisplayName}</p>
-                  {auth.userEmail && auth.userEmail !== accountDisplayName && (
-                    <p className="truncate text-xs studio-text-muted">{auth.userEmail}</p>
-                  )}
-                </div>
-              </div>
-              {onToggleAccount && (
-                <button type="button" className="studio-menu-item" onClick={fromMenu(onToggleAccount)}>
-                  <UserCog size={18} aria-hidden="true" /> Account
-                </button>
-              )}
-              <button type="button" className="studio-menu-item" onClick={fromMenu(requestSignOut)}>
-                <LogOut size={18} aria-hidden="true" /> Sign out
-              </button>
-            </>
-          ) : (
-            <>
-              {auth.enabled && (
-                <>
-                  <button type="button" className="studio-menu-item" disabled={!auth.isLoaded} onClick={fromMenu(auth.openSignIn)}>
-                    <LogIn size={18} aria-hidden="true" /> Sign in
-                  </button>
-                  <button type="button" className="studio-menu-item" disabled={!auth.isLoaded} onClick={fromMenu(auth.openSignUp)}>
-                    <UserPlus size={18} aria-hidden="true" /> Create account
-                  </button>
-                </>
-              )}
-              {onToggleAccount && (
-                <button type="button" className="studio-menu-item" onClick={fromMenu(onToggleAccount)}>
-                  <CircleUserRound size={18} aria-hidden="true" /> Account page
-                </button>
-              )}
-            </>
-          )}
           {workspaceActive && (
             <>
               <div className="studio-menu-sep" role="separator" />
@@ -807,12 +638,6 @@ export default function HeroSidebar({
       <FeedbackModal onClose={() => setFeedbackOpen(false)} />,
       document.body,
     )}
-    <SignOutConfirmModal
-      open={signOutOpen}
-      busy={signingOut}
-      onClose={() => { if (!signingOut) setSignOutOpen(false); }}
-      onConfirm={confirmSignOut}
-    />
     </>
   );
 }

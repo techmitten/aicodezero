@@ -4,8 +4,6 @@ import Markdown from './Markdown';
 import ImageLightbox from './ImageLightbox';
 import ThinkingElapsed from './ThinkingElapsed';
 import ProfileAvatar from './ProfileAvatar';
-import AccountAvatar from './AccountAvatar';
-import { useStoreAuth } from '../lib/store/authContext';
 import ClarifyingQuestionsCard from './ClarifyingQuestionsCard';
 import { displayBuildPrompt, displayBuildReply } from '../lib/buildMessages';
 import { STUDIO_MODES } from '../lib/constants';
@@ -23,20 +21,13 @@ import useGalleryThumbnails from '../hooks/useGalleryThumbnails';
 // screens (chat-transcript.css). `chatBottomRef` anchors the
 // auto-scroll-to-bottom effect in App.
 
-// The avatar picked in onboarding, or the account's photo (Google or GitHub)
-// once the user signs in. The profile is read on mount: the workspace (and
+// The avatar picked in onboarding. The profile is read on mount: the workspace (and
 // this transcript) unmounts while onboarding is replayed, so a new choice shows.
 function UserMark() {
   const [{ name, avatar }] = useState(loadProfile);
-  const auth = useStoreAuth();
-  const photo = auth.isSignedIn && auth.hasImage && auth.userImageUrl;
   return (
-    <span className={`chat-mark chat-mark-user ${avatar && !photo ? 'has-profile' : ''}`} title={name || undefined} aria-hidden="true">
-      {photo ? (
-        <AccountAvatar imageUrl={photo} size={20} className="chat-mark-photo" />
-      ) : (
-        <ProfileAvatar avatar={avatar} size={12} />
-      )}
+    <span className={`chat-mark chat-mark-user ${avatar ? 'has-profile' : ''}`} title={name || undefined} aria-hidden="true">
+      <ProfileAvatar avatar={avatar} size={12} />
     </span>
   );
 }

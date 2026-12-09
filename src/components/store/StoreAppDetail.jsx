@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ArrowLeft, Check, CircleAlert, Download, X } from 'lucide-react';
-import StoreReviews from './StoreReviews';
-import { RatingSummary } from './Stars';
+import StoreVotes, { VoteSummary } from './StoreVotes';
 import { installApp } from '../../lib/store/install';
 import { isDesktop } from '../../lib/desktop';
 import { isAndroidApp } from '../../lib/saveFile';
@@ -64,7 +63,7 @@ function InstallButton({ entry }) {
   );
 }
 
-// An app's page: what it is, install, screenshots, reviews.
+// An app's page: what it is, install, screenshots, votes.
 export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, onClose }) {
   const handleRating = useCallback((next) => onRatingChange(entry.slug, next), [entry.slug, onRatingChange]);
   return (
@@ -85,7 +84,7 @@ export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, 
             <div className="min-w-0 flex-1">
               <h2 id="store-modal-title" className="text-2xl font-semibold tracking-tight text-slate-900">{entry.name}</h2>
               <p className="mt-0.5 text-sm text-slate-500">by {entry.author} · {entry.category}</p>
-              <RatingSummary rating={rating} className="mt-1.5" />
+              <VoteSummary rating={rating} className="mt-1.5" />
               <p className="mt-3 text-sm leading-relaxed text-slate-600">{entry.description}</p>
               <div className="mt-4 flex flex-wrap items-start gap-2">
                 <InstallButton entry={entry} />
@@ -137,7 +136,7 @@ export default function StoreAppDetail({ entry, rating, onRatingChange, onBack, 
             </dl>
           </section>
 
-          <StoreReviews app={entry.slug} onRatingChange={handleRating} />
+          <StoreVotes app={entry.slug} onRatingChange={handleRating} />
         </div>
       </div>
     </div>

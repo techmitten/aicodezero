@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Plus, Search, Sparkles, X } from 'lucide-react';
 import Modal from '../Modal';
 import StoreSubmitModal from './StoreSubmitModal';
-import StoreReviewModerationModal from './StoreReviewModerationModal';
 import StoreAppDetail, { AppIcon, ICON_BTN } from './StoreAppDetail';
 import { filterEntries } from '../../lib/store/catalog';
 import { BUNDLED_CATALOG, loadCatalog } from '../../lib/store/loadCatalog';
-import { fetchRatings } from '../../lib/store/reviews';
+import { fetchRatings } from '../../lib/store/votes';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -32,7 +31,7 @@ function StoreCard({ entry, onOpen }) {
 }
 
 // The App Store, opened from the side rail: approved apps built with
-// AI Code Zero, each with its own page, reviews, and Install (as a PWA).
+// AI Code Zero, each with its own page, votes, and Install (as a PWA).
 export default function StoreModal({ onClose }) {
   const [entries, setEntries] = useState(BUNDLED_CATALOG);
   const [ratings, setRatings] = useState({});
@@ -40,9 +39,6 @@ export default function StoreModal({ onClose }) {
   const [query, setQuery] = useState('');
   const [activeSlug, setActiveSlug] = useState(null);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
-  const [isModerationOpen, setIsModerationOpen] = useState(false);
-
-  const refreshRatings = useCallback((signal) => fetchRatings({ signal }).then((result) => setRatings(result)), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,7 +69,7 @@ export default function StoreModal({ onClose }) {
   const updateRating = useCallback((slug, rating) => {
     setRatings((current) => {
       const before = current[slug];
-      if (before?.average === rating.average && before?.count === rating.count) return current;
+      if (before?.up === rating.up && before?.down === rating.down) return current;
       return { ...current, [slug]: rating };
     });
   }, []);
@@ -114,15 +110,6 @@ export default function StoreModal({ onClose }) {
             >
               <Plus size={16} aria-hidden="true" />
               Submit
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsModerationOpen(true)}
-              aria-label="Moderate reviews"
-              title="Moderate reviews"
-              className={`${ICON_BTN} -mt-1`}
-            >
-              <ShieldCheck size={18} aria-hidden="true" />
             </button>
             <button type="button" onClick={onClose} aria-label="Close" className={`${ICON_BTN} -mr-1.5 -mt-1`}>
               <X size={18} aria-hidden="true" />
@@ -202,13 +189,6 @@ export default function StoreModal({ onClose }) {
         {body}
       </Modal>
       {isSubmitOpen && <StoreSubmitModal onClose={() => setIsSubmitOpen(false)} />}
-      {isModerationOpen && (
-        <StoreReviewModerationModal
-          entries={entries}
-          onClose={() => setIsModerationOpen(false)}
-          onChanged={() => { refreshRatings(); }}
-        />
-      )}
     </>
   );
 }

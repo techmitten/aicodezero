@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CornerDownLeft, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, Github, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, Mail, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Star, Sun, Trash2, UserRound, X,
+  FileText, FolderOpen, Globe, HardDrive, Info, KeyRound, Laptop, Loader2, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Sun, Trash2, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -18,9 +18,7 @@ import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import { driveSync } from '../lib/googleDrive';
-import { useStoreAuth } from '../lib/store/authContext';
 import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
-import { safeStorage } from '../lib/config';
 import Galaxy from './reactbits/Galaxy';
 import RotatingText from './reactbits/RotatingText';
 
@@ -323,14 +321,7 @@ function StoragePanel({ formRef, onSubmit }) {
   );
 }
 
-// Signing in with a provider like Google through Clerk leaves the page and
-// comes back, which starts onboarding over. The accounts slide notes itself
-// here first so setup resumes on it (terms and theme are already saved).
-const RESUME_STEP_KEY = 'aicodezero-onboarding-resume';
-const readResumeStep = () => (safeStorage('session')?.getItem(RESUME_STEP_KEY) === 'accounts' ? 'accounts' : null);
-const clearResumeStep = () => safeStorage('session')?.removeItem(RESUME_STEP_KEY);
-
-// Google's "G", for the Sign in with Google button.
+// Google's "G", for the Connect Google Drive button.
 function GoogleMark() {
   return (
     <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
@@ -340,55 +331,6 @@ function GoogleMark() {
       <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
     </svg>
   );
-}
-
-// Vercel's triangle mark, for the Continue with Vercel button.
-function VercelMark() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 76 65" fill="currentColor" aria-hidden="true">
-      <path d="M37.5274 0L75.0548 65H0L37.5274 0Z" />
-    </svg>
-  );
-}
-
-// Browser version only, after the profile. Where both Google Drive backup
-// (lib/googleDrive) and AI Code Zero accounts (Clerk) are set up, one
-// "Continue with Google" does both: Clerk's Google sign-in asks for drive.file
-// too (the scope is set on the Clerk Google connection), so Google shows one
-// screen, and Drive sync takes its token from the account
-// (/api/drive/token). The two rows say plainly what that one sign-in does,
-// and each turns green once it's done.
-// Where only one of the two is set up, its own card shows.
-const DRIVE_AFTER_SIGN_IN_KEY = 'aicodezero-onboarding-drive';
-// Set when Clerk couldn't ask Google for Drive on the account.
-const ACCOUNT_DRIVE_REFUSED_KEY = 'aicodezero-onboarding-drive-refused';
-
-// Leaves for Google and comes back to the accounts slide, which then asks for
-// Drive and turns on the backup by itself.
-function startGoogleSignIn(auth, showDrive) {
-  const session = safeStorage('session');
-  session?.setItem(RESUME_STEP_KEY, 'accounts');
-  if (showDrive) session?.setItem(DRIVE_AFTER_SIGN_IN_KEY, '1');
-  return auth.signInWithGoogle();
-}
-
-// The other ways to create the account: GitHub or Vercel, for people who'd rather
-// not use Google. Neither gives Drive access, so backup stays a separate step.
-function startGitHubSignIn(auth) {
-  safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
-  return auth.signInWithGitHub();
-}
-
-function startVercelSignIn(auth) {
-  safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
-  return auth.signInWithVercel();
-}
-
-// Opens Clerk's auth modal for email sign-in or sign-up. Sets the resume
-// key in case the user switches to an OAuth redirect inside the modal.
-function startEmailSignIn(auth) {
-  safeStorage('session')?.setItem(RESUME_STEP_KEY, 'accounts');
-  return auth.openSignIn();
 }
 
 function handleOnboardingModalKeys(event, onEscape) {
@@ -407,37 +349,26 @@ function handleOnboardingModalKeys(event, onEscape) {
   }
 }
 
-// Continue on the accounts slide with the backup or the account still
-// missing: what that costs, with one more chance to sign in. Portaled like
-// NeedKeyModal.
-function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, onSignInGitHub, onSignInVercel, onSignInEmail, onStay, onSkip }) {
-  const [busy, setBusy] = useState('');
+// Browser version only, after the theme: the optional Google Drive backup,
+// through Google's own sign-in popup (lib/googleDrive). There is no
+// AI Code Zero account.
+//
+// Continue without Drive: what that costs, with one more chance to connect.
+// Portaled like NeedKeyModal.
+function SkipDriveModal({ onConnect, onStay, onSkip }) {
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const cons = [
-    ...(missingDrive ? [
-      { icon: Trash2, text: 'Your projects are saved only in this browser. Clearing its data, or a browser that clears it for you, deletes them for good.' },
-      { icon: MonitorSmartphone, text: 'You can’t open your projects on your other devices or browsers.' },
-    ] : []),
-    ...(missingAccount ? [
-      { icon: Cpu, text: 'No Live Agent, the assistant with its own Linux computer.' },
-      { icon: Star, text: 'You can’t rate or review apps in the App Store.' },
-    ] : []),
-  ];
-  const signIn = async (what, start, failure) => {
-    setBusy(what);
+  const connect = async () => {
+    setBusy(true);
     setError('');
     try {
-      await start();
+      await onConnect();
     } catch (err) {
-      logError(failure, err);
-      setError(err?.message || failure);
-      setBusy('');
+      logError('Could not connect Google Drive', err);
+      setError(err?.message || 'Could not connect Google Drive.');
+      setBusy(false);
     }
   };
-  // GitHub, Vercel, and email only make up for a missing account, not a missing backup.
-  const offerGitHub = canSignIn && !missingDrive && onSignInGitHub;
-  const offerVercel = canSignIn && !missingDrive && onSignInVercel;
-  const offerEmail = canSignIn && !missingDrive && onSignInEmail;
   return createPortal(
     <Modal
       zIndex={1200}
@@ -452,48 +383,28 @@ function SkipAccountsModal({ missingDrive, missingAccount, canSignIn, onSignIn, 
       }}
     >
       <span className="onboarding-info-icon"><CircleAlert size={22} /></span>
-      <h2 id="onboarding-skip-title">{missingDrive ? 'Continue without Google Drive?' : 'Continue without an account?'}</h2>
-      <p id="onboarding-skip-text">{(offerGitHub || offerVercel || offerEmail) ? 'Without signing in:' : 'Without signing in with Google:'}</p>
+      <h2 id="onboarding-skip-title">Continue without Google Drive?</h2>
+      <p id="onboarding-skip-text">Without Google Drive:</p>
       <ul className="onboarding-skip-cons">
-        {cons.map(({ icon: Icon, text }) => (
-          <li key={text}><Icon size={16} aria-hidden="true" /> <span>{text}</span></li>
-        ))}
+        <li><Trash2 size={16} aria-hidden="true" /> <span>Your projects are saved only in this browser. Clearing its data, or a browser that clears it for you, deletes them for good.</span></li>
+        <li><MonitorSmartphone size={16} aria-hidden="true" /> <span>You can’t open your projects on your other devices or browsers.</span></li>
       </ul>
-      <p className="onboarding-skip-later">You can sign in or start saving to Google Drive later in Settings.</p>
+      <p className="onboarding-skip-later">You can start saving to Google Drive later in Settings.</p>
       {error && <p className="onboarding-key-help is-error" role="alert">{error}</p>}
       <div className="onboarding-skip-actions">
-        <button type="button" className="onboarding-skip" onClick={onSkip} disabled={Boolean(busy)}>Continue without</button>
-        {offerGitHub && (
-          <button type="button" className="onboarding-github-button" onClick={() => signIn('github', onSignInGitHub, 'Could not open GitHub sign-in.')} disabled={Boolean(busy)}>
-            {busy === 'github' ? <Loader2 className="animate-spin" size={18} /> : <Github size={18} aria-hidden="true" />} GitHub
-          </button>
-        )}
-        {offerVercel && (
-          <button type="button" className="onboarding-vercel-button" onClick={() => signIn('vercel', onSignInVercel, 'Could not open Vercel sign-in.')} disabled={Boolean(busy)}>
-            {busy === 'vercel' ? <Loader2 className="animate-spin" size={18} /> : <VercelMark />} Vercel
-          </button>
-        )}
-        {offerEmail && (
-          <button type="button" className="onboarding-email-button" onClick={() => signIn('email', onSignInEmail, 'Could not open email sign-in.')} disabled={Boolean(busy)}>
-            <Mail size={18} aria-hidden="true" /> Email
-          </button>
-        )}
-        {canSignIn ? (
-          <button type="button" className="onboarding-google-button" onClick={() => signIn('google', onSignIn, 'Could not open Google sign-in.')} disabled={Boolean(busy)} autoFocus>
-            {busy === 'google' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Sign in with Google
-          </button>
-        ) : (
-          <button type="button" className="onboarding-next" onClick={onStay} autoFocus>Go back</button>
-        )}
+        <button type="button" className="onboarding-skip" onClick={onSkip} disabled={busy}>Continue without</button>
+        <button type="button" className="onboarding-google-button" onClick={connect} disabled={busy} autoFocus>
+          {busy ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Connect Google Drive
+        </button>
       </div>
     </Modal>,
     document.body,
   );
 }
 
-function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, skipWarning, stepLabel }) {
+function DrivePanel({ onSubmit, onDone, onBack, skipWarning, stepLabel }) {
   const drive = useDriveSyncStatus();
-  const [busy, setBusy] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const driveConnected = drive.state !== 'off';
   const driveTitleRef = useRef(null);
@@ -501,7 +412,6 @@ function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, ski
   const restoreSkipFocus = useRef(false);
 
   useEffect(() => {
-    if (!showDrive) return;
     if (skipWarning) {
       restoreSkipFocus.current = true;
       return;
@@ -509,299 +419,74 @@ function AccountsPanel({ formRef, onSubmit, onDone, showDrive, auth, onBack, ski
     const target = (restoreSkipFocus.current && skipDriveRef.current) || driveTitleRef.current;
     target?.focus({ preventScroll: true });
     restoreSkipFocus.current = false;
-  }, [showDrive, skipWarning]);
+  }, [skipWarning]);
 
-  const run = async (what, task, failure) => {
-    setBusy(what);
-    setError('');
-    try {
-      await task();
-    } catch (err) {
-      logError(failure, err);
-      setError(err?.message || failure);
-    } finally {
-      setBusy('');
-    }
-  };
-
-  // Google's popup, for Drive on its own (no account, or an email account).
-  const connectDrive = () => run('drive', async () => {
-    await driveSync.connect();
-    onDone();
-  }, 'Could not connect Google Drive.');
-
-  // Both at once: leaves for Google and comes back to this slide, which then
-  // turns on the backup with no second sign-in.
-  const continueWithGoogle = () => run('google', () => startGoogleSignIn(auth, showDrive), 'Could not open Google sign-in.');
-  // The account alone (email, GitHub, Vercel, etc.) via Clerk's auth modal.
-  const continueWithOtherWays = () => run('clerk', () => startEmailSignIn(auth), 'Could not open sign-in.');
-
-  // Signed in with Google but Drive not allowed yet: when the user clicks,
-  // ask Google for Drive on that same account. 'asked' marks the trip so a
-  // refusal doesn't loop.
-  // Clerk can refuse to ask at all (its shared development credentials
-  // can't add scopes): that isn't the user's problem, so no error is shown,
-  // and the button falls back to Google's own popup for Drive.
-  const [accountDriveRefused, setAccountDriveRefused] = useState(() => safeStorage('session')?.getItem(ACCOUNT_DRIVE_REFUSED_KEY) === '1');
-  const allowDrive = async () => {
-    setBusy('drive');
-    setError('');
-    const session = safeStorage('session');
-    try {
-      session?.setItem(RESUME_STEP_KEY, 'accounts');
-      session?.setItem(DRIVE_AFTER_SIGN_IN_KEY, 'asked');
-      await auth.allowGoogleDrive();
-    } catch (err) {
-      logWarn('Clerk could not ask Google for Drive access; using the Google popup instead', err);
-      session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-      session?.setItem(ACCOUNT_DRIVE_REFUSED_KEY, '1');
-      setAccountDriveRefused(true);
-      setBusy('');
-    }
-  };
-
-  const turnOnBackup = () => run('drive', async () => {
-    await driveSync.connectWithAccount();
-    onDone();
-  }, 'Could not start saving to Google Drive.');
-
-  // Guards against duplicate runs (e.g. React StrictMode or intermediate
-  // re-renders while an async Drive step is in flight).
-  const autoStepRef = useRef(null);
-
-  // Back from "Continue with Google": the Clerk Google connection asks for
-  // drive.file in that same sign-in, so turn backup on right away. Without it,
-  // don't send the user back to Google on their own: the button offers Drive.
-  const pending = showDrive && auth.isSignedIn && auth.userLoaded ? safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY) : null;
-  useEffect(() => {
-    if (!pending) return undefined;
-    const session = safeStorage('session');
+  // Google's popup: must open straight from the click.
+  const handleYes = async () => {
     if (driveConnected) {
-      session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-      autoStepRef.current = null;
       onDone();
-      return undefined;
+      return;
     }
-    if (auth.googleDrive) {
-      if (autoStepRef.current === 'connect') return undefined;
-      autoStepRef.current = 'connect';
-      // Clear the handoff flag only once connectWithAccount finishes, so an
-      // intermediate re-render (or StrictMode double-effect) cannot cancel it
-      // and leave the user on this slide being asked to sign in again.
-      run('drive', async () => {
-        try {
-          await driveSync.connectWithAccount();
-          session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-          onDone();
-        } catch (err) {
-          session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-          throw err;
-        } finally {
-          autoStepRef.current = null;
-        }
-      }, 'Could not start saving to Google Drive.');
-      return undefined;
+    driveTitleRef.current?.focus({ preventScroll: true });
+    setBusy(true);
+    setError('');
+    try {
+      await driveSync.connect();
+      onDone();
+    } catch (err) {
+      logError('Could not connect Google Drive', err);
+      setError(err?.message || 'Could not connect Google Drive.');
+    } finally {
+      setBusy(false);
     }
-    // Back from Google (the sign-in itself, or asking for Drive) without Drive
-    // showing yet: Clerk may not have refreshed the account, so reload it once
-    // before deciding. Still no Drive (unticked on Google's screen, or the
-    // Clerk Google connection doesn't ask for drive.file): no error and no
-    // second trip to Google; the button falls back to Google's popup.
-    if (pending === 'asked' || (pending === '1' && auth.signedInWithGoogle)) {
-      if (autoStepRef.current === 'reload') return undefined;
-      autoStepRef.current = 'reload';
-      (async () => {
-        try {
-          const granted = await auth.reloadUser();
-          if (granted) {
-            // auth.googleDrive will flip to true and re-trigger this effect.
-            session?.setItem(DRIVE_AFTER_SIGN_IN_KEY, 'reloaded');
-            return;
-          }
-        } catch (err) {
-          logWarn('Could not refresh the account', err);
-        } finally {
-          autoStepRef.current = null;
-        }
-        session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-        session?.setItem(ACCOUNT_DRIVE_REFUSED_KEY, '1');
-        setAccountDriveRefused(true);
-      })();
-      return undefined;
-    }
-    if (autoStepRef.current) return undefined;
-    session?.removeItem(DRIVE_AFTER_SIGN_IN_KEY);
-    if (pending === 'reloaded') {
-      session?.setItem(ACCOUNT_DRIVE_REFUSED_KEY, '1');
-      setAccountDriveRefused(true);
-    }
-    return undefined;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, auth.googleDrive, auth.signedInWithGoogle, driveConnected]);
+  };
 
-  const errorNote = error && <p className="onboarding-key-help is-error" role="alert">{error}</p>;
-
-  if (showDrive) {
-    const handleYes = () => {
-      if (driveConnected) {
-        onDone();
-        return;
-      }
-      driveTitleRef.current?.focus({ preventScroll: true });
-      if (auth.enabled) {
-        if (!auth.isSignedIn) {
-          continueWithGoogle();
-        } else if (auth.googleDrive) {
-          turnOnBackup();
-        } else if (auth.signedInWithGoogle && !accountDriveRefused) {
-          allowDrive();
-        } else {
-          connectDrive();
-        }
-      } else {
-        connectDrive();
-      }
-    };
-
-    const signedIn = auth.enabled && auth.isSignedIn;
-    const needsSignIn = auth.enabled && !signedIn;
-    // A Google redirect can leave a Drive handoff pending before the request starts.
-    const hasPendingDrive = Boolean(safeStorage('session')?.getItem(DRIVE_AFTER_SIGN_IN_KEY));
-    const finishing = signedIn && !driveConnected && (Boolean(busy) || hasPendingDrive);
-    const driveBusy = Boolean(busy) || finishing;
-    const isDisabled = driveBusy || (needsSignIn && !auth.isLoaded);
-    const yesLabel = driveConnected
-      ? 'Continue'
-      : finishing
-        ? 'Connecting Drive…'
-        : needsSignIn ? 'Sign in with Google' : 'Finish connecting';
-
-    return createPortal(
-      <Modal
-        zIndex={1190}
-        cardClass="onboarding-info-modal onboarding-drive-modal animate-scale-in"
-        cardProps={{
-          role: 'dialog',
-          'aria-modal': !skipWarning,
-          'aria-labelledby': 'onboarding-drive-title',
-          'aria-describedby': 'onboarding-drive-step onboarding-drive-description',
-          inert: skipWarning,
-          onKeyDown: (event) => handleOnboardingModalKeys(event, () => { if (!driveBusy) onBack(); }),
-        }}
-      >
-        <header className="onboarding-drive-header">
-          <span id="onboarding-drive-step" className="onboarding-eyebrow"><Sparkles size={14} aria-hidden="true" /> {stepLabel}</span>
-          <button type="button" className="onboarding-drive-close" aria-label="Back to theme setup" onClick={onBack} disabled={driveBusy}>
-            <X size={20} aria-hidden="true" />
-          </button>
-        </header>
-        <h2 id="onboarding-drive-title" ref={driveTitleRef} tabIndex={-1}>
-          {driveConnected ? 'Google Drive is connected' : signedIn ? (
-            <>One last step: <span className="onboarding-title-accent">we need to finish the connection.</span></>
-          ) : 'Back up projects to Google Drive'}
-        </h2>
-        <p id="onboarding-drive-description">
-          {signedIn && !driveConnected
-            ? 'This gives you Google Drive saving for your projects and access to App Store features. Projects go in a private “AI Code Zero” folder, and AI Code Zero can access only the files it creates.'
-            : 'Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.'}
+  return createPortal(
+    <Modal
+      zIndex={1190}
+      cardClass="onboarding-info-modal onboarding-drive-modal animate-scale-in"
+      cardProps={{
+        role: 'dialog',
+        'aria-modal': !skipWarning,
+        'aria-labelledby': 'onboarding-drive-title',
+        'aria-describedby': 'onboarding-drive-step onboarding-drive-description',
+        inert: skipWarning,
+        onKeyDown: (event) => handleOnboardingModalKeys(event, () => { if (!busy) onBack(); }),
+      }}
+    >
+      <header className="onboarding-drive-header">
+        <span id="onboarding-drive-step" className="onboarding-eyebrow"><Sparkles size={14} aria-hidden="true" /> {stepLabel}</span>
+        <button type="button" className="onboarding-drive-close" aria-label="Back to theme setup" onClick={onBack} disabled={busy}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </header>
+      <h2 id="onboarding-drive-title" ref={driveTitleRef} tabIndex={-1}>
+        {driveConnected ? 'Google Drive is connected' : 'Back up projects to Google Drive'}
+      </h2>
+      <p id="onboarding-drive-description">
+        Save projects in a private “AI Code Zero” folder in your Google Drive. AI Code Zero can access only the files it creates.
+      </p>
+      {driveConnected && (
+        <p className="onboarding-account-note is-success" role="status">
+          <Check size={16} aria-hidden="true" />
+          <span>Your projects now save to Google Drive.</span>
         </p>
-        {signedIn && (
-          <p className="onboarding-account-note is-success" role="status">
-            <Check size={16} aria-hidden="true" />
-            <span>
-              <strong>You’re signed in</strong>{(auth.userEmail || auth.userName) ? <> as {auth.userEmail || auth.userName}</> : null}.
-              {' '}{driveConnected
-                ? 'Your projects now save to Google Drive.'
-                : finishing ? 'Finishing your backup setup…' : null}
-            </span>
-          </p>
+      )}
+      {!driveConnected && <p className="onboarding-drive-later">If you skip, projects stay in this browser. You can connect Google Drive later in Settings.</p>}
+      {error && <p className="onboarding-key-help is-error" role="alert">{error}</p>}
+      <footer className="onboarding-drive-choice">
+        <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : driveConnected ? <Check size={18} aria-hidden="true" /> : <GoogleMark />}
+          {' '}{driveConnected ? 'Continue' : busy ? 'Connecting Drive…' : 'Connect Google Drive'}
+        </button>
+        {!driveConnected && (
+          <button type="button" className="onboarding-drive-option" ref={skipDriveRef} onClick={onSubmit} disabled={busy}>
+            Not now
+          </button>
         )}
-        {!driveConnected && <p className="onboarding-drive-later">If you skip, projects stay in this browser. You can connect Google Drive later in Settings.</p>}
-        {errorNote}
-        <footer className="onboarding-drive-choice">
-          <button type="button" className="onboarding-drive-option is-primary" onClick={handleYes} disabled={isDisabled}>
-            {driveBusy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : driveConnected ? <Check size={18} aria-hidden="true" /> : <GoogleMark />} {yesLabel}
-          </button>
-          {(!driveConnected || needsSignIn) && (
-            <button type="button" className="onboarding-drive-option" ref={skipDriveRef} onClick={onSubmit} disabled={driveBusy}>
-              {driveConnected ? 'More options' : 'Not now'}
-            </button>
-          )}
-        </footer>
-      </Modal>,
-      document.body,
-    );
-  }
-
-  return (
-    <form ref={formRef} className="desktop-onboarding-setup onboarding-accounts" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      {auth.enabled && (
-        <section className={`onboarding-account-card onboarding-google-card${auth.isSignedIn ? ' is-done' : ''}`} aria-labelledby="onboarding-account-title">
-          <header>
-            <span className="onboarding-free-icon">
-              {auth.isSignedIn ? <Check size={18} aria-hidden="true" /> : <GoogleMark />}
-            </span>
-            <span className="onboarding-account-heading">
-              <strong id="onboarding-account-title">
-                {auth.isSignedIn ? 'You’re signed in' : 'Why sign in with Google?'}
-              </strong>
-              <small>
-                {auth.isSignedIn
-                  ? (auth.userEmail || auth.userName || 'Your AI Code Zero account is ready')
-                  : 'One click, no new password — totally optional'}
-              </small>
-            </span>
-            {auth.isSignedIn && (
-              <span className="onboarding-account-badge"><Check size={15} /> Ready</span>
-            )}
-          </header>
-          <ul className="onboarding-google-list" aria-label="What signing in unlocks">
-            <li className={auth.isSignedIn ? 'is-done' : ''}>
-              <span className="onboarding-google-step">
-                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Star size={15} aria-hidden="true" />}
-              </span>
-              <span>
-                <strong>App Store ratings &amp; reviews</strong>
-                <span>Rate community apps, share feedback, and keep your activity tied to one profile.</span>
-              </span>
-            </li>
-            <li className={auth.isSignedIn ? 'is-done' : ''}>
-              <span className="onboarding-google-step">
-                {auth.isSignedIn ? <Check size={15} aria-label="Done" /> : <Sparkles size={15} aria-hidden="true" />}
-              </span>
-              <span>
-                <strong>Instant profile setup</strong>
-                <span>Automatically brings over your name and photo so you can skip the next step.</span>
-              </span>
-            </li>
-          </ul>
-          {!auth.isSignedIn && (
-            <>
-              <button type="button" className="onboarding-google-button" onClick={continueWithGoogle} disabled={!auth.isLoaded || Boolean(busy)}>
-                {busy === 'google' ? <Loader2 className="animate-spin" size={18} /> : <GoogleMark />} Continue with Google
-              </button>
-              <button
-                type="button"
-                className="onboarding-more-options"
-                onClick={continueWithOtherWays}
-                disabled={!auth.isLoaded || Boolean(busy)}
-              >
-                Other ways to sign in
-              </button>
-              <p className="onboarding-github-note">
-                Prefer email, GitHub, or Vercel? You can use those too.
-              </p>
-            </>
-          )}
-          {!showDrive && errorNote}
-        </section>
-      )}
-      {!showDrive && (
-        <p className="onboarding-account-note is-info" role="note">
-          <HardDrive size={16} aria-hidden="true" /> Your projects stay saved in this browser. You can export a backup anytime in <strong>Settings → Data</strong>.
-        </p>
-      )}
-    </form>
+      </footer>
+    </Modal>,
+    document.body,
   );
 }
 
@@ -1121,10 +806,10 @@ function ProfileForm({ formRef, onSubmit, name, setName, errors, avatar, setAvat
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
 // Accounts comes before the profile (web), which it can replace; storage after it.
-const STEP_RANK = { welcome: 0, terms: 1, theme: 2, accounts: 2.5, profile: 3, storage: 4, ai: 5 };
+const STEP_RANK = { welcome: 0, terms: 1, theme: 2, drive: 2.5, profile: 3, storage: 4, ai: 5 };
 
 export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, onToggleTheme, onSetTheme }) {
-  const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : readResumeStep() || 'welcome'));
+  const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
   const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward' });
@@ -1139,7 +824,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const setStep = (next) => {
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const nextStage = next === 'accounts' && showDrive ? 'theme' : next;
+    const nextStage = next === 'drive' ? 'theme' : next;
     if (old && nextStage !== stageStep && !reduced) {
       const viewport = old.parentNode;
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
@@ -1201,13 +886,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     target?.focus({ preventScroll: true });
     restoreContinueFocus.current = false;
   }, [step]);
-  // The resume note is used once: dropped on opening (it was read above) and
-  // when setup closes, so a sign-in that never left the page doesn't make a
-  // later replay of setup open on the accounts slide.
-  useEffect(() => {
-    clearResumeStep();
-    return clearResumeStep;
-  }, []);
   useEffect(() => {
     if (isDesktop) desktopBridge.folder.get().then(setFolder).catch((err) => logWarn('Could not read the projects folder location', err));
   }, []);
@@ -1245,39 +923,22 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     keepProfile();
     setStep(hasStorage ? 'storage' : 'ai');
   };
-  // After the theme (web only): the optional Google Drive and AI Code Zero
-  // sign-ins, which also explain browser storage. Signing in (Google or
-  // GitHub) gives the name and photo, so the profile slide only follows for
-  // someone who stays signed out. Where neither is set up, the profile and
-  // then the browser storage slide on their own. Then the AI form.
-  const auth = useStoreAuth();
+  // After the theme (web only): the optional Google Drive backup, which also
+  // explains browser storage. Where Drive isn't set up, the profile and then
+  // the browser storage slide on their own. Then the AI form.
   const showDrive = driveSync.available();
   const driveStatus = useDriveSyncStatus();
   const [skipWarning, setSkipWarning] = useState(false);
-  // Continue on the accounts slide: straight on when everything offered is
-  // set up, otherwise a warning about what's missing first.
+  // Continue on the Drive step: straight on when it's connected, otherwise a
+  // warning about what's missing first.
   const missingDrive = showDrive && driveStatus.state === 'off';
-  const missingAccount = auth.enabled && !auth.isSignedIn;
-  const afterAccounts = () => {
-    // The account's name stands in for the one the profile slide used to ask for.
-    if (auth.isSignedIn && needsName) {
-      const accountName = cleanName(auth.userName || auth.userUsername);
-      if (accountName) {
-        try {
-          saveProfile({ name: accountName, avatar });
-        } catch (err) {
-          logWarn('Could not save the name from the account', err);
-        }
-      }
-    }
-    setStep('ai');
+  const afterDrive = () => setStep('ai');
+  const continueFromDrive = () => {
+    if (missingDrive) setSkipWarning(true);
+    else afterDrive();
   };
-  const continueFromAccounts = () => {
-    if (missingDrive || missingAccount) setSkipWarning(true);
-    else afterAccounts();
-  };
-  const hasAccounts = !isDesktop && (showDrive || auth.enabled);
-  const hasStorage = !isDesktop && !hasAccounts;
+  const hasDrive = !isDesktop && showDrive;
+  const hasStorage = !isDesktop && !hasDrive;
 
   const needsProvider = !provider;
   const needsKey = !apiKey.trim();
@@ -1334,16 +995,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     else onToggleTheme?.();
   };
   const isStorage = step === 'storage';
-  const isAccounts = step === 'accounts';
-  const isDriveModal = isAccounts && showDrive;
+  const isDriveModal = step === 'drive';
   const stageStep = isDriveModal ? 'theme' : step;
   const showsTheme = stageStep === 'theme';
   const isLast = step === 'ai';
   // The slides in order; storage and accounts only appear where they apply.
   const steps = termsOnly
     ? ['terms']
-    : hasAccounts
-      ? ['welcome', 'terms', 'theme', 'accounts', 'ai']
+    : hasDrive
+      ? ['welcome', 'terms', 'theme', 'drive', 'ai']
       : ['welcome', 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
   if (!steps.includes(step)) setCurrentStep('welcome');
   const stepIndex = steps.indexOf(step);
@@ -1366,11 +1026,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     : isTerms
       ? agree
       : isTheme
-        ? () => setStep(hasAccounts ? 'accounts' : 'profile')
+        ? () => setStep(hasDrive ? 'drive' : 'profile')
         : isProfile
         ? continueAfterProfile
-        : isAccounts
-          ? continueFromAccounts
+        : isDriveModal
+          ? continueFromDrive
           : () => setStep('ai');
 
   return (
@@ -1460,10 +1120,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Your projects live <span className="onboarding-title-accent">in the app.</span>
               </h1>
-            ) : isAccounts ? (
-              <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
-                Unlock more with <span className="onboarding-title-accent">Google.</span>
-              </h1>
             ) : (
               <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1}>
                 Choose the AI that <span className="onboarding-title-accent">builds with you.</span>
@@ -1481,8 +1137,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 : 'Type your name or a nickname and pick an avatar. Both appear next to your messages in the chat.'}</p>
             ) : isStorage ? (
               <p>Before you start, here is how saving works in the web version of AI Code Zero.</p>
-            ) : isAccounts ? (
-              <p>Sign in in one click to unlock Live Agent, App Store reviews, and an instant profile. Totally optional.</p>
             ) : (
               <p>Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.</p>
             )}
@@ -1512,8 +1166,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               />
             ) : isStorage ? (
               <StoragePanel formRef={formRef} onSubmit={() => setStep('ai')} />
-            ) : isAccounts ? (
-              <AccountsPanel formRef={formRef} onSubmit={continueFromAccounts} onDone={afterAccounts} showDrive={false} auth={auth} />
             ) : (
               <SetupForm
                 formRef={formRef}
@@ -1531,31 +1183,20 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         </div>
 
         {isDriveModal && (
-          <AccountsPanel
-            onSubmit={continueFromAccounts}
-            onDone={afterAccounts}
-            showDrive
-            auth={auth}
+          <DrivePanel
+            onSubmit={continueFromDrive}
+            onDone={afterDrive}
             onBack={goBack}
             skipWarning={skipWarning}
             stepLabel={`Step ${stepNumber} of ${stepCount}`}
           />
         )}
 
-        {isAccounts && skipWarning && (
-          <SkipAccountsModal
-            missingDrive={missingDrive}
-            missingAccount={missingAccount}
-            canSignIn={missingAccount && auth.isLoaded}
-            onSignIn={() => startGoogleSignIn(auth, showDrive)}
-            onSignInGitHub={() => startGitHubSignIn(auth)}
-            onSignInVercel={() => startVercelSignIn(auth)}
-            onSignInEmail={() => {
-              setSkipWarning(false);
-              startEmailSignIn(auth);
-            }}
+        {isDriveModal && skipWarning && (
+          <SkipDriveModal
+            onConnect={async () => { await driveSync.connect(); setSkipWarning(false); afterDrive(); }}
             onStay={() => setSkipWarning(false)}
-            onSkip={() => { setSkipWarning(false); afterAccounts(); }}
+            onSkip={() => { setSkipWarning(false); afterDrive(); }}
           />
         )}
 

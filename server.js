@@ -36,7 +36,6 @@ import { handleSeoScanApi } from './electron/server/seoScanApi.js';
 import { createRemixApi } from './electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createAppStoreApi } from './electron/server/storeApi.js';
-import { createDriveTokenApi } from './electron/server/driveTokenApi.js';
 import { withSavedProvider } from './electron/server/savedProvider.js';
 import { hostAllowed } from './electron/server/hosts.js';
 import { SECURITY_HEADERS, MIME_TYPES } from './electron/server/staticFiles.js';
@@ -64,12 +63,10 @@ const handleUnsplashApi = createUnsplashApi();
 // AI Code Zero's hosted check. The key is optional: without one nothing is
 // checked (moderationApi.js).
 const handleModerationApi = createSelfHostedModerationApi();
-// App Store ratings and reviews are one shared set, kept by AI Code Zero's
-// hosted server: this server only passes them on (storeApi.js).
+// App Store votes are one shared set, kept by AI Code Zero's hosted server:
+// this server only passes them on (storeApi.js), so to the hosted server
+// every visitor here votes from this server's address.
 const handleStoreApi = createAppStoreApi();
-// Drive sync's Google token for visitors signed in with Google (needs
-// CLERK_SECRET_KEY; without it the page uses Google's own sign-in popup).
-const handleDriveTokenApi = createDriveTokenApi();
 const allowAgent = createMemoryAgentAbuseLimiter();
 removeLegacyKeyFiles();
 
@@ -229,14 +226,6 @@ const server = createServer((req, res) => {
   if (req.url === '/api/moderation') {
     toFetchRequest(req, res)
       .then((request) => handleModerationApi(request, process.env))
-      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
-      .catch(fail);
-    return;
-  }
-
-  if (req.url === '/api/drive/token') {
-    toFetchRequest(req, res)
-      .then((request) => handleDriveTokenApi(request, process.env))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;
