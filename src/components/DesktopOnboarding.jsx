@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CornerDownLeft, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
   FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sparkles, Sun, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
@@ -338,21 +338,20 @@ function WelcomeFoot({ className }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
-// and Galaxy sky: a kinetic headline driven by a self-typing prompt line, and
-// a trust strip. The logo sits in the top bar, as on every other slide.
+// and Galaxy sky: a kinetic headline that cycles through what AppBlips
+// builds, and a trust strip. The logo sits in the top bar, as on every other
+// slide.
 const WELCOME_PILLARS = [
-  { id: 'app', noun: 'interactive apps.', label: 'Apps', accent: '#34d399', prompt: 'Build a habit tracker that charts my weekly streaks.' },
-  { id: 'website', noun: 'custom websites.', label: 'Websites', accent: '#ec6452', prompt: 'Make a one-page site for my neighborhood bakery.' },
-  { id: 'game', noun: 'browser games.', label: 'Games', accent: '#a78bfa', prompt: 'Create a 3D first-person shooter with dynamic lighting.' },
-  { id: 'agent', noun: 'cloud workflows.', label: 'Live Agent', accent: '#38bdf8', prompt: 'Monitor the web for new posts about my business.' },
+  { id: 'app', noun: 'interactive apps.', accent: '#34d399' },
+  { id: 'website', noun: 'custom websites.', accent: '#ec6452' },
+  { id: 'game', noun: 'browser games.', accent: '#a78bfa' },
+  { id: 'agent', noun: 'cloud workflows.', accent: '#38bdf8' },
 ];
 
 const WELCOME_PILLAR_NOUNS = WELCOME_PILLARS.map((item) => item.noun);
 
-const PROMPT_TYPE_MS = 40;
-const PROMPT_SEND_MS = 320;
-const PROMPT_HOLD_MS = 2600;
-const PROMPT_HOLD_REDUCED_MS = 4200;
+const PILLAR_HOLD_MS = 3200;
+const PILLAR_HOLD_REDUCED_MS = 5000;
 
 const prefersReducedMotion = () => typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -361,55 +360,19 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 // logo's entrance waits (paused in CSS) so it plays where it can be seen.
 function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel }) {
   const rotateRef = useRef(null);
-  const [paused, setPaused] = useState(false);
   const [reducedMotion] = useState(prefersReducedMotion);
-  // The example prompt types itself into the line, "sends" (the return mark
-  // lights), and only then does the headline (and the horizon's colour, via
-  // onSelectPillar) change to what it built. `mode` is the line's pillar and
-  // runs one step ahead of `activePillar`, the headline's.
-  const [mode, setMode] = useState(activePillar);
-  const pillar = WELCOME_PILLARS[mode] || WELCOME_PILLARS[0];
   const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
-  const freshLine = (id) => ({ id, typed: reducedMotion ? Infinity : 0, sent: false });
-  const [line, setLine] = useState(() => freshLine(pillar.id));
-  if (line.id !== pillar.id) setLine(freshLine(pillar.id));
-  const typed = Math.min(line.id === pillar.id ? line.typed : 0, pillar.prompt.length);
-  const sent = line.id === pillar.id && line.sent;
 
+  // The headline (and the horizon's colour, via onSelectPillar) steps to the
+  // next pillar on a timer.
   useEffect(() => {
-    if (line.id !== pillar.id) return undefined;
-    let timer;
-    if (typed < pillar.prompt.length) {
-      // Advance by the time that actually passed, so a busy frame skips a
-      // character instead of slowing the whole line. A beat longer after a
-      // space reads as typing, not a ticker.
-      const delay = pillar.prompt[typed - 1] === ' ' ? PROMPT_TYPE_MS * 2.2 : PROMPT_TYPE_MS;
-      const scheduledAt = performance.now();
-      timer = setTimeout(() => {
-        const steps = Math.max(1, Math.floor((performance.now() - scheduledAt) / delay));
-        setLine((current) => ({ ...current, typed: Math.min(current.typed + steps, pillar.prompt.length) }));
-      }, delay);
-    } else if (!sent) {
-      timer = setTimeout(() => {
-        setLine((current) => ({ ...current, sent: true }));
-        rotateRef.current?.jumpTo(mode);
-        onSelectPillar(mode);
-      }, PROMPT_SEND_MS);
-    } else if (!paused) {
-      // Hovering or focusing the line holds a finished prompt in place; it
-      // never freezes one half-typed.
-      timer = setTimeout(
-        () => setMode((mode + 1) % WELCOME_PILLARS.length),
-        reducedMotion ? PROMPT_HOLD_REDUCED_MS : PROMPT_HOLD_MS,
-      );
-    }
+    const timer = setTimeout(() => {
+      const next = (activePillar + 1) % WELCOME_PILLARS.length;
+      rotateRef.current?.jumpTo(next);
+      onSelectPillar(next);
+    }, reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [paused, line.id, pillar, typed, sent, mode, onSelectPillar, reducedMotion]);
-
-  const pickMode = (index) => {
-    setLine(freshLine(WELCOME_PILLARS[index].id));
-    setMode(index);
-  };
+  }, [activePillar, onSelectPillar, reducedMotion]);
 
   return (
     <form
@@ -452,49 +415,8 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         Describe your idea, refine it visually on a live canvas, or hand complex code and data tasks to a private Linux cloud computer.
       </p>
 
-      <div
-        className={`welcome-prompt${paused ? ' is-paused' : ''}${sent ? ' is-sent' : ''}`}
-        style={{ '--prompt-accent': pillar.accent }}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocus={() => setPaused(true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
-        }}
-      >
-        <div className="welcome-prompt-modes" role="tablist" aria-label="What you can build">
-          {WELCOME_PILLARS.map((item, index) => {
-            const selected = index === mode;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                aria-controls="welcome-prompt-line"
-                className={`welcome-prompt-mode${selected ? ' is-active' : ''}`}
-                style={{ '--mode-accent': item.accent }}
-                onClick={() => pickMode(index)}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-        <div key={pillar.id} id="welcome-prompt-line" role="tabpanel" aria-label={`Example: ${pillar.prompt}`} className="welcome-prompt-line">
-          <span className="welcome-prompt-text" aria-hidden="true">
-            <span className="welcome-prompt-ghost">{pillar.prompt}</span>
-            <span className="welcome-prompt-typed">
-              {pillar.prompt.slice(0, typed)}
-              <i className="welcome-prompt-caret" />
-            </span>
-          </span>
-          <CornerDownLeft size={17} className="welcome-prompt-send" aria-hidden="true" />
-        </div>
-      </div>
-
-      {/* Desktop and tablet: the start key sits under the prompt it
-          introduces. Phones keep it in the sticky footer (CSS). */}
+      {/* Desktop and tablet: the start key sits under the lede. Phones keep
+          it in the sticky footer (CSS). */}
       <button type="submit" className="onboarding-next welcome-cta">
         {startLabel} <ArrowRight size={18} />
       </button>
@@ -768,11 +690,14 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
-  const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward' });
+  const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward', from: null });
   if (slide.step !== step) {
     const rank = STEP_RANK[step];
-    setSlide({ step, rank, dir: rank < slide.rank ? 'back' : 'forward' });
+    setSlide({ step, rank, dir: rank < slide.rank ? 'back' : 'forward', from: slide.step });
   }
+  // The handoff between the welcome slide and the first setup slide is the
+  // journey's biggest move, so it gets its own slower, gentler timing.
+  const handoff = slide.from !== null && (slide.from === 'welcome' || slide.step === 'welcome') ? ' is-handoff' : '';
   // The push: a frozen copy of the outgoing slide slides off while the new
   // one slides in after it. A DOM clone, so the old slide's form state isn't
   // kept alive; it's removed when its animation ends.
@@ -966,7 +891,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}`}>
+      <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}>
         {isWelcome && (
           <div className="onboarding-sky" aria-hidden="true">
             <Galaxy

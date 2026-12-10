@@ -950,6 +950,28 @@
     height 0.9s cubic-bezier(.65,0,.35,1),
     box-shadow 0.9s ease;
 }
+/* The handoff from the welcome slide to the first setup slide (and back) is
+   the longest move of the journey: the planet rolls from the wide horizon to
+   the left. It runs slower and on a softer curve than the later steps, and
+   the setup chrome the welcome slide hides (footer, step bar, top-bar rule)
+   fades in once the push is under way instead of popping in. */
+.desktop-onboarding-card.is-handoff { --handoff-ease: cubic-bezier(.45,0,.2,1); }
+.desktop-onboarding-card.is-handoff .onboarding-viewport > .onboarding-stage {
+  animation-duration: 1.35s;
+  animation-timing-function: var(--handoff-ease);
+}
+.desktop-onboarding-card.is-setup.is-handoff::before {
+  transition-duration: 1.35s;
+  transition-timing-function: var(--handoff-ease);
+}
+.onboarding-topbar { transition: border-color 0.8s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .desktop-onboarding-card.is-handoff:not(.is-intro) :is(.onboarding-footer, .onboarding-progress) {
+    animation: onboarding-chrome-in 0.8s ease 0.45s both;
+  }
+}
+@keyframes onboarding-chrome-in { from { opacity: 0; } to { opacity: 1; } }
+
 /* ------------------------------------------------------------------------
    The journey. The welcome slide hands over by rolling the planet from the
    horizon to the left; every later advance is a camera move of the same
@@ -1439,110 +1461,6 @@
   animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.14s both;
 }
 
-/* The prompt line: a framed field that types an example prompt. When the line
-   completes the return mark lights and the headline changes. Left-aligned inside a centred block so it reads as an input, not a tagline. */
-.welcome-prompt {
-  width: min(100%, 34rem);
-  margin-top: clamp(1.2rem, 3.4vh, 2.1rem);
-  margin-top: clamp(1.2rem, 4.2cqh, 2.1rem);
-  margin-bottom: 0.5rem;
-  text-align: left;
-  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.2s both;
-}
-.welcome-prompt-modes {
-  --mode-ink: #f4f4f6;
-  --mode-muted: #b6b6be;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 0.65rem;
-}
-/* Each tab is plain text in its own mode's colour, always at full strength;
-   the selected one is underlined. */
-.welcome-prompt-mode {
-  --mode-text: color-mix(in srgb, var(--mode-accent) 78%, var(--mode-ink));
-  min-width: 44px;
-  min-height: 36px;
-  padding: 0.4rem 0.8rem;
-  border: 0;
-  border-radius: 6px;
-  color: var(--mode-text);
-  background: transparent;
-  text-decoration: underline 2px transparent;
-  text-underline-offset: 0.42em;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: text-decoration-color 0.2s ease;
-}
-.welcome-prompt-mode:hover {
-  text-decoration-color: color-mix(in srgb, var(--mode-text) 40%, transparent);
-}
-.welcome-prompt-mode.is-active {
-  text-decoration-color: var(--mode-text);
-}
-.welcome-prompt-mode:focus-visible {
-  outline: 2px solid var(--mode-ink);
-  outline-offset: 2px;
-}
-
-.welcome-prompt-line {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  padding: 0.85rem 1rem 0.85rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--prompt-accent) 38%, rgb(255 255 255 / 0.22));
-  border-radius: 14px;
-  background: rgb(18 18 22 / 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--prompt-accent) 9%, transparent),
-    0 14px 36px rgb(0 0 0 / 0.42),
-    inset 0 1px 0 rgb(255 255 255 / 0.06);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.welcome-prompt-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  color: #f4f4f6;
-  font-size: clamp(1rem, 2.1vh, 1.14rem);
-  font-weight: 450;
-  line-height: 1.45;
-  letter-spacing: -0.005em;
-  text-shadow: 0 2px 14px rgb(0 0 0 / 0.7);
-}
-/* The full prompt holds the line's height so wrapping never jumps. */
-.welcome-prompt-ghost,
-.welcome-prompt-typed { grid-area: 1 / 1; }
-.welcome-prompt-ghost { visibility: hidden; }
-.welcome-prompt-caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.1em;
-  margin-left: 2px;
-  vertical-align: -0.18em;
-  background: var(--prompt-accent);
-}
-.welcome-prompt.is-sent .welcome-prompt-caret { animation: welcome-caret 1.05s steps(1) infinite; }
-.welcome-prompt-send {
-  flex: none;
-  margin-bottom: 0.2rem;
-  color: rgb(255 255 255 / 0.28);
-  transition: color 0.25s ease, transform 0.25s cubic-bezier(.22,1,.36,1);
-}
-.welcome-prompt.is-sent .welcome-prompt-send {
-  color: var(--prompt-accent);
-  transform: translateY(1px);
-}
-@keyframes welcome-caret { 50% { opacity: 0; } }
-
 /* Trust points and the learn-more link: one plain row of small print. */
 .welcome-foot {
   margin-top: clamp(0.7rem, 2vh, 1.1rem);
@@ -1556,7 +1474,7 @@
   animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.32s both;
 }
 
-/* The start key, under the prompt it introduces. Phones use the footer's. */
+/* The start key, under the lede. Phones use the footer's. */
 .welcome-hero .welcome-cta {
   margin-top: clamp(1.1rem, 3.4vh, 2rem);
   margin-top: clamp(1.1rem, 4cqh, 2.2rem);
@@ -1675,24 +1593,6 @@
   text-shadow: none;
 }
 
-:root:not(.dark) .welcome-prompt-modes {
-  --mode-ink: #0b1220;
-  --mode-muted: #475569;
-}
-/* Darker mixes so the pale accents stay readable on the light sky. */
-:root:not(.dark) .welcome-prompt-mode {
-  --mode-text: color-mix(in srgb, var(--mode-accent) 62%, var(--mode-ink));
-}
-:root:not(.dark) .welcome-prompt-line {
-  border-color: color-mix(in srgb, var(--prompt-accent) 45%, rgb(15 23 42 / 0.22));
-  background: rgb(255 255 255 / 0.82);
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--prompt-accent) 12%, transparent),
-    0 12px 30px rgb(15 23 42 / 0.12);
-}
-:root:not(.dark) .welcome-prompt-text { color: #0b1220; text-shadow: none; }
-:root:not(.dark) .welcome-prompt-send { color: rgb(15 23 42 / 0.3); }
-:root:not(.dark) .welcome-prompt.is-sent .welcome-prompt-send { color: color-mix(in srgb, var(--prompt-accent) 80%, #0f172a); }
 :root:not(.dark) .welcome-trust { color: #334155; }
 :root:not(.dark) .welcome-more-link { color: #0b1220; }
 :root:not(.dark) .welcome-more-link:hover { color: #000000; }
@@ -1703,7 +1603,6 @@
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding: 1.15rem 1.2rem 0.9rem; }
   .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
   .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
-  .welcome-prompt { margin-top: 1rem; }
   .welcome-foot { margin-top: 0.85rem; }
 }
 @media (max-width: 640px) {
@@ -1717,24 +1616,16 @@
   .welcome-logo { width: 56px; margin-bottom: 0.6rem; }
   .welcome-headline { font-size: 1.48rem; }
   .welcome-lede { margin-top: 0.3rem; font-size: 0.78rem; line-height: 1.38; }
-  .welcome-prompt { margin-top: 0.55rem; }
-  .welcome-prompt-line { padding: 0.55rem 0.75rem; }
-  .welcome-prompt-text { font-size: 0.88rem; }
   .welcome-foot { margin-top: 0.45rem; font-size: 0.75rem; gap: 4px 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-prompt-mode,
-  .welcome-prompt-line,
-  .welcome-prompt-send { transition: none; }
   .desktop-onboarding-card.is-setup::before,
   .desktop-onboarding-card.is-setup::after { transition: none; }
   .welcome-logo,
   .welcome-logo-dot,
   .welcome-headline,
   .welcome-lede,
-  .welcome-prompt,
-  .welcome-prompt-caret,
   .welcome-foot,
   .welcome-hero .welcome-cta { animation: none; }
   .welcome-logo-wave { animation: none; stroke-dashoffset: 0; }
@@ -2161,45 +2052,6 @@
     margin-bottom: 1.25rem;
     filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.25));
   }
-  .desktop-onboarding .welcome-prompt { width: 100%; margin: 1.75rem 0 0; }
-  .desktop-onboarding .welcome-prompt-modes {
-    gap: 0.25rem;
-  }
-  .desktop-onboarding .welcome-prompt-mode {
-    min-height: 44px;
-    padding-inline: 0.375rem;
-    font-size: 0.8125rem;
-  }
-  /* The example prompt sits in a field frame, so it reads as the composer it
-     stands for. */
-  .desktop-onboarding .welcome-prompt-line,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt-line {
-    overflow: hidden;
-    align-items: flex-end;
-    min-height: 6.25rem;
-    padding: 0.85rem 0.95rem 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--m-ink) 34%, var(--m-line-strong));
-    border-radius: var(--m-radius);
-    background: var(--m-surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-  }
-  .desktop-onboarding .welcome-prompt-text,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt-text {
-    align-self: flex-start;
-    color: var(--m-ink);
-    font-size: 1rem;
-    font-weight: 400;
-    line-height: 1.5;
-    text-shadow: none;
-  }
-  .desktop-onboarding .welcome-prompt-caret { background: var(--m-ink); }
-  .desktop-onboarding .welcome-prompt-send,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt-send { color: var(--m-muted); }
-  .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send,
-  :root:not(.dark) .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send { color: var(--m-ink); }
-
   .desktop-onboarding .welcome-foot.is-inline,
   :root:not(.dark) .desktop-onboarding .welcome-foot.is-inline {
     display: block;
@@ -2242,8 +2094,6 @@
   /* The intro's first lines stay above the fold on a short phone. */
   @media (max-height: 750px) {
     .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding-top: 1.5rem; }
-    .desktop-onboarding .welcome-prompt { margin-top: 1.25rem; }
-    .desktop-onboarding .welcome-prompt-line { min-height: 4.75rem; }
     .desktop-onboarding .welcome-foot.is-inline { margin-top: 1.25rem; }
     .desktop-onboarding .onboarding-stage,
     .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage { padding-top: 1.25rem; }
