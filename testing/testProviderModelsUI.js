@@ -31,6 +31,8 @@ try {
   const PROVIDER_MODELS = /^https:\/\/(openrouter\.ai\/api\/v1|api\.anthropic\.com\/v1|api\.openai\.com\/v1|generativelanguage\.googleapis\.com\/v1beta\/openai|api\.x\.ai\/v1|api\.deepseek\.com)\/models(\?.*)?$/;
   await page.route(PROVIDER_MODELS, fakeModels([{ id: 'test-coder', label: 'Test Coding Model' }]));
   await page.goto(process.env.MODEL_TEST_URL || 'http://127.0.0.1:5182');
+  // Every launch opens on the welcome screen; returning users go straight home from it.
+  await page.getByRole('button', { name: 'Get started', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   // The provider panel is at the top of Settings → AI (API tab merged in 4ab2a4e).
   await page.getByRole('tab', { name: 'AI', exact: true }).click();

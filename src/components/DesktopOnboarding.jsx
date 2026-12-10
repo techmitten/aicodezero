@@ -762,6 +762,8 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // already has a setup, so they may leave without re-entering a key.
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
+// `welcomeOnly` shows just the welcome slide, the launch screen a returning
+// user sees each time the app starts; "Get started" goes to the home page.
 // Google Drive (web, where it's set up) takes the place of the profile and
 // storage slides.
 const STEP_RANK = { welcome: 0, terms: 1, theme: 2, drive: 3, profile: 3, storage: 4, ai: 5 };
@@ -804,7 +806,7 @@ const SLIDE_COPY = {
   },
 };
 
-export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
+export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, welcomeOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
   const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
@@ -1000,7 +1002,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   // The slides in order; Drive, profile and storage only appear where they apply.
   const steps = termsOnly
     ? ['terms']
-    : hasDrive
+    : welcomeOnly
+      ? ['welcome']
+      : hasDrive
       ? ['welcome', 'terms', 'theme', 'drive', 'ai']
       : ['welcome', 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
   if (!steps.includes(step)) setCurrentStep('welcome');
@@ -1018,8 +1022,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     if (termsOnly) onComplete();
     else setStep('theme');
   };
+  const leaveWelcome = welcomeOnly ? onComplete : () => setStep('terms');
   const next = isWelcome
-    ? () => setStep('terms')
+    ? leaveWelcome
     : isTerms
       ? agree
       : isTheme
@@ -1091,7 +1096,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             <WelcomeHero
               formRef={formRef}
               titleRef={titleRef}
-              onSubmit={() => setStep('terms')}
+              onSubmit={leaveWelcome}
               activePillar={welcomePillar}
               onSelectPillar={setWelcomePillar}
             />
