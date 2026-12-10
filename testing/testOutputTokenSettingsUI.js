@@ -19,7 +19,7 @@ try {
   });
   await page.goto(process.env.TOKEN_TEST_URL || 'http://127.0.0.1:5183');
   // Every launch opens on the welcome screen; returning users go straight home from it.
-  await page.getByRole('button', { name: 'Get started', exact: true }).click();
+  await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
   const openAISettings = async () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('tab', { name: 'AI', exact: true }).click();

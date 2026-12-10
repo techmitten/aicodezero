@@ -35,7 +35,7 @@ try {
 
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     // Every launch opens on the welcome screen; returning users go straight home from it.
-    await page.getByRole('button', { name: 'Get started', exact: true }).click();
+    await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
 
     // Part one: wait for an explicit choice before starting the home tour.
     const homeInvitation = page.getByRole('dialog', { name: 'Would you like a guided tour?' });

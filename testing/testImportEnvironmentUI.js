@@ -27,7 +27,7 @@ const newPage = async () => {
   });
   await page.goto(process.env.IMPORT_TEST_URL || 'http://127.0.0.1:5184');
   // Every launch opens on the welcome screen; returning users go straight home from it.
-  await page.getByRole('button', { name: 'Get started', exact: true }).click();
+  await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
   // Import a site is in the menu of the side rail's Import & Export key.
   await page.getByRole('button', { name: 'Import & Export', exact: true }).click();
   await page.getByRole('menu', { name: 'Import & Export' }).getByRole('menuitem', { name: 'Import a site' }).click();

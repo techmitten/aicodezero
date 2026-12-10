@@ -393,7 +393,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 
 // `introHeld` is true while the launch splash still covers the slide: the
 // logo's entrance waits (paused in CSS) so it plays where it can be seen.
-function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld }) {
+function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel }) {
   const rotateRef = useRef(null);
   const [paused, setPaused] = useState(false);
   const [reducedMotion] = useState(prefersReducedMotion);
@@ -541,7 +541,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
       {/* Desktop and tablet: the start key sits under the prompt it
           introduces. Phones keep it in the sticky footer (CSS). */}
       <button type="submit" className="onboarding-next welcome-cta">
-        Get started <ArrowRight size={18} />
+        {startLabel} <ArrowRight size={18} />
       </button>
     </form>
   );
@@ -773,7 +773,8 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // `termsOnly` shows just the terms slide, to a returning user after the terms
 // or privacy policy change (App.jsx); `onAgree` saves the agreement.
 // `welcomeOnly` shows just the welcome slide, the launch screen a returning
-// user sees each time the app starts; "Get started" goes to the home page.
+// user sees each time the app starts; its start button reads "Let’s Go"
+// (instead of "Get started") and goes to the home page.
 // Google Drive (web, where it's set up) takes the place of the profile and
 // storage slides.
 const STEP_RANK = { welcome: 0, terms: 1, theme: 2, drive: 3, profile: 3, storage: 4, ai: 5 };
@@ -997,6 +998,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   };
 
   const isWelcome = step === 'welcome';
+  // A returning user (onboarding already done) goes straight home from the
+  // welcome slide; a new one starts setup.
+  const welcomeStartLabel = welcomeOnly ? 'Let’s Go' : 'Get started';
   const [welcomePillar, setWelcomePillar] = useState(0);
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
@@ -1079,6 +1083,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         )}
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
+            <img src="/favicon.svg" alt="" width={512} height={512} className="onboarding-brand-mark" />
             <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
             <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>
@@ -1110,6 +1115,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               activePillar={welcomePillar}
               onSelectPillar={setWelcomePillar}
               introHeld={introHeld}
+              startLabel={welcomeStartLabel}
             />
           ) : (<>
           <section className="onboarding-copy">
@@ -1193,7 +1199,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               </button>
             ) : (
               <button type="button" className="onboarding-next" onClick={next} disabled={busy}>
-                {isWelcome ? 'Get started' : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
+                {isWelcome ? welcomeStartLabel : isTerms ? 'I agree' : isStorage ? 'I understand' : 'Continue'} <ArrowRight size={18} />
               </button>
             )}
           </div>
