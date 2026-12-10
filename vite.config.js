@@ -15,7 +15,6 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js'
 import { createUnsplashApi } from './electron/server/unsplashApi.js'
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js'
 import { handleSeoScanApi } from './electron/server/seoScanApi.js'
-import { handleGoogleTokenApi } from './electron/server/googleTokenApi.js'
 import { createRemixApi } from './electron/server/remixApi.js'
 const handleRemixApi = createRemixApi()
 import { createAppStoreApi } from './electron/server/storeApi.js'
@@ -239,11 +238,6 @@ function llmProxyDevMiddleware(mode) {
         const response = votes ? await votes.handle(request, env, req.socket.remoteAddress || '') : await forwardStoreApi(request, env)
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
-      // Google Drive sync's sign-in refresh (needs GOOGLE_CLIENT_SECRET).
-      server.middlewares.use('/api/google/token', guarded(async (req, res) => {
-        const response = await handleGoogleTokenApi(await toFetchRequest(req, res), env)
-        sendWebResponse(res, response, {}, '[dev-proxy]')
-      }))
       // The SEO connector's one-time read of the user's own website.
       server.middlewares.use('/api/seo/scan', guarded(async (req, res) => {
         if (!hostAllowed(req.headers.host || '', env)) {
@@ -276,15 +270,10 @@ const appLicenseModules = new Set()
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const appEnv = loadAppEnv(mode)
-  // OAuth client for Google Drive project sync in the browser version
-  // (src/lib/googleDrive). Public; empty turns it off.
-  const googleClientId = appEnv.VITE_GOOGLE_CLIENT_ID || appEnv.GOOGLE_CLIENT_ID || ''
   return {
   // The app's version, for the update check (src/lib/updates.js).
   define: {
     __AICODEZERO_VERSION__: JSON.stringify(JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version),
-    __GOOGLE_CLIENT_ID__: JSON.stringify(googleClientId),
   },
   plugins: [
     react(), llmProxyDevMiddleware(mode),

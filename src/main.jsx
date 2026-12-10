@@ -6,13 +6,16 @@ import ExternalLinkGuard from './components/ExternalLinkGuard.jsx'
 import AiImageReportHost from './components/AiImageReportModal.jsx'
 import { initProjectStore, isDesktop, reportStorageError } from './lib/desktop'
 import { installBrowserKeyStorage } from './lib/browserKeys'
-import { beginAppSession } from './lib/config'
+import { beginAppSession, safeStorage } from './lib/config'
 import { installGlobalErrorLogging, logError, reactRootErrorOptions } from './lib/errorLog'
-import { handleGoogleAuthReturn } from './lib/googleDrive/authReturn'
 
-// Google Drive's sign-in popup coming back with its answer: hand it to the
-// page that opened it and close, without starting the app.
-if (!handleGoogleAuthReturn()) startApp()
+// Google Drive sync was removed: drop the sign-in and sync state it left in
+// browsers that had connected it.
+for (const key of ['aicodezero-drive-token', 'aicodezero-drive-refresh', 'aicodezero-drive-sync']) {
+  try { safeStorage('local')?.removeItem(key) } catch { /* storage blocked */ }
+}
+
+startApp()
 
 function startApp() {
   installGlobalErrorLogging()

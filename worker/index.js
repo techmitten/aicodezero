@@ -31,7 +31,6 @@ import { createUnsplashApi } from '../electron/server/unsplashApi.js';
 import { checkImageWithKey, createModerationApi, moderationKey } from '../electron/server/moderationApi.js';
 import { passSecretFor, verifyAgentModerationPass, verifyModerationPass } from '../electron/server/moderationPass.js';
 import { handleSeoScanApi } from '../electron/server/seoScanApi.js';
-import { handleGoogleTokenApi } from '../electron/server/googleTokenApi.js';
 import { createRemixApi } from '../electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createStoreApi } from '../electron/server/storeApi.js';
@@ -224,7 +223,6 @@ async function handleApi(request, env, path) {
   if (path.startsWith('/api/unsplash/')) return unsplashApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/moderation') return moderationApiFor(env)(request, env, { visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   if (path === '/api/seo/scan') return handleSeoScanApi(request, env);
-  if (path === '/api/google/token') return handleGoogleTokenApi(request, env);
   if (path === '/api/remix') return handleRemixApi(request);
   if (startsWithPath(path, '/api/store')) return handleStoreApi(request, env, { db: env.DB, visitor: visitorKey(request.headers.get('cf-connecting-ip') || '') });
   return null;

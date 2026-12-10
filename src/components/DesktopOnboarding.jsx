@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CornerDownLeft, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, MonitorSmartphone, Moon, Plug, ShieldCheck, Sparkles, Sun, Trash2, Unplug, UserRound, X,
+  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sparkles, Sun, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -17,8 +17,6 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
-import { driveSync } from '../lib/googleDrive';
-import useDriveSyncStatus from '../hooks/useDriveSyncStatus';
 import Galaxy from './reactbits/Galaxy';
 import RotatingText from './reactbits/RotatingText';
 
@@ -315,57 +313,6 @@ function StoragePanel({ formRef, onSubmit }) {
       <p className="onboarding-key-help">
         AppBlips is not responsible for any lost data, including projects removed from your browser’s storage. Please export backups regularly.
       </p>
-    </form>
-  );
-}
-
-// Google's "G", for the Connect Google Drive button.
-function GoogleMark() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-    </svg>
-  );
-}
-
-// Browser version only, after the theme: the optional Google Drive backup,
-// through Google's own sign-in popup (lib/googleDrive). There is no AppBlips
-// account. What Drive gives, and what skipping it costs, sit on the slide
-// itself, so "Not now" needs no second warning. Connecting is the footer's
-// main button (it must open Google's popup straight from the click).
-function DrivePanel({ formRef, onSubmit, connected, busy, error, onDisconnect }) {
-  const points = [
-    { icon: ShieldCheck, title: 'Safe if you clear your browser', text: 'Projects are kept even when this browser’s data is cleared.' },
-    { icon: MonitorSmartphone, title: 'On all your devices', text: 'Open your projects in any browser where you connect the same Google account.' },
-    { icon: Trash2, title: 'Without it, projects stay in this browser', text: 'Clearing its data deletes them. You can connect Google Drive later in Settings.' },
-  ];
-  return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      {connected ? (
-        <div className="onboarding-drive-connected">
-          <p className="onboarding-account-note is-success" role="status">
-            <Check size={16} aria-hidden="true" />
-            <span>Your projects now save to Google Drive.</span>
-          </p>
-          <button type="button" className="onboarding-drive-option" onClick={onDisconnect} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <Unplug size={18} aria-hidden="true" />}
-            {' '}{busy ? 'Disconnecting…' : 'Disconnect'}
-          </button>
-        </div>
-      ) : (
-        <ul className="onboarding-free-list">
-          {points.map(({ icon: Icon, title, text }) => (
-            <li key={title}>
-              <span className="onboarding-free-icon"><Icon size={18} /></span>
-              <span><strong>{title}</strong><span>{text}</span></span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {error && <p className="onboarding-key-help is-error" role="alert">{error}</p>}
     </form>
   );
 }
@@ -775,9 +722,7 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
 // `welcomeOnly` shows just the welcome slide, the launch screen a returning
 // user sees each time the app starts; its start button reads "Let’s Go"
 // (instead of "Get started") and goes to the home page.
-// Google Drive (web, where it's set up) takes the place of the profile and
-// storage slides.
-const STEP_RANK = { welcome: 0, terms: 1, theme: 2, drive: 3, profile: 3, storage: 4, ai: 5 };
+const STEP_RANK = { welcome: 0, terms: 1, theme: 2, profile: 3, storage: 4, ai: 5 };
 
 // Each setup slide's heading and the line under it.
 const SLIDE_COPY = {
@@ -792,14 +737,6 @@ const SLIDE_COPY = {
   theme: {
     title: 'Light or dark?',
     text: 'System follows your device’s setting. You can switch any time with the sun and moon button.',
-  },
-  drive: {
-    title: 'Back up projects to Google Drive',
-    text: 'Save projects in a private “AppBlips” folder in your Google Drive. AppBlips can see only the files it creates.',
-  },
-  driveConnected: {
-    title: 'Google Drive is connected',
-    text: 'Your projects save to a private “AppBlips” folder in your Google Drive. AppBlips can see only the files it creates.',
   },
   profile: {
     title: 'What should we call you?',
@@ -917,42 +854,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     setStep(hasStorage ? 'storage' : 'ai');
   };
 
-  // After the theme (web only, where Drive is set up): the optional Google
-  // Drive backup. Elsewhere the profile and (web) the browser storage slide.
-  const showDrive = driveSync.available();
-  const driveStatus = useDriveSyncStatus();
-  const driveConnected = driveStatus.state !== 'off';
-  const [driveAction, setDriveAction] = useState(null); // 'connect' | 'disconnect' | null
-  const [driveError, setDriveError] = useState('');
-  const hasDrive = !isDesktop && showDrive;
-  const hasStorage = !isDesktop && !hasDrive;
-  // Google's popup must open straight from the click, so this runs in the
-  // click handler itself.
-  const connectDrive = async () => {
-    setDriveAction('connect');
-    setDriveError('');
-    try {
-      await driveSync.connect({ waitForSync: false });
-      setStep('ai');
-    } catch (err) {
-      logError('Could not connect Google Drive', err);
-      setDriveError(err?.message || 'Could not connect Google Drive.');
-    } finally {
-      setDriveAction(null);
-    }
-  };
-  const disconnectDrive = async () => {
-    setDriveAction('disconnect');
-    setDriveError('');
-    try {
-      await driveSync.disconnect();
-    } catch (err) {
-      logError('Could not disconnect Google Drive', err);
-      setDriveError(err?.message || 'Could not disconnect Google Drive.');
-    } finally {
-      setDriveAction(null);
-    }
-  };
+  // The browser version adds a slide about where its projects are kept.
+  const hasStorage = !isDesktop;
 
   const needsProvider = !provider;
   const needsKey = !apiKey.trim();
@@ -962,7 +865,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     key: needsKey ? (provider ? `Paste your ${provider.label} API key here.` : 'Paste your API key here.') : '',
     model: needsModel ? 'Choose a model, or type its ID.' : '',
   } : {};
-  const busy = status?.kind === 'busy' || status?.kind === 'ok' || driveAction !== null;
+  const busy = status?.kind === 'busy' || status?.kind === 'ok';
 
   const save = async () => {
     if (busy) return;
@@ -1004,7 +907,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const [welcomePillar, setWelcomePillar] = useState(0);
   const isTerms = step === 'terms';
   const isTheme = step === 'theme';
-  const isDrive = step === 'drive';
   const isProfile = step === 'profile';
   const isStorage = step === 'storage';
   const isLast = step === 'ai';
@@ -1013,13 +915,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     if (onSetTheme) onSetTheme(id);
     else if (id !== resolvedTheme) onToggleTheme?.();
   };
-  // The slides in order; Drive, profile and storage only appear where they apply.
+  // The slides in order; storage only appears where it applies.
   const steps = termsOnly
     ? ['terms']
     : welcomeOnly
       ? ['welcome']
-      : hasDrive
-      ? ['welcome', 'terms', 'theme', 'drive', 'ai']
       : ['welcome', 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
   if (!steps.includes(step)) setCurrentStep('welcome');
   const stepIndex = steps.indexOf(step);
@@ -1028,7 +928,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const stepNumber = stepIndex + 1;
   const goBack = () => {
     setStatus(null);
-    setDriveError('');
     setStep(back);
   };
   const agree = () => {
@@ -1042,16 +941,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     : isTerms
       ? agree
       : isTheme
-        ? () => setStep(hasDrive ? 'drive' : 'profile')
+        ? () => setStep('profile')
         : isProfile
           ? continueAfterProfile
-          : isDrive
-            ? (driveConnected ? () => setStep('ai') : connectDrive)
-            : () => setStep('ai');
+          : () => setStep('ai');
   const copy = SLIDE_COPY[
     isTerms && termsOnly ? 'termsUpdated'
-      : isDrive && driveConnected ? 'driveConnected'
-        : step
+      : step
   ];
 
   return (
@@ -1128,15 +1024,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               <TermsPanel formRef={formRef} onSubmit={agree} />
             ) : isTheme ? (
               <ThemeForm formRef={formRef} onSubmit={next} theme={themeChoice} onPick={pickTheme} />
-            ) : isDrive ? (
-              <DrivePanel
-                formRef={formRef}
-                onSubmit={next}
-                connected={driveConnected}
-                busy={driveAction === 'disconnect'}
-                error={driveError}
-                onDisconnect={disconnectDrive}
-              />
             ) : isProfile ? (
               <ProfileForm
                 formRef={formRef}
@@ -1177,11 +1064,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 Skip for now
               </button>
             )}
-            {isDrive && !driveConnected && (
-              <button type="button" className="onboarding-skip" onClick={() => setStep('ai')} disabled={busy}>
-                Not now
-              </button>
-            )}
             {isLast ? (
               <button
                 type="button"
@@ -1191,11 +1073,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               >
                 {status?.kind === 'busy' ? <Loader2 className="animate-spin" size={18} /> : status?.kind === 'ok' && <Check size={18} />}
                 {busy ? status.text : <>Start building <ArrowRight size={18} /></>}
-              </button>
-            ) : isDrive && !driveConnected ? (
-              <button type="button" className="onboarding-next" onClick={connectDrive} disabled={busy}>
-                {driveAction === 'connect' ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <GoogleMark />}
-                {driveAction === 'connect' ? 'Connecting…' : 'Connect Google Drive'}
               </button>
             ) : (
               <button type="button" className="onboarding-next" onClick={next} disabled={busy}>

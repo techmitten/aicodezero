@@ -15,7 +15,6 @@ import { normalizeSeoProfile } from '../lib/seo';
 import { normalizeChatUsage } from '../lib/tokenUsage';
 import { parseDraftId, parseRemixUrl } from '../lib/remix';
 import { logError, logWarn } from '../lib/errorLog';
-import { driveSync } from '../lib/googleDrive';
 
 // Imported codebases save versions as file-hash trees with the text in the
 // blob store (lib/codebase/versions.js). Loading one fills the blob cache
@@ -311,14 +310,6 @@ export default function useProjects({ workspace }) {
     fetchAndResume();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Google Drive sync (browser version): resume it once the saved projects
-  // are loaded, and refresh the list when it brings in projects from Drive.
-  useEffect(() => {
-    const unsubscribe = driveSync.onPulled(() => { loadUserProjects(); });
-    driveSync.start();
-    return unsubscribe;
-  }, [loadUserProjects]);
 
   // Loading a project straight from the saved-apps list.
   const loadProject = async (project) => {

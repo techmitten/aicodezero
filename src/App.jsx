@@ -18,8 +18,6 @@ import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
 
 import DesktopStorageNotice from './components/DesktopStorageNotice';
-import DriveSyncNotice from './components/DriveSyncNotice';
-import { driveSync } from './lib/googleDrive';
 import SplashScreen from './components/SplashScreen';
 import UpdateNotice from './components/UpdateNotice';
 const DesktopOnboarding = lazy(() => import('./components/DesktopOnboarding'));
@@ -3409,13 +3407,6 @@ export default function App({ coldStart = false }) {
   };
 
   const handleResetApp = async () => {
-    // Turn Google Drive sync off first, so deleting the projects here
-    // doesn't also move their Drive copies to the trash.
-    try {
-      await driveSync.disconnect();
-    } catch (err) {
-      logError('Could not disconnect Google Drive during reset', err);
-    }
     await deleteAllProjects();
     // Clear the key through its own store (desktop: keychain; browser: its
     // localStorage slot, lib/browserKeys.js) rather than relying on
@@ -3864,13 +3855,6 @@ export default function App({ coldStart = false }) {
 
       <UpdateNotice />
       <DesktopStorageNotice />
-      <DriveSyncNotice
-        currentProjectId={currentProjectId}
-        onReloadProject={(id) => {
-          const project = myProjects.find((p) => p.id === id);
-          if (project) requestOpenProject(project);
-        }}
-      />
       {legalGate}
 
       <Suspense fallback={null}>

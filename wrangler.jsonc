@@ -1,8 +1,7 @@
 // The browser version on Cloudflare Workers (worker/index.js). `npx wrangler
 // deploy` builds the client and uploads it with the Worker; Cloudflare serves
 // dist/ itself, and only /api/* and /mcp run the Worker. Settings (UNSPLASH_ACCESS_KEY,
-// the OPENAI_MODERATION_API_KEY secret, GOOGLE_CLIENT_ID plus the
-// GOOGLE_CLIENT_SECRET secret for Drive sign-in refresh, …) go in the dashboard's Variables and Secrets, or `npx wrangler secret put NAME`;
+// the OPENAI_MODERATION_API_KEY secret, …) go in the dashboard's Variables and Secrets, or `npx wrangler secret put NAME`;
 // for `npx wrangler dev`, in a .dev.vars file. The desktop app, `npm start`
 // and Docker don't use any of this.
 {

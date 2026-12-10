@@ -71,20 +71,6 @@ const appDataJson = new Map(); // project id -> JSON of the generated app's stor
 const errorListeners = new Set();
 let lastError = null;
 
-// Projects whose saved copy changed (a row or its app data reached the
-// backend, or a row was deleted from it), for listeners that mirror the store
-// elsewhere (lib/googleDrive). Called with { id, deleted }.
-const changeListeners = new Set();
-export const onProjectStoreChange = (listener) => {
-  changeListeners.add(listener);
-  return () => changeListeners.delete(listener);
-};
-const notifyChange = (id, deleted = false) => {
-  for (const listener of changeListeners) {
-    try { listener({ id, deleted }); } catch (err) { logError('A project store listener failed', err); }
-  }
-};
-
 export const onDesktopStorageError = (listener) => {
   errorListeners.add(listener);
   listener(lastError);
@@ -161,7 +147,7 @@ export function writeDesktopRows(rows) {
     if (rowJson.get(id) === json || inFlight.get(id) === json) continue;
     inFlight.set(id, json);
     track(backend.save(JSON.parse(json))).then(
-      () => { rowJson.set(id, json); notifyChange(id); },
+      () => { rowJson.set(id, json); },
       report('Saving a project'),
     ).finally(() => { if (inFlight.get(id) === json) inFlight.delete(id); });
   }
@@ -169,7 +155,7 @@ export function writeDesktopRows(rows) {
     if (next.has(id)) continue;
     rowJson.delete(id);
     inFlight.delete(id);
-    track(backend.delete(id)).then(() => notifyChange(id, true), report('Deleting a project'));
+    track(backend.delete(id)).catch(report('Deleting a project'));
   }
 }
 
@@ -189,13 +175,13 @@ export function createAppDataStorage(prefix) {
       const id = idOf(key);
       if (id === null || appDataJson.get(id) === value) return;
       appDataJson.set(id, value);
-      track(backend.saveAppData(id, JSON.parse(value))).then(() => notifyChange(id), report("Saving an app's data"));
+      track(backend.saveAppData(id, JSON.parse(value))).catch(report("Saving an app's data"));
     },
     removeItem(key) {
       const id = idOf(key);
       if (id === null || !appDataJson.has(id)) return;
       appDataJson.delete(id);
-      track(backend.saveAppData(id, null)).then(() => notifyChange(id), report("Clearing an app's data"));
+      track(backend.saveAppData(id, null)).catch(report("Clearing an app's data"));
     },
   };
 }

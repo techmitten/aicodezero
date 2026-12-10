@@ -33,7 +33,6 @@ import { handleWebToolsApi } from './electron/server/webToolsApi.js';
 import { createUnsplashApi } from './electron/server/unsplashApi.js';
 import { createSelfHostedModerationApi } from './electron/server/moderationApi.js';
 import { handleSeoScanApi } from './electron/server/seoScanApi.js';
-import { handleGoogleTokenApi } from './electron/server/googleTokenApi.js';
 import { createRemixApi } from './electron/server/remixApi.js';
 const handleRemixApi = createRemixApi();
 import { createAppStoreApi } from './electron/server/storeApi.js';
@@ -235,15 +234,6 @@ const server = createServer((req, res) => {
   if (req.url.startsWith('/api/store/')) {
     toFetchRequest(req, res)
       .then((request) => handleStoreApi(request, process.env))
-      .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
-      .catch(fail);
-    return;
-  }
-
-  // Google Drive sync's sign-in refresh (needs GOOGLE_CLIENT_SECRET).
-  if (req.url === '/api/google/token') {
-    toFetchRequest(req, res)
-      .then((request) => handleGoogleTokenApi(request, process.env))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

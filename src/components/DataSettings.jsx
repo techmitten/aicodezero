@@ -7,8 +7,6 @@ import { loadPreviewStorage, savePreviewStorage } from '../lib/previewStorage';
 import { buildBackup, backupFileName, parseBackup, mergeBackup, isBackupable } from '../lib/projectBackup';
 import { logError, logWarn } from '../lib/errorLog';
 import { saveFile } from '../lib/saveFile';
-import { driveSync } from '../lib/googleDrive';
-import DriveSyncSettings from './DriveSyncSettings';
 
 const RELOAD_DELAY_MS = 1200;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -164,7 +162,6 @@ export default function DataSettings() {
           </div>
         </SettingRow>
       )}
-      {driveSync.available() && <DriveSyncSettings />}
       <SettingRow
         id="set-export"
         title="Export all projects"
