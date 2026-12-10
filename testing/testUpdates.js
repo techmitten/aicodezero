@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   compareVersions, parseLatestRelease, checkForUpdate, debUpdateCommand, CHECK_CACHE_KEY, CHECK_INTERVAL_MS, RELEASES_URL,
+  isHostedWeb, isHostedWebHost,
 } from '../src/lib/updates.js';
 import { debInstall } from '../electron/debInstall.js';
 
@@ -99,4 +100,13 @@ test('debInstall: only packaged non-AppImage Linux', () => {
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { APPIMAGE: '/x.AppImage' } }), null);
   assert.equal(debInstall({ isPackaged: true, platform: 'linux', env: { SNAP: '/snap/aicodezero/1' } }), null);
   assert.deepEqual(debInstall({ isPackaged: true, platform: 'linux', env: {} }), { deb: true });
+});
+
+test('isHostedWebHost: only the hosted web version skips update checks', () => {
+  assert.equal(isHostedWebHost('web.appblips.com'), true);
+  assert.equal(isHostedWebHost('WEB.AppBlips.com'), true);
+  for (const host of ['localhost', '127.0.0.1', 'appblips.com', 'web.appblips.com.evil.test', 'my-appblips.example', '', undefined]) {
+    assert.equal(isHostedWebHost(host), false, String(host));
+  }
+  assert.equal(isHostedWeb, false); // no window in node
 });

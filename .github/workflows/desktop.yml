@@ -17,7 +17,7 @@ name: Desktop
 # Publishing the GitHub draft is what rolls the update out: installed AppImage
 # builds check the latest published release, using the latest*.yml file
 # uploaded alongside. The release also gets
-# build/windows/AICodeZero-Windows-Installer.exe, the small installer Microsoft
+# build/windows/AppBlips-Windows-Installer.exe, the small installer Microsoft
 # generates for the Store listing: it holds no app, just AppBlips's Store ID
 # (stamped into its signature, so renaming it is safe), and installs whatever
 # version the Store currently serves. It never needs replacing per release.
@@ -55,7 +55,7 @@ jobs:
       # (electron-builder.yml lists all three for local builds).
       - run: npm run desktop:dist -- --linux AppImage deb
       - name: Add the Microsoft Store installer
-        run: cp build/windows/AICodeZero-Windows-Installer.exe dist-desktop/
+        run: cp build/windows/AppBlips-Windows-Installer.exe dist-desktop/
       - name: Write SHA-256 checksums
         run: |
           cd dist-desktop
@@ -73,7 +73,7 @@ jobs:
           path: |
             dist-desktop/*.AppImage
             dist-desktop/*.deb
-            dist-desktop/AICodeZero-Windows-Installer.exe
+            dist-desktop/AppBlips-Windows-Installer.exe
             dist-desktop/*.blockmap
             dist-desktop/latest*.yml
             dist-desktop/SHA256SUMS.txt
@@ -181,7 +181,7 @@ jobs:
           files: |
             dist-desktop/*.AppImage
             dist-desktop/*.deb
-            dist-desktop/AICodeZero-Windows-Installer.exe
+            dist-desktop/AppBlips-Windows-Installer.exe
             dist-desktop/*.blockmap
             dist-desktop/latest*.yml
             dist-desktop/SHA256SUMS.txt

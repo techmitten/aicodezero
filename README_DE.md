@@ -75,7 +75,7 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ## Schnellstart
 
 ### 1. Desktop-App (Windows, Linux, macOS)
-- **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/appblips/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
+- **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/appblips/releases/latest) enthält außerdem `AppBlips-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
 - **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)** herunter.
 - **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[AppBlips Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.appblips.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
 

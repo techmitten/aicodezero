@@ -75,7 +75,7 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ## Inicio rápido
 
 ### 1. Aplicación de escritorio (Windows, Linux, macOS)
-- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/appblips/releases/latest) también incluye `AICodeZero-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
+- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/appblips/releases/latest) también incluye `AppBlips-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
 - **Linux:** Descarga el paquete `.AppImage` o `.deb` desde **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)**.
 - **macOS:** No hay instalador nativo — usa **[Pinokio](https://pinokio.co)** para ejecutar la edición local en navegador con tu propia clave de API: instala Pinokio, abre la **[página de AppBlips en Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, haz clic en **Download** y luego en **Install** → **Start** → **Open Web UI** (o **Open in Browser**). Los proyectos y la clave se guardan en tu navegador y **Update** descarga nuevas versiones. Consulta la **[guía de Pinokio](https://docs.appblips.com/quickstart-pinokio)** o usa Docker / el código fuente a continuación.
 

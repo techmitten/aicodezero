@@ -85,7 +85,7 @@ For the full experience (projects saved as folders on disk, and an encrypted OS-
 ## Quick Start
 
 ### 1. Desktop App (Windows, Linux, macOS)
-- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/appblips/releases/latest) also has `AICodeZero-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
+- **Windows:** Install from the **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (includes automatic updates). Each [GitHub release](https://github.com/TechMitten/appblips/releases/latest) also has `AppBlips-Windows-Installer.exe`, Microsoft's small Store installer, which installs the same Store version.
 - **Linux:** Download the `.AppImage` or `.deb` package from **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)**.
 - **macOS:** No native installer — use **[Pinokio](https://pinokio.co)** to run the local browser edition with your own API key: install Pinokio, open the **[AppBlips Pinokio page](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, click **Download**, then **Install** → **Start** → **Open Web UI** (or **Open in Browser**). Projects and key stay in your browser, and **Update** pulls new versions. See the **[Pinokio guide](https://docs.appblips.com/quickstart-pinokio)**, or use Docker / source below.
 

@@ -20,7 +20,7 @@ import {
   loadConfirmDragMoves, saveConfirmDragMoves,
 } from '../lib/config';
 import { EFFORT_LABELS, nearestLevel, staticReasoningLevels } from '../../electron/server/reasoning.js';
-import { CURRENT_VERSION } from '../lib/updates';
+import { CURRENT_VERSION, isHostedWeb } from '../lib/updates';
 
 // Settings modal, split into tabs: Appearance (theme from useTheme in
 // App, chat font size from useChatFont, build pane side), Workspace (code
@@ -344,17 +344,19 @@ export default function SettingsModal({
               <SettingRow id="set-confirm-drag" title="Confirm drag moves" description="Ask before moving an element you dragged to a new spot in click-to-edit.">
                 <Switch checked={confirmDragMoves} onChange={onConfirmDragMovesChange} labelledBy="set-confirm-drag" />
               </SettingRow>
-              <SettingRow
-                id="set-updates"
-                title="Check for updates"
-                description={`You're on AppBlips ${CURRENT_VERSION}. Checks for new versions at launch and every hour. The update service sees your IP address.`}
-                details={updateCheck.result ? <UpdateCheckResult result={updateCheck.result} /> : null}
-              >
-                <div className="flex items-center gap-3">
-                  <UpdateCheckButton checking={updateCheck.checking} onCheck={updateCheck.check} />
-                  <Switch checked={checkUpdates} onChange={onCheckUpdatesChange} labelledBy="set-updates" />
-                </div>
-              </SettingRow>
+              {!isHostedWeb && (
+                <SettingRow
+                  id="set-updates"
+                  title="Check for updates"
+                  description={`You're on AppBlips ${CURRENT_VERSION}. Checks for new versions at launch and every hour. The update service sees your IP address.`}
+                  details={updateCheck.result ? <UpdateCheckResult result={updateCheck.result} /> : null}
+                >
+                  <div className="flex items-center gap-3">
+                    <UpdateCheckButton checking={updateCheck.checking} onCheck={updateCheck.check} />
+                    <Switch checked={checkUpdates} onChange={onCheckUpdatesChange} labelledBy="set-updates" />
+                  </div>
+                </SettingRow>
+              )}
               {onRestartOnboarding && (
                 <SettingRow id="set-onboarding" title="Replay onboarding" description={`Walk through the welcome introduction (${isDesktop ? 'name, avatar and projects folder' : 'name and avatar'}) and AI setup again. Your projects and current AI setup are kept unless you save a new one.`}>
                   <button

@@ -35,6 +35,14 @@ export const CHECK_CACHE_KEY = 'orion-update-check';
 // Substituted at build time; absent when node tests load this file.
 export const CURRENT_VERSION = typeof __AICODEZERO_VERSION__ === 'string' ? __AICODEZERO_VERSION__ : '0.0.0';
 
+// The hosted browser version (web.appblips.com) is redeployed from master by
+// AppBlips itself, so its visitors have nothing to update: it never checks,
+// shows no notice and has no "Check for updates" setting. A copy someone runs
+// from source or Docker still checks.
+export const HOSTED_WEB_HOST = 'web.appblips.com';
+export const isHostedWebHost = (hostname) => String(hostname || '').toLowerCase() === HOSTED_WEB_HOST;
+export const isHostedWeb = typeof window !== 'undefined' && isHostedWebHost(window.location?.hostname);
+
 const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
 // Semver-ish compare: > 0 when a is newer. A pre-release sorts before its

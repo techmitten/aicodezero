@@ -75,7 +75,7 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## 快速开始
 
 ### 1. 桌面端应用（Windows、Linux、macOS）
-- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/appblips/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
+- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/appblips/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AppBlips-Windows-Installer.exe`，用于安装同一商店版本。
 - **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
 - **macOS：** 无原生安装包 — 可通过 **[Pinokio](https://pinokio.co)** 使用你自己的 API 密钥运行本地浏览器版本：安装 Pinokio，打开 **[AppBlips Pinokio 页面](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**，点击 **Download**，然后依次点击 **Install** → **Start** → **Open Web UI**（或 **Open in Browser**）。项目和密钥保存在浏览器中，点击 **Update** 即可更新。详见 **[Pinokio 指南](https://docs.appblips.com/quickstart-pinokio)**，或使用下方的 Docker / 源码方式运行。
 

@@ -75,7 +75,7 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ## Bidu Mgħaġġel
 
 ### 1. App tad-Desktop (Windows, Linux, macOS)
-- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/appblips/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
+- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/appblips/releases/latest) jinkludi wkoll `AppBlips-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
 - **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)**.
 - **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' AppBlips fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.appblips.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
 
