@@ -3500,6 +3500,7 @@ export default function App({ coldStart = false }) {
           providerInfo={desktopOnboarding.info}
           onComplete={() => setDesktopOnboarding(null)}
           onExit={desktopOnboarding.replay ? () => setDesktopOnboarding(null) : undefined}
+          introHeld={splashVisible}
           onAgree={agreeToLegal}
           resolvedTheme={resolvedTheme}
           themePreference={themePreference}
@@ -3519,6 +3520,7 @@ export default function App({ coldStart = false }) {
       <Suspense fallback={null}>
         <DesktopOnboarding
           welcomeOnly
+          introHeld={splashVisible}
           onComplete={() => setLaunchWelcome(false)}
           resolvedTheme={resolvedTheme}
           themePreference={themePreference}

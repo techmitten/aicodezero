@@ -391,15 +391,16 @@ const PROMPT_HOLD_REDUCED_MS = 4200;
 const prefersReducedMotion = () => typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar }) {
+// `introHeld` is true while the launch splash still covers the slide: the
+// logo's entrance waits (paused in CSS) so it plays where it can be seen.
+function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld }) {
   const rotateRef = useRef(null);
   const [paused, setPaused] = useState(false);
   const [reducedMotion] = useState(prefersReducedMotion);
   // The example prompt types itself into the line, "sends" (the return mark
   // lights), and only then does the headline (and the horizon's colour, via
   // onSelectPillar) change to what it built. `mode` is the line's pillar and
-  // runs one step ahead of `activePillar`, the headline's. The underline fills
-  // as the prompt types, so the line doubles as the timer.
+  // runs one step ahead of `activePillar`, the headline's.
   const [mode, setMode] = useState(activePillar);
   const pillar = WELCOME_PILLARS[mode] || WELCOME_PILLARS[0];
   const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
@@ -447,12 +448,20 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
   return (
     <form
       ref={formRef}
-      className="welcome-hero"
+      className={`welcome-hero${introHeld ? ' is-intro-held' : ''}`}
       data-pillar={shown.id}
       style={{ '--pillar-accent': shown.accent }}
       noValidate
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
     >
+      {/* The app icon, drawn inline so its parts can animate in: the tile
+          lands, the wave draws itself, then the dot pops. Decorative: the
+          top bar's wordmark already names the app. */}
+      <svg className="welcome-logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+        <path className="welcome-logo-tile" d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z" />
+        <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
+        <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
+      </svg>
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Let’s build</span>{' '}
         <span className="welcome-headline-rotor">
@@ -479,7 +488,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
 
       <div
         className={`welcome-prompt${paused ? ' is-paused' : ''}${sent ? ' is-sent' : ''}`}
-        style={{ '--prompt-accent': pillar.accent, '--prompt-progress': typed / pillar.prompt.length }}
+        style={{ '--prompt-accent': pillar.accent }}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
@@ -498,6 +507,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
                 aria-selected={selected}
                 aria-controls="welcome-prompt-line"
                 className={`welcome-prompt-mode${selected ? ' is-active' : ''}`}
+                style={{ '--mode-accent': item.accent }}
                 onClick={() => pickMode(index)}
               >
                 {item.label}
@@ -806,7 +816,7 @@ const SLIDE_COPY = {
   },
 };
 
-export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, welcomeOnly = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
+export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, welcomeOnly = false, introHeld = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
   const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
@@ -1099,6 +1109,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               onSubmit={leaveWelcome}
               activePillar={welcomePillar}
               onSelectPillar={setWelcomePillar}
+              introHeld={introHeld}
             />
           ) : (<>
           <section className="onboarding-copy">

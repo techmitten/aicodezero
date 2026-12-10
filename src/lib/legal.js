@@ -8,9 +8,10 @@ import { logWarn } from './errorLog.js';
 // with `termsOnly`).
 export const TERMS_URL = 'https://www.appblips.com/terms';
 export const PRIVACY_URL = 'https://www.appblips.com/privacy';
-// The canonical host, so the fetch isn't redirected (a redirect would lose the
-// cross-origin header the file is served with).
-export const LEGAL_DATES_URL = 'https://appblips.com/legal.json';
+// The canonical host (www; the bare domain 301-redirects to it), so the fetch
+// isn't redirected: the redirect response carries no Access-Control-Allow-Origin,
+// so the browser blocks it before it reaches the file (which allows any origin).
+export const LEGAL_DATES_URL = 'https://www.appblips.com/legal.json';
 
 // The dates as of this build: used offline, or when the landing site can't be
 // reached, so a check that fails never asks for (or skips) more than this.
