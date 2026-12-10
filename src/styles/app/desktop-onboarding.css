@@ -295,6 +295,18 @@
 
 
 .onboarding-visual-wrap { min-width: 0; }
+/* The Terms step has much less in it than the other steps, so a full-width
+   column either stretches it or leaves it stranded. Here the copy and the card
+   get columns sized to their content, and the pair is centred as one group.
+   The consent line sits under a hairline, apart from the two documents. */
+@media (min-width: 851px) {
+  .desktop-onboarding-card.is-setup .onboarding-stage:has(.onboarding-terms-panel) {
+    grid-template-columns: minmax(300px, 40rem) minmax(420px, 32rem);
+    justify-content: center;
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+.onboarding-terms-panel > .onboarding-key-help { margin: 0; padding-top: 1.1rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
 
 .desktop-onboarding-setup {
   position: relative;
@@ -767,6 +779,7 @@
 :root:not(.dark) .onboarding-field-label { color: #0b1220; }
 :root:not(.dark) .onboarding-key-help { color: #4b5468; }
 :root:not(.dark) .onboarding-key-help.is-error { color: #b91c1c; }
+:root:not(.dark) .onboarding-terms-panel > .onboarding-key-help { border-top-color: rgb(15 23 42 / 0.12); }
 
 /* Fields: a faint slate well with a clear edge, and the composer's coral
    halo on focus. */
@@ -924,6 +937,240 @@
     height 0.9s cubic-bezier(.65,0,.35,1),
     box-shadow 0.9s ease;
 }
+/* ------------------------------------------------------------------------
+   The journey. The welcome slide hands over by rolling the planet from the
+   horizon to the left; every later advance is a camera move of the same
+   scale, each a different one, timed with the slide push:
+     terms    the planet on the left, lit from the top right (the base
+              position above).
+     theme    it swings right across the card to sit behind the form, and a
+              sunrise in the top-left corner lights it from the other side,
+              with a lens streak sweeping across as the sun comes up.
+     profile  the camera drops: the planet sinks into a wide horizon along
+              the bottom with a dawn glow, and the moon rises over it.
+     storage  it lifts back to the left, smaller and further off, and rings
+              draw themselves round it.
+     ai       the camera rushes in: the planet fills the left of the frame,
+              a satellite slides into orbit and the planet sends out three
+              pulses that roll across the card.
+   Going back plays each move in reverse. .cosmos-orbit sits exactly over the
+   planet with the same transition, so the rings and pulses move with it.
+   Box shadows keep the same layer shape per theme so they blend.
+   ------------------------------------------------------------------------ */
+.onboarding-cosmos {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Same timing as the planet's own transition, so the two move as one. */
+.cosmos-orbit {
+  --journey: cubic-bezier(.65,0,.35,1);
+  position: absolute;
+  left: -760px;
+  top: 75px;
+  width: 1180px;
+  height: 1180px;
+  transition: left 0.9s var(--journey), top 0.9s var(--journey), width 0.9s var(--journey), height 0.9s var(--journey);
+}
+
+/* Theme: across to the right, lit from the left. */
+.desktop-onboarding-card.is-setup[data-step="theme"]::before,
+.desktop-onboarding-card[data-step="theme"] .cosmos-orbit { left: calc(100% - 540px); top: -460px; width: 1500px; height: 1500px; }
+.desktop-onboarding-card.is-setup[data-step="theme"]::before {
+  box-shadow:
+    inset 4px 4px 3px -1px rgb(255 214 196 / 0.6),
+    inset 70px 60px 130px -50px rgb(255 150 110 / 0.22),
+    0 0 130px -10px rgb(236 100 82 / 0.22);
+}
+/* Profile: down to a horizon along the bottom, rim lit from above. */
+.desktop-onboarding-card.is-setup[data-step="profile"]::before,
+.desktop-onboarding-card[data-step="profile"] .cosmos-orbit { left: calc(50% - 1600px); top: calc(100% - 290px); width: 3200px; height: 3200px; }
+.desktop-onboarding-card.is-setup[data-step="profile"]::before {
+  box-shadow:
+    inset 0 3px 2px -1px rgb(255 255 255 / 0.42),
+    inset 0 40px 110px -50px rgb(236 100 82 / 0.3),
+    0 -30px 160px -30px rgb(236 100 82 / 0.5);
+}
+/* Storage: small and far off on the left, ringed. */
+.desktop-onboarding-card.is-setup[data-step="storage"]::before,
+.desktop-onboarding-card[data-step="storage"] .cosmos-orbit { left: -430px; top: calc(50% - 360px); width: 760px; height: 760px; }
+/* AI: close up, filling the left of the frame. */
+.desktop-onboarding-card.is-setup[data-step="ai"]::before,
+.desktop-onboarding-card[data-step="ai"] .cosmos-orbit { left: -1600px; top: -620px; width: 2050px; height: 2050px; }
+.desktop-onboarding-card.is-setup[data-step="ai"]::before {
+  box-shadow:
+    inset -3px 3px 2px -1px rgb(255 255 255 / 0.36),
+    inset -60px 50px 120px -50px rgb(236 100 82 / 0.16),
+    0 0 160px -10px rgb(236 100 82 / 0.3);
+}
+:root:not(.dark) .desktop-onboarding-card.is-setup[data-step="theme"]::before {
+  box-shadow:
+    inset 4px 4px 3px -1px rgb(255 247 240 / 0.95),
+    inset 70px 60px 130px -50px rgb(255 170 130 / 0.5),
+    inset -70px -70px 140px -60px rgb(15 23 42 / 0.28),
+    0 0 120px -10px rgb(217 71 47 / 0.28);
+}
+:root:not(.dark) .desktop-onboarding-card.is-setup[data-step="profile"]::before {
+  box-shadow:
+    inset 0 3px 2px -1px rgb(255 255 255 / 0.95),
+    inset 0 50px 110px -50px rgb(255 255 255 / 0.45),
+    inset 0 -90px 140px -60px rgb(15 23 42 / 0.28),
+    0 -30px 140px -30px rgb(217 71 47 / 0.4);
+}
+:root:not(.dark) .desktop-onboarding-card.is-setup[data-step="ai"]::before {
+  box-shadow:
+    inset -3px 3px 2px -1px rgb(255 255 255 / 0.88),
+    inset -50px 50px 100px -50px rgb(255 255 255 / 0.45),
+    inset 70px -70px 140px -60px rgb(15 23 42 / 0.28),
+    0 0 140px -10px rgb(217 71 47 / 0.32);
+}
+
+/* The moon: out of frame until the profile step, then it keeps moving
+   between steps on its own, slower curve (across fast, up and down slow). */
+.desktop-onboarding-card.is-setup:not(.is-intro)::after {
+  transition:
+    left 1.3s cubic-bezier(.16,1,.3,1),
+    bottom 1.3s cubic-bezier(.65,0,.35,1),
+    width 1.3s cubic-bezier(.65,0,.35,1),
+    height 1.3s cubic-bezier(.65,0,.35,1),
+    box-shadow 0.9s ease;
+}
+.desktop-onboarding-card.is-setup:not(.is-intro)::after { left: -700px; bottom: -520px; }
+.desktop-onboarding-card.is-setup:not(.is-intro)[data-step="profile"]::after { left: calc(80% - 90px); bottom: 170px; width: 180px; height: 180px; }
+.desktop-onboarding-card.is-setup:not(.is-intro)[data-step="storage"]::after { left: 380px; bottom: calc(100% - 230px); width: 96px; height: 96px; }
+.desktop-onboarding-card.is-setup:not(.is-intro)[data-step="ai"]::after { left: calc(100% - 330px); bottom: calc(100% - 300px); width: 150px; height: 150px; }
+
+/* Sunrise, on the theme step. */
+.cosmos-sun {
+  position: absolute;
+  top: -560px;
+  left: -460px;
+  width: 1200px;
+  height: 1200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 230 210 / 0.36), rgb(255 160 120 / 0.18) 22%, rgb(236 100 82 / 0.08) 42%, transparent 66%);
+  opacity: 0;
+  transform: translate(-14%, -14%) scale(0.5);
+  transition: opacity 1.2s ease, transform 1.6s cubic-bezier(.16,1,.3,1);
+}
+[data-step="theme"] .cosmos-sun { opacity: 1; transform: none; }
+.cosmos-flare {
+  position: absolute;
+  top: 16%;
+  left: -30%;
+  width: 160%;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 190 160 / 0.5) 30%, rgb(255 244 236 / 0.95) 50%, rgb(255 190 160 / 0.5) 70%, transparent);
+  box-shadow: 0 0 22px 5px rgb(255 140 100 / 0.32), 0 0 70px 14px rgb(236 100 82 / 0.14);
+  opacity: 0;
+  animation: cosmos-flare 1.8s cubic-bezier(.22,1,.36,1) 0.3s both;
+}
+@keyframes cosmos-flare {
+  0% { opacity: 0; transform: translateX(-45%) scaleX(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(35%) scaleX(1); }
+}
+
+/* Rings, drawn on from one end. Sized as a share of the planet so they
+   scale with it. */
+.cosmos-ring {
+  position: absolute;
+  left: -26.27%;
+  top: 24.58%;
+  width: 152.54%;
+  height: 50.85%;
+  overflow: visible;
+}
+.cosmos-ring ellipse {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 1.6s cubic-bezier(.65,0,.35,1) 0.3s, opacity 0.5s ease 0.3s;
+}
+.cosmos-ring-band { stroke: rgb(255 255 255 / 0.06); stroke-width: 22; }
+.cosmos-ring-line { stroke: rgb(255 226 214 / 0.5); stroke-width: 1.5; }
+.cosmos-ring-line.is-inner { stroke: rgb(236 100 82 / 0.45); stroke-width: 1; transition-delay: 0.5s; }
+.has-rings .cosmos-ring ellipse { stroke-dashoffset: 0; opacity: 1; }
+:root:not(.dark) .cosmos-ring-band { stroke: rgb(15 23 42 / 0.06); }
+:root:not(.dark) .cosmos-ring-line { stroke: rgb(15 23 42 / 0.34); }
+:root:not(.dark) .cosmos-ring-line.is-inner { stroke: rgb(217 71 47 / 0.45); }
+
+/* The signal: pulses off the planet's surface, across the card. */
+.cosmos-ping { position: absolute; inset: 0; }
+.cosmos-ping > i {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(236 100 82 / 0.75);
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgb(236 100 82 / 0.4), inset 0 0 40px rgb(236 100 82 / 0.22);
+  opacity: 0;
+  animation: cosmos-ping 2.2s cubic-bezier(.22,1,.36,1) both;
+}
+.cosmos-ping > i:nth-child(1) { animation-delay: 0.8s; }
+.cosmos-ping > i:nth-child(2) { animation-delay: 1.15s; }
+.cosmos-ping > i:nth-child(3) { animation-delay: 1.5s; }
+@keyframes cosmos-ping {
+  0% { opacity: 0; transform: scale(1); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* The satellite: a small body with two panels and a red beacon. */
+.cosmos-satellite {
+  position: absolute;
+  left: 430px;
+  top: 120px;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #e8e8e8;
+  box-shadow: 0 0 12px rgb(255 255 255 / 0.35);
+  opacity: 0;
+  transform: translate(-260px, 160px) rotate(-60deg) scale(0.3);
+  transition: opacity 0.5s ease, transform 1.4s cubic-bezier(.16,1,.3,1);
+}
+.cosmos-satellite::before,
+.cosmos-satellite::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  width: 16px;
+  height: 7px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #44506a, #6b7a96);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+.cosmos-satellite::before { right: 11px; }
+.cosmos-satellite::after { left: 11px; }
+.cosmos-satellite > i {
+  position: absolute;
+  left: 2px;
+  top: -6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ob-red, #ec6452);
+  box-shadow: 0 0 8px 2px rgb(236 100 82 / 0.75);
+  animation: cosmos-beacon 2.2s ease-in-out infinite;
+}
+@keyframes cosmos-beacon { 0%, 60%, 100% { opacity: 0.25; } 70%, 85% { opacity: 1; } }
+[data-step="ai"] .cosmos-satellite { opacity: 1; transform: rotate(-18deg); transition-delay: 0.5s; }
+
+@media (max-width: 850px) {
+  .onboarding-cosmos { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-orbit, .cosmos-sun, .cosmos-ring ellipse, .cosmos-satellite,
+  .desktop-onboarding-card.is-setup:not(.is-intro)::after { transition: none; }
+  .cosmos-flare, .cosmos-ping { display: none; }
+  .cosmos-satellite > i { animation: none; opacity: 1; }
+}
+
 /* The planet's surface on slide 1, drawn from SVG noise so there are no image
    files: streaky cloud bands, rust-grey land masses, fine surface grain, and a
    faint sunlit patch at the crest of the horizon, all over the base gradient,

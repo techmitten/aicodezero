@@ -502,7 +502,7 @@ function TermsPanel({ formRef, onSubmit }) {
     { icon: ShieldCheck, title: 'Privacy Policy', href: PRIVACY_URL, text: 'What information is collected, how it is used, and the choices you have.' },
   ];
   return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+    <form ref={formRef} className="desktop-onboarding-setup onboarding-terms-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <ul className="onboarding-free-list">
         {documents.map(({ icon: Icon, title, href, text }) => (
           <li key={title}>
@@ -901,6 +901,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   };
 
   const isWelcome = step === 'welcome';
+  // Rings hang round the planet from the storage step on (rank 4), so on
+  // desktop, which has no storage step, they arrive with the AI step.
+  const cosmos = !isWelcome && STEP_RANK[step] >= 4 ? ' has-rings' : '';
   // A returning user (onboarding already done) goes straight home from the
   // welcome slide; a new one starts setup.
   const welcomeStartLabel = welcomeOnly ? 'Let’s Go' : 'Get started';
@@ -953,7 +956,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <main className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}`}>
+      <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}`}>
         {isWelcome && (
           <div className="onboarding-sky" aria-hidden="true">
             <Galaxy
@@ -975,6 +978,34 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               lightMode={resolvedTheme === 'light'}
               opacity={resolvedTheme === 'light' ? 0.28 : 0.88}
             />
+          </div>
+        )}
+        {/* Each setup step frames the planet differently, so every advance
+            is a camera move (see "The journey" in desktop-onboarding.css).
+            The orbit layer moves with the planet and carries what hangs
+            round it: rings and the AI step's signal pulses. */}
+        {!isWelcome && (
+          <div className="onboarding-cosmos" aria-hidden="true">
+            <span className="cosmos-sun" />
+            {step === 'theme' && slide.dir === 'forward' && <span className="cosmos-flare" />}
+            <div className="cosmos-orbit">
+              <svg className="cosmos-ring" viewBox="0 0 1800 600" focusable="false">
+                <defs>
+                  {/* The far half of the ring passes behind the planet. */}
+                  <mask id="onboarding-ring-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1800" height="600">
+                    <rect width="1800" height="600" fill="#fff" />
+                    <path d="M310 300A590 590 0 0 1 1490 300Z" fill="#000" />
+                  </mask>
+                </defs>
+                <g transform="rotate(-22 900 300)" mask="url(#onboarding-ring-mask)">
+                  <ellipse className="cosmos-ring-band" cx="900" cy="300" rx="880" ry="156" pathLength="1" />
+                  <ellipse className="cosmos-ring-line" cx="900" cy="300" rx="810" ry="140" pathLength="1" />
+                  <ellipse className="cosmos-ring-line is-inner" cx="900" cy="300" rx="740" ry="126" pathLength="1" />
+                </g>
+              </svg>
+              {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}
+            </div>
+            <span className="cosmos-satellite"><i /></span>
           </div>
         )}
         <header className="onboarding-topbar">
