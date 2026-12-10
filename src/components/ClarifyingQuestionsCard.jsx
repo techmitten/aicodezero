@@ -46,15 +46,23 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === questions.length - 1;
 
+  // A question with no choices (a business address, a phone number) is
+  // answered by typing; its text lives with the "Other" answers.
+  const isTypedOnly = (qIdx) => !questions[qIdx]?.options?.length;
   const getAnswer = (qIdx) => {
+    if (isTypedOnly(qIdx)) return (otherTexts[qIdx] || '').trim();
     const picked = selections[qIdx];
     if (picked === OTHER_CHOICE) return (otherTexts[qIdx] || '').trim();
     if (typeof picked === 'number') return questions[qIdx]?.options?.[picked] || '';
     return '';
   };
 
+  // Optional questions may be left blank: they count as done (skipped).
+  const isDone = (qIdx) => Boolean(getAnswer(qIdx)) || Boolean(questions[qIdx]?.optional);
   const currentAnswer = getAnswer(safeIndex);
-  const allAnswered = questions.every((_q, idx) => Boolean(getAnswer(idx)));
+  const currentDone = isDone(safeIndex);
+  const allAnswered = questions.every((_q, idx) => isDone(idx));
+  const skipping = !currentAnswer && Boolean(questions[safeIndex]?.optional);
 
   const handleSelectOption = (choice) => {
     if (choice === OTHER_CHOICE) {
@@ -70,14 +78,14 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!isLast) {
-      if (!currentAnswer) return;
+      if (!currentDone) return;
       setCurrentIndex((idx) => Math.min(questions.length - 1, idx + 1));
       return;
     }
     if (!allAnswered || !onSubmit) return;
     const answers = questions.map((_q, idx) => getAnswer(idx));
     // Second argument: only the answers the user typed, for the content check.
-    const typed = questions.map((_q, idx) => (selections[idx] === OTHER_CHOICE ? getAnswer(idx) : '')).filter(Boolean).join('\n');
+    const typed = questions.map((_q, idx) => (selections[idx] === OTHER_CHOICE || isTypedOnly(idx) ? getAnswer(idx) : '')).filter(Boolean).join('\n');
     onSubmit(formatClarifyingAnswers(questions, answers), typed);
   };
 
@@ -98,7 +106,7 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
             {questions.map((_q, idx) => {
               const answered = Boolean(getAnswer(idx));
               const isCurrent = idx === safeIndex;
-              const canJump = idx < safeIndex || answered;
+              const canJump = idx < safeIndex || isDone(idx);
               const state = isCurrent ? 'current' : answered ? 'done' : 'todo';
               return (
                 <button
@@ -142,9 +150,24 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
                     )}
                     <p id={groupLabelId} className="clarify-question">
                       {item.question}
+                      {item.optional && <span className="clarify-optional-tag">Optional</span>}
                     </p>
                   </div>
 
+                  {isTypedOnly(qIdx) ? (
+                    <div className="clarify-options">
+                      <div className="clarify-option clarify-option-other clarify-option-typed">
+                        <input
+                          type="text"
+                          value={otherTexts[qIdx] || ''}
+                          onChange={(e) => setOtherTexts((prev) => ({ ...prev, [qIdx]: e.target.value }))}
+                          placeholder={item.optional ? 'Type your answer, or skip…' : 'Type your answer…'}
+                          aria-labelledby={groupLabelId}
+                          className="clarify-other-inline-input"
+                        />
+                      </div>
+                    </div>
+                  ) : (
                   <div
                     role="radiogroup"
                     aria-labelledby={groupLabelId}
@@ -211,6 +234,7 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
                       </button>
                     )}
                   </div>
+                  )}
                 </div>
               );
             })}
@@ -233,10 +257,10 @@ export default function ClarifyingQuestionsCard({ questions, onSubmit }) {
 
           <button
             type="submit"
-            disabled={isLast ? !allAnswered : !currentAnswer}
+            disabled={isLast ? !allAnswered : !currentDone}
             className="clarify-next-btn"
           >
-            <span>{isLast ? 'Continue' : 'Next'}</span>
+            <span>{skipping ? (isLast ? 'Skip & continue' : 'Skip') : (isLast ? 'Continue' : 'Next')}</span>
             <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>

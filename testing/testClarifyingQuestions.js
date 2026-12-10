@@ -39,19 +39,22 @@ try {
   assert.equal(loadPromptSuggestions(), true, 'explicit true enables suggested prompts');
   store.clear();
 
-  // 1. Normalization: caps at max 3, strips "Other"-like options, deduplicates,
+  // 1. Normalization: caps at max 5, strips "Other"-like options, deduplicates,
   //    moves a tagged recommended choice first, and never invents a tag the
   //    model left out (some questions have no right default, e.g. opening hours).
   const normalized = normalizeClarifyingQuestions([
     { question: '  What is the main goal?  ', options: ['Track habits', 'track habits', 'Journal daily', 'Other (specify)'] },
     { question: 'What style do you want?', options: ['Minimal', 'Bold (Recommended)', 'Something else'] },
     { question: 'How should data be grouped?', options: ['By day (recommended)', 'By category', 'Custom'] },
-    { question: 'Fourth question should be dropped', options: ['A', 'B'] },
+    { question: 'Fourth question', options: ['A', 'B'] },
+    { question: 'Business address?', options: [], optional: true },
+    { question: 'Sixth question should be dropped', options: ['A', 'B'] },
   ]);
   assert.equal(normalized.length, MAX_CLARIFYING_QUESTIONS);
   assert.deepEqual(normalized[0], { question: 'What is the main goal?', options: ['Track habits', 'Journal daily'] });
   assert.deepEqual(normalized[1], { question: 'What style do you want?', options: ['Bold (recommended)', 'Minimal'] });
   assert.deepEqual(normalized[2], { question: 'How should data be grouped?', options: ['By day (recommended)', 'By category'] });
+  assert.deepEqual(normalized[4], { question: 'Business address?', options: [], optional: true }, 'an optional typed question keeps its flag and no choices');
 
   assert.deepEqual(
     normalizeClarifyingQuestions([{ question: 'Opening hours?', options: ['Mon-Fri 9-5', '24/7'] }])[0].options,
@@ -92,6 +95,11 @@ try {
     formattedAnswers,
     '1. Primary audience? — Teams\n2. Preferred layout? — Compact dashboard'
   );
+  assert.equal(
+    formatClarifyingAnswers([{ question: 'Phone number?', options: [], optional: true }], ['']),
+    '1. Phone number? — Skipped',
+    'a skipped optional question is sent as Skipped',
+  );
 
   // 4. End-to-end generateAppCode with askClarifyingQuestions = true.
   const html = '<!DOCTYPE html><html><head><title>App</title></head><body><h1>Ready</h1></body></html>';
@@ -101,7 +109,7 @@ try {
     const body = JSON.parse(options.body);
     requests.push(body);
     const system = body.messages?.[0]?.content || '';
-    const isClarify = /questions \(usually 2 or 3\) about what it leaves open/.test(system);
+    const isClarify = /questions \(usually 2 to 4, only as many as it needs\) about what it leaves open/.test(system);
     const message = isClarify
       ? clarifyResponse
       : { content: `Built it.\n\n${html}` };
@@ -114,7 +122,7 @@ try {
     });
   };
 
-  // 4a. Model asks 4 questions -> capped to 3 and "Other" stripped.
+  // 4a. Model asks 6 questions -> capped to 5 and "Other" stripped.
   requests = [];
   clarifyResponse = {
     tool_calls: [{
@@ -128,6 +136,8 @@ try {
             { question: 'What visual vibe fits best?', options: ['Clean & minimal', 'Playful & bright', 'Dark mode'] },
             { question: 'Which view should open first?', options: ['Today list', 'Weekly calendar'] },
             { question: 'Extra 4th question?', options: ['Yes', 'No'] },
+            { question: 'Extra 5th question?', options: ['Yes', 'No'] },
+            { question: 'Extra 6th question?', options: ['Yes', 'No'] },
           ],
         }),
       },
@@ -140,7 +150,7 @@ try {
   );
   assert.equal(result.editMode, 'clarify');
   assert.equal(result.code, '');
-  assert.equal(result.clarifyingQuestions.length, 3);
+  assert.equal(result.clarifyingQuestions.length, 5);
   assert.deepEqual(result.clarifyingQuestions[0].options, ['Personal tracking', 'Team sharing']);
   assert.equal(requests.length, 1, 'stopped before building');
   assert.equal(requests[0].tools?.[0]?.function?.name, 'ask_clarifying_questions');
@@ -181,7 +191,7 @@ try {
     const body = JSON.parse(options.body);
     // The initial-build questions request (its own system prompt), which must
     // never run on an edit. The skill's tool may be offered to the edit agent.
-    if (/questions \(usually 2 or 3\) about what it leaves open/.test(body.messages?.[0]?.content || '')) {
+    if (/questions \(usually 2 to 4, only as many as it needs\) about what it leaves open/.test(body.messages?.[0]?.content || '')) {
       sawClarifyRequest = true;
     }
     // For surgical edit calls, apply a valid surgical edit so the edit loop completes.

@@ -1,4 +1,5 @@
-export const MAX_CLARIFYING_QUESTIONS = 3;
+export const MAX_CLARIFYING_QUESTIONS = 5;
+export const SKIPPED_ANSWER = 'Skipped';
 export const OTHER_OPTION_LABEL = 'Other';
 export const RECOMMENDED_TAG = '(recommended)';
 
@@ -71,7 +72,9 @@ export function normalizeClarifyingQuestions(rawQuestions) {
       cleaned.unshift(`${recommended} ${RECOMMENDED_TAG}`);
     }
 
-    normalized.push({ question, options: cleaned });
+    // Optional questions (a business's address or phone number) can be
+    // skipped. A question with no choices is answered by typing.
+    normalized.push(item.optional === true ? { question, options: cleaned, optional: true } : { question, options: cleaned });
   }
 
   return normalized;
@@ -126,7 +129,7 @@ export function formatClarifyingAnswers(questions, answers) {
   if (!Array.isArray(questions) || questions.length === 0) return '';
   return questions
     .map((q, index) => {
-      const answer = stripRecommendedTag(answers?.[index] ?? '');
+      const answer = stripRecommendedTag(answers?.[index] ?? '') || SKIPPED_ANSWER;
       return `${index + 1}. ${q.question} — ${answer}`;
     })
     .join('\n');

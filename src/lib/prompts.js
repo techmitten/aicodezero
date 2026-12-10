@@ -40,19 +40,23 @@ export const SURGICAL_EDIT_TOOL = {
 // questions beat padding with answered ones.
 const RECOMMENDED_RULE = 'Tag one answer with "(recommended)" and put it first only when it is genuinely the better default for most people (a layout, a visual style, a difficulty). When the answer is a fact or preference only the user knows, such as their opening hours, location, prices, or brand name, tag nothing: a recommendation there is a guess, not advice.';
 
+// A website for a business: ask for its address and phone number so the site
+// shows real ones instead of placeholders. Both optional, both typed.
+const BUSINESS_CONTACT_RULE = 'When the website is for a business (a shop, restaurant, salon, clinic, studio, trade, office, or similar), also ask for the business\'s street address and its phone number, as two separate questions, each with an empty options array (the user types the answer) and optional set to true, unless the request already gives them. Ask these after the design questions, and ask them even when the rest of the request is completely specific. For every other question, set optional to false.';
+
 const ALREADY_ANSWERED_RULE = 'Never ask a question that the user\'s request, or an earlier message in the conversation, already clearly answers. For example, if they said "Change the background color to black", do not ask "What color should the background be?". You may still ask about a related detail their words leave open. Ask fewer questions (even just one) rather than one they have already answered.';
 
 export const ASK_CLARIFYING_QUESTIONS_TOOL = {
   type: 'function',
   function: {
     name: 'ask_clarifying_questions',
-    description: `Call this tool to ask the user up to 3 multiple-choice clarifying questions BEFORE the initial build, to understand their goals, features, design, and theme. Never ask about tech stack, frameworks, or build tools. ${ALREADY_ANSWERED_RULE}`,
+    description: `Call this tool to ask the user up to 5 clarifying questions BEFORE the initial build, to understand their goals, features, design, and theme. Never ask about tech stack, frameworks, or build tools. ${ALREADY_ANSWERED_RULE}`,
     parameters: {
       type: 'object',
       properties: {
         questions: {
           type: 'array',
-          description: 'Up to 3 concise clarifying questions (usually 2 or 3) about design, features, theme, or content that the user\'s request does not already answer (never about tech stack or frameworks).',
+          description: 'Up to 5 concise clarifying questions (usually 2 to 4, only as many as the request needs) about design, features, theme, or content that the user\'s request does not already answer (never about tech stack or frameworks).',
           items: {
             type: 'object',
             properties: {
@@ -62,13 +66,17 @@ export const ASK_CLARIFYING_QUESTIONS_TOOL = {
               },
               options: {
                 type: 'array',
-                description: '2 to 4 concrete, distinct multiple-choice answer choices for this question. Only when one choice is genuinely the better default, put it FIRST and tag it with "(recommended)" (for example, "Minimal & clean (recommended)"). Leave every choice untagged when the answer is a fact or preference only the user knows (their opening hours, location, prices, or brand name). Do NOT include an "Other" option — the UI automatically appends an "Other" choice with a text input.',
+                description: '2 to 4 concrete, distinct multiple-choice answer choices for this question, or an empty array when the answer is a fact the user types themselves (such as a street address or phone number). Only when one choice is genuinely the better default, put it FIRST and tag it with "(recommended)" (for example, "Minimal & clean (recommended)"). Leave every choice untagged when the answer is a fact or preference only the user knows (their opening hours, location, prices, or brand name). Do NOT include an "Other" option — the UI automatically appends an "Other" choice with a text input.',
                 items: {
                   type: 'string'
                 }
+              },
+              optional: {
+                type: 'boolean',
+                description: 'true when the user may skip this question (for example a business address or phone number they may not want on the site). false otherwise.'
               }
             },
-            required: ['question', 'options'],
+            required: ['question', 'options', 'optional'],
             additionalProperties: false
           }
         }
@@ -86,7 +94,7 @@ export const ASK_CLARIFYING_QUESTIONS_SKILL_TOOL = {
   ...ASK_CLARIFYING_QUESTIONS_TOOL,
   function: {
     ...ASK_CLARIFYING_QUESTIONS_TOOL.function,
-    description: `Call this tool ONLY when the user explicitly asks you to use the Clarify skill, or to ask them questions, to understand what they need. It asks the user up to 3 multiple-choice questions about their goals, features, design, or theme. Never call it on your own, and never for a request that is already clear. Never ask about tech stack, frameworks, or build tools. ${ALREADY_ANSWERED_RULE}`
+    description: `Call this tool ONLY when the user explicitly asks you to use the Clarify skill, or to ask them questions, to understand what they need. It asks the user up to 5 questions about their goals, features, design, or theme. Never call it on your own, and never for a request that is already clear. Never ask about tech stack, frameworks, or build tools. ${ALREADY_ANSWERED_RULE}`
   }
 };
 
@@ -125,21 +133,22 @@ export const PUBLIC_WRITING_ASK_TOOL = {
 };
 
 export const CLARIFYING_QUESTIONS_SYSTEM_PROMPT = `You are an AI assistant analyzing user requests to build a new single-file web app.
-When the user's request leaves room to better understand their goals, key features, or how they want the app to look and work, call the ask_clarifying_questions tool to ask up to 3 concise multiple-choice questions (usually 2 or 3) about what it leaves open.
+When the user's request leaves room to better understand their goals, key features, or how they want the app to look and work, call the ask_clarifying_questions tool to ask up to 5 concise multiple-choice questions (usually 2 to 4, only as many as it needs) about what it leaves open.
 ${ALREADY_ANSWERED_RULE}
 Never ask about tech stack, frameworks, libraries, or build tools (the technology is already fixed and the user cannot choose it). Focus strictly on customizing the design, features, theme, layout, or behavior.
 For each question, provide 2 to 4 concrete, distinct answer options covering the most likely preferences. ${RECOMMENDED_RULE} Do NOT include an "Other" option — the UI automatically adds an "Other" choice where the user can type their own answer.
 Do NOT call the tool if the request is already completely specific and leaves nothing meaningful to clarify. If no clarification is needed, reply with "PROCEED".`;
 
 export const WEBSITE_CLARIFYING_QUESTIONS_SYSTEM_PROMPT = `You are an AI assistant analyzing user requests to build a new website.
-When the user's request leaves room to better understand their goals, audience, visual style, or what sections and actions matter most, call the ask_clarifying_questions tool to ask up to 3 concise multiple-choice questions (usually 2 or 3) about what it leaves open.
+When the user's request leaves room to better understand their goals, audience, visual style, or what sections and actions matter most, call the ask_clarifying_questions tool to ask up to 5 concise multiple-choice questions (usually 2 to 4, only as many as it needs) about what it leaves open.
 ${ALREADY_ANSWERED_RULE}
 Never ask about tech stack, frameworks, libraries, or build tools (the technology is already fixed and the user cannot choose it). Focus strictly on customizing the design, theme, sections, content, or features.
-For each question, provide 2 to 4 concrete, distinct answer options covering the most likely preferences. ${RECOMMENDED_RULE} Do NOT include an "Other" option — the UI automatically adds an "Other" choice where the user can type their own answer.
+${BUSINESS_CONTACT_RULE}
+For each other question, provide 2 to 4 concrete, distinct answer options covering the most likely preferences. ${RECOMMENDED_RULE} Do NOT include an "Other" option — the UI automatically adds an "Other" choice where the user can type their own answer.
 Do NOT call the tool if the request is already completely specific and leaves nothing meaningful to clarify. If no clarification is needed, reply with "PROCEED".`;
 
 export const GAME_CLARIFYING_QUESTIONS_SYSTEM_PROMPT = `You are an AI assistant analyzing user requests to build a new browser game.
-When the user's request leaves room to better understand their goals, gameplay style, controls, visual theme, or difficulty, call the ask_clarifying_questions tool to ask up to 3 concise multiple-choice questions (usually 2 or 3) about what it leaves open.
+When the user's request leaves room to better understand their goals, gameplay style, controls, visual theme, or difficulty, call the ask_clarifying_questions tool to ask up to 5 concise multiple-choice questions (usually 2 to 4, only as many as it needs) about what it leaves open.
 ${ALREADY_ANSWERED_RULE}
 Never ask about tech stack, game engines, frameworks, or build tools (the technology is already fixed and the user cannot choose it). Focus strictly on customizing the gameplay, controls, visual theme, features, or difficulty.
 For each question, provide 2 to 4 concrete, distinct answer options covering the most likely preferences. ${RECOMMENDED_RULE} Do NOT include an "Other" option — the UI automatically adds an "Other" choice where the user can type their own answer.
@@ -683,7 +692,7 @@ CRITICAL RULES:
    - Nothing scrolls the whole page sideways at any width.
 9. DATA PERSISTENCE & LOCALSTORAGE: Unless explicitly specified otherwise by the user, ALWAYS utilize browser localStorage for any state or data persistence needs (e.g. user-created entries, to-dos, notes, game state, high scores, dark/light theme, custom settings, user preferences, or history). localStorage is fully supported and persisted across sessions in both the preview frame and when the exported file is opened. Always read defensively with graceful defaults (e.g. try { return JSON.parse(localStorage.getItem(KEY)) ?? DEFAULT; } catch { return DEFAULT; }) so the app works seamlessly on a first run with an empty store. Do NOT use indexedDB (unavailable on an opaque origin). Do NOT use alert(), confirm(), or prompt() - render inline UI instead.
 10. Structure the output with <!-- @section: name --> landmark comments around each meaningful region (header, state, individual views, event wiring) so later edits have stable anchors. Inside a <script type="module"> or <script type="text/jsx"> block use the JavaScript form, // @section: name, on its own line -- an HTML comment there is a syntax error. Inside JSX markup (between the tags a component returns) neither form works: a // line there shows up as text on the page. Use the JSX form, {/* @section: name */}, on its own line, to mark each view or large region of the markup.
-11. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 3 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, features, design, or theme. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
+11. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, features, design, or theme. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 12. PAGE METADATA: Always set <html lang="en"> (or the user's language), a short descriptive <title> naming the app, and a <meta name="description"> of one sentence, so the page is understandable when shared or indexed.
 
 ${CONTENT_POLICY_SECTION}
@@ -747,7 +756,7 @@ CRITICAL RULES:
 9. Structure the output with <!-- @section: name --> landmark comments around each meaningful region (head, nav, hero, and each content section such as features, gallery, menu, pricing, testimonials, faq, contact, footer) so later edits have stable anchors.
 10. Forms (contact, signup, RSVP) have no backend: validate inputs with JavaScript and show an inline success message on submit. Do not use alert(), confirm(), or prompt() -- render inline UI instead.
 11. Websites are informational: do not add localStorage persistence, sign-in flows, dashboards, or app state unless the user explicitly asks for them.
-12. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 3 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, design, features, or theme. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
+12. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, design, features, or theme. For a business website, also ask for its street address and phone number (two optional questions with empty options, so the user types them) unless the request already gives them. If the user answered "Skipped" to the address or phone question, leave it off the site instead of inventing one. Never ask about tech stack, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 13. SEARCH-READY MARKUP (SEO): Set <html lang="en"> (or the user's language). Give the <head> a unique, descriptive <title> (about 50-60 characters, business or site name plus what it offers) and a <meta name="description"> (about 150 characters, written as an enticing summary rather than keyword stuffing). Add Open Graph tags (og:title, og:description, og:type set to website) and <meta name="twitter:card" content="summary_large_image">. Use exactly one <h1> (the hero headline) followed by a logical h2/h3 hierarchy with no skipped levels, and wrap the page in semantic landmarks: <header>, <nav>, <main>, <section>, and <footer>. Use descriptive link text (never 'click here'). For local businesses, organizations, or restaurants, add a <script type="application/ld+json"> block with matching schema.org data (LocalBusiness, Restaurant, Organization, etc.) using only facts stated in the page content.
 
 ${WEBSITE_ADDON_GUIDELINES}
@@ -804,7 +813,7 @@ CRITICAL RULES:
 11. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for the surrounding UI chrome (menus, HUD panels, buttons). Build menus, HUD and overlays with plain HTML in the markup that JavaScript shows, hides and updates; do not load a component framework (React, Preact, Vue) for them. Never write JSX in a game and never load Babel standalone.
 12. Structure the output with <!-- @section: name --> landmark comments around each meaningful region (head, HUD, menu, canvas, each system). Inside a <script type="module"> (or plain <script>) block use the JavaScript form, // @section: name, on its own line -- an HTML comment there is a syntax error.
 13. Keep the game fair and self-contained: the only network requests are the CDN libraries you declare and use (Tailwind, plus the one engine rule 4 leads to) -- never fetch game data, images, audio or remote APIs at runtime. There are no external image or audio assets: draw sprites with canvas/Phaser graphics, primitive shapes, emoji, gradients or inline SVG, and synthesize sound with Web Audio. Never depend on a backend.
-14. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 3 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, genre, controls, or style. Never ask about tech stack, game engines, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
+14. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, genre, controls, or style. Never ask about tech stack, game engines, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 15. PAGE METADATA: Always set <html lang="en"> (or the user's language), a short descriptive <title> naming the game, and a <meta name="description"> of one sentence, so the page is understandable when shared.
 16. RESPONSIVE LAYOUT -- DESKTOP AND PHONE ARE BOTH FIRST-CLASS. Players open the game on 1440px-wide monitors as often as on phones; check every screen at both 375x667 portrait and 1440x900 landscape.
    - The game owns the whole viewport: html, body and the game root fill 100% width and 100dvh with overflow hidden and no page scroll. NEVER confine the game to a phone-width column (max-w-sm/md, a fixed 400-500px wrapper, a phone-shaped frame) that leaves most of a desktop screen empty.

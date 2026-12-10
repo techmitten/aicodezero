@@ -474,3 +474,27 @@
     padding: 5.5px 12px;
   }
 }
+
+/* "Optional" marker after a question the user may skip. */
+.clarify-optional-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  vertical-align: 2px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-slate-600);
+  background: rgba(15, 23, 42, 0.06);
+}
+
+:is(html.dark, .force-dark) .clarify-optional-tag {
+  color: rgba(219, 234, 254, 0.85);
+  background: rgba(147, 197, 253, 0.16);
+}
+
+/* A typed-answer question: the field alone, with no radio dot. */
+.clarify-option-typed {
+  cursor: text;
+}
