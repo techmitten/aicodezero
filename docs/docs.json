@@ -84,7 +84,7 @@
     "links": [
       {
         "label": "GitHub",
-        "href": "https://github.com/techmitten/aicodezero"
+        "href": "https://github.com/techmitten/appblips"
       },
       {
         "label": "Discord",
@@ -102,12 +102,12 @@
     "primary": {
       "type": "button",
       "label": "Download",
-      "href": "https://github.com/TechMitten/aicodezero/releases"
+      "href": "https://github.com/TechMitten/appblips/releases"
     }
   },
   "footer": {
     "socials": {
-      "github": "https://github.com/techmitten/aicodezero",
+      "github": "https://github.com/techmitten/appblips",
       "discord": "https://discord.gg/a7QfqbvaF9"
     }
   },

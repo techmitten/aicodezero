@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TechMitten/aicodezero.git"
+    "url": "git+https://github.com/TechMitten/appblips.git"
   },
   "main": "dist-electron/main.cjs",
   "desktopName": "appblips.desktop",

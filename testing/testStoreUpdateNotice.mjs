@@ -15,7 +15,7 @@ import { CHECK_CACHE_KEY } from '../src/lib/updates.js';
 
 const fakeStore = fileURLToPath(new URL('./helpers/fakeWindowsStore.cjs', import.meta.url));
 const fakeSnap = fileURLToPath(new URL('./helpers/fakeSnapStore.cjs', import.meta.url));
-const releaseUrl = 'https://github.com/TechMitten/aicodezero/releases/tag/v99.0.0';
+const releaseUrl = 'https://github.com/TechMitten/appblips/releases/tag/v99.0.0';
 
 async function launch({ store = false, snap = false } = {}) {
   const home = await mkdtemp(join(tmpdir(), 'aicodezero-update-'));

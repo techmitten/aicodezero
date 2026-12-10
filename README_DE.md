@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/appblips/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/techmitten/appblips?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Für Windows herunterladen" src=".github/readme/download-windows.svg" width="157" height="48"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Für Ubuntu herunterladen" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Für Ubuntu herunterladen" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="Im Browser ausprobieren" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Im Snap Store holen" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Auf Pinokio herunterladen" src=".github/readme/pinokio.png" height="48"></a>
@@ -75,8 +75,8 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ## Schnellstart
 
 ### 1. Desktop-App (Windows, Linux, macOS)
-- **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/aicodezero/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
-- **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** herunter.
+- **Windows:** Installiere die App aus dem **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (inklusive automatischer Updates). Jedes [GitHub-Release](https://github.com/TechMitten/appblips/releases/latest) enthält außerdem `AICodeZero-Windows-Installer.exe`, den kompakten Store-Installer von Microsoft, der dieselbe Store-Version installiert.
+- **Linux:** Lade das `.AppImage`- oder `.deb`-Paket von **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)** herunter.
 - **macOS:** Kein nativer Installer — nutze **[Pinokio](https://pinokio.co)**, um die lokale Browser-Edition mit deinem eigenen API-Schlüssel auszuführen: Installiere Pinokio, öffne die **[AppBlips Pinokio-Seite](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, klicke auf **Download** und dann auf **Install** → **Start** → **Open Web UI** (oder **Open in Browser**). Projekte und Schlüssel bleiben im Browser, **Update** lädt neue Versionen. Siehe die **[Pinokio-Anleitung](https://docs.appblips.com/quickstart-pinokio)**, oder nutze Docker bzw. den Quellcode unten.
 
 > **Erster Start:** Wähle einen Ordner für deine Projekte aus und gib anschließend einen API-Schlüssel ein (verschlüsselt über den Schlüsselbund deines Betriebssystems).
@@ -96,8 +96,8 @@ docker compose up -d
 Erfordert [Node.js](https://nodejs.org/) 22.12 LTS oder neuer.
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
-cd aicodezero
+git clone https://github.com/techmitten/appblips.git
+cd appblips
 npm install
 npm start
 

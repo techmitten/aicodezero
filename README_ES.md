@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="Estrellas en GitHub" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/appblips/stargazers"><img alt="Estrellas en GitHub" src="https://img.shields.io/github/stars/techmitten/appblips?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Descargar para Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Descargar para Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Descargar para Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="Pruébalo en tu navegador" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Consíguelo en Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Descargar en Pinokio" src=".github/readme/pinokio.png" height="48"></a>
@@ -75,8 +75,8 @@ Para disfrutar de la experiencia completa (proyectos guardados como carpetas en 
 ## Inicio rápido
 
 ### 1. Aplicación de escritorio (Windows, Linux, macOS)
-- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/aicodezero/releases/latest) también incluye `AICodeZero-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
-- **Linux:** Descarga el paquete `.AppImage` o `.deb` desde **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
+- **Windows:** Instálala desde **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (incluye actualizaciones automáticas). Cada [lanzamiento en GitHub](https://github.com/TechMitten/appblips/releases/latest) también incluye `AICodeZero-Windows-Installer.exe`, el pequeño instalador oficial de Microsoft Store que instala esa misma versión.
+- **Linux:** Descarga el paquete `.AppImage` o `.deb` desde **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)**.
 - **macOS:** No hay instalador nativo — usa **[Pinokio](https://pinokio.co)** para ejecutar la edición local en navegador con tu propia clave de API: instala Pinokio, abre la **[página de AppBlips en Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, haz clic en **Download** y luego en **Install** → **Start** → **Open Web UI** (o **Open in Browser**). Los proyectos y la clave se guardan en tu navegador y **Update** descarga nuevas versiones. Consulta la **[guía de Pinokio](https://docs.appblips.com/quickstart-pinokio)** o usa Docker / el código fuente a continuación.
 
 > **Primera ejecución:** Elige una carpeta para tus proyectos y luego introduce una clave de API (cifrada mediante el llavero de tu sistema operativo).
@@ -96,8 +96,8 @@ Abre [http://localhost:3000](http://localhost:3000). Detén el servicio con `doc
 Requiere [Node.js](https://nodejs.org/) 22.12 LTS o superior.
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
-cd aicodezero
+git clone https://github.com/techmitten/appblips.git
+cd appblips
 npm install
 npm start
 

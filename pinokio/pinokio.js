@@ -1,7 +1,7 @@
 module.exports = {
   version: "8.0.0",
   title: "AppBlips",
-  description: "FOSS software studio to build apps, websites, and 3D games from plain-English prompts. https://github.com/techmitten/aicodezero",
+  description: "FOSS software studio to build apps, websites, and 3D games from plain-English prompts. https://github.com/techmitten/appblips",
   icon: "icon.png",
   menu: async (kernel, info) => {
     let installed = info.exists("app/node_modules") && info.exists("app/dist/index.html")

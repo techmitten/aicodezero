@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Liċenzja: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="Stilel fuq GitHub" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/appblips/stargazers"><img alt="Stilel fuq GitHub" src="https://img.shields.io/github/stars/techmitten/appblips?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Niżżel għal Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Niżżel għal Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="Ippruvah fil-browser tiegħek" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Ikseb mis-Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Niżżel fuq Pinokio" src=".github/readme/pinokio.png" height="48"></a>
@@ -75,8 +75,8 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ## Bidu Mgħaġġel
 
 ### 1. App tad-Desktop (Windows, Linux, macOS)
-- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/aicodezero/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
-- **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)**.
+- **Windows:** Installaha mill-**[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** (tinkludi aġġornamenti awtomatiċi). Kull [rilaxx fuq GitHub](https://github.com/TechMitten/appblips/releases/latest) jinkludi wkoll `AICodeZero-Windows-Installer.exe`, l-installatur żgħir tal-Microsoft Store li jinstalla l-istess verżjoni tal-Store.
+- **Linux:** Niżżel il-pakkett `.AppImage` jew `.deb` minn **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)**.
 - **macOS:** M'hemm l-ebda installatur nattiv — uża **[Pinokio](https://pinokio.co)** biex tħaddem l-edizzjoni lokali tal-browser biċ-ċavetta tal-API tiegħek: installa Pinokio, iftaħ il-**[paġna ta' AppBlips fuq Pinokio](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**, ikklikkja **Download**, u mbagħad **Install** → **Start** → **Open Web UI** (jew **Open in Browser**). Il-proġetti u ċ-ċavetta jibqgħu fil-browser tiegħek, u **Update** jġib verżjonijiet ġodda. Ara l-**[gwida ta' Pinokio](https://docs.appblips.com/quickstart-pinokio)**, jew uża Docker / is-sors hawn taħt.
 
 > **L-ewwel darba li tħaddmu:** Agħżel folder għall-proġetti tiegħek, imbagħad daħħal ċavetta tal-API (kriptata permezz tal-keychain tas-sistema operattiva tiegħek).
@@ -96,8 +96,8 @@ Iftaħ [http://localhost:3000](http://localhost:3000). Waqqfu permezz ta' `docke
 Jeħtieġ [Node.js](https://nodejs.org/) 22.12 LTS jew aktar ġdid.
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
-cd aicodezero
+git clone https://github.com/techmitten/appblips.git
+cd appblips
 npm install
 npm start
 

@@ -5,7 +5,7 @@ module.exports = {
       method: "shell.run",
       params: {
         message: [
-          "git clone https://github.com/techmitten/aicodezero app",
+          "git clone https://github.com/techmitten/appblips app",
         ]
       }
     },

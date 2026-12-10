@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="许可证: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/appblips/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/appblips?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="下载 Windows 版" src=".github/readme/download-windows.svg" width="157" height="48"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="下载 Ubuntu 版" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="下载 Ubuntu 版" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="在浏览器中体验" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="从 Snap Store 获取" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="在 Pinokio 下载" src=".github/readme/pinokio.png" height="48"></a>
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## 快速开始
 
 ### 1. 桌面端应用（Windows、Linux、macOS）
-- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/aicodezero/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
-- **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
+- **Windows：** 从 **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** 安装（支持自动更新）。每个 [GitHub Release](https://github.com/TechMitten/appblips/releases/latest) 页面也提供轻量级的微软商店引导安装程序 `AICodeZero-Windows-Installer.exe`，用于安装同一商店版本。
+- **Linux：** 从 **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)** 下载 `.AppImage` 或 `.deb` 安装包。
 - **macOS：** 无原生安装包 — 可通过 **[Pinokio](https://pinokio.co)** 使用你自己的 API 密钥运行本地浏览器版本：安装 Pinokio，打开 **[AppBlips Pinokio 页面](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)**，点击 **Download**，然后依次点击 **Install** → **Start** → **Open Web UI**（或 **Open in Browser**）。项目和密钥保存在浏览器中，点击 **Update** 即可更新。详见 **[Pinokio 指南](https://docs.appblips.com/quickstart-pinokio)**，或使用下方的 Docker / 源码方式运行。
 
 > **首次运行：** 选择一个用于存放项目的本地文件夹，然后输入你的 API 密钥（将通过操作系统钥匙串进行加密保存）。
@@ -96,8 +96,8 @@ docker compose up -d
 需要 [Node.js](https://nodejs.org/) 22.12 LTS 或更高版本。
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
-cd aicodezero
+git clone https://github.com/techmitten/appblips.git
+cd appblips
 npm install
 npm start
 

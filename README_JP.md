@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green.svg"></a>
-  <a href="https://github.com/techmitten/aicodezero/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/aicodezero?style=flat&color=yellow"></a>
+  <a href="https://github.com/techmitten/appblips/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/techmitten/appblips?style=flat&color=yellow"></a>
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white">
   <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows版をダウンロード" src=".github/readme/download-windows.svg" width="157" height="48"></a>
-  <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
+  <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Ubuntu版をダウンロード" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="ブラウザで試す" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Snap Storeから入手" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Pinokioでダウンロード" src=".github/readme/pinokio.png" height="48"></a>
@@ -75,8 +75,8 @@ https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 ## クイックスタート
 
 ### 1. デスクトップアプリ（Windows、Linux、macOS）
-- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/aicodezero/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AICodeZero-Windows-Installer.exe` を用意しています。
-- **Linux:** **[GitHub Releases](https://github.com/TechMitten/aicodezero/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
+- **Windows:** **[Microsoft Store](https://apps.microsoft.com/detail/9nk9ss4v2n1k)** からインストールできます（自動アップデート対応）。また、各 [GitHub リリース](https://github.com/TechMitten/appblips/releases/latest) ページにも、同じストア版をインストールできる軽量インストーラー `AICodeZero-Windows-Installer.exe` を用意しています。
+- **Linux:** **[GitHub Releases](https://github.com/TechMitten/appblips/releases/latest)** から `.AppImage` または `.deb` パッケージをダウンロードしてください。
 - **macOS:** ネイティブインストーラーはありません — **[Pinokio](https://pinokio.co)** を使ってご自身のAPIキーでローカルブラウザ版を実行できます: Pinokio をインストールし、**[AppBlips の Pinokio ページ](https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio)** を開いて **Download** をクリックし、**Install** → **Start** → **Open Web UI**（または **Open in Browser**）の順に実行します。プロジェクトとキーはブラウザに保存され、**Update** で最新版を取得できます。詳しくは **[Pinokio ガイド](https://docs.appblips.com/quickstart-pinokio)** をご覧いただくか、以下の Docker / ソースコードからの実行をご利用ください。
 
 > **初回起動時:** プロジェクトを保存するフォルダを選択し、APIキーを入力してください（OSのキーチェーンを通じて暗号化保存されます）。
@@ -96,8 +96,8 @@ docker compose up -d
 [Node.js](https://nodejs.org/) 22.12 LTS 以降が必要です。
 
 ```bash
-git clone https://github.com/techmitten/aicodezero.git
-cd aicodezero
+git clone https://github.com/techmitten/appblips.git
+cd appblips
 npm install
 npm start
 

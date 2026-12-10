@@ -142,4 +142,4 @@ snapcraft:
 publish:
   provider: github
   owner: TechMitten
-  repo: aicodezero
+  repo: appblips
