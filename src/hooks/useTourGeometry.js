@@ -92,6 +92,20 @@ function computeGeometry(element, card) {
   // anchor, then the next corner that leaves it clear.
   const maxHeight = Math.round(vp.height - MARGIN * 2);
   const height = Math.min(cardHeight, maxHeight);
+
+  // Side-rail steps: the card docks on the left, just right of the rail, so
+  // it sits beside the key it explains instead of across the screen. Only
+  // when the rail is the vertical desktop strip (it is a top bar on tablets).
+  const rail = visible ? element.closest('.hero-rail') : null;
+  const railRect = rail?.getBoundingClientRect();
+  if (railRect && railRect.height > railRect.width) {
+    const left = Math.max(vp.x + MARGIN, Math.min(railRect.right + MARGIN, vp.x + vp.width - MARGIN - cardWidth));
+    return {
+      target, sheet: false, placement: 'dock', corner: 'rail', arrow: null,
+      width: cardWidth, maxHeight, left: Math.round(left), top: Math.round(vp.y + vp.height - MARGIN - height),
+    };
+  }
+
   const corners = [
     { name: 'bottom-right', left: vp.x + vp.width - MARGIN - cardWidth, top: vp.y + vp.height - MARGIN - height },
     { name: 'top-right', left: vp.x + vp.width - MARGIN - cardWidth, top: vp.y + MARGIN },
