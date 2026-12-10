@@ -273,9 +273,26 @@ export default `  // -----------------------------------------------------------
       }
       // Percentage heights need an unbroken chain from the root, which the
       // parent's wrapper can't supply on this element's behalf.
+      // On the live page, overflow set on <html> is propagated to the
+      // viewport and never clips <html> itself, and <body> (height auto)
+      // grows with its content, so its overflow clips nothing either. In the
+      // parent's SVG neither holds: there is no viewport to propagate to, and
+      // the parent pins html,body to height:100%. The very common
+      // html,body{overflow-x:hidden} then turns both into one-viewport-tall
+      // clip boxes, and the parent's scroll translate moves the whole page
+      // out of them: a scrolled-down page captured as a blank white image.
+      // The parent's wrapper already clips to the viewport, so let them
+      // overflow. A body that is itself the scrolled panel keeps its
+      // overflow; its offset is applied to its children above.
+      var liveBody = document.body;
+      var clonedBody = clone.querySelector('body');
+      if (clonedBody && liveBody && liveBody !== scrollingEl && !liveBody.scrollTop && !liveBody.scrollLeft) {
+        var bodyStyleAttr = clonedBody.getAttribute('style');
+        clonedBody.setAttribute('style', (bodyStyleAttr ? bodyStyleAttr + ';' : '') + 'overflow:visible !important;');
+      }
       clone.setAttribute(
         'style',
-        (clone.getAttribute('style') || '') + ';' + rootInlineStyle + 'width:100%;height:100%;'
+        (clone.getAttribute('style') || '') + ';' + rootInlineStyle + 'width:100%;height:100%;overflow:visible !important;'
       );
 
       var bodyBg = window.getComputedStyle(document.body).backgroundColor;
