@@ -1382,25 +1382,31 @@
   filter: drop-shadow(0 10px 24px rgb(15 23 42 / 0.22)) drop-shadow(0 0 20px rgb(233 96 79 / 0.16));
 }
 
-/* Kinetic two-part headline: crisp lead + studio-tinted rotating noun. */
+/* Two-line headline: a crisp text lead, and under it the studio-tinted noun
+   as React Bits ParticleText, which re-forms as it rotates. The noun is a
+   canvas box; its particles take the box's CSS colour and the glyphs are
+   sized from its font-size (fontSize="1em"). The box is taller than the type,
+   so scattered particles have room to fly in. */
 .welcome-headline {
+  display: block;
+  width: min(100%, 14em);
   margin-top: 0;
   color: var(--ob-ink);
   font-size: clamp(1.85rem, min(4.6vw, 6.2vh), 3.4rem);
   font-size: clamp(1.85rem, min(4.6vw, 7.6cqh), 3.4rem);
   font-weight: 800;
   line-height: 1.1;
-  letter-spacing: -0.045em;
   outline: none;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  justify-content: center;
-  column-gap: 0.28em;
-  row-gap: 0.06em;
   animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.07s both;
 }
+.welcome-headline .particle-text {
+  height: 1.5em;
+  min-height: 0;
+  margin-block: -0.2em -0.14em;
+}
 .welcome-headline-lead {
+  display: block;
+  letter-spacing: -0.045em;
   white-space: nowrap;
   color: var(--ob-ink);
   background: linear-gradient(180deg, #ffffff 32%, #d4d4dc 100%);
@@ -1409,42 +1415,10 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
 }
+/* Lifted toward white so the particles read clearly on the night sky. */
 .welcome-headline-rotor {
-  position: relative;
-  display: inline-grid;
-  align-items: baseline;
-  justify-items: start;
-  overflow: hidden;
-  padding-block: 0.08em;
-  margin-block: -0.08em;
-  color: var(--pillar-accent);
-  filter: drop-shadow(0 0 26px color-mix(in srgb, var(--pillar-accent) 36%, transparent));
-  transition: color 0.45s ease, filter 0.45s ease;
-}
-/* Invisible stack of every rotating phrase so the rotor keeps the widest
-   phrase's width on desktop and "Lets Build" never shifts left/right. */
-.welcome-headline-sizer {
-  grid-area: 1 / 1;
-  display: grid;
-  visibility: hidden;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.welcome-headline-sizer > span {
-  grid-area: 1 / 1;
-}
-.welcome-headline-rotor .welcome-rotating-noun {
-  grid-area: 1 / 1;
-  display: inline-grid;
-  flex-wrap: nowrap;
-  justify-items: start;
-  white-space: nowrap;
-}
-.welcome-headline-rotor .welcome-rotating-noun > .text-rotate {
-  grid-area: 1 / 1;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  white-space: nowrap;
+  color: color-mix(in srgb, var(--pillar-accent) 72%, #ffffff);
+  transition: color 0.45s ease;
 }
 
 .welcome-lede {
@@ -1474,12 +1448,26 @@
   animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.32s both;
 }
 
-/* The start key, under the lede. Phones use the footer's. */
+/* The start key, under the lede. Phones use the footer's. A React Bits
+   StarBorder, sized like the setup slides' primary key. */
 .welcome-hero .welcome-cta {
+  min-width: 200px;
+  height: 50px;
+  gap: 10px;
+  padding: 0 22px 0 26px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  transition: transform .18s ease;
   margin-top: clamp(1.1rem, 3.4vh, 2rem);
   margin-top: clamp(1.1rem, 4cqh, 2.2rem);
   animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.26s both;
 }
+.welcome-hero .welcome-cta:active { transform: scale(.98); }
+.welcome-hero .welcome-cta > svg:last-child { transition: transform .18s ease; }
+.welcome-hero .welcome-cta:hover > svg:last-child { transform: translateX(3px); }
+.welcome-hero .welcome-cta:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+:root:not(.dark) .welcome-hero .welcome-cta:focus-visible { outline-color: #0b1220; }
 .desktop-onboarding-card.is-intro .onboarding-footer { display: none; }
 
 /* In the top bar (wide windows): centred between the brand and Exit setup,
@@ -1586,7 +1574,6 @@
 }
 :root:not(.dark) .welcome-headline-rotor {
   color: color-mix(in srgb, var(--pillar-accent) 76%, #0a0d14);
-  filter: drop-shadow(0 2px 14px color-mix(in srgb, var(--pillar-accent) 22%, transparent));
 }
 :root:not(.dark) .welcome-lede {
   color: #3a4356;
@@ -1604,13 +1591,6 @@
   .welcome-headline { font-size: clamp(1.75rem, 7.6vw, 2.85rem); }
   .welcome-lede { margin-top: 0.55rem; font-size: 0.92rem; }
   .welcome-foot { margin-top: 0.85rem; }
-}
-@media (max-width: 640px) {
-  .welcome-headline { flex-wrap: wrap; }
-  .welcome-headline-rotor { justify-items: center; }
-  .welcome-headline-sizer { display: none; }
-  .welcome-headline-rotor .welcome-rotating-noun { justify-items: center; }
-  .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: center; }
 }
 @media (max-width: 560px) and (max-height: 750px) {
   .welcome-logo { width: 56px; margin-bottom: 0.6rem; }
@@ -2023,7 +2003,6 @@
   }
   .desktop-onboarding .welcome-headline-lead,
   :root:not(.dark) .desktop-onboarding .welcome-headline-lead {
-    display: block;
     white-space: normal;
     color: var(--m-ink);
     background: none;
@@ -2031,11 +2010,7 @@
     filter: none;
   }
   .desktop-onboarding .welcome-headline-rotor,
-  :root:not(.dark) .desktop-onboarding .welcome-headline-rotor {
-    color: var(--m-ink);
-    filter: none;
-  }
-  .desktop-onboarding .welcome-headline-rotor .welcome-rotating-noun > .text-rotate { justify-content: flex-start; }
+  :root:not(.dark) .desktop-onboarding .welcome-headline-rotor { color: var(--m-ink); }
   .desktop-onboarding .welcome-lede,
   :root:not(.dark) .desktop-onboarding .welcome-lede {
     max-width: 34em;

@@ -18,7 +18,8 @@ import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import Galaxy from './reactbits/Galaxy';
-import RotatingText from './reactbits/RotatingText';
+import ParticleText from './reactbits/ParticleText';
+import StarBorder from './reactbits/StarBorder';
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
@@ -338,8 +339,8 @@ function WelcomeFoot({ className }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
-// and Galaxy sky: a kinetic headline that cycles through what AppBlips
-// builds, and a trust strip. The logo sits in the top bar, as on every other
+// and Galaxy sky: a particle headline (React Bits ParticleText) whose second
+// line re-forms as it cycles through what AppBlips builds, and a trust strip. The logo sits in the top bar, as on every other
 // slide.
 const WELCOME_PILLARS = [
   { id: 'app', noun: 'interactive apps.', accent: '#34d399' },
@@ -348,9 +349,8 @@ const WELCOME_PILLARS = [
   { id: 'agent', noun: 'cloud workflows.', accent: '#38bdf8' },
 ];
 
-const WELCOME_PILLAR_NOUNS = WELCOME_PILLARS.map((item) => item.noun);
-
-const PILLAR_HOLD_MS = 3200;
+// Long enough for a noun to gather (about 2 s) and then rest, readable.
+const PILLAR_HOLD_MS = 4800;
 const PILLAR_HOLD_REDUCED_MS = 5000;
 
 const prefersReducedMotion = () => typeof window !== 'undefined'
@@ -358,8 +358,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 
 // `introHeld` is true while the launch splash still covers the slide: the
 // logo's entrance waits (paused in CSS) so it plays where it can be seen.
-function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel }) {
-  const rotateRef = useRef(null);
+function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel, theme }) {
   const [reducedMotion] = useState(prefersReducedMotion);
   const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
 
@@ -367,9 +366,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
   // next pillar on a timer.
   useEffect(() => {
     const timer = setTimeout(() => {
-      const next = (activePillar + 1) % WELCOME_PILLARS.length;
-      rotateRef.current?.jumpTo(next);
-      onSelectPillar(next);
+      onSelectPillar((activePillar + 1) % WELCOME_PILLARS.length);
     }, reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS);
     return () => clearTimeout(timer);
   }, [activePillar, onSelectPillar, reducedMotion]);
@@ -391,24 +388,38 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
         <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
       </svg>
+      {/* "Let's build" is plain text; the noun under it is a particle line
+          (React Bits ParticleText) that re-forms each time it rotates. Its
+          text is also in a visually hidden span, so the heading reads "Let's
+          build interactive apps." While the launch splash covers the slide it
+          holds no text, so the gather plays once the slide can be seen. The
+          particles take the line's CSS colour and light up while they move. */}
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Let’s build</span>{' '}
-        <span className="welcome-headline-rotor">
-          <span className="welcome-headline-sizer" aria-hidden="true">
-            {WELCOME_PILLAR_NOUNS.map((noun) => <span key={noun}>{noun}</span>)}
-          </span>
-          <RotatingText
-            ref={rotateRef}
-            texts={WELCOME_PILLAR_NOUNS}
-            effect="slide"
-            animatePresenceMode="sync"
-            blur={3}
-            splitBy="words"
-            staggerDuration={0.035}
-            auto={false}
-            mainClassName="welcome-rotating-noun"
-          />
-        </span>
+        <ParticleText
+          className="welcome-headline-rotor"
+          text={introHeld ? '' : shown.noun}
+          fontSize="1em"
+          fontWeight={800}
+          intro="rain"
+          trigger="mount"
+          shape="line"
+          particleSize={1.7}
+          density={4}
+          maxParticles={6000}
+          color={theme === 'light' ? 'currentColor' : '#ffffff'}
+          highlightColor="#4f8dff"
+          highlightMode="motion"
+          gatherDuration={1900}
+          stagger={760}
+          scatter={120}
+          clickBurst
+          burstStrength={1.3}
+          pointerRepel={34}
+          repelRadius={110}
+          idleDrift={0}
+          glow={false}
+        />
       </h1>
 
       <p className="welcome-lede">
@@ -417,9 +428,21 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
 
       {/* Desktop and tablet: the start key sits under the lede. Phones keep
           it in the sticky footer (CSS). */}
-      <button type="submit" className="onboarding-next welcome-cta">
-        {startLabel} <ArrowRight size={18} />
-      </button>
+      {/* A star runs round its border (React Bits StarBorder); a pill like the
+          setup slides' keys, on the theme's own surface. */}
+      <StarBorder
+        type="submit"
+        className="welcome-cta"
+        theme={theme === 'light' ? 'light' : 'dark'}
+        radius={999}
+        duration={4}
+        trailLength={0.3}
+        glow={0.6}
+        hover="lap"
+        clickPulse
+      >
+        {startLabel} <ArrowRight size={18} aria-hidden="true" />
+      </StarBorder>
 
       <WelcomeFoot className="is-inline" />
     </form>
@@ -710,6 +733,15 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
       const ghost = old.cloneNode(true);
       ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+      // A cloned canvas comes out blank, so copy each one's last frame (the
+      // welcome headline's particles and the start key's star).
+      const canvases = old.querySelectorAll('canvas');
+      ghost.querySelectorAll('canvas').forEach((copy, index) => {
+        const source = canvases[index];
+        copy.width = source.width;
+        copy.height = source.height;
+        if (source.width && source.height) copy.getContext('2d')?.drawImage(source, 0, 0);
+      });
       ghost.classList.add('is-leaving');
       ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
       ghost.setAttribute('aria-hidden', 'true');
@@ -979,6 +1011,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               onSelectPillar={setWelcomePillar}
               introHeld={introHeld}
               startLabel={welcomeStartLabel}
+              theme={resolvedTheme}
             />
           ) : (<>
           <section className="onboarding-copy">
