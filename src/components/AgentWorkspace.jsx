@@ -281,19 +281,19 @@ function ToolStep({ step }) {
             : '';
   const detail = badSyntax ? `Syntax check failed:\n${r.check.output || ''}\n\n${body || ''}` : body;
   return (
-    <div className="rounded-xl border border-slate-300/80 bg-surface text-[13px] shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
+    <div data-agent-step="" className="text-[13px]">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         disabled={step.status === 'running' || !(detail || r.error)}
-        className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left disabled:cursor-default"
+        className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent dark:hover:bg-white/5"
         aria-expanded={open}
       >
         {step.status === 'running'
           ? <Loader2 size={14} className="shrink-0 animate-spin text-slate-600" aria-hidden="true" />
           : <Icon size={14} className={`shrink-0 ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700'}`} aria-hidden="true" />}
-        <span className="shrink-0 font-semibold text-slate-900">{step.status === 'running' ? running : verb}</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-slate-900 dark:bg-white/10">{toolSubject(step.name, step.args)}</code>
+        <span className="shrink-0 font-semibold text-slate-800">{step.status === 'running' ? running : verb}</span>
+        <code className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-slate-600 dark:text-slate-400">{toolSubject(step.name, step.args)}</code>
         {(step.name === 'run_command' || step.name === 'lint') && r.exitCode != null && (
           <span className={`shrink-0 font-mono text-xs ${failed ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600'}`}>exit {r.exitCode}</span>
         )}
@@ -305,13 +305,99 @@ function ToolStep({ step }) {
         )}
       </button>
       {open && (
-        <pre className="max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word border-t border-slate-200 px-3 py-2 font-mono text-[13px] text-slate-900 dark:border-white/10">
+        <pre className="mx-2 mb-1.5 max-h-72 overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[12.5px] text-slate-900 dark:border-white/10 dark:bg-white/5">
           {r.error ? `Error: ${r.error}` : detail}
         </pre>
       )}
     </div>
   );
 }
+
+// One line for a run of finished steps: "Ran 3 commands, wrote 2 files".
+const STEP_SUMMARY = [
+  [['run_command'], 'ran', 'command', 'commands'],
+  [['read_file'], 'read', 'file', 'files'],
+  [['write_file'], 'wrote', 'file', 'files'],
+  [['edit_file'], 'edited', 'file', 'files'],
+  [['lint'], 'checked the code', '', ''],
+  [['web_search'], 'searched the web', '', ''],
+  [['web_fetch'], 'read', 'page', 'pages'],
+  [['open_preview'], 'opened the preview', '', ''],
+];
+const summarizeSteps = (steps) => {
+  const parts = [];
+  for (const [names, verb, one, many] of STEP_SUMMARY) {
+    const n = steps.filter((step) => names.includes(step.name)).length;
+    if (!n) continue;
+    parts.push(one ? `${verb} ${n} ${n === 1 ? one : many}` : verb);
+  }
+  const known = new Set(STEP_SUMMARY.flatMap(([names]) => names));
+  const other = steps.filter((step) => !known.has(step.name)).length;
+  if (other) parts.push(`used ${other} other ${other === 1 ? 'tool' : 'tools'}`);
+  const text = parts.join(', ') || 'Worked';
+  return text[0].toUpperCase() + text.slice(1);
+};
+
+// A run of consecutive steps, folded into one line of the Agent's turn. It
+// is open while a step in it runs, and closes to its summary when done,
+// unless the user opened or closed it.
+function StepGroup({ steps }) {
+  const [userOpen, setUserOpen] = useState(null);
+  const current = steps.find((step) => step.status === 'running');
+  const open = userOpen ?? Boolean(current);
+  const failed = steps.filter((step) => {
+    const r = step.result || {};
+    return Boolean(r.error) || r.check?.ok === false
+      || ((step.name === 'run_command' || step.name === 'lint') && r.exitCode != null && r.exitCode !== 0);
+  }).length;
+  return (
+    <div data-agent-steps="" className="w-full">
+      <button
+        type="button"
+        onClick={() => setUserOpen(!open)}
+        aria-expanded={open}
+        className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-left text-[13px] text-slate-600 hover:text-slate-900"
+      >
+        {current
+          ? <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden="true" />
+          : <Cpu size={13} className="shrink-0" aria-hidden="true" />}
+        <span className="truncate">{current ? `Working · ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}` : summarizeSteps(steps)}</span>
+        {!current && failed > 0 && (
+          <span className="shrink-0 text-amber-600 dark:text-amber-400">{`· ${failed} failed`}</span>
+        )}
+        <ChevronRight size={13} className={`shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="mt-1 flex flex-col border-l-2 border-slate-200 pl-2 dark:border-white/10">
+          {steps.map((step, i) => <ToolStep key={step.id || i} step={step} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// The chat as turns: each user message, then everything the Agent did and
+// said in answer as one block, its consecutive steps folded into groups.
+// Items keep their index, which edit-and-resend uses.
+const chatTurns = (items) => {
+  const turns = [];
+  items.forEach((item, index) => {
+    if (item.kind === 'user') {
+      turns.push({ kind: 'user', item, index });
+      return;
+    }
+    let turn = turns.at(-1);
+    if (!turn || turn.kind !== 'agent') {
+      turn = { kind: 'agent', index, parts: [] };
+      turns.push(turn);
+    }
+    const last = turn.parts.at(-1);
+    if (item.kind === 'tool' && last?.kind === 'steps') last.steps.push(item);
+    else if (item.kind === 'tool') turn.parts.push({ kind: 'steps', index, steps: [item] });
+    else turn.parts.push({ kind: item.kind, index, item });
+  });
+  return turns;
+};
 
 // What a saved chat keeps of each step: tool output is cut so a long chat
 // stays small in the projects store.
@@ -1122,14 +1208,15 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
       <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="chat-scrollbar min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-5">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5">
           {!items.length && !setupNotice && (
             <p className="py-10 text-center text-sm text-slate-600 dark:text-slate-400">
               Ask for anything. The Agent can run code, install packages and work with files on its own Linux computer.
             </p>
           )}
-          {items.map((item, i) => {
-            if (item.kind === 'user') {
+          {chatTurns(items).map((turn) => {
+            if (turn.kind === 'user') {
+              const { item, index: i } = turn;
               if (editingIndex === i) {
                 const canSubmitEdit = (Boolean(editDraft.trim()) || Boolean(item.attachedName && item.attachedBlock && computer === 'on')) && cooldownSeconds === 0;
                 return (
@@ -1197,30 +1284,42 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                 </div>
               );
             }
-            if (item.kind === 'assistant') {
-              return (
-                <div key={i} className="max-w-none rounded-2xl border border-slate-300/80 bg-surface px-4 py-3 text-[15px] leading-relaxed text-slate-950 shadow-xs dark:border-white/10 dark:bg-white/5 dark:shadow-none">
-                  <Markdown text={item.text} linkAction={fileLinkAction} />
-                </div>
-              );
-            }
-            if (item.kind === 'tool') return <ToolStep key={item.id || i} step={item} />;
-            if (item.kind === 'thinking') {
-              return (
-                <div key={i} className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                  Thinking…
-                </div>
-              );
-            }
-            if (item.kind === 'note') return <p key={i} className="text-xs text-slate-600 dark:text-slate-400">{item.text}</p>;
-            if (item.kind === 'usage') {
-              return <p key={i} title="What this message used: model calls, time, and tokens billed to your Pollen." className="text-[11px] text-slate-500 dark:text-slate-400">{usageLine(item)}</p>;
-            }
             return (
-              <div key={i} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
-                <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1"><ErrorText text={item.text} /></span>
+              <div key={turn.index} data-agent-turn="" className="flex items-start gap-3">
+                <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-slate-700 dark:bg-white/10 dark:text-slate-300" aria-hidden="true">
+                  <Bot size={15} />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+                  {turn.parts.map((part) => {
+                    const { item } = part;
+                    if (part.kind === 'steps') return <StepGroup key={part.steps[0].id || part.index} steps={part.steps} />;
+                    if (part.kind === 'assistant') {
+                      return (
+                        <div key={part.index} data-agent-answer="" className="max-w-none text-[15px] leading-relaxed text-slate-950">
+                          <Markdown text={item.text} linkAction={fileLinkAction} />
+                        </div>
+                      );
+                    }
+                    if (part.kind === 'thinking') {
+                      return (
+                        <div key={part.index} className="inline-flex items-center gap-2 py-1 text-sm text-slate-600 dark:text-slate-400">
+                          <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                          Thinking…
+                        </div>
+                      );
+                    }
+                    if (part.kind === 'note') return <p key={part.index} className="text-xs text-slate-600 dark:text-slate-400">{item.text}</p>;
+                    if (part.kind === 'usage') {
+                      return <p key={part.index} title="What this message used: model calls, time, and tokens billed to your Pollen." className="text-[11px] text-slate-500 dark:text-slate-400">{usageLine(item)}</p>;
+                    }
+                    return (
+                      <div key={part.index} role="alert" className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-300/30 dark:bg-amber-500/15">
+                        <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 flex-1"><ErrorText text={item.text} /></span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}

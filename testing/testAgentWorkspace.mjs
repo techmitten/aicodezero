@@ -68,9 +68,10 @@ try {
 
   const stopButton = page.getByRole('button', { name: 'Stop', exact: true });
   const sendButton = page.getByRole('button', { name: 'Send', exact: true });
-  const steps = page.locator('div.rounded-xl.border > button[aria-expanded]');
+  const steps = page.locator('[data-agent-step] > button[aria-expanded]');
+  const stepGroups = page.locator('[data-agent-steps] > button[aria-expanded]');
   const bubbles = page.locator('div.ml-auto.group span.whitespace-pre-wrap');
-  const answers = page.locator('div.rounded-2xl.border.bg-surface');
+  const answers = page.locator('[data-agent-answer]');
   const cooledDown = () => page.waitForFunction(() => !document.body.innerText.includes('before sending another message'), null, { timeout: 20_000 });
   const send = async (text) => {
     await cooledDown();
@@ -84,6 +85,8 @@ try {
   const lastChat = () => seen.chat.at(-1).messages.map((m) => (m.role === 'tool' ? `tool:${m.content.split('\n')[0].slice(0, 28)}` : m.role === 'user' ? `user:${m.content}` : m.tool_calls ? `assistant:${m.tool_calls.length} calls` : `assistant:${m.content}`));
 
   await page.goto(url);
+  // Every launch opens on the welcome screen; returning users go straight home from it.
+  await page.getByRole('button', { name: 'Let’s Go', exact: true }).click();
   await page.getByRole('button', { name: 'Agent (its own computer)', exact: true }).click();
 
   // 1. A run is stopped while its second command is still going.
@@ -97,7 +100,10 @@ try {
   await stopButton.click();
   await finished();
   await page.getByText('Stopped. Say “continue” to carry on from here.').waitFor();
-  assert.equal(await page.locator('div.rounded-xl.border .animate-spin').count(), 0, 'no step is left spinning');
+  assert.equal(await page.locator('[data-agent-steps] .animate-spin').count(), 0, 'no step is left spinning');
+  assert.equal(await steps.count(), 0, 'finished steps fold into one line');
+  assert.match(await stepGroups.first().innerText(), /^Ran 2 commands/);
+  await stepGroups.first().click();
   assert.match(await steps.nth(1).innerText(), /^Ran\s+slow step/, 'the interrupted step is settled');
   assert.match(await page.locator('p[title^="What this message used"]').innerText(), /^1 step · \d+s · 1\.5k tokens in \(80% cached\) · 60 out$/);
   for (const route of seen.held.splice(0)) await route.abort().catch(() => {});

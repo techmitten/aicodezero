@@ -256,7 +256,16 @@ const runTool = async (name, args, chatComputer, signal, { truncated = false } =
   }
   if (name === 'open_preview') {
     const r = await computer({ action: 'preview', port: args.port, path: args.path });
-    return { output: r.error ? `Error: ${r.error}` : `Live preview opened at ${r.previewUrl}`, result: r };
+    // Worded for the reply: the user is looking at it now, in their Preview
+    // panel. The address is left out (the panel has it, and it dies with the
+    // computer), so the model doesn't paste it.
+    const where = `port ${r.port}${r.path && r.path !== '/' ? `, ${r.path}` : ''}`;
+    return {
+      output: r.error
+        ? `Error: ${r.error}`
+        : `The app is now showing in the user's Preview panel (${where}). In your reply, tell them it is open there and what to try in it.`,
+      result: r,
+    };
   }
   if (name === 'lint') {
     const r = await computer({ action: 'lint', path: args.path });
