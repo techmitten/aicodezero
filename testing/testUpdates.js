@@ -30,6 +30,13 @@ test('compareVersions orders releases, with pre-releases before their release', 
 
 test('parseLatestRelease skips drafts, pre-releases and odd tags, and only links into the repo', () => {
   assert.deepEqual(parseLatestRelease(release('v0.2.0')), { version: '0.2.0', url: 'https://github.com/TechMitten/appblips/releases/tag/v0.2.0' });
+  // GitHub answers with the canonical lowercase owner; the .deb link must still be offered.
+  const lower = 'https://github.com/techmitten/appblips/releases';
+  assert.deepEqual(
+    parseLatestRelease({ tag_name: 'v0.2.0', html_url: `${lower}/tag/v0.2.0`, assets: [{ name: 'AppBlips-0.2.0-amd64.deb', browser_download_url: `${lower}/download/v0.2.0/AppBlips-0.2.0-amd64.deb` }] }),
+    { version: '0.2.0', url: `${lower}/tag/v0.2.0`, downloadUrl: `${lower}/download/v0.2.0/AppBlips-0.2.0-amd64.deb` },
+  );
+  assert.equal(parseLatestRelease({ tag_name: 'v0.2.0', assets: [{ name: 'a.deb', browser_download_url: 'https://github.com/techmitten/other/releases/download/v0.2.0/a.deb' }] }).downloadUrl, undefined);
   assert.equal(parseLatestRelease(release('v0.2.0', { draft: true })), null);
   assert.equal(parseLatestRelease(release('v0.2.0', { prerelease: true })), null);
   assert.equal(parseLatestRelease(release('nightly')), null);

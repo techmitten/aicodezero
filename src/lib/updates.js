@@ -53,6 +53,11 @@ export function compareVersions(a, b) {
   return pa[4] < pb[4] ? -1 : 1;
 }
 
+// Whether a link points under this repo's `path`. GitHub writes the owner
+// and repo in their canonical case (techmitten/appblips), whatever case the
+// request used, and treats them case-insensitively, so compare them that way.
+const inRepo = (link, path) => link.toLowerCase().startsWith(`https://github.com/${UPDATE_REPO}/${path}`.toLowerCase());
+
 // GitHub's "latest release" payload -> { version, url, downloadUrl? } or null.
 // Drafts and pre-releases are never offered, and links point only into this
 // repo. downloadUrl is the .deb itself: .deb installs can't update themselves,
@@ -62,10 +67,9 @@ export function parseLatestRelease(json) {
   const version = String(json.tag_name || '').trim().replace(/^v/i, '');
   if (!VERSION_RE.test(version)) return null;
   const html = String(json.html_url || '');
-  const url = html.startsWith(`https://github.com/${UPDATE_REPO}/releases/`) ? html : RELEASES_URL;
-  const prefix = `https://github.com/${UPDATE_REPO}/releases/download/`;
+  const url = inRepo(html, 'releases/') ? html : RELEASES_URL;
   const deb = Array.isArray(json.assets)
-    ? json.assets.find((a) => /\.deb$/i.test(String(a?.name || '')) && String(a?.browser_download_url || '').startsWith(prefix))
+    ? json.assets.find((a) => /\.deb$/i.test(String(a?.name || '')) && inRepo(String(a?.browser_download_url || ''), 'releases/download/'))
     : null;
   return deb ? { version, url, downloadUrl: deb.browser_download_url } : { version, url };
 }

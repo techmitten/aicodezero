@@ -73,6 +73,10 @@ if [ -n "$last_tag" ]; then
   ask "Are the docs up to date with these changes?" || fail "Update docs/ first (ask Claude to check it against $last_tag), then run this again."
 fi
 
+# Partner Center allows one open submission at a time, and a saved but
+# unsubmitted listing edit counts, so the Store track would stop at its check.
+echo "Microsoft Store: submit any listing edits in Partner Center first (an unsubmitted draft blocks the Store release)."
+
 say "Ready to release $current -> $next"
 ask "Bump the version and start the GitHub build?" || fail "Cancelled. Nothing was changed."
 
