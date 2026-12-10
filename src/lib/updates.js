@@ -26,7 +26,7 @@ export const DESKTOP_UPDATE_GUIDE_URL = 'https://docs.appblips.com/quickstart-de
 export const STORE_URL = 'ms-windows-store://pdp/?productid=9NK9SS4V2N1K';
 // The same for a snap install: opens AppBlips in Ubuntu's App Center. Matches
 // SNAP_APP_URL in electron/main.js.
-export const SNAP_STORE_URL = 'snap://aicodezero';
+export const SNAP_STORE_URL = 'snap://appblips';
 // Hourly, so a new release reaches people soon after it is published. One
 // request an hour per install stays far below the API limit above.
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -126,6 +126,6 @@ export function debUpdateCommand({ downloadUrl } = {}) {
   try {
     name = decodeURIComponent(String(downloadUrl || '').split('/').pop() || '');
   } catch { /* malformed escape: use the pattern below */ }
-  if (!/^[A-Za-z0-9][A-Za-z0-9._+-]*\.deb$/.test(name)) name = 'AICodeZero-*.deb';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._+-]*\.deb$/.test(name)) name = 'AppBlips-*.deb';
   return `sudo apt install ~/Downloads/${name}`;
 }

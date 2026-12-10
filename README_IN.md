@@ -22,7 +22,7 @@
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows के लिए डाउनलोड करें" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Ubuntu के लिए डाउनलोड करें" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
-  <a href="https://snapcraft.io/aicodezero"><img alt="Snap Store से प्राप्त करें" src=".github/readme/snap-store.svg" height="48"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Snap Store से प्राप्त करें" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Pinokio पर डाउनलोड करें" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 

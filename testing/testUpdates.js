@@ -79,11 +79,11 @@ test('a forced check (Settings → Check now) skips the cache and reports failur
 });
 
 test('debUpdateCommand: the downloaded .deb by name', () => {
-  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/TechMitten/aicodezero/releases/download/v0.2.0/AICodeZero-0.2.0.deb' }), 'sudo apt install ~/Downloads/AICodeZero-0.2.0.deb');
+  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/TechMitten/aicodezero/releases/download/v0.2.0/AppBlips-0.2.0.deb' }), 'sudo apt install ~/Downloads/AppBlips-0.2.0.deb');
   // Anything that isn't a plain file name never reaches the command.
-  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/a%3Brm%20-rf.deb' }), 'sudo apt install ~/Downloads/AICodeZero-*.deb');
-  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/%E0%A4%A' }), 'sudo apt install ~/Downloads/AICodeZero-*.deb');
-  assert.equal(debUpdateCommand({}), 'sudo apt install ~/Downloads/AICodeZero-*.deb');
+  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/a%3Brm%20-rf.deb' }), 'sudo apt install ~/Downloads/AppBlips-*.deb');
+  assert.equal(debUpdateCommand({ downloadUrl: 'https://github.com/x/y/releases/download/v1/%E0%A4%A' }), 'sudo apt install ~/Downloads/AppBlips-*.deb');
+  assert.equal(debUpdateCommand({}), 'sudo apt install ~/Downloads/AppBlips-*.deb');
 });
 
 test('debInstall: only packaged non-AppImage Linux', () => {

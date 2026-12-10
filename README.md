@@ -22,7 +22,7 @@
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Download for Windows" src=".github/readme/download-windows.svg" width="157" height="48"></a>
   <a href="https://github.com/TechMitten/aicodezero/releases/latest"><img alt="Download for Ubuntu" src=".github/readme/download-ubuntu.svg" width="157" height="48"></a>
   <a href="https://web.appblips.com/"><img alt="Try it in your browser" src=".github/readme/browser-demo.svg" width="157" height="48"></a>
-  <a href="https://snapcraft.io/aicodezero"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Get it from the Snap Store" src=".github/readme/snap-store.svg" height="48"></a>
   <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Download on Pinokio" src=".github/readme/pinokio.png" height="48"></a>
 </p>
 

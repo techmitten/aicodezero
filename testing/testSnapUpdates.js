@@ -10,7 +10,7 @@ const response = (entries) => new Response(JSON.stringify({ 'channel-map': entri
 
 test('Snap notifications use only a newer stable release for this architecture and track', async () => {
   const check = createSnapUpdateCheck({ arch: 'x64', fetchImpl: async (url, options) => {
-    assert.equal(url, 'https://api.snapcraft.io/v2/snaps/info/aicodezero');
+    assert.equal(url, 'https://api.snapcraft.io/v2/snaps/info/appblips');
     assert.equal(options.headers['Snap-Device-Series'], '16');
     assert.equal(options.headers['Snap-Device-Architecture'], 'amd64');
     return response([
@@ -18,7 +18,7 @@ test('Snap notifications use only a newer stable release for this architecture a
       entry('7.0.0', { track: 'preview' }), entry('0.2.0'),
     ]);
   } });
-  assert.deepEqual(await check({ current: '0.1.0' }), { version: '0.2.0', url: 'snap://aicodezero', snap: true });
+  assert.deepEqual(await check({ current: '0.1.0' }), { version: '0.2.0', url: 'snap://appblips', snap: true });
   assert.equal(await check({ current: '0.2.0' }), null);
   assert.equal(await check({ current: '0.3.0' }), null);
 });
