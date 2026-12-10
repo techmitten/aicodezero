@@ -1289,6 +1289,16 @@
    fixed height and keep the vh fallbacks. */
 @media (min-width: 851px) {
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { container-type: size; }
+  /* Keep the whole hero above the moon's horizon. The horizon sits at 76% of
+     the card's height, so the card is the size container here and the stage
+     reserves the bottom 24% of it plus a margin. The hero's own type is sized
+     from the stage's content box, so it shrinks into what's left instead of
+     running onto the moon. */
+  .desktop-onboarding-card.is-intro { container-type: size; }
+  .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
+    padding-top: clamp(0.5rem, 3cqh, 2rem);
+    padding-bottom: calc(24cqh + clamp(1.25rem, 4.5cqh, 3rem));
+  }
 }
 
 .welcome-hero {
@@ -1533,25 +1543,46 @@
 }
 @keyframes welcome-caret { 50% { opacity: 0; } }
 
-/* Trust points and the learn-more link: one plain row of readable text. */
+/* Trust points and the learn-more link: one plain row of small print. */
 .welcome-foot {
-  margin-top: clamp(0.8rem, 2.4vh, 1.35rem);
-  margin-top: clamp(0.8rem, 2.8cqh, 1.35rem);
+  margin-top: clamp(0.7rem, 2vh, 1.1rem);
+  margin-top: clamp(0.7rem, 2.4cqh, 1.1rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px 22px;
-  font-size: 0.875rem;
-  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.26s both;
+  font-size: 0.8125rem;
+  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.32s both;
 }
 
 /* The start key, under the prompt it introduces. Phones use the footer's. */
 .welcome-hero .welcome-cta {
-  margin-top: clamp(1.1rem, 3.4cqh, 2rem);
-  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.32s both;
+  margin-top: clamp(1.1rem, 3.4vh, 2rem);
+  margin-top: clamp(1.1rem, 4cqh, 2.2rem);
+  animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.26s both;
 }
 .desktop-onboarding-card.is-intro .onboarding-footer { display: none; }
+
+/* In the top bar (wide windows): centred between the brand and Exit setup,
+   where the setup steps show their progress bar. */
+.welcome-foot.is-header {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  animation: welcome-fade 0.75s ease 0.32s both;
+}
+@keyframes welcome-fade { from { opacity: 0; } to { opacity: 1; } }
+.welcome-foot.is-header .welcome-trust { flex-wrap: nowrap; }
+.welcome-foot.is-inline { display: none; }
+@media (max-width: 1099px) {
+  .welcome-foot.is-header { display: none; }
+  .welcome-foot.is-inline { display: flex; }
+}
 
 .welcome-trust {
   display: flex;
@@ -2169,8 +2200,8 @@
   .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send,
   :root:not(.dark) .desktop-onboarding .welcome-prompt.is-sent .welcome-prompt-send { color: var(--m-ink); }
 
-  .desktop-onboarding .welcome-foot,
-  :root:not(.dark) .desktop-onboarding .welcome-foot {
+  .desktop-onboarding .welcome-foot.is-inline,
+  :root:not(.dark) .desktop-onboarding .welcome-foot.is-inline {
     display: block;
     margin-top: 1.75rem;
     padding: 0;
@@ -2213,7 +2244,7 @@
     .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { padding-top: 1.5rem; }
     .desktop-onboarding .welcome-prompt { margin-top: 1.25rem; }
     .desktop-onboarding .welcome-prompt-line { min-height: 4.75rem; }
-    .desktop-onboarding .welcome-foot { margin-top: 1.25rem; }
+    .desktop-onboarding .welcome-foot.is-inline { margin-top: 1.25rem; }
     .desktop-onboarding .onboarding-stage,
     .desktop-onboarding .desktop-onboarding-card.is-setup .onboarding-stage { padding-top: 1.25rem; }
   }

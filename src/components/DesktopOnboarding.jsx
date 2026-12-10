@@ -317,6 +317,25 @@ function StoragePanel({ formRef, onSubmit }) {
   );
 }
 
+// The welcome slide's trust points and learn-more link. On wide windows they
+// sit in the top bar; narrower ones, where the bar has no room, show them
+// under the start key instead (CSS shows one copy or the other, and the
+// hidden one is display: none, so screen readers hear it once).
+function WelcomeFoot({ className }) {
+  return (
+    <div className={`welcome-foot ${className}`}>
+      <ul className="welcome-trust" aria-label="Privacy and ownership highlights">
+        <li><KeyRound size={13} aria-hidden="true" /> Bring your own API key</li>
+        <li><ShieldCheck size={13} aria-hidden="true" /> Keys stay on your device</li>
+        <li><Sparkles size={13} aria-hidden="true" /> Export &amp; own your code</li>
+      </ul>
+      <a className="welcome-more-link" href="https://appblips.com" target="_blank" rel="noopener noreferrer">
+        appblips.com <ArrowUpRight size={13} aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
+
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
 // and Galaxy sky: a kinetic headline driven by a self-typing prompt line, and
@@ -474,22 +493,13 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         </div>
       </div>
 
-      <div className="welcome-foot">
-        <ul className="welcome-trust" aria-label="Privacy and ownership highlights">
-          <li><KeyRound size={13} aria-hidden="true" /> Bring your own API key</li>
-          <li><ShieldCheck size={13} aria-hidden="true" /> Keys stay on your device</li>
-          <li><Sparkles size={13} aria-hidden="true" /> Export &amp; own your code</li>
-        </ul>
-        <a className="welcome-more-link" href="https://appblips.com" target="_blank" rel="noopener noreferrer">
-          appblips.com <ArrowUpRight size={13} aria-hidden="true" />
-        </a>
-      </div>
-
       {/* Desktop and tablet: the start key sits under the prompt it
           introduces. Phones keep it in the sticky footer (CSS). */}
       <button type="submit" className="onboarding-next welcome-cta">
         {startLabel} <ArrowRight size={18} />
       </button>
+
+      <WelcomeFoot className="is-inline" />
     </form>
   );
 }
@@ -1023,6 +1033,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               ))}
             </ol>
           )}
+          {isWelcome && <WelcomeFoot className="is-header" />}
           {onExit && (
             <div className="onboarding-topbar-actions">
               <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
