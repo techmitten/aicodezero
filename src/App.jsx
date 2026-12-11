@@ -2346,14 +2346,14 @@ export default function App({ coldStart = false }) {
       const untitledNames = new Set(['Untitled App', 'Untitled Website', 'Untitled Game', 'Untitled Project']);
       const needsStudioPick = activeStudioMode === 'auto';
       const needsAutoName = !isAutoFix
-        && chatMode !== 'ask'
+        && (chatMode !== 'ask' || showHero)
         && (activeStudioMode !== 'codebase' || !generatedCode)
         && (!projectName.trim() || untitledNames.has(projectName));
 
       let studioNote = '';
       let activeProjectName = projectName;
       if (needsStudioPick || needsAutoName) {
-        setGenerationStatus(needsStudioPick ? 'Choosing the best studio...' : 'Naming your project...');
+        setGenerationStatus(needsStudioPick ? 'Choosing the best studio...' : chatMode === 'ask' ? 'Naming your chat...' : 'Naming your project...');
         const { routeStudioMode, generateProjectName } = await import('./lib/llm');
         const [picked, autoName] = await Promise.all([
           needsStudioPick
@@ -2363,6 +2363,7 @@ export default function App({ coldStart = false }) {
             ? generateProjectName({
                 requestText: currentPrompt,
                 existingNames: myProjects.map((p) => p.name),
+                isAsk: chatMode === 'ask',
                 signal,
               })
             : null,

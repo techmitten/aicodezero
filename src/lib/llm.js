@@ -62,6 +62,7 @@ import {
   parseStudioChoice,
   describeStudioChoice,
   PROJECT_NAME_SYSTEM_PROMPT,
+  CHAT_NAME_SYSTEM_PROMPT,
   parseProjectName,
   makeUniqueProjectName,
   CHAT_REPLY_SYSTEM_PROMPT,
@@ -224,13 +225,15 @@ export const routeStudioMode = async ({ requestText, signal = null }) => {
   }
 };
 
-// Auto-names a new project from the user's initial prompt and ensures it does
-// not collide with any existing project name. Falls back to 'My Project'.
-export const generateProjectName = async ({ requestText, existingNames = [], signal = null }) => {
+// Auto-names a new project or Ask-mode chat from the user's initial prompt and
+// ensures it does not collide with any existing name. Falls back to 'My Project'
+// (or 'My Chat' in Ask mode).
+export const generateProjectName = async ({ requestText, existingNames = [], isAsk = false, signal = null }) => {
+  const fallback = isAsk ? 'My Chat' : 'My Project';
   try {
     const message = await requestModelText({
       messages: [
-        { role: 'system', content: PROJECT_NAME_SYSTEM_PROMPT },
+        { role: 'system', content: isAsk ? CHAT_NAME_SYSTEM_PROMPT : PROJECT_NAME_SYSTEM_PROMPT },
         { role: 'user', content: `Prompt: ${requestText}` }
       ],
       reasoningEffort: CHAT_REASONING_EFFORT,
@@ -241,11 +244,11 @@ export const generateProjectName = async ({ requestText, existingNames = [], sig
     if (!parsed) {
       logWarn(`Project naming reply was empty, using fallback. Reply: ${String(reply || '').slice(0, 300) || '(empty)'}`);
     }
-    return makeUniqueProjectName(parsed || 'My Project', existingNames);
+    return makeUniqueProjectName(parsed || fallback, existingNames);
   } catch (err) {
     if (err?.name === 'AbortError' || signal?.aborted) throw err;
     logWarn('Project auto-naming failed, using fallback', err);
-    return makeUniqueProjectName('My Project', existingNames);
+    return makeUniqueProjectName(fallback, existingNames);
   }
 };
 

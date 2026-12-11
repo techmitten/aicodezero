@@ -434,6 +434,12 @@ export const PROJECT_NAME_SYSTEM_PROMPT = `You invent a short, memorable project
 Examples: "Sunrise Bakery", "Habit Pulse", "Nebula Blaster", "Recipe Vault", "Focus Timer".
 Reply with only the project name: no quotes, no trailing punctuation, no explanation.`;
 
+// Auto-naming for Ask-mode sessions started from the hero page: summarizes the
+// user's opening question or topic into a concise chat title.
+export const CHAT_NAME_SYSTEM_PROMPT = `You invent a short, clear chat title (2 to 5 words, title case) summarizing the user's opening message.
+Examples: "React useEffect Guide", "Quantum Computing Basics", "Weekend Trip Ideas", "REST API Pagination".
+Reply with only the chat title: no quotes, no trailing punctuation, no explanation.`;
+
 export const parseProjectName = (reply) => {
   const cleaned = String(reply || '')
     .split('\n')[0]
