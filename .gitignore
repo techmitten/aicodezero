@@ -64,3 +64,4 @@ opencode.json
 # App Store build (scripts/buildStore.js)
 store/dist/
 store/dist-preview/
+CLAUDE.md
