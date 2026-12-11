@@ -206,9 +206,14 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.hero-studio-switch-btn:hover {
+.hero-studio-switch-btn:hover:not(:disabled) {
   background: var(--hero-switch-hover);
   color: var(--hero-switch-fg-strong);
+}
+
+.hero-studio-cycle:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 /* The selected studio wears its own aurora colours (--studio-a/-b, from
@@ -503,10 +508,14 @@
   border-top-color: rgb(255 255 255 / 0.07);
 }
 
+.hero-composer .chat-mode-cycle {
+  display: none;
+}
+
 @media (max-width: 639px) {
-  /* Keep the message mode above one aligned row of tools and actions. */
-  .hero-composer .prompt-input-footer:has(.chat-mode-switch) {
+  .hero-composer .prompt-input-footer:has(.chat-mode-cycle) {
     --composer-key-size: 44px;
+    --hero-controls-row: 1;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
@@ -517,25 +526,35 @@
     }
 
     .chat-mode-switch {
-      grid-area: 1 / 1 / auto / -1;
-      justify-self: start;
+      display: none;
+    }
+
+    .chat-mode-cycle {
+      display: inline-flex;
+      background: var(--hero-switch-hover);
+      border-color: var(--hero-switch-divider);
     }
 
     .prompt-input-mode {
-      grid-area: 2 / 1;
+      grid-area: var(--hero-controls-row) / 1;
+      gap: 4px;
+    }
+
+    .prompt-input-selectors {
+      grid-area: var(--hero-controls-row) / 2;
+      display: flex;
+      align-items: center;
       gap: 4px;
     }
 
     .hero-studio-switch {
-      grid-area: 2 / 2;
-      justify-self: start;
       margin-left: 0;
       padding-left: 0;
       border-left: 0;
     }
 
     .prompt-input-actions > button {
-      grid-area: 2 / 3;
+      grid-area: var(--hero-controls-row) / 3;
     }
 
     .prompt-input-actions > .prompt-input-send {
@@ -543,8 +562,18 @@
     }
 
     .voice-listening-label {
-      grid-area: 3 / 1 / auto / -1;
+      grid-area: calc(var(--hero-controls-row) + 1) / 1 / auto / -1;
       justify-self: end;
+    }
+
+    @media (max-width: 369px) {
+      &:has(.prompt-web-search) {
+        --hero-controls-row: 2;
+
+        .prompt-input-selectors {
+          grid-area: 1 / 1 / auto / -1;
+        }
+      }
     }
   }
 }

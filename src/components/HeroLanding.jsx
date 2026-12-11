@@ -323,6 +323,7 @@ export default function HeroLanding({
                   hasCode={false}
                   chatMode={isAsk ? 'ask' : 'build'}
                   onChatModeChange={isAgent ? undefined : onChatModeChange}
+                  compactModeOnPhone
                   isClarifying={false}
                   studioMode={studioMode}
                   attachment={attachment}
@@ -368,17 +369,17 @@ export default function HeroLanding({
                         </button>
                       ))}
                       {(() => {
-                        // Phones: one key showing the current studio; each tap
-                        // moves to the next studio.
+                        // Phones use one key to cycle through studios in Build mode.
                         const index = Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode));
                         const { key, Icon, label } = STUDIO_SWITCH[index];
                         const next = STUDIO_SWITCH[(index + 1) % STUDIO_SWITCH.length];
                         return (
                           <button
                             type="button"
-                            aria-label={`${label}. Tap to switch to ${next.label}`}
-                            title={label}
-                            onClick={() => sidebarProps.onNewProject(next.key)}
+                            aria-label={isAsk ? label : `${label}. Tap to switch to ${next.label}`}
+                            title={isAsk ? `${label}. Switch to Build to change studios.` : label}
+                            disabled={isAsk}
+                            onClick={() => sidebarProps.onNewProject({ cycleStudio: next.key })}
                             className="hero-studio-switch-btn hero-studio-cycle"
                             style={{ '--studio-a': SWITCH_TINT[key][0], '--studio-b': SWITCH_TINT[key][1] }}
                           >

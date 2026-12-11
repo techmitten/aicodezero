@@ -63,6 +63,7 @@ export default function PromptInput({
   webSearch = false,
   onWebSearchChange,
   onChatModeChange = null,
+  compactModeOnPhone = false,
   voiceInput = false,
   // Extra keys at the end of the footer's left group (the home page puts its
   // studio switch here). Omitted everywhere else.
@@ -409,10 +410,19 @@ export default function PromptInput({
               )}
             </div>
           )}
-          {onChatModeChange && (
-            <ChatModeToggle chatMode={chatMode} onChatModeChange={onChatModeChange} disabled={isGenerating} />
+          {(onChatModeChange || compactModeOnPhone || footerExtra) && (
+            <div className="prompt-input-selectors contents">
+              {(onChatModeChange || compactModeOnPhone) && (
+                <ChatModeToggle
+                  chatMode={chatMode}
+                  onChatModeChange={onChatModeChange}
+                  disabled={isGenerating}
+                  compactOnPhone={compactModeOnPhone}
+                />
+              )}
+              {footerExtra}
+            </div>
           )}
-          {footerExtra}
         </div>
         <div className="prompt-input-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
           {isGenerating && (

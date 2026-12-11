@@ -3174,14 +3174,17 @@ export default function App({ coldStart = false }) {
       setIsImportSiteOpen(true);
       return;
     }
-    if (target !== 'auto' && !Object.hasOwn(STUDIO_MODES, target)) return;
+    const nextStudio = target?.cycleStudio ?? target;
+    if (nextStudio !== 'auto' && !Object.hasOwn(STUDIO_MODES, nextStudio)) return;
     // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
-    resetCurrentWorkspace(target);
-    studioModeRef.current = target;
+    resetCurrentWorkspace(nextStudio);
+    studioModeRef.current = nextStudio;
     if (keptPrompt) setPrompt(keptPrompt);
     if (showHero) setChatMode(chatMode);
-    if (target === 'agent') promptAgentSignInIfNeeded();
+    // Cycling keeps the toolbar available. Agent checks sign-in when a prompt is sent.
+    if (target?.cycleStudio) return;
+    if (nextStudio === 'agent') promptAgentSignInIfNeeded();
     requestAnimationFrame(() => document.getElementById('prompt')?.focus());
   };
 
