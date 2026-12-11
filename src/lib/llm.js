@@ -685,6 +685,7 @@ export const requestModelText = async ({
     let lastStreamedIdx = -1;
     const streamedArgs = {};
     const streamedPage = {};
+    const announcedTools = {};
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -762,18 +763,24 @@ export const requestModelText = async ({
               for (const tc of delta.tool_calls) {
                 const idx = tc.index ?? (tc.id ? toolCallsBuffer.length : Math.max(0, toolCallsBuffer.length - 1));
                 if (!toolCallsBuffer[idx]) toolCallsBuffer[idx] = { id: tc.id, type: 'function', function: { name: tc.function?.name, arguments: '' } };
+                else if (tc.function?.name && !toolCallsBuffer[idx].function.name) toolCallsBuffer[idx].function.name = tc.function.name;
                 // Keep provider-specific data attached to the call (e.g. thought
                 // signatures); it must be sent back with the call next turn.
                 for (const [key, value] of Object.entries(tc)) {
                   if (value != null && !['index', 'id', 'type', 'function'].includes(key)) toolCallsBuffer[idx][key] = value;
                 }
+                const streamedName = toolCallsBuffer[idx].function.name;
+                if (streamedName && !announcedTools[idx]) {
+                  announcedTools[idx] = true;
+                  onChunk(streamedName, 'tool_start');
+                }
                 if (tc.function?.arguments) {
                   toolCallsBuffer[idx].function.arguments += tc.function.arguments;
                   usageTracker.streamed(tc.function.arguments.length);
-                  // Surgical-edit arguments are the only "code being written"
-                  // on the refinement path; surface them for the live peek.
-                  const streamedName = toolCallsBuffer[idx].function.name;
-                  if (streamedName === 'apply_surgical_edits' || streamedName === 'create_page' || streamedName === 'create_file') {
+                  // Surgical-edit and batch-change arguments are the "code
+                  // being written" on tool-calling paths; surface them for the
+                  // live peek and current-file status.
+                  if (streamedName === 'apply_surgical_edits' || streamedName === 'apply_file_changes' || streamedName === 'create_page' || streamedName === 'create_file') {
                     // A new tool call (or a retry / the next refinement turn,
                     // which restarts at index 0) starts the peek fresh.
                     if (idx !== lastStreamedIdx) {

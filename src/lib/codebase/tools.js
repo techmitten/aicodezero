@@ -344,14 +344,14 @@ function executeTool(state, toolCall, checkLimits = true) {
   return fail(state, `Unknown tool: ${name}`);
 }
 
-export function describeCodebaseToolCall(toolCall) {
+export function describeCodebaseToolCall(toolCall, { firstBuild = false } = {}) {
   const name = toolCall.function?.name;
-  if (name === 'list_files' || name === 'read_file') return 'Reviewing your site…';
+  if (name === 'list_files' || name === 'read_file') return firstBuild ? 'Reading starter files…' : 'Reviewing your project…';
   if (name === 'web_search') return 'Searching the web…';
   if (name === 'web_fetch') return 'Reading a web page…';
   if (name === 'search_files') return 'Finding where to make the change…';
-  if (name === 'apply_surgical_edits' || name === 'apply_file_changes') return 'Updating your site…';
-  if (name === 'create_file') return 'Adding new content…';
+  if (name === 'apply_surgical_edits' || name === 'apply_file_changes') return firstBuild ? 'Writing your app…' : 'Updating your project…';
+  if (name === 'create_file') return firstBuild ? 'Creating app files…' : 'Adding new content…';
   if (name === 'delete_file') return 'Removing content…';
-  return 'Working on your changes…';
+  return firstBuild ? 'Building your app…' : 'Working on your changes…';
 }

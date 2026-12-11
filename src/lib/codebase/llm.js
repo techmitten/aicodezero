@@ -2,7 +2,7 @@
 // ../llm.js (tool calls against an in-memory copy, bounded turns) but with
 // codebase tools, and after every turn that changed files it runs a real
 // build check (the preview bundler) and feeds errors back for repair.
-import { asRoutedAnswerChunks, describeFileChanges, findSetupHints, generateChatReply, generateCompletionReply, isQuestionOnly, requestModelText, stepLimitMessage } from '../llm.js';
+import { asRoutedAnswerChunks, describeFileChanges, findSetupHints, generateChatReply, generateClarifyingQuestion, generateCompletionReply, isQuestionOnly, requestModelText, stepLimitMessage } from '../llm.js';
 import { loadBuildStepLimit } from '../config.js';
 import { inspectProject } from './import.js';
 import { CODEBASE_READ_TOOLS, CODEBASE_TOOLS, describeCodebaseToolCall, executeCodebaseTool } from './tools.js';
@@ -44,17 +44,36 @@ const assistantTurn = (message) => {
   return turn;
 };
 
-// Only status, reply and thinking markers reach the UI; streamed tool
-// arguments are HTML-page specific there.
-const forwardChunks = (onChunk) => (chunk, kind) => {
+// Forward thinking markers, live code/file streaming, and immediate tool-start
+// status updates so the preview mockup shows what the AI is doing right away.
+const forwardChunks = (onChunk, { firstBuild = false } = {}) => (chunk, kind) => {
   if (!onChunk) return;
-  if (kind === 'thinking_start' || kind === 'thinking_end' || kind === 'reasoning') onChunk(chunk, kind);
+  if (
+    kind === 'thinking_start' || kind === 'thinking_end' || kind === 'reasoning'
+    || kind === 'edit_stream' || kind === 'edit_stream_reset' || kind === 'live_page'
+  ) {
+    onChunk(chunk, kind);
+    return;
+  }
+  if (kind === 'tool_start') {
+    onChunk(describeCodebaseToolCall({ function: { name: chunk } }, { firstBuild }), 'status');
+  }
 };
 
 // opts: { prompt, files, assets, meta, chatHistory, onChunk, signal, attachment,
 //   isAsk, isAutoFix, firstBuild, maxReadOnlyTurns, buildCheck(files, assets, { diagnostics }) -> Promise<{ errors }> }
 // Returns { files, assets, editMode, editSummary, reply, buildErrors }.
 export async function generateCodebaseEdit(options) {
+  if (!options.isAsk && !options.isAutoFix) {
+    options.onChunk?.(
+      options.askClarifyingQuestions && options.firstBuild
+        ? 'Analyzing requirements…'
+        : options.firstBuild
+          ? 'Planning your app…'
+          : 'Reviewing your request…',
+      'status',
+    );
+  }
   // A question typed in Build mode gets the read-only Ask loop instead of edits.
   const routedFromBuild = !options.isAsk && !options.isAutoFix
     && await isQuestionOnly({ prompt: options.prompt, chatHistory: options.chatHistory, signal: options.signal });
@@ -86,7 +105,8 @@ export async function generateCodebaseEdit(options) {
 
 async function runCodebaseEdit({
   prompt, files, assets = {}, meta, chatHistory = [], onChunk = null, signal = null,
-  attachment = null, isAsk = false, routedFromBuild = false, isAutoFix = false, firstBuild = false, buildCheck, diagnostics,
+  attachment = null, isAsk = false, routedFromBuild = false, isAutoFix = false, firstBuild = false,
+  askClarifyingQuestions = false, studioNote = '', buildCheck, diagnostics,
   // The user's reasoning setting, used for edit turns; Ask answers stay off.
   reasoningEffort = 'none',
   // Import preparation bounds reviewing before it requires an actual edit.
@@ -94,6 +114,35 @@ async function runCodebaseEdit({
   maxReadOnlyTurns = 0, mcp = null,
 }) {
   const status = (text) => onChunk?.(text, 'status');
+  if (!isAsk && !isAutoFix && askClarifyingQuestions && firstBuild) {
+    status('Analyzing requirements…');
+    try {
+      const clarifying = await generateClarifyingQuestion({
+        prompt,
+        currentCode: '',
+        chatHistory,
+        signal,
+        studioMode: 'app',
+      });
+      if (clarifying) {
+        return {
+          files,
+          assets,
+          editMode: 'clarify',
+          editSummary: prompt,
+          reply: clarifying.reply,
+          ...(clarifying.questions ? { clarifyingQuestions: clarifying.questions } : {}),
+          buildErrors: [],
+        };
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      diagnostics.warn('Clarification check failed; proceeding with generation', { error: err });
+    }
+  }
+  if (!isAsk && !isAutoFix) {
+    status(firstBuild ? 'Planning your app…' : 'Reviewing your request…');
+  }
   const context = formatCodebaseContext(files, assets, meta);
   // Web search (the Tavily connector, or the AI provider's own search when
   // the globe is on), in edits and Ask answers.
@@ -138,7 +187,7 @@ async function runCodebaseEdit({
           messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
           continue;
         }
-        status(describeCodebaseToolCall(toolCall));
+        status(describeCodebaseToolCall(toolCall, { firstBuild }));
         const allowed = CODEBASE_READ_TOOLS.some((t) => t.function.name === toolCall.function?.name);
         const { result } = webSearch?.isCall(toolCall)
           ? { result: await webSearch.execute(toolCall) }
@@ -160,7 +209,9 @@ async function runCodebaseEdit({
       if (err?.name === 'AbortError') throw err;
       diagnostics.warn('Acknowledgement failed; continuing edits', { error: err });
     }
+    if (studioNote) onChunk?.(`${intro ? '\n\n' : ''}${studioNote}`, 'reply');
   }
+  const introParts = [intro, studioNote].filter(Boolean);
 
   let changed = false;
   let nudged = false;
@@ -210,7 +261,8 @@ async function runCodebaseEdit({
   const maxTurns = loadBuildStepLimit() ?? Infinity;
   for (let turn = 1; turn <= maxTurns; turn++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (turn === 1) status('Looking through your site\'s files…');
+    if (turn === 1) status(firstBuild ? 'Building your app…' : 'Looking through your project\'s files…');
+    else if (!pendingFailures.size && !buildErrors.length) status(firstBuild ? 'Writing your app…' : 'Preparing your changes…');
     const requireEdit = maxReadOnlyTurns > 0 && readOnlyTurns >= maxReadOnlyTurns
       && (!changed || buildErrors.length > 0) && !pendingFailures.size;
     const extraTools = [...(webSearch ? webSearch.tools() : []), ...(mcp?.tools() || [])];
@@ -228,7 +280,7 @@ async function runCodebaseEdit({
     const modelStarted = performance.now();
     const message = await requestModelText({
       messages,
-      onChunk: forwardChunks(onChunk),
+      onChunk: forwardChunks(onChunk, { firstBuild }),
       tools: availableTools,
       tool_choice: turn === 1 || requireEdit ? 'required' : 'auto',
       signal,
@@ -277,7 +329,7 @@ async function runCodebaseEdit({
         messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
         continue;
       }
-      status(describeCodebaseToolCall(toolCall));
+      status(describeCodebaseToolCall(toolCall, { firstBuild }));
       const allowed = availableTools.some((tool) => tool.function.name === toolCall.function?.name);
       const outcome = webSearch?.isCall(toolCall) && !requireEdit
         ? { state, applied: false, result: await webSearch.execute(toolCall) }
@@ -332,7 +384,7 @@ async function runCodebaseEdit({
   }
 
   const editMode = firstBuild ? 'full-generation' : 'surgical';
-  let reply = [intro, completionText].filter(Boolean).join('\n\n');
+  let reply = [...introParts, completionText].filter(Boolean).join('\n\n');
   // The model's own closing line is one sentence, so when the changes left
   // something for the user to fill in, the summary call writes the setup steps.
   const setupHints = isAutoFix ? [] : findSetupHints(files, state.files);
@@ -341,10 +393,10 @@ async function runCodebaseEdit({
     const completion = await generateCompletionReply({
       prompt, editMode, studioMode: 'codebase', signal, changes: describeFileChanges(files, state.files), setupHints,
     });
-    onChunk?.(`${intro ? '\n\n' : ''}${completion}`, 'reply');
-    reply = [intro, completion].filter(Boolean).join('\n\n');
+    onChunk?.(`${introParts.length ? '\n\n' : ''}${completion}`, 'reply');
+    reply = [...introParts, completion].filter(Boolean).join('\n\n');
   } else if (completionText) {
-    onChunk?.(`${intro ? '\n\n' : ''}${completionText}`, 'reply');
+    onChunk?.(`${introParts.length ? '\n\n' : ''}${completionText}`, 'reply');
   }
 
   return {

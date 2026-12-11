@@ -2253,7 +2253,7 @@ export default function App({ coldStart = false }) {
     const updatedVersions = versions.slice(0, currentVersionIndex + 1);
     const prevVersion = updatedVersions[updatedVersions.length - 1];
     // Clarifying questions only run on the first initial prompt of a project.
-    const shouldAskClarifyingQuestions = updatedVersions.length === 0 && !generatedCode && !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && askClarifyingQuestions && activeStudioMode !== 'codebase';
+    const shouldAskClarifyingQuestions = updatedVersions.length === 0 && !generatedCode && !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && askClarifyingQuestions;
     // A request that uses My images waits for the user to confirm which image
     // each mention means (llm.js matchGalleryImages). Approving ("yes", or the
     // button) builds; any other answer is checked again as a correction.
@@ -2391,7 +2391,7 @@ export default function App({ coldStart = false }) {
             startedAt: Date.now(),
           });
         }
-        setGenerationStatus(shouldAskClarifyingQuestions && activeStudioMode !== 'codebase' ? 'Analyzing requirements...' : null);
+        setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
       // The SEO connector's answers go to the AI once: with the first request
       // after they are saved or changed, and again in a new chat session, which
@@ -2494,6 +2494,7 @@ export default function App({ coldStart = false }) {
           setStreamingPageCode('');
           return;
         }
+        if (kind === 'tool_start') return;
         if (kind === 'edit_stream') {
           streamingCodeStartedRef.current = true;
           setStreamingReasoning('');
@@ -2502,7 +2503,7 @@ export default function App({ coldStart = false }) {
           // A page that doesn't exist yet has no code to show except what is
           // streaming in, so the code view's tab for it needs it as state.
           const writing = liveCodePageRef.current?.page;
-          if (writing && !(writing in filesRef.current)) setStreamingPageCode(liveCodeRef.current);
+          if (writing && studioModeRef.current !== 'codebase' && !(writing in filesRef.current)) setStreamingPageCode(liveCodeRef.current);
           return;
         }
         if (chatMode === 'ask') {
@@ -2557,6 +2558,8 @@ export default function App({ coldStart = false }) {
             isAsk: chatMode === 'ask',
             isAutoFix,
             firstBuild: Boolean(starter),
+            askClarifyingQuestions: shouldAskClarifyingQuestions,
+            studioNote,
             buildCheck: (checkFiles, checkAssets, options) => runCodebaseBuildCheck(checkFiles, checkAssets, {
               ...options, meta: projectMeta, baseline: generationFiles,
               verifyRuntime: isAutoFix && codebaseMeta?.environmentResolution === 'ai',
@@ -4140,7 +4143,7 @@ export default function App({ coldStart = false }) {
                 thinkingSince={thinkingSince}
                 streamingReasoning={streamingReasoning}
                 liveCodeRef={liveCodePreview ? liveCodeRef : null}
-                liveCodePage={multiFileStudio ? liveCodePage : null}
+                liveCodePage={multiFileStudio || isCodebase ? liveCodePage : null}
                 isAutoFixing={isAutoFixing}
                 onCancelGeneration={handleCancelGeneration}
                 code={codePanelCode}

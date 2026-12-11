@@ -11,6 +11,7 @@ import { packVersions, referencedTextHashes, unpackVersions } from '../src/lib/c
 import { checkCodebaseBuild } from '../src/lib/codebase/preview.js';
 import { formatCodebaseContext, findRoutesFile } from '../src/lib/codebase/prompts.js';
 import { importCodebaseZip } from '../src/lib/codebase/import.js';
+import { createCodebaseStarter } from '../src/lib/codebase/starter.js';
 import { zipFixture } from './helpers/codebaseFixture.js';
 import { handleChatProxy } from '../electron/server/chatProxy.js';
 
@@ -141,9 +142,10 @@ function mockModel(turns) {
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Changed the headline.' } }] }), { status: 200 });
     }
     const turn = turns.shift();
-    if (!turn) return sse([{ content: 'Done.' }]);
-    if (typeof turn === 'string') return sse([{ content: turn }]);
+    if (!turn) return body.stream ? sse([{ content: 'Done.' }]) : new Response(JSON.stringify({ choices: [{ message: { content: 'Done.' } }] }), { status: 200 });
+    if (typeof turn === 'string') return body.stream ? sse([{ content: turn }]) : new Response(JSON.stringify({ choices: [{ message: { content: turn } }] }), { status: 200 });
     if (turn.deltas) return sse(turn.deltas);
+    if (!body.stream) return new Response(JSON.stringify({ choices: [{ message: { content: '', tool_calls: turn } }] }), { status: 200 });
     return sse(turn.map((tc, index) => ({ tool_calls: [{ index, id: tc.id, type: 'function', function: { name: tc.function.name, arguments: tc.function.arguments } }] })));
   };
   return requests;
@@ -626,4 +628,89 @@ test('cancellation during a build check propagates without returning edited file
     return { errors: [] };
   } }), { name: 'AbortError' });
   assert.match(files['src/App.tsx'], /Hello/);
+});
+
+test('firstBuild asks clarifying questions when enabled and skips them on later edits', async () => {
+  const starter = createCodebaseStarter('Workout Tracker');
+  const clarifyCall = call('ask_clarifying_questions', {
+    questions: [
+      { question: 'What kind of workouts?', options: ['Strength & cardio (recommended)', 'Running only'] },
+    ],
+  });
+  const requests = mockModel([[clarifyCall]]);
+  const chunks = [];
+  const result = await generateCodebaseEdit({
+    prompt: 'Build a workout tracker',
+    files: starter.files,
+    assets: {},
+    meta: starter.meta,
+    firstBuild: true,
+    askClarifyingQuestions: true,
+    onChunk: (chunk, kind) => chunks.push({ chunk, kind }),
+    buildCheck: async () => { throw new Error('buildCheck should not run during clarify'); },
+  });
+  assert.equal(result.editMode, 'clarify');
+  assert.equal(result.clarifyingQuestions?.length, 1);
+  assert.equal(result.clarifyingQuestions[0].question, 'What kind of workouts?');
+  assert.equal(result.files, starter.files);
+  assert.equal(chunks[0]?.kind, 'status');
+  assert.match(chunks[0]?.chunk, /Analyzing requirements/);
+  assert.ok(requests.some((r) => r.tools?.[0]?.function?.name === 'ask_clarifying_questions'));
+
+  // Follow-up edits (firstBuild: false) never ask clarifying questions even if the flag is true.
+  const { files, assets } = state0();
+  const editRequests = mockModel([[editCall('src/App.tsx', 'Hello', 'Hi')], 'Updated.']);
+  const edited = await generateCodebaseEdit({
+    prompt: 'Change Hello to Hi',
+    files,
+    assets,
+    firstBuild: false,
+    askClarifyingQuestions: true,
+    buildCheck: async () => ({ errors: [] }),
+  });
+  assert.equal(edited.editMode, 'surgical');
+  assert.ok(!editRequests.some((r) => r.tools?.[0]?.function?.name === 'ask_clarifying_questions'));
+});
+
+test('codebase build reports immediate status, live file paths, and streamed code chunks to the preview', async () => {
+  const starter = createCodebaseStarter('Workout Tracker');
+  const batchArgs = JSON.stringify({
+    changes: [
+      { action: 'create', path: 'src/components/Counter.jsx', content: 'export default function Counter() {\n  return <button>Count</button>;\n}\n' },
+      { action: 'edit', path: 'src/App.jsx', edits: [{ search: '<h1>My App</h1>', replace: '<h1>Workout Log</h1>' }] },
+    ],
+  });
+  // Stream the batch tool call across multiple chunks (name first, then arguments)
+  // to verify status, live_page, and edit_stream arrive while the model is still streaming.
+  const mid = Math.floor(batchArgs.length / 2);
+  mockModel([
+    {
+      deltas: [
+        { tool_calls: [{ index: 0, id: 'call_batch', type: 'function', function: { name: 'apply_file_changes', arguments: '' } }] },
+        { tool_calls: [{ index: 0, function: { arguments: batchArgs.slice(0, mid) } }] },
+        { tool_calls: [{ index: 0, function: { arguments: batchArgs.slice(mid) } }] },
+      ],
+    },
+    'Built your workout tracker.',
+  ]);
+  const chunks = [];
+  const result = await generateCodebaseEdit({
+    prompt: 'Build a workout tracker',
+    files: starter.files,
+    assets: {},
+    meta: starter.meta,
+    firstBuild: true,
+    askClarifyingQuestions: false,
+    studioNote: 'Using App Studio.',
+    onChunk: (chunk, kind) => chunks.push({ chunk, kind }),
+    buildCheck: async () => ({ errors: [] }),
+  });
+  assert.equal(result.editMode, 'full-generation');
+  assert.ok(result.reply.includes('Using App Studio.'));
+  const statuses = chunks.filter((c) => c.kind === 'status').map((c) => c.chunk);
+  assert.equal(statuses[0], 'Planning your app…', 'reports status immediately before any model turn');
+  assert.ok(statuses.includes('Writing your app…'), 'reports tool_start immediately when apply_file_changes begins');
+  const livePages = chunks.filter((c) => c.kind === 'live_page').map((c) => JSON.parse(c.chunk).page);
+  assert.deepEqual(livePages, ['src/components/Counter.jsx', 'src/App.jsx']);
+  assert.ok(chunks.some((c) => c.kind === 'edit_stream' && c.chunk.includes('Counter')), 'streams code chunks for live preview');
 });

@@ -97,6 +97,10 @@ assert.equal(sniffStreamedPage('apply_surgical_edits', '{"file":null,"edits":[]'
 assert.equal(sniffStreamedPage('apply_surgical_edits', '{"fi'), null);
 assert.equal(sniffStreamedPage('create_page', '{"name":"our-menu.html","html":"<!DOC'), 'our-menu.html');
 assert.equal(sniffStreamedPage('create_page', '{"name":"../x.html"'), null);
+assert.equal(sniffStreamedPage('create_file', '{"path":"src/components/Counter.jsx","content":"export'), 'src/components/Counter.jsx');
+assert.equal(sniffStreamedPage('apply_surgical_edits', '{"path":"src/App.jsx","edits":[{"search":"a'), 'src/App.jsx');
+assert.equal(sniffStreamedPage('apply_file_changes', '{"changes":[{"action":"create","path":"./src/lib/workouts.js","content":"x"},{"action":"edit","path":"src/App.jsx","edits":['), 'src/App.jsx');
+assert.equal(sniffStreamedPage('apply_file_changes', '{"changes":[{"action":"create","path":"../escape.js"'), null);
 console.log('testPages (live peek): ok');
 
 // Link suggestions for the click-to-edit bar.
