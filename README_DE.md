@@ -48,26 +48,28 @@ Für den vollen Funktionsumfang (Projekte als Ordner auf der Festplatte speicher
 ## Hauptfunktionen
 
 ### Erstellung & Bearbeitung
+- **Studios und Projektformate** — Smart Studio wählt anhand deiner Eingabe App, Website oder Game. Standardmäßig erstellt App Studio React- und Vite-Projekte, Website Studio kann jede Seite als eigene HTML-Datei anlegen, und Game Studio verwendet separate HTML-, CSS- und JavaScript-Dateien. Für eine einzelne HTML-Datei schaltest du vor dem ersten Build **Multi-file projects** unter **Settings → AI** aus. [Studio-Anleitung](docs/features/building-apps.mdx)
 - **Sofortige Live-Vorschau** — Verfolge das Rendering deines Projekts in einer isolierten Sandbox-Ansicht mit Umschalter für Desktop/Mobilgeräte und Zoom-Steuerung.
 - **Visuelles Bearbeiten per Klick** — Wähle Elemente direkt im Website Studio aus, um Texte zu bearbeiten, Bilder auszutauschen, Links zu aktualisieren oder über das Kontextmenü gezielte KI-Anpassungen auszulösen.
-- **Integrierter Code-Editor** — Inspiziere und bearbeite den Code direkt mit Syntax-Highlighting und lokaler Autovervollständigung. Manuelle Änderungen werden als neue Versionen gespeichert, und Syntaxfehler werden gemeldet, ohne deinen Code zu überschreiben.
-- **Projekt-Bildergalerie („My Images“)** — Lade eigene Assets hoch oder nutze kostenlose Stockfotos über Pixabay und referenziere sie anschließend in deinen Prompts (z. B. *„verwende team-photo im Hero-Bereich“*).
+- **Integrierter Code-Editor** — Unter **Files** kannst du den Quellcode von React- und Vite-Projekten ansehen und bearbeiten. Für HTML-Seiten und Spieldateien öffnest du **Code**. Manuelle Änderungen werden als neue Versionen gespeichert.
+- **Projekt-Bildergalerie („My Images“)** — Für HTML-Projekte kannst du eigene Bilder hochladen oder kostenlose Fotos von Pixabay verwenden und sie in deinen Prompts erwähnen.
 - **Lokale Spracheingabe** — Diktiere Prompts mithilfe eines integrierten Whisper-Modells, das vollständig lokal auf deinem Gerät läuft – es verlassen keinerlei Audiodaten deinen Rechner.
 - **Automatische Versionierung** — Jede KI-Generierung und manuelle Bearbeitung wird als Snapshot gespeichert, den du jederzeit rückgängig machen oder wiederherstellen kannst.
 
 ### KI & Integrationen
 - **Bring Your Own Key (BYOK)** — Verbinde einen API-Schlüssel von Anthropic, OpenAI, Gemini, xAI, DeepSeek oder OpenRouter mit konfigurierbaren Reasoning-Stufen der Modelle.
-- **Erweiterungen** — Integriere mühelos Web3Forms (Kontaktformulare), Umami/Plausible/Google Analytics (Analytics), tawk.to (Live-Chat), Square (Zahlungen), Pollinations (KI-Medien & Chat), Pixabay (Stockfotos) und Tailwind CSS.
-- **Integriertes SEO** — Beantworte unter **Settings → Tools** ein paar kurze Fragen, um beim Exportieren oder Veröffentlichen automatisch SEO-Metadaten, eine `sitemap.xml` und eine `robots.txt` zu generieren.
+- **Erweiterungen** — Ergänze unterstützte HTML-Projekte um Kontaktformulare, Analysen, Chats, Zahlungen und mehr. Bei KI-Änderungen an React- und Vite-Projekten kann Tavily für die Websuche eingesetzt werden. [Anleitung zu Erweiterungen](docs/features/connectors.mdx)
+- **Integriertes SEO** — Richte unter **Settings → Tools** Metadaten für HTML-Projekte ein. Geeignete Website-ZIP-Exporte und veröffentlichte Websites können `sitemap.xml` und `robots.txt` enthalten.
 
 ### Agent
 - **Ein Assistent mit eigenem Computer** — Wähle auf der Startseite **Agent**, um mit einem Assistenten zu chatten, der auf einem privaten Linux-Computer Code ausführt, Pakete installiert und mit Dateien arbeitet. Was er erstellt, lädst du im Dateien-Bereich herunter.
 - **Läuft mit deinem Pollen, private Cloud-Sandbox** — Melde dich bei Pollinations an, und der Agent (Antworten, Websuche und Computer) läuft mit deinem eigenen Pollen. Kein API-Schlüssel nötig. Der Computer wird gelöscht, wenn der Chat endet oder nach etwa 10 Minuten Inaktivität. [Mehr erfahren](https://docs.appblips.com/features/agent).
 
 ### Import, Export & Veröffentlichung
-- **Flexibler Export** — Lade jedes Projekt als eigenständige Einzeldatei-HTML herunter oder exportiere App-Studio-Projekte als vollständige React-+-Vite-Codebasis.
+- **Flexibler Export** — Einzeldatei-Projekte lädst du als HTML herunter, mehrseitige Websites und Spiele mit mehreren Dateien als ZIP und React- und Vite-Projekte als Quellcode-ZIP. [Export-Anleitung](docs/features/exporting.mdx)
 - **Projekt-Import** — Importiere eine vorhandene Einzeldatei-HTML-Seite, ein `.zip`-Archiv einer HTML/CSS/JS-Website oder ein React-+-Vite-Projekt.
-- **Web-Veröffentlichung mit einem Klick** — Stelle dein Projekt direkt auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen benutzerdefinierten Domain mit kostenlosem HTTPS bereit – optional mit Passwortschutz, benutzerdefinierten Favicons und PWA-Installationshinweisen.
+- **Web-Veröffentlichung mit einem Klick** — Veröffentliche HTML-Apps, Websites und Spiele direkt aus AppBlips auf einer kostenlosen `*.surge.sh`-Adresse oder deiner eigenen Domain. Für React- und Vite-Projekte exportierst du den Quellcode und erstellst mit `npm install` und `npm run build` die Dateien für deinen Webhost.
+- **Projektsicherungen** — Unter **Settings → Data** sichert **Export all projects** deine HTML-Projekte samt Versionsverlauf. **Download all projects as a .zip** speichert die aktuellen Dateien einschließlich des Quellcodes von React- und Vite-Projekten. [Dateneinstellungen](docs/reference/settings.mdx#data)
 - **Community Explore** — Durchstöbere von der Community erstellte Websites und Spiele direkt in der App und reiche deine eigenen Kreationen ein.
 
 ---

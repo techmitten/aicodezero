@@ -48,26 +48,28 @@ Għall-esperjenza sħiħa (proġetti salvati bħala folders fuq id-diska, u ħa�
 ## Karatteristiċi Ewlenin
 
 ### Ħolqien u Editjar
+- **Studios u formati tal-proġetti** — Smart studio jagħżel App, Website jew Game skont it-talba tiegħek. B’mod awtomatiku, App Studio joħloq proġetti React + Vite, Website Studio jista’ joħloq fajl HTML għal kull paġna, u Game Studio juża fajls separati għall-HTML, CSS u JavaScript. Biex toħloq fajl HTML wieħed, itfi **Multi-file projects** f’**Settings → AI** qabel l-ewwel build. [Gwida għall-istudios](docs/features/building-apps.mdx)
 - **Previżjoni Live Istantanja** — Ara l-proġett tiegħek jintwera f'veduta iżolata (sandbox) b'għażla bejn desktop u mowbajl u kontrolli taż-żum.
 - **Editjar Viżwali bi Klikk** — Agħżel elementi direttament f'Website Studio biex teditja t-test, tibdel l-istampi, taġġorna l-links, jew titlob aġġustamenti speċifiċi bl-IA mill-menu kuntestwali.
-- **Editur tal-Kodiċi Integrat** — Spezzjona u editja l-kodiċi direttament b'syntax highlighting u awtokompletar lokali. L-editjar manwali jiġi salvat bħala verżjonijiet ġodda, u l-iżbalji fis-sintassi jiġu rrappurtati mingħajr ma jinkiteb fuq xogħlok.
-- **Gallerija tal-Istampi tal-Proġett ("My Images")** — Tella' l-istampi tiegħek jew iġbed ritratti bla ħlas permezz ta' Pixabay, imbagħad irreferi għalihom fil-prompts tiegħek (eż., *"uża team-photo fis-sezzjoni hero"*).
+- **Editur tal-kodiċi integrat** — Iftaħ **Files** biex tara u teditja l-kodiċi sors ta’ React + Vite. Uża **Code** għall-paġni HTML u l-fajls tal-logħob. Il-bidliet manwali jiġu ssejvjati bħala verżjonijiet ġodda.
+- **Gallerija tal-immaġnijiet tal-proġett (My Images)** — Għal proġetti HTML tista’ ttella’ l-immaġnijiet tiegħek jew iżżid ritratti bla ħlas minn Pixabay u ssemmihom fit-talbiet tiegħek.
 - **Input bil-Vuċi Lokali** — Iddetta l-prompts tiegħek permezz ta' mudell Whisper integrat li jaħdem kompletament fuq it-tagħmir tiegħek—l-ebda awdjo qatt ma joħroġ mill-kompjuter tiegħek.
 - **Verżjonar Awtomatiku** — Kull ġenerazzjoni u kull editjar manwali jiġu salvati bħala snapshot li tista' tħassar (undo) jew tirrestawra f'kull ħin.
 
 ### IA u Integrazzjonijiet
 - **Ġib iċ-Ċavetta Tiegħek (BYOK)** — Qabbad ċavetta tal-API minn Anthropic, OpenAI, Gemini, xAI, DeepSeek, jew OpenRouter b'livelli konfigurabbli ta' raġunament tal-mudell.
-- **Estensjonijiet** — Integra faċilment Web3Forms (formoli ta' kuntatt), Umami/Plausible/Google Analytics (analitika), tawk.to (live chat), Square (pagamenti), Pollinations (midja u chat bl-IA), Pixabay (ritratti stock), u Tailwind CSS.
-- **SEO Integrat** — Wieġeb ftit mistoqsijiet qosra f'**Settings → Tools** biex tiġġenera awtomatikament metadata għas-SEO, `sitemap.xml`, u `robots.txt` meta tesporta jew tippubblika.
+- **Estensjonijiet** — Żid formoli ta’ kuntatt, analitika, chat, pagamenti u aktar fi proġetti HTML kompatibbli. Meta teditja proġett React + Vite, l-IA tista’ tuża Tavily biex tfittex fuq il-web. [Gwida għall-estensjonijiet](docs/features/connectors.mdx)
+- **SEO integrat** — Issettja l-metadata tal-proġetti HTML f’**Settings → Tools**. Siti bis-SEO kkonfigurat jistgħu jinkludu `sitemap.xml` u `robots.txt` fl-esportazzjoni ZIP u meta jiġu ppubblikati.
 
 ### Aġent
 - **Assistent bil-Kompjuter Tiegħu** — Agħżel **Agent** fil-paġna ewlenija biex titkellem ma' assistent li jħaddem kodiċi, jinstalla pakketti u jaħdem bil-fajls fuq kompjuter Linux privat. Niżżel dak li jagħmel mill-pannell tal-Fajls.
 - **Jaħdem bil-Pollen Tiegħek, Sandbox Privat fil-Cloud** — Idħol b'Pollinations u l-Agent (it-tweġibiet, it-tfittxijiet fuq il-web u l-kompjuter) jaħdem bil-Pollen tiegħek stess. M'għandekx bżonn ċavetta tal-API. Il-kompjuter jitħassar meta tispiċċa ċ-chat jew wara madwar 10 minuti bla użu. [Aktar informazzjoni](https://docs.appblips.com/features/agent).
 
 ### Importazzjoni, Esportazzjoni u Pubblikazzjoni
-- **Esportazzjoni Flessibbli** — Niżżel kwalunkwe proġett bħala fajl HTML awtonomu wieħed, jew esporta proġetti ta' App Studio bħala kodiċi sħiħ ta' React + Vite.
+- **Esportazzjoni flessibbli** — Niżżel proġett b’fajl wieħed bħala HTML, sit b’diversi paġni jew logħba b’diversi fajls bħala ZIP, jew proġett React + Vite bħala ZIP bil-kodiċi sors. [Gwida għall-esportazzjoni](docs/features/exporting.mdx)
 - **Importazzjoni ta' Proġetti** — Importa paġna HTML eżistenti ta' fajl wieħed, arkivju `.zip` ta' sit HTML/CSS/JS, jew proġett React + Vite.
-- **Pubblikazzjoni fuq il-Web bi Klikk Waħda** — Ippubblika direttament fuq indirizz bla ħlas `*.surge.sh` jew fuq id-dominju personalizzat tiegħek b'HTTPS bla ħlas, bi protezzjoni fakultattiva b'password, favicons personalizzati, u notifiki għall-installazzjoni bħala PWA.
+- **Pubblikazzjoni fuq il-web bi klikk waħda** — Ippubblika apps HTML, siti u logħob minn AppBlips fuq indirizz `*.surge.sh` bla ħlas jew fuq id-dominju tiegħek. Għal proġett React + Vite, esporta l-kodiċi sors u ħaddem `npm install` u `npm run build` biex tħejji l-fajls għall-hosting.
+- **Backups tal-proġetti** — F’**Settings → Data**, uża **Export all projects** biex tagħmel backup tal-proġetti HTML bl-istorja tagħhom. **Download all projects as a .zip** issejvja l-fajls attwali, inkluż il-kodiċi sors ta’ React + Vite. [Settings tad-dejta](docs/reference/settings.mdx#data)
 - **Esplora l-Komunità (Explore)** — Fittex siti web u logħob maħluqa mill-komunità direttament fl-app u ibgħat il-kreazzjonijiet tiegħek stess.
 
 ---
