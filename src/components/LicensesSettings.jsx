@@ -25,7 +25,7 @@ const FONTS = [
 // uses a few React Bits components (components/reactbits/), so it's credited
 // here by hand.
 const REACT_BITS = {
-  name: 'React Bits (Aurora, BorderGlow, Galaxy, ParticleText, StarBorder)',
+  name: 'React Bits (Aurora, BorderGlow, FoldText, Galaxy, StarBorder)',
   author: 'David Haz',
   license: 'MIT + Commons Clause',
   homepage: 'https://reactbits.dev/',

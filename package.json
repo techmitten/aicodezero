@@ -49,6 +49,7 @@
     "capacitor-secure-storage-plugin": "^0.14.2",
     "esbuild-wasm": "^0.28.2",
     "fflate": "^0.8.3",
+    "gsap": "^3.15.1",
     "lucide-react": "^0.577.0",
     "motion": "^12.43.0",
     "onnxruntime-node": "file:vendor/onnxruntime-node-stub",

@@ -1325,7 +1325,7 @@
 
 .welcome-hero {
   --pillar-accent: #34d399;
-  width: min(100%, 920px);
+  width: min(100%, 1120px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1337,11 +1337,11 @@
    waits a beat more so it isn't spent while the splash is still fading. */
 .welcome-logo {
   flex: none;
-  width: clamp(80px, 16vh, 136px);
-  width: clamp(80px, 18cqh, 136px);
+  width: clamp(88px, 21vh, 184px);
+  width: clamp(88px, 24cqh, 184px);
   height: auto;
-  margin-bottom: clamp(0.9rem, 2.6vh, 1.5rem);
-  margin-bottom: clamp(0.9rem, 3cqh, 1.5rem);
+  margin-bottom: clamp(1rem, 3.2vh, 1.9rem);
+  margin-bottom: clamp(1rem, 3.6cqh, 1.9rem);
   overflow: visible;
   filter: drop-shadow(0 10px 28px rgb(0 0 0 / 0.45)) drop-shadow(0 0 22px rgb(233 96 79 / 0.18));
   animation: welcome-logo-in 0.8s cubic-bezier(.22,1.3,.36,1) 0.4s both;
@@ -1383,26 +1383,26 @@
 }
 
 /* Two-line headline: a crisp text lead, and under it the studio-tinted noun
-   as React Bits ParticleText, which re-forms as it rotates. The noun is a
-   canvas box; its particles take the box's CSS colour and the glyphs are
-   sized from its font-size (fontSize="1em"). The box is taller than the type,
-   so scattered particles have room to fly in. */
+   as React Bits FoldText, whose letters fold open each time it rotates. It
+   takes the line's font-size (fontSize="1em") and the rotor's colour. */
 .welcome-headline {
   display: block;
   width: min(100%, 14em);
   margin-top: 0;
   color: var(--ob-ink);
-  font-size: clamp(1.85rem, min(4.6vw, 6.2vh), 3.4rem);
-  font-size: clamp(1.85rem, min(4.6vw, 7.6cqh), 3.4rem);
+  font-size: clamp(1.85rem, min(6.2vw, 8.4vh), 4.6rem);
+  font-size: clamp(1.85rem, min(6.2vw, 10.2cqh), 4.6rem);
   font-weight: 800;
   line-height: 1.1;
   outline: none;
   animation: welcome-rise 0.7s cubic-bezier(.22,1,.36,1) 0.07s both;
 }
-.welcome-headline .particle-text {
-  height: 1.5em;
-  min-height: 0;
-  margin-block: -0.2em -0.14em;
+.welcome-headline .fold-text {
+  display: block;
+  /* The headline's own line height and tracking, not FoldText's tighter ones. */
+  line-height: inherit;
+  letter-spacing: -0.045em;
+  white-space: normal;
 }
 .welcome-headline-lead {
   display: block;
@@ -1415,8 +1415,9 @@
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.55));
 }
-/* Lifted toward white so the particles read clearly on the night sky. */
-.welcome-headline-rotor {
+/* Lifted toward white so the noun reads clearly on the night sky. Two classes
+   so it beats FoldText's own `color: currentColor`. */
+.welcome-headline .welcome-headline-rotor {
   color: color-mix(in srgb, var(--pillar-accent) 72%, #ffffff);
   transition: color 0.45s ease;
 }
@@ -1451,17 +1452,30 @@
 /* The start key, under the lede. Phones use the footer's. A React Bits
    StarBorder, sized like the setup slides' primary key. */
 .welcome-hero .welcome-cta {
-  min-width: 200px;
-  height: 50px;
-  gap: 10px;
-  padding: 0 22px 0 26px;
-  font-size: 1rem;
+  min-width: 236px;
+  height: 60px;
+  gap: 12px;
+  padding: 0 26px 0 32px;
+  font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: -0.005em;
   transition: transform .18s ease;
-  margin-top: clamp(1.1rem, 3.4vh, 2rem);
-  margin-top: clamp(1.1rem, 4cqh, 2.2rem);
+  margin-top: clamp(1.2rem, 4vh, 2.4rem);
+  margin-top: clamp(1.2rem, 4.6cqh, 2.6rem);
   animation: welcome-rise 0.75s cubic-bezier(.22,1,.36,1) 0.26s both;
+}
+.welcome-hero .welcome-cta {
+  font-weight: 650;
+  text-shadow: 0 1px 1px rgb(90 20 12 / 0.35);
+  box-shadow: 0 10px 30px -8px rgb(229 99 77 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  transition: transform .18s ease, box-shadow .2s ease, filter .2s ease;
+}
+.welcome-hero .welcome-cta:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 38px -8px rgb(229 99 77 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.26);
+}
+:root:not(.dark) .welcome-hero .welcome-cta {
+  box-shadow: 0 10px 26px -10px rgb(229 99 77 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 .welcome-hero .welcome-cta:active { transform: scale(.98); }
 .welcome-hero .welcome-cta > svg:last-child { transition: transform .18s ease; }

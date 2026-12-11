@@ -18,7 +18,7 @@ import useTestCooldown from '../hooks/useTestCooldown';
 import { ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { PRIVACY_URL, TERMS_URL } from '../lib/legal';
 import Galaxy from './reactbits/Galaxy';
-import ParticleText from './reactbits/ParticleText';
+import FoldText from './reactbits/FoldText';
 import StarBorder from './reactbits/StarBorder';
 
 // One labelled field. `error` appears only after the user has tried to
@@ -339,9 +339,9 @@ function WelcomeFoot({ className }) {
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
-// and Galaxy sky: a particle headline (React Bits ParticleText) whose second
-// line re-forms as it cycles through what AppBlips builds, and a trust strip. The logo sits in the top bar, as on every other
-// slide.
+// and Galaxy sky: a headline whose second line (React Bits FoldText) folds
+// open as it cycles through what AppBlips builds, and a trust strip. The logo
+// sits in the top bar, as on every other slide.
 const WELCOME_PILLARS = [
   { id: 'app', noun: 'interactive apps.', accent: '#34d399' },
   { id: 'website', noun: 'custom websites.', accent: '#ec6452' },
@@ -388,43 +388,39 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
         <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
       </svg>
-      {/* "Let's build" is plain text; the noun under it is a particle line
-          (React Bits ParticleText) that re-forms each time it rotates. Its
-          text is also in a visually hidden span, so the heading reads "Let's
-          build interactive apps." While the launch splash covers the slide it
-          holds no text, so the gather plays once the slide can be seen. The
-          particles take the line's CSS colour and light up while they move. */}
+      {/* "Let's build" is plain text; the noun under it is React Bits
+          FoldText, which folds each letter open again every time it rotates.
+          Its text is also in a visually hidden span, so the heading reads
+          "Let's build interactive apps." While the launch splash covers the
+          slide it holds no text, so the unfold plays once the slide can be
+          seen. The letters take the line's CSS colour (the pillar accent). */}
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Let’s build</span>{' '}
-        <ParticleText
+        <FoldText
+          key={shown.id}
           className="welcome-headline-rotor"
           text={introHeld ? '' : shown.noun}
           fontSize="1em"
           fontWeight={800}
-          intro="rain"
+          foldStyle="paper"
+          splitBy="char"
+          hinge="top"
           trigger="mount"
-          shape="line"
-          particleSize={1.7}
-          density={4}
-          maxParticles={6000}
-          color={theme === 'light' ? 'currentColor' : '#ffffff'}
-          highlightColor="#4f8dff"
-          highlightMode="motion"
-          gatherDuration={1900}
-          stagger={760}
-          scatter={120}
-          clickBurst
-          burstStrength={1.3}
-          pointerRepel={34}
-          repelRadius={110}
-          idleDrift={0}
-          glow={false}
+          foldAngle={92}
+          duration={0.65}
+          stagger={0.045}
+          staggerFrom="start"
+          ease="power3.out"
+          hoverRefold
+          refoldRadius={140}
+          refoldAngle={45}
+          perspective={700}
+          creaseShading={0.55}
         />
       </h1>
 
       <p className="welcome-lede">
-        Describe your idea, refine it visually on a live canvas, or hand complex code and data tasks to a private Linux cloud computer.
-      </p>
+              </p>
 
       {/* Desktop and tablet: the start key sits under the lede. Phones keep
           it in the sticky footer (CSS). */}
@@ -434,6 +430,12 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         type="submit"
         className="welcome-cta"
         theme={theme === 'light' ? 'light' : 'dark'}
+        // Coral, close to the logo's dot, so it stands out against the night
+        // sky and the light theme alike. The star stays white so it shows on it.
+        backgroundColor="#e5634d"
+        textColor="#ffffff"
+        borderColor="rgba(255, 255, 255, 0.22)"
+        color="#ffffff"
         radius={999}
         duration={4}
         trailLength={0.3}
@@ -441,7 +443,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         hover="lap"
         clickPulse
       >
-        {startLabel} <ArrowRight size={18} aria-hidden="true" />
+        {startLabel} <ArrowRight size={20} aria-hidden="true" />
       </StarBorder>
 
       <WelcomeFoot className="is-inline" />
