@@ -312,7 +312,7 @@ function StoragePanel({ formRef, onSubmit }) {
     { icon: Download, title: 'Keep a backup', text: 'Use Settings → Data → Export all projects to save a backup file you can import later.' },
   ];
   return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+    <form ref={formRef} className="desktop-onboarding-setup onboarding-storage-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <ul className="onboarding-free-list">
         {points.map(({ icon: Icon, title, text }) => (
           <li key={title}>
@@ -625,7 +625,7 @@ function ProfileForm({ formRef, onSubmit, name, setName, avatar, setAvatar, fold
   };
 
   return (
-    <form ref={formRef} className="desktop-onboarding-setup" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+    <form ref={formRef} className="desktop-onboarding-setup onboarding-profile-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <SetupField title="Your name (optional)">
         <span className="onboarding-key-input">
           <UserRound size={19} />

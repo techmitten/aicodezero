@@ -301,12 +301,9 @@
 
 
 .onboarding-visual-wrap { min-width: 0; }
-/* The Terms step has much less in it than the other steps, so a full-width
-   column either stretches it or leaves it stranded. Here the copy and the card
-   get columns sized to their content, and the pair is centred as one group.
-   The consent line sits under a hairline, apart from the two documents. */
+/* Center and cap the columns on the shorter setup steps. */
 @media (min-width: 851px) {
-  .desktop-onboarding-card.is-setup .onboarding-stage:has(.onboarding-terms-panel) {
+  .desktop-onboarding-card.is-setup .onboarding-stage:has(.onboarding-terms-panel, .onboarding-profile-panel, .onboarding-storage-panel) {
     grid-template-columns: minmax(300px, 40rem) minmax(420px, 32rem);
     justify-content: center;
     gap: clamp(2.5rem, 5vw, 5rem);
