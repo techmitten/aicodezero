@@ -91,7 +91,7 @@ async function runCodebaseEdit({
   reasoningEffort = 'none',
   // Import preparation bounds reviewing before it requires an actual edit.
   // Ordinary editing and Ask mode keep their existing behavior.
-  maxReadOnlyTurns = 0,
+  maxReadOnlyTurns = 0, mcp = null,
 }) {
   const status = (text) => onChunk?.(text, 'status');
   const context = formatCodebaseContext(files, assets, meta);
@@ -99,7 +99,9 @@ async function runCodebaseEdit({
   // the globe is on), in edits and Ask answers.
   const webSearch = startWebSearch({ signal });
   const basePrompt = isAsk ? (routedFromBuild ? CODEBASE_ROUTED_ASK_PROMPT : CODEBASE_ASK_PROMPT) : CODEBASE_SYSTEM_PROMPT;
-  const systemPrompt = [basePrompt, !isAsk && firstBuild && CODEBASE_FIRST_BUILD_PROMPT, webSearch?.guidance].filter(Boolean).join('\n\n') + (isAsk ? REACTION_NOTE : '');
+  await mcp?.discover();
+  const systemPrompt = [basePrompt, !isAsk && firstBuild && CODEBASE_FIRST_BUILD_PROMPT, webSearch?.guidance,
+    mcp?.guidance()].filter(Boolean).join('\n\n') + (isAsk ? REACTION_NOTE : '');
   const messages = [
     { role: 'system', content: systemPrompt },
     ...chatHistory,
@@ -111,7 +113,7 @@ async function runCodebaseEdit({
     for (let turn = 1; turn <= MAX_CODEBASE_ASK_TURNS; turn++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const last = turn === MAX_CODEBASE_ASK_TURNS;
-      const askTools = [...CODEBASE_READ_TOOLS, ...(webSearch ? webSearch.tools() : [])];
+      const askTools = [...CODEBASE_READ_TOOLS, ...(webSearch ? webSearch.tools() : []), ...(mcp?.tools() || [])];
       let streamed = '';
       const message = await requestModelText({
         messages,
@@ -129,7 +131,13 @@ async function runCodebaseEdit({
       if (!message.tool_calls?.length) {
         return { ...state, editMode: 'ask', editSummary: prompt, reply: (streamed || message.content || '').trim() };
       }
+      if (streamed) onChunk?.('', 'clear_reply');
       for (const toolCall of message.tool_calls) {
+        if (!last && mcp?.isCall(toolCall)) {
+          const result = await mcp.execute(toolCall);
+          messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
+          continue;
+        }
         status(describeCodebaseToolCall(toolCall));
         const allowed = CODEBASE_READ_TOOLS.some((t) => t.function.name === toolCall.function?.name);
         const { result } = webSearch?.isCall(toolCall)
@@ -205,7 +213,7 @@ async function runCodebaseEdit({
     if (turn === 1) status('Looking through your site\'s files…');
     const requireEdit = maxReadOnlyTurns > 0 && readOnlyTurns >= maxReadOnlyTurns
       && (!changed || buildErrors.length > 0) && !pendingFailures.size;
-    const extraTools = webSearch ? webSearch.tools() : [];
+    const extraTools = [...(webSearch ? webSearch.tools() : []), ...(mcp?.tools() || [])];
     const availableTools = requireEdit ? CODEBASE_TOOLS.filter((tool) => MUTATION_TOOLS.has(tool.function.name))
       : [...CODEBASE_TOOLS, ...extraTools];
     if (requireEdit) {
@@ -264,6 +272,11 @@ async function runCodebaseEdit({
 
     let changedThisTurn = false;
     for (const toolCall of message.tool_calls) {
+      if (!requireEdit && mcp?.isCall(toolCall)) {
+        const result = await mcp.execute(toolCall);
+        messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
+        continue;
+      }
       status(describeCodebaseToolCall(toolCall));
       const allowed = availableTools.some((tool) => tool.function.name === toolCall.function?.name);
       const outcome = webSearch?.isCall(toolCall) && !requireEdit

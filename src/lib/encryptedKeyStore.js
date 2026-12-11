@@ -41,20 +41,20 @@ function openDb(indexedDB) {
 }
 
 // The one AES-GCM key, made on first use. -> CryptoKey | null
-async function loadCryptoKey({ indexedDB, subtle }) {
+async function loadCryptoKey({ indexedDB, subtle }, keyId = CRYPTO_KEY_ID) {
   if (!indexedDB || !subtle) return null;
   try {
     const db = await openDb(indexedDB);
     try {
-      const existing = await idbRequest(db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(CRYPTO_KEY_ID));
+      const existing = await idbRequest(db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(keyId));
       if (existing) return existing;
       const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
       // add() fails if another tab saved one first; use whichever won.
       try {
-        await idbRequest(db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).add(key, CRYPTO_KEY_ID));
+        await idbRequest(db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).add(key, keyId));
         return key;
       } catch {
-        return (await idbRequest(db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(CRYPTO_KEY_ID))) || null;
+        return (await idbRequest(db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(keyId))) || null;
       }
     } finally {
       db.close();
@@ -62,6 +62,35 @@ async function loadCryptoKey({ indexedDB, subtle }) {
   } catch {
     return null;
   }
+}
+
+export function createValueCipher(loadKey) {
+  return {
+    async seal(value) {
+      const key = await loadKey();
+      if (!key) return null;
+      const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+      const data = await globalThis.crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(value)),
+      );
+      return { iv: toBase64(iv), data: toBase64(new Uint8Array(data)) };
+    },
+    async unseal(value) {
+      const key = await loadKey();
+      if (!key) return null;
+      const data = await globalThis.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(value.iv) }, key, fromBase64(value.data),
+      );
+      return JSON.parse(new TextDecoder().decode(data));
+    },
+  };
+}
+
+export function createBrowserCipher(keyId) {
+  let key;
+  return createValueCipher(() => (key ??= loadCryptoKey({
+    indexedDB: globalThis.indexedDB, subtle: globalThis.crypto?.subtle,
+  }, keyId)));
 }
 
 // `env` is injectable for tests: { storage, indexedDB, subtle }.

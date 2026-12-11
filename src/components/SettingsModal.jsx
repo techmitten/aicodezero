@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info } from 'lucide-react';
+import { Sun, Moon, Monitor, X, Palette, LayoutGrid, Sparkles, Trash2, ShieldAlert, TriangleAlert, HardDrive, Plug, Wrench, Lightbulb, RotateCcw, Info, Server } from 'lucide-react';
 import Modal from './Modal';
 import ConfirmModal from './ConfirmModal';
 import ConnectorsSettings from './ConnectorsSettings';
 import SkillsSettings from './SkillsSettings';
+import McpSettings from './McpSettings';
 import DataSettings from './DataSettings';
 import AboutSettings from './AboutSettings';
 import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
@@ -78,6 +79,7 @@ const TABS = [
   { id: 'workspace', label: 'Workspace', Icon: LayoutGrid },
   { id: 'ai', label: 'AI', Icon: Sparkles },
   { id: 'connectors', label: 'Extensions', Icon: Plug },
+  { id: 'mcp', label: 'MCP', Icon: Server },
   { id: 'tools', label: 'Tools', Icon: Wrench },
   { id: 'skills', label: 'Skills', Icon: Lightbulb },
   { id: 'data', label: 'Data', Icon: HardDrive },
@@ -439,6 +441,8 @@ export default function SettingsModal({
           )}
 
           {tab === 'connectors' && <ConnectorsSettings key="services" seoProject={seoProject} galleryProject={galleryProject} {...connectorPagesFor('services')} />}
+
+          {tab === 'mcp' && <McpSettings />}
 
           {tab === 'skills' && <SkillsSettings enabled={askClarifyingQuestions} onEnabledChange={onAskClarifyingQuestionsChange} />}
 

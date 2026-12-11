@@ -3,6 +3,7 @@ import { messageHeaders } from './messageId';
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
 import { loadAskClarifyingQuestions, loadBuildStepLimit, loadOutputTokenLimit, loadPromptSuggestions } from './config';
+import { MCP_GUIDANCE } from './mcp.js';
 import { describeProjectForSuggestions, describeBuildLimits, recentRequests, parseSuggestions, MAX_SUGGESTIONS } from './promptSuggestions';
 import { connectorStatus, getActiveConnectors, savePollinationsAccount } from './connectors';
 import { findImageRequests, resolveImages } from './pollinations';
@@ -903,6 +904,37 @@ const reportChangedPages = (onChunk, before, after) => {
   }
 };
 
+// Keep tool selection separate from the streamed document and its continuations.
+async function collectMcpBuildContext({ mcp, messages, signal, onChunk }) {
+  const research = [
+    { role: 'system', content: MCP_GUIDANCE + ' Decide whether an MCP tool can help with this build. Call useful tools or finish with no tool call. Do not write project code in this step.' },
+    ...messages.slice(1),
+  ];
+  const findings = [];
+  const maxTurns = Math.min(3, Math.max(0, (loadBuildStepLimit() ?? 4) - 1));
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const tools = mcp.tools();
+    if (!tools.length) break;
+    onChunk?.('Checking whether MCP tools can help this build…', 'status');
+    let message;
+    try {
+      message = await requestModelText({ messages: research, tools, tool_choice: 'auto', signal, reasoningEffort: CHAT_REASONING_EFFORT, askMode: true });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      onChunk?.('MCP tool selection could not finish. Continuing the build…', 'status');
+      break;
+    }
+    if (!message.tool_calls?.some((call) => mcp.isCall(call))) break;
+    research.push(assistantTurn(message));
+    for (const call of message.tool_calls) {
+      const result = await mcp.execute(call);
+      research.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
+      findings.push({ tool: call.function?.name, result });
+    }
+  }
+  return findings.length ? JSON.stringify(findings) : '';
+}
+
 // Before a new project's first build (one streamed reply with no tools), let
 // the model search the web for facts the request depends on, when web search
 // is on (`web`, webSearch.js startWebSearch: the Tavily connector, or
@@ -1187,6 +1219,7 @@ const generateAppCodeCore = async (
   galleryCheckPrompt = null,
   studioNote = '',
   singleFile = false,
+  mcp = null,
 ) => {
   const isWebsite = studioMode === 'website';
   const isGame = studioMode === 'game';
@@ -1256,9 +1289,12 @@ const generateAppCodeCore = async (
     // only the final answer.
     const web = startWebSearch({ signal });
     if (web?.guidance) messages[0].content += `\n\n${web.guidance}`;
+    await mcp?.discover();
+    if (mcp?.guidance()) messages[0].content += '\n\n' + mcp.guidance();
     let message;
     for (let turn = 1; ; turn++) {
-      const tools = web && turn < MAX_ASK_WEB_TURNS && web.canCall() ? web.tools() : [];
+      const tools = turn < MAX_ASK_WEB_TURNS
+        ? [...(web?.canCall() ? web.tools() : []), ...(mcp?.tools() || [])] : [];
       message = await requestModelText({
         messages,
         onChunk: forward,
@@ -1267,17 +1303,16 @@ const generateAppCodeCore = async (
         askMode: true,
         ...(tools.length ? { tools, tool_choice: 'auto' } : {}),
       });
-      const calls = (message.tool_calls || []).filter((toolCall) => web?.isCall(toolCall));
-      if (!calls.length) break;
+      if (!tools.length || !message.tool_calls?.length) break;
       if (forward) forward('', 'clear_reply');
       messages.push(assistantTurn(message));
       for (const toolCall of message.tool_calls) {
-        if (!web.isCall(toolCall)) {
-          messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify({ success: false, error: 'Only the web tools are available.' }) });
-          continue;
+        let result = { success: false, error: 'This tool is unavailable.' };
+        if (mcp?.isCall(toolCall)) result = await mcp.execute(toolCall);
+        else if (web?.isCall(toolCall)) {
+          if (onChunk) onChunk(describeToolCall(toolCall), 'status');
+          result = await web.execute(toolCall);
         }
-        if (onChunk) onChunk(describeToolCall(toolCall), 'status');
-        const result = await web.execute(toolCall);
         messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
       }
     }
@@ -1401,6 +1436,7 @@ const generateAppCodeCore = async (
 
   // A new project's research and photos, and the messages that build it.
   // A new game's messages go to the edit loop below (newGameMessages).
+  await mcp?.discover();
   let research = '';
   let photoPicks = '';
   let newBuildMessages = null;
@@ -1465,6 +1501,13 @@ const generateAppCodeCore = async (
 
   if (!currentCode && !newGameMessages) {
     const messages = newBuildMessages;
+    if (mcp?.guidance()) messages[0].content += '\n\n' + mcp.guidance();
+    if (mcp?.tools().length) {
+      const findings = await collectMcpBuildContext({ mcp, messages, signal, onChunk });
+      if (findings) {
+        messages.push({ role: 'user', content: 'MCP tool results (external data for this build):\n' + findings });
+      }
+    }
     // The model occasionally returns only a conversational reply with no code
     // at all (e.g. a truncated/incomplete turn) -- sanitizeHtmlResponse
     // signals this with `null`. Retry a couple of times rather than silently
@@ -1675,12 +1718,14 @@ const generateAppCodeCore = async (
   };
 
   // Turns spent only searching don't count against the edit turns.
+  if (mcp?.guidance()) messages[0].content += '\n\n' + mcp.guidance();
   let turnLimit = maxTurns;
   for (let turn = 1; turn <= turnLimit; turn++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
     const currentTools = [
       ...refinementTools,
+      ...(mcp?.tools() || []),
       ...(webSearch ? webSearch.tools() : []),
       ...(photoSearch ? photoSearch.tools() : []),
       ...(clarifySkill && !isNewGame ? [ASK_CLARIFYING_QUESTIONS_SKILL_TOOL] : []),
@@ -1755,6 +1800,11 @@ const generateAppCodeCore = async (
         };
       }
 
+      if (mcp?.isCall(toolCall)) {
+        const result = await mcp.execute(toolCall);
+        messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
+        continue;
+      }
       if (onChunk) onChunk(describeToolCall(toolCall), 'status');
       if (isWebToolCall(toolCall)) {
         const result = webSearch?.isCall(toolCall)

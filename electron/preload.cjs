@@ -28,6 +28,9 @@ if (window.location.protocol === 'appblips:') {
       get: call('desktop:blobs:get'),
       missing: call('desktop:blobs:missing'),
     },
+    mcp: {
+      run: call('desktop:mcp:run'),
+    },
     provider: {
       get: call('desktop:provider:get'),
       set: call('desktop:provider:set'),

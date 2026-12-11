@@ -1,0 +1,10 @@
+{
+  "client_id": "https://web.appblips.com/mcp-client-android.json",
+  "client_name": "AppBlips",
+  "client_uri": "https://appblips.com",
+  "redirect_uris": ["https://web.appblips.com/mcp-oauth-android.html"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "application_type": "native"
+}

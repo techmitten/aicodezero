@@ -16,6 +16,7 @@ const HeroLanding = lazy(() => import('./components/HeroLanding'));
 const AgentWorkspace = lazy(() => import('./components/AgentWorkspace'));
 import { isProjectNameTaken } from './lib/projectsStorage';
 import ConfirmModal from './components/ConfirmModal';
+import { createMcpToolRun, runMcp } from './lib/mcp';
 
 import DesktopStorageNotice from './components/DesktopStorageNotice';
 import SplashScreen from './components/SplashScreen';
@@ -2273,6 +2274,11 @@ export default function App({ coldStart = false }) {
     const controller = new AbortController();
     const { signal } = controller;
     abortControllerRef.current = controller;
+    const mcp = isAutoFix ? null : createMcpToolRun({
+      signal,
+      onStatus: setGenerationStatus,
+      onStop: () => handleCancelGeneration(),
+    });
 
     setPrompt(''); // Clear input so user can easily type their next refinement
     setPendingPrompt(isAutoFix ? AUTO_FIX_PROMPT : currentPrompt);
@@ -2558,8 +2564,9 @@ export default function App({ coldStart = false }) {
             }),
             maxReadOnlyTurns: isAutoFix && codebaseMeta?.environmentResolution === 'ai' ? 3 : 0,
             reasoningEffort: effectiveReasoningEffort,
+            mcp,
           })
-        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote, activeSingleFile);
+        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote, activeSingleFile, mcp);
       const imageNote = imageNotePromise ? await imageNotePromise : '';
       if (signal.aborted || runId !== generationRunRef.current) return;
 
@@ -2681,6 +2688,7 @@ export default function App({ coldStart = false }) {
       // and re-submit themselves; stale job records would be confusing.
       clearPendingJob();
     } finally {
+      mcp?.dispose();
       finishUsage();
       // A turn that left no version (failed or cancelled) still used tokens.
       if (!usageSavedWithVersion && usageEpoch === chatUsageEpochRef.current) saveChatUsage(currentProjectId, chatUsageRef.current);
@@ -3456,6 +3464,13 @@ export default function App({ coldStart = false }) {
     // And the Tavily connector's key.
     const tavily = await forgetTavilyKey();
     if (tavily.error) logError('Could not remove the Tavily key during reset', tavily.error);
+    try {
+      const mcp = await runMcp('clear');
+      if (mcp.error) logError('Could not clear the MCP servers during reset', mcp.error);
+    } catch (err) {
+      logError('Could not clear the MCP servers during reset', err);
+    }
+
     // Clear preferences before clearing/deleting the project store so any
     // queued prefs write is flushed and wiped before the reload.
     try { safeStorage('local')?.clear(); } catch { /* storage unavailable */ }

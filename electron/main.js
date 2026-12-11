@@ -28,6 +28,7 @@ import { handlePixabayApi } from './server/pixabayApi.js';
 import { handleTavilyApi } from './server/tavilyApi.js';
 import { handleImageGenApi } from './server/imageGenApi.js';
 import { createImageKeyStore } from './imageKeyStore.js';
+import { createDesktopMcp } from './mcp/desktop.js';
 import { handleWebToolsApi } from './server/webToolsApi.js';
 import { createAppUnsplashApi } from './server/unsplashApi.js';
 import { createAppModerationApi } from './server/moderationApi.js';
@@ -86,6 +87,7 @@ let pollinationsStore;
 let pixabayStore;
 let tavilyStore;
 let imageKeyStore;
+let mcpService;
 let updater;
 // Set once queued project writes are on disk, so the next quit goes ahead.
 let flushed = false;
@@ -326,6 +328,8 @@ function registerIpc() {
   handle('desktop:blobs:put', (id, entries) => projectStore.putBlobs(id, entries));
   handle('desktop:blobs:get', (id, hashes) => projectStore.getBlobs(id, hashes));
   handle('desktop:blobs:missing', (id, hashes) => projectStore.missingBlobs(id, hashes));
+
+  handle('desktop:mcp:run', (action, data) => mcpService.run(action, data));
 
   handle('desktop:provider:get', () => providerStore.describe());
   handle('desktop:provider:set', (patch) => providerStore.set(patch));
@@ -657,6 +661,12 @@ app.whenReady().then(() => {
     crypto: safeStorage,
     label: 'Tavily',
   });
+  mcpService = createDesktopMcp({
+    file: join(app.getPath('userData'), 'mcp-servers.json'),
+    crypto: safeStorage,
+    openExternal: (url) => shell.openExternal(url),
+    version: app.getVersion(),
+  });
   imageKeyStore = createImageKeyStore({
     file: join(app.getPath('userData'), 'image-keys.json'),
     crypto: safeStorage,
@@ -671,7 +681,7 @@ app.whenReady().then(() => {
     app,
     send: (state) => mainWindow?.webContents.send('desktop:update', state),
     beforeInstall: async () => {
-      await projectStore.flush();
+      await Promise.all([projectStore.flush(), mcpService.closeAll()]);
       flushed = true;
       // The updated app is started while this one is still quitting; holding
       // the lock would make it see a "second instance" and exit at once.
@@ -704,7 +714,7 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', (event) => {
   if (flushed || !projectStore) return;
   event.preventDefault();
-  projectStore.flush().finally(() => {
+  Promise.allSettled([projectStore.flush(), mcpService?.closeAll()]).finally(() => {
     flushed = true;
     app.quit();
   });

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import ExternalLinkGuard from './components/ExternalLinkGuard.jsx'
+import McpApproval from './components/McpApproval.jsx'
 import AiImageReportHost from './components/AiImageReportModal.jsx'
 import { initProjectStore, isDesktop, reportStorageError } from './lib/desktop'
 import { installBrowserKeyStorage } from './lib/browserKeys'
@@ -55,6 +56,7 @@ function startApp() {
       <StrictMode>
         <App coldStart={coldStart} />
         <ExternalLinkGuard />
+        <McpApproval />
         <AiImageReportHost />
       </StrictMode>,
     )
