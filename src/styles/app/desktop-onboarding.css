@@ -301,9 +301,9 @@
 
 
 .onboarding-visual-wrap { min-width: 0; }
-/* Center and cap the columns on the shorter setup steps. */
+/* Keep the form column from stretching on wide screens. */
 @media (min-width: 851px) {
-  .desktop-onboarding-card.is-setup .onboarding-stage:has(.onboarding-terms-panel, .onboarding-profile-panel, .onboarding-storage-panel) {
+  .desktop-onboarding-card.is-setup .onboarding-stage:has(.onboarding-terms-panel, .onboarding-profile-panel, .onboarding-storage-panel, .onboarding-ai-panel) {
     grid-template-columns: minmax(300px, 40rem) minmax(420px, 32rem);
     justify-content: center;
     gap: clamp(2.5rem, 5vw, 5rem);
