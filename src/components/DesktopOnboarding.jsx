@@ -3,7 +3,7 @@ import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
-  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sparkles, Sun, UserRound, X,
+  FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sun, UserRound, X,
 } from 'lucide-react';
 import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
@@ -349,35 +349,26 @@ function StoragePanel({ formRef, onSubmit }) {
   );
 }
 
-// The welcome slide's trust points and learn-more link. On wide windows they
-// sit in the top bar; narrower ones, where the bar has no room, show them
-// under the start key instead (CSS shows one copy or the other, and the
-// hidden one is display: none, so screen readers hear it once).
-function WelcomeFoot({ className }) {
+// External site link: sits on the right side of the welcome topbar, balancing
+// the brand mark on the left.
+function WelcomeSiteLink({ className = '' }) {
   return (
-    <div className={`welcome-foot ${className}`}>
-      <ul className="welcome-trust" aria-label="Privacy and ownership highlights">
-        <li><KeyRound size={13} aria-hidden="true" /> Bring your own API key</li>
-        <li><ShieldCheck size={13} aria-hidden="true" /> Keys stay on your device</li>
-        <li><Sparkles size={13} aria-hidden="true" /> Export &amp; own your code</li>
-      </ul>
-      <a className="welcome-more-link" href="https://appblips.com" target="_blank" rel="noopener noreferrer">
-        appblips.com <ArrowUpRight size={13} aria-hidden="true" />
-      </a>
-    </div>
+    <a className={`welcome-more-link ${className}`.trim()} href="https://appblips.com" target="_blank" rel="noopener noreferrer">
+      appblips.com <ArrowUpRight size={13} aria-hidden="true" />
+    </a>
   );
 }
 
 // First slide: the front door. Unlike the setup slides that follow (copy
 // panel beside a form), it is one centred composition over the curved horizon
 // and Galaxy sky: a headline whose second line (React Bits FoldText) folds
-// open as it cycles through what AppBlips builds, and a trust strip. The logo
-// sits in the top bar, as on every other slide.
+// open as it cycles through what AppBlips builds, a concise value proposition,
+// studio tabs whose bar fills while each noun holds, and the start key.
 const WELCOME_PILLARS = [
-  { id: 'app', noun: 'interactive apps.', accent: '#34d399' },
-  { id: 'website', noun: 'custom websites.', accent: '#ec6452' },
-  { id: 'game', noun: 'browser games.', accent: '#a78bfa' },
-  { id: 'agent', noun: 'cloud workflows.', accent: '#38bdf8' },
+  { id: 'app', label: 'Apps', noun: 'interactive apps.', accent: '#34d399' },
+  { id: 'website', label: 'Websites', noun: 'custom websites.', accent: '#ec6452' },
+  { id: 'game', label: 'Games', noun: 'browser games.', accent: '#a78bfa' },
+  { id: 'agent', label: 'Workflows', noun: 'cloud workflows.', accent: '#38bdf8' },
 ];
 
 // Long enough for a noun to gather (about 2 s) and then rest, readable.
@@ -391,17 +382,20 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 // logo's entrance waits (paused in CSS) so it plays where it can be seen.
 function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel, theme, compact }) {
   const [reducedMotion] = useState(prefersReducedMotion);
+  const logoGradId = useId().replace(/:/g, '');
   const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
 
   // The headline (and the horizon's colour, via onSelectPillar) steps to the
-  // next pillar on a timer.
+  // next pillar on a timer. It waits for the launch splash to clear, so the
+  // tabs' progress bar (which runs for the same hold) starts in step with it.
+  const holdMs = reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS;
   useEffect(() => {
-    if (compact) return undefined;
+    if (introHeld) return undefined;
     const timer = setTimeout(() => {
       onSelectPillar((activePillar + 1) % WELCOME_PILLARS.length);
-    }, reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS);
+    }, holdMs);
     return () => clearTimeout(timer);
-  }, [activePillar, compact, onSelectPillar, reducedMotion]);
+  }, [activePillar, introHeld, onSelectPillar, holdMs]);
 
   return (
     <form
@@ -415,11 +409,20 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
       {/* The app icon, drawn inline so its parts can animate in: the tile
           lands, the wave draws itself, then the dot pops. Decorative: the
           top bar's wordmark already names the app. */}
-      <svg className="welcome-logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-        <path className="welcome-logo-tile" d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z" />
-        <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
-        <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
-      </svg>
+      <div className="welcome-logo-wrap" aria-hidden="true">
+        <svg className="welcome-logo" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id={`tile-${logoGradId}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#1b1c22" />
+              <stop offset="55%" stopColor="#0f1014" />
+              <stop offset="100%" stopColor="#08080a" />
+            </linearGradient>
+          </defs>
+          <path className="welcome-logo-tile" fill={`url(#tile-${logoGradId})`} d="M118 0H394C477.4 0 512 34.6 512 118V394C512 477.4 477.4 512 394 512H118C34.6 512 0 477.4 0 394V118C0 34.6 34.6 0 118 0Z" />
+          <path className="welcome-logo-wave" pathLength="1" d="M106 296C146 166 206 166 246 252S348 346 382 214" />
+          <circle className="welcome-logo-dot" cx="388" cy="196" r="46" />
+        </svg>
+      </div>
       {/* "Let's build" is plain text; the noun under it is React Bits
           FoldText, which folds each letter open again every time it rotates.
           Its text is also in a visually hidden span, so the heading reads
@@ -428,7 +431,10 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
           seen. The letters take the line's CSS colour (the pillar accent). */}
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Let’s build</span>{' '}
-        {compact ? <span className="welcome-headline-rotor">{WELCOME_PILLARS[0].noun}</span> : <FoldText
+        {/* Phones and tablets swap the noun with a plain fade: the folding
+            letters are a desktop flourish, and a hover refold means nothing
+            to a finger. */}
+        {compact ? <span key={shown.id} className="welcome-headline-rotor is-plain">{introHeld ? '' : shown.noun}</span> : <FoldText
           key={shown.id}
           className="welcome-headline-rotor"
           text={introHeld ? '' : shown.noun}
@@ -452,31 +458,45 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
       </h1>
 
       <p className="welcome-lede">
-              </p>
+        Turn prompts into working software with a live preview, powered by your own AI key.
+      </p>
 
-      {/* A star runs round its border (React Bits StarBorder); a pill like the
-          setup slides' keys. The compact layout uses the footer action. */}
-      {!compact && <StarBorder
+      <div className="welcome-pillars" role="group" aria-label="What you can build" style={{ '--pillar-hold': `${holdMs}ms` }}>
+        {WELCOME_PILLARS.map((pillar, index) => (
+          <button
+            key={pillar.id}
+            type="button"
+            className={`welcome-pillar-pill${index === activePillar ? ' is-active' : ''}`}
+            style={{ '--pill-color': pillar.accent }}
+            aria-pressed={index === activePillar}
+            onClick={() => onSelectPillar(index)}
+          >
+            {pillar.label}
+          </button>
+        ))}
+      </div>
+
+      {/* The last thing in the stack: a star runs round its border (React Bits
+          StarBorder). Phones and tablets have it here too, not in the footer. */}
+      <StarBorder
         type="submit"
         className="welcome-cta"
         theme={theme === 'light' ? 'light' : 'dark'}
-        // Coral, close to the logo's dot, so it stands out against the night
-        // sky and the light theme alike. The star stays white so it shows on it.
-        backgroundColor="#e5634d"
+        // A muted coral from the logo's dot: it leads without shouting, and
+        // white text on it passes WCAG AA (4.6:1). The star stays white.
+        backgroundColor="#b85a4a"
         textColor="#ffffff"
-        borderColor="rgba(255, 255, 255, 0.22)"
+        borderColor="rgba(255, 255, 255, 0.24)"
         color="#ffffff"
         radius={999}
-        duration={4}
-        trailLength={0.3}
-        glow={0.6}
+        duration={4.2}
+        trailLength={0.28}
+        glow={0.55}
         hover="lap"
         clickPulse
       >
-        {startLabel} <ArrowRight size={20} aria-hidden="true" />
-      </StarBorder>}
-
-      <WelcomeFoot className="is-inline" />
+        {startLabel} <ArrowRight size={18} aria-hidden="true" />
+      </StarBorder>
     </form>
   );
 }
@@ -1001,10 +1021,16 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       : step
   ];
 
+  const activeWelcomeAccent = (WELCOME_PILLARS[welcomePillar] || WELCOME_PILLARS[0]).accent;
+
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
-      <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}>
+      <main
+        data-step={step}
+        style={isWelcome ? { '--intro-dawn': activeWelcomeAccent } : undefined}
+        className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}
+      >
         {isWelcome && skyReady && !compact && (
           <div className="onboarding-sky" aria-hidden="true">
             <Galaxy
@@ -1058,16 +1084,17 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         )}
         <header className="onboarding-topbar">
           <div className="onboarding-brand">
-            <img src="/favicon.svg" alt="" width={512} height={512} className="onboarding-brand-mark" />
             <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
             <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>
-          {isWelcome && <WelcomeFoot className="is-header" />}
-          {onExit && (
+          {(isWelcome || onExit) && (
             <div className="onboarding-topbar-actions">
-              <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
-                Exit setup <X size={15} />
-              </button>
+              {isWelcome && <WelcomeSiteLink className="is-header-link" />}
+              {onExit && (
+                <button type="button" className="onboarding-exit" onClick={onExit} disabled={status?.kind === 'busy'}>
+                  Exit setup <X size={15} />
+                </button>
+              )}
             </div>
           )}
         </header>

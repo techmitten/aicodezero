@@ -2,7 +2,15 @@
 // Tests BuildBlueprint stage progression so pre-build checks don't jump to "Checking for errors".
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBlueprintStage } from '../src/lib/buildMessages.js';
+import {
+  AUTO_FIX_FAILURE,
+  AUTO_FIX_PROMPT,
+  AUTO_FIX_REPLY,
+  automaticRepairStatus,
+  buildBlueprintStage,
+  displayBuildPrompt,
+  displayBuildReply,
+} from '../src/lib/buildMessages.js';
 
 test('buildBlueprintStage keeps pre-build checks before "Checking for errors"', () => {
   // Pre-build moderation / policy check must stay on "Understanding your idea" (0)
@@ -26,4 +34,21 @@ test('buildBlueprintStage keeps pre-build checks before "Checking for errors"', 
 
   // Summary advances to "Finishing up" (4)
   assert.equal(buildBlueprintStage({ isThinking: false, status: 'Writing a summary of the changes…', hasCode: true, canSeeCode: true }), 4);
+});
+
+test('auto-fix messages clearly state that an error was found and is being fixed', () => {
+  assert.match(AUTO_FIX_PROMPT, /error.*found/i);
+  assert.match(AUTO_FIX_PROMPT, /fix/i);
+  assert.match(AUTO_FIX_REPLY, /error.*found/i);
+  assert.match(AUTO_FIX_REPLY, /fixed/i);
+  assert.match(AUTO_FIX_FAILURE, /error.*found/i);
+
+  assert.match(automaticRepairStatus(), /error/i);
+  assert.match(automaticRepairStatus(), /fix/i);
+  assert.match(automaticRepairStatus('Reading index.html'), /error/i);
+  assert.match(automaticRepairStatus('Reading index.html'), /fix/i);
+
+  const repairEntry = { isAutoFix: true, prompt: 'Fix this runtime error:\n<error>boom</error>', reply: 'raw reply' };
+  assert.equal(displayBuildPrompt(repairEntry), AUTO_FIX_PROMPT);
+  assert.equal(displayBuildReply(repairEntry), AUTO_FIX_REPLY);
 });

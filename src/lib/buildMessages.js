@@ -1,8 +1,8 @@
 // Repair prompts retain full diagnostics for the model. Display copy is
 // separate so automated requests don't fill the chat with paths and errors.
-export const AUTO_FIX_PROMPT = 'Automatically fixing a problem';
-export const AUTO_FIX_REPLY = 'An automatic fix has been applied.';
-export const AUTO_FIX_FAILURE = 'The automatic fix could not be completed. Try asking for a change or restoring an earlier version.';
+export const AUTO_FIX_PROMPT = 'An error was found — fixing it automatically';
+export const AUTO_FIX_REPLY = 'An error was found and fixed.';
+export const AUTO_FIX_FAILURE = 'An error was found, but the automatic fix could not be completed. Try asking for a change or restoring an earlier version.';
 
 export class StudioBuildValidationError extends Error {
   constructor(message) {
@@ -22,8 +22,8 @@ export const displayBuildPrompt = (entry) => isAutomaticRepair(entry) ? AUTO_FIX
 export const displayBuildReply = (entry) => entry?.reply && isAutomaticRepair(entry) ? AUTO_FIX_REPLY : entry?.reply;
 
 export const automaticRepairStatus = (status) => /check|verif|review|inspect|read|search|look|list/i.test(status || '')
-  ? 'Checking for problems…'
-  : 'Applying an automatic fix…';
+  ? 'Checking the error to fix it…'
+  : 'Fixing the error automatically…';
 
 export const BUILD_STEPS = ['Understanding your idea', 'Reasoning', 'Writing the code', 'Checking for errors', 'Finishing up'];
 export const BUILD_STEP_REASONING = 1;

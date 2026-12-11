@@ -710,7 +710,7 @@ export default function DeviceMockup({
                   </div>
                   <h3 className="building-title text-sm sm:text-base font-semibold text-slate-900 mb-1">
                     {isErrorAutoFix || generationStatus?.includes('Syntax errors found')
-                      ? 'Auto Error Checking'
+                      ? 'An error was found'
                       : isThinking
                         ? 'Thinking...'
                       : generationStatus?.startsWith('Analyzing') 
@@ -726,10 +726,10 @@ export default function DeviceMockup({
                       <p className="building-remaining"><ThinkingElapsed since={thinkingSince} /> elapsed</p>
                     </>
                   ) : isErrorAutoFix || generationStatus?.includes('Syntax errors found') || generationStatus?.startsWith('Analyzing') ? (
-                    <p className="building-status text-xs sm:text-sm text-slate-600 font-medium animate-fade-in-up">
-                      {generationStatus && !generationStatus.toLowerCase().includes('error') && generationStatus !== 'Synthesizing your app from your prompt.'
+                    <p role="status" className="building-status text-xs sm:text-sm text-slate-600 font-medium animate-fade-in-up">
+                      {generationStatus && generationStatus !== 'Synthesizing your app from your prompt.'
                         ? generationStatus
-                        : 'Verifying code...'}
+                        : 'Verifying the fix…'}
                     </p>
                   ) : generationStatus && generationStatus !== 'Synthesizing your app from your prompt.' ? (
                     <p key={generationStatus} className="building-status building-status-live text-xs sm:text-sm text-slate-600 font-medium animate-fade-in-up">

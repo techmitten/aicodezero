@@ -142,8 +142,10 @@ async function assertOnboardingFits() {
       await page.addInitScript(() => localStorage.setItem('orion-splash-screen', 'false'));
       await page.goto(url, { waitUntil: 'domcontentloaded' });
       const footer = page.locator('.onboarding-footer');
+      // The welcome slide's start key ends its centred stack; every later
+      // step keeps its action in the footer.
       for (const label of ['Get started', 'I agree', 'Continue', 'Continue', 'I understand']) {
-        const action = footer.getByRole('button', { name: label, exact: true });
+        const action = (label === 'Get started' ? page.locator('.welcome-hero') : footer).getByRole('button', { name: label, exact: true });
         await action.waitFor();
         await assertFits(action, viewport, label);
         await action.tap();
