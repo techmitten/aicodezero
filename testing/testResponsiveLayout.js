@@ -134,7 +134,41 @@ async function openNavigation(page, width, name) {
   }
 }
 
+async function assertOnboardingFits() {
+  for (const viewport of [{ width: 844, height: 390 }, { width: 1024, height: 768 }]) {
+    const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(() => localStorage.setItem('orion-splash-screen', 'false'));
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      const footer = page.locator('.onboarding-footer');
+      for (const label of ['Get started', 'I agree', 'Continue', 'Continue', 'I understand']) {
+        const action = footer.getByRole('button', { name: label, exact: true });
+        await action.waitFor();
+        await assertFits(action, viewport, label);
+        await action.tap();
+      }
+      const key = page.locator('.onboarding-stage [data-field="key"]');
+      await key.focus();
+      // Simulate the viewport left by a landscape keyboard, including its offset.
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty('--app-viewport-height', '174px');
+        document.documentElement.style.setProperty('--app-viewport-top', '10px');
+      });
+      await page.waitForFunction(() => {
+        const stage = document.querySelector('.onboarding-stage').getBoundingClientRect();
+        const input = document.activeElement.getBoundingClientRect();
+        return input.top >= stage.top && input.bottom <= stage.bottom;
+      });
+      await assertFits(footer.getByRole('button', { name: 'Start building' }), { width: viewport.width, height: 184 }, 'Start building with the keyboard open');
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 try {
+  await assertOnboardingFits();
   for (const [width, height] of viewports) {
     if (process.env.RESPONSIVE_MIN_WIDTH && width < Number(process.env.RESPONSIVE_MIN_WIDTH)) continue;
     const viewport = { width, height };

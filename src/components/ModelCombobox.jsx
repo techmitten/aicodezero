@@ -17,7 +17,7 @@ function filterModels(models, query) {
 
 // `canOpen`, when given, is asked before the list opens; returning false keeps
 // it closed (the caller explains why, e.g. no API key yet).
-export default function ModelCombobox({ value, onChange, models, loading = false, allowCustom = false, placeholder = 'Select a model…', canOpen }) {
+export default function ModelCombobox({ value, onChange, models, loading = false, allowCustom = false, placeholder = 'Select a model…', canOpen, browseWithoutKeyboard = false, inputLabel, invalid }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -52,6 +52,15 @@ export default function ModelCombobox({ value, onChange, models, loading = false
   const choose = (model) => {
     onChange(model.id);
     close();
+  };
+
+  const toggleList = () => {
+    if (open) {
+      close();
+      return;
+    }
+    if (!browseWithoutKeyboard) inputRef.current?.focus();
+    openList();
   };
 
   useEffect(() => {
@@ -102,6 +111,8 @@ export default function ModelCombobox({ value, onChange, models, loading = false
         ref={inputRef}
         type="text"
         role="combobox"
+        aria-label={inputLabel}
+        aria-invalid={invalid || undefined}
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
@@ -113,6 +124,8 @@ export default function ModelCombobox({ value, onChange, models, loading = false
         onClick={openList}
         onKeyDown={onKeyDown}
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
         spellCheck={false}
       />
       <button
@@ -120,7 +133,7 @@ export default function ModelCombobox({ value, onChange, models, loading = false
         tabIndex={-1}
         className="model-combobox-toggle"
         aria-label={open ? 'Close model list' : 'Open model list'}
-        onClick={() => { if (open) close(); else { inputRef.current?.focus(); openList(); } }}
+        onClick={toggleList}
       >
         <ChevronDown size={16} />
       </button>

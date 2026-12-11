@@ -21,6 +21,9 @@ import Galaxy from './reactbits/Galaxy';
 import FoldText from './reactbits/FoldText';
 import StarBorder from './reactbits/StarBorder';
 
+// Match the compact layout in desktop-onboarding.css, including landscape tablets.
+const COMPACT_ONBOARDING_QUERY = '(max-width: 560px), (max-width: 1440px) and (pointer: coarse) and (hover: none)';
+
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
 function SetupField({ title, error, children }) {
@@ -75,6 +78,10 @@ function ProviderSelect({ options, value, onChange, invalid }) {
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
+
+  useEffect(() => {
+    if (open && position) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, listId, open, position]);
 
   const onKeyDown = (event) => {
     const last = options.length - 1;
@@ -172,7 +179,7 @@ function NeedKeyModal({ providerLabel, onClose }) {
   );
 }
 
-function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId, model, setModel, apiKey, setApiKey, showKey, setShowKey, weakEncryption, errors }) {
+function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId, model, setModel, apiKey, setApiKey, showKey, setShowKey, weakEncryption, errors, compact }) {
   // `provider` is null until one is picked; the empty id and key keep the
   // model list from loading for no provider.
   const modelList = useProviderModels({ id: provider ? provider.id : '', apiKey: provider ? apiKey : '' });
@@ -242,6 +249,8 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             aria-invalid={Boolean(errors.key)}
             data-field="key"
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
           />
           <button type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? 'Hide API key' : 'Show API key'}>
@@ -267,6 +276,9 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             allowCustom
             placeholder="Select a model or enter its ID…"
             canOpen={canOpenModels}
+            browseWithoutKeyboard={compact}
+            inputLabel="Model"
+            invalid={Boolean(errors.model)}
           />
         </div>
         {modelList.error && <p className="onboarding-key-help" role="status">{modelList.error} Type a model ID to continue.</p>}
@@ -356,18 +368,19 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 
 // `introHeld` is true while the launch splash still covers the slide: the
 // logo's entrance waits (paused in CSS) so it plays where it can be seen.
-function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel, theme }) {
+function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar, introHeld, startLabel, theme, compact }) {
   const [reducedMotion] = useState(prefersReducedMotion);
   const shown = WELCOME_PILLARS[activePillar] || WELCOME_PILLARS[0];
 
   // The headline (and the horizon's colour, via onSelectPillar) steps to the
   // next pillar on a timer.
   useEffect(() => {
+    if (compact) return undefined;
     const timer = setTimeout(() => {
       onSelectPillar((activePillar + 1) % WELCOME_PILLARS.length);
     }, reducedMotion ? PILLAR_HOLD_REDUCED_MS : PILLAR_HOLD_MS);
     return () => clearTimeout(timer);
-  }, [activePillar, onSelectPillar, reducedMotion]);
+  }, [activePillar, compact, onSelectPillar, reducedMotion]);
 
   return (
     <form
@@ -394,7 +407,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
           seen. The letters take the line's CSS colour (the pillar accent). */}
       <h1 id="desktop-onboarding-title" ref={titleRef} tabIndex={-1} className="welcome-headline">
         <span className="welcome-headline-lead">Let’s build</span>{' '}
-        <FoldText
+        {compact ? <span className="welcome-headline-rotor">{WELCOME_PILLARS[0].noun}</span> : <FoldText
           key={shown.id}
           className="welcome-headline-rotor"
           text={introHeld ? '' : shown.noun}
@@ -414,17 +427,15 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
           refoldAngle={45}
           perspective={700}
           creaseShading={0.55}
-        />
+        />}
       </h1>
 
       <p className="welcome-lede">
               </p>
 
-      {/* Desktop and tablet: the start key sits under the lede. Phones keep
-          it in the sticky footer (CSS). */}
       {/* A star runs round its border (React Bits StarBorder); a pill like the
-          setup slides' keys, on the theme's own surface. */}
-      <StarBorder
+          setup slides' keys. The compact layout uses the footer action. */}
+      {!compact && <StarBorder
         type="submit"
         className="welcome-cta"
         theme={theme === 'light' ? 'light' : 'dark'}
@@ -442,7 +453,7 @@ function WelcomeHero({ formRef, titleRef, onSubmit, activePillar, onSelectPillar
         clickPulse
       >
         {startLabel} <ArrowRight size={20} aria-hidden="true" />
-      </StarBorder>
+      </StarBorder>}
 
       <WelcomeFoot className="is-inline" />
     </form>
@@ -710,6 +721,15 @@ const SLIDE_COPY = {
 };
 
 export default function DesktopOnboarding({ providerInfo, onComplete: finishSetup, onExit: exitSetup, termsOnly = false, welcomeOnly = false, introHeld = false, onAgree, resolvedTheme, themePreference, onToggleTheme, onSetTheme }) {
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_ONBOARDING_QUERY).matches);
+  useEffect(() => {
+    const media = window.matchMedia(COMPACT_ONBOARDING_QUERY);
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    update();
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
@@ -729,7 +749,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const setStep = (next) => {
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (old && next !== step && !reduced) {
+    if (old && next !== step && !reduced && !compact) {
       const viewport = old.parentNode;
       viewport.querySelectorAll('.is-leaving').forEach((el) => el.remove());
       const ghost = old.cloneNode(true);
@@ -811,6 +831,19 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
   }, [step]);
+  useEffect(() => {
+    if (!compact || !stageRef.current) return undefined;
+    const stage = stageRef.current;
+    // Keep the edited field visible when the keyboard changes the scrollport.
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement && stage.contains(field)) {
+        field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [compact, step]);
   useEffect(() => {
     if (isDesktop) desktopBridge.folder.get().then(setFolder).catch((err) => logWarn('Could not read the projects folder location', err));
   }, []);
@@ -942,7 +975,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}>
-        {isWelcome && skyReady && (
+        {isWelcome && skyReady && !compact && (
           <div className="onboarding-sky" aria-hidden="true">
             <Galaxy
               className="onboarding-galaxy"
@@ -970,7 +1003,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             is a camera move (see "The journey" in desktop-onboarding.css).
             The orbit layer moves with the planet and carries what hangs
             round it: rings and the AI step's signal pulses. */}
-        {!isWelcome && (
+        {!isWelcome && !compact && (
           <div className="onboarding-cosmos" aria-hidden="true">
             <span className="cosmos-sun" />
             {step === 'theme' && slide.dir === 'forward' && <span className="cosmos-flare" />}
@@ -1022,6 +1055,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               introHeld={introHeld}
               startLabel={welcomeStartLabel}
               theme={resolvedTheme}
+              compact={compact}
             />
           ) : (<>
           <section className="onboarding-copy">
@@ -1052,6 +1086,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 setProviderId={changeProvider}
                 {...{ model, setModel, apiKey, setApiKey, showKey, setShowKey, errors }}
                 weakEncryption={providerInfo?.weakEncryption}
+                compact={compact}
               />
             )}
           </section>
