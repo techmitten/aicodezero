@@ -95,13 +95,13 @@ Missing a service? Click **Request an extension**.
 
 ## MCP
 
-Open **Settings → MCP → Add server** to connect tools to the editor. Enter the server name and MCP endpoint, choose **Streamable HTTP** or **Legacy SSE**, and select the authentication method the server requires. Use **Test connection** to see the tools the server offers, then **Save and connect**. For OAuth servers, use **Sign in and save**. If you run your own copy of AppBlips and register a public OAuth client, use your app’s origin followed by /mcp-oauth.html as the redirect URI.
+Open **Settings → MCP** to connect external tools to the editor via **Presets** or **My MCP → Add server**. Choose **Streamable HTTP** or **Legacy SSE**, and select the authentication method the server requires. Use **Test connection** to see the tools the server offers, then **Save and connect** (or **Sign in and save** for OAuth servers). If you run your own copy of AppBlips and register a public OAuth client, use your app’s origin followed by `/mcp-oauth.html` as the redirect URI.
 
 The desktop app also supports **Local command (stdio)**. Enter the executable, one argument per line, and any environment variables the command needs. Testing or saving starts the command on your computer.
 
-On web and Android, remote servers must allow the app’s origin in their CORS settings. For OAuth, the discovery and token endpoints must also allow it. Android sends requests from https://localhost. Servers should expose the protocol and authorization response headers their transport uses, including MCP-Session-Id and WWW-Authenticate where applicable.
+On web and Android, remote servers must allow the app’s origin in their CORS settings. For OAuth, the discovery and token endpoints must also allow it. Android sends requests from `https://localhost`. Servers should expose the protocol and authorization response headers their transport uses, including `MCP-Session-Id` and `WWW-Authenticate` where applicable.
 
-In Build or Ask, AppBlips shows the tool, server, and arguments before every call. **Allow once** sends those arguments. **Deny** skips the call. Results are shared with your selected AI provider for the current request. Use **Disable** to pause a server or **Remove** to delete its connection and credentials. Your generated and published apps cannot reuse these connections.
+In Build or Ask, AppBlips shows the tool, server, and arguments before every call. **Allow once** sends those arguments; **Deny** skips the call. Results are shared with your selected AI provider for the current request. Use **Disable** to pause a server or **Remove** to delete its connection and credentials. Your generated and published apps cannot reuse these connections. See [MCP servers](/features/mcp) for full setup and safeguard details.
 
 ## Tools
 

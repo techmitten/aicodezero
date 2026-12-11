@@ -1,0 +1,139 @@
+---
+title: "MCP servers"
+sidebarTitle: "MCP servers"
+description: "Connect Model Context Protocol (MCP) servers in Settings so the AI can call external tools during Build and Ask."
+---
+
+MCP (Model Context Protocol) servers let you connect external tools—such as GitHub, Linear, Notion, documentation lookups, or your own local or remote servers—to the AppBlips editor. When enabled, the AI can discover and call those tools while working in **Build** or **Ask** mode.
+
+Unlike [Extensions](/features/connectors), which wire services into the sites and apps you build, MCP tools run only inside the editor. Generated, exported, and published projects cannot call or reuse your MCP connections.
+
+## Verified presets
+
+AppBlips includes built-in presets for six popular MCP servers. All six use **Streamable HTTP** and pre-fill their name, endpoint URL, and authentication method when you click **Set up**. Once a preset is saved, its button changes to **Added**.
+
+1. Open **Settings → MCP** and switch to the **Presets** tab.
+2. Click **Set up** on the server you want to add (or **Docs** to open its official documentation).
+3. Complete the authentication step if required, click **Test connection** to inspect its tools, and save.
+
+### GitHub
+
+- **What it does:** Work with repositories, issues, and pull requests.
+- **Endpoint URL:** `https://api.githubcopilot.com/mcp/`
+- **Transport:** Streamable HTTP
+- **Authentication:** **Bearer token** (GitHub Personal Access Token). Paste your token into the **Bearer token** field and click **Save and connect**.
+- **Documentation:** [GitHub MCP Server](https://github.com/github/github-mcp-server)
+
+### Context7
+
+- **What it does:** Look up current library and framework documentation.
+- **Endpoint URL:** `https://mcp.context7.com/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** **Bearer token** (Context7 API key). Paste your API key into the **Bearer token** field and click **Save and connect**.
+- **Documentation:** [Context7](https://github.com/upstash/context7)
+
+### DeepWiki
+
+- **What it does:** Explore documentation for public GitHub repositories.
+- **Endpoint URL:** `https://mcp.deepwiki.com/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** **None** (no sign-in required). Click **Test connection** or **Save and connect** right away.
+- **Documentation:** [DeepWiki MCP](https://docs.devin.ai/work-with-devin/deepwiki-mcp)
+
+### Exa
+
+- **What it does:** Search the web and fetch page content.
+- **Endpoint URL:** `https://mcp.exa.ai/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** **None** (no sign-in required). Click **Test connection** or **Save and connect** right away.
+- **Documentation:** [Exa MCP](https://exa.ai/docs/get-started/exa-mcp)
+
+### Linear
+
+- **What it does:** Manage issues, projects, and team workflows.
+- **Endpoint URL:** `https://mcp.linear.app/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** **OAuth sign-in**. Click **Sign in and save** to authorize AppBlips in your browser and connect your Linear workspace.
+- **Documentation:** [Linear MCP](https://linear.app/docs/mcp)
+
+### Notion
+
+- **What it does:** Search and update workspace pages and databases.
+- **Endpoint URL:** `https://mcp.notion.com/mcp`
+- **Transport:** Streamable HTTP
+- **Authentication:** **OAuth sign-in**. Click **Sign in and save** to authorize AppBlips in your browser and connect your Notion workspace.
+- **Documentation:** [Notion MCP](https://developers.notion.com/guides/mcp/get-started-with-mcp)
+
+## Add a custom MCP server
+
+1. Open **Settings → MCP** and click **Add server** on the **My MCP** tab.
+2. Enter a **Name** (up to 100 characters) and choose a **Transport**:
+   - **Streamable HTTP:** The standard remote MCP transport over HTTP(S).
+   - **Legacy SSE:** Server-Sent Events transport for older remote MCP servers.
+   - **Local command (stdio)** *(Desktop app only)*: Runs a local command on your computer.
+3. Fill in the connection details for your chosen transport.
+4. Click **Test connection** to verify the connection and see the list of tools the server offers.
+5. Click **Save and connect** (or **Sign in and save** for OAuth servers).
+
+### Remote servers (Streamable HTTP and Legacy SSE)
+
+- **Endpoint URL:** Must use `https://`, or `http://` on loopback (`localhost`, `127.0.0.1`, `[::1]`). Keep credentials in the authentication fields rather than in the URL.
+- **Authentication:**
+  - **None:** No credentials sent.
+  - **Bearer token:** Sends `Authorization: Bearer <token>`.
+  - **Custom API-key header:** Sends a custom header name (such as `X-API-Key`) and value.
+  - **OAuth sign-in:** Signs in through your browser. You can optionally enter an **OAuth client ID** if the server requires a pre-registered public client.
+
+### Local command (stdio) on Desktop
+
+On the Windows, Linux, and macOS desktop app, you can run local MCP servers directly:
+
+- **Executable:** The command to launch (for example `npx`).
+- **Arguments:** One argument per line (up to 100 arguments).
+- **Environment variables:** One `NAME=value` pair per line (up to 100 variables).
+
+<Warning>
+  Clicking **Test connection** or **Save and connect** for a `stdio` server starts that command on your computer. Only run commands from sources you trust.
+</Warning>
+
+## Manage existing servers
+
+On **Settings → MCP → My MCP**, each saved server has controls to:
+
+- **Test connection:** Re-checks connectivity and lists the server's available tools.
+- **Edit:** Update the server's name, endpoint, transport, or credentials.
+- **Disable / Enable:** Temporarily pause a server without deleting it, or turn it back on.
+- **Remove:** Deletes the server configuration and its saved credentials.
+
+## Tool approval and safeguards
+
+When you send a prompt in **Build** or **Ask** mode, AppBlips connects to your enabled MCP servers so the AI can see their tools.
+
+- **Per-call approval:** Before every MCP tool call, AppBlips opens an **Allow MCP tool call?** dialog showing the tool name, server name, and the exact JSON arguments that will be sent. Your selected AI provider receives the tool result.
+  - **Allow once** runs that single tool call.
+  - **Deny** skips the call and tells the AI you declined it.
+  - **Stop** cancels the current request.
+- **Limits per request:** AppBlips exposes up to 80 MCP tools total per request (reading up to 100 tools per server) and allows up to 12 MCP tool calls per request. Tool call arguments are capped at 64 KiB, and tool results returned to the model are capped at 16,000 characters.
+- **Secret redaction:** Saved tokens and environment variable values are redacted if they appear in tool descriptions or tool output.
+
+## Credential storage
+
+Credentials (bearer tokens, custom header values, OAuth tokens, and `stdio` environment variables) are stored encrypted on your device using your OS keychain/secure storage on Desktop and Android, or browser-encrypted storage on Web.
+
+If strong encryption is unavailable on your device, AppBlips notifies you on the server card that credentials are available for the current session only.
+
+## Web, Android, and self-hosting requirements
+
+### CORS on Web and Android
+
+Because Web and Android connect directly from the app to remote MCP servers, the server must allow your app's origin in its CORS settings:
+
+- For **OAuth** servers, the OAuth discovery and token endpoints must also allow the app's origin.
+- The **Android app** sends requests from `https://localhost`.
+- Servers should expose the protocol and authorization response headers their transport uses, including `MCP-Session-Id` and `WWW-Authenticate` where applicable.
+
+### OAuth redirect URIs and popups
+
+- **Hosted & self-hosted Web:** OAuth sign-in opens a popup window (allow popups for the app) and requires a secure context (`https://` or `localhost`). If you run your own copy of AppBlips and register a public OAuth client, use `<your-app-origin>/mcp-oauth.html` as the redirect URI.
+- **Desktop app:** OAuth sign-in opens your default browser and listens temporarily on `http://127.0.0.1:8765/mcp/oauth/callback`. Make sure port `8765` is available during sign-in.
+- **Android app:** OAuth sign-in completes via `https://web.appblips.com/mcp-oauth-android.html` and returns to the app.

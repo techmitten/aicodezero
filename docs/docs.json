@@ -34,6 +34,7 @@
               "features/editing-apps",
               "features/connectors",
               "features/tools",
+              "features/mcp",
               "features/exporting",
               "features/publishing",
               "features/showcase",
