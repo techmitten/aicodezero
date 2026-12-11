@@ -745,7 +745,10 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         if (source.width && source.height) copy.getContext('2d')?.drawImage(source, 0, 0);
       });
       ghost.classList.add('is-leaving');
-      ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
+      // The welcome hero is one centred composition, so leaving it fades it
+      // out where it stands instead of pushing it off to the left; the
+      // first setup slide still pushes in from the right.
+      ghost.dataset.dir = step === 'welcome' ? 'fade' : STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.inert = true;
       // Keep the clone at the outgoing slide's size. The welcome slide hides

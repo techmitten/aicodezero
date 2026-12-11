@@ -183,6 +183,13 @@
   animation-name: onboarding-push-out;
 }
 .desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="back"] { animation-name: onboarding-push-out-back; }
+/* Leaving the welcome slide: its centred hero fades out in place, gone well
+   before the first setup slide's copy pushes in to where it stood. More
+   specific than the handoff's timing below, so that doesn't stretch it. */
+.desktop-onboarding-card .onboarding-viewport > .onboarding-stage.is-leaving[data-dir="fade"] {
+  animation: onboarding-fade-out 0.5s ease-out both;
+}
+@keyframes onboarding-fade-out { from { opacity: 1; } to { opacity: 0; } }
 /* The outgoing copy is a fresh DOM clone, so its children's entrance
    animations (e.g. the welcome slide's fade-ins) would replay from invisible
    and flicker as it slides away. Freeze them in their finished state. */
