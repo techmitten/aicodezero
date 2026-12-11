@@ -426,18 +426,23 @@ export const saveChatMode = (mode) => {
   }
 };
 
-// The reasoning setting. Falls back to the legacy single setting, so users who
-// had already picked an effort keep it; missing or unrecognised values
-// default to Medium.
-export const loadReasoningEffort = () => {
+// The user's explicitly saved reasoning setting, or null when they haven't
+// picked one yet (App.jsx then falls back to the provider's default: Low for
+// Anthropic, Medium for other providers).
+export const loadSavedReasoningEffort = () => {
   try {
     const storage = safeStorage('local');
     const stored = storage?.getItem(BUILD_REASONING_EFFORT_KEY) ?? storage?.getItem(REASONING_EFFORT_KEY);
-    return EFFORT_SCALE.includes(stored) ? stored : 'medium';
+    return EFFORT_SCALE.includes(stored) ? stored : null;
   } catch {
-    return 'medium';
+    return null;
   }
 };
+
+// The reasoning setting. Falls back to the legacy single setting, so users who
+// had already picked an effort keep it; missing or unrecognised values
+// default to Medium (or the caller's fallback).
+export const loadReasoningEffort = (fallback = 'medium') => loadSavedReasoningEffort() ?? fallback;
 
 export const BUILD_PANE_COLLAPSED_KEY = 'orion-build-pane-collapsed';
 

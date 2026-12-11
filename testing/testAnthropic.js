@@ -321,9 +321,9 @@ test('a new game build allows one tool call per turn', () => {
   assert.equal(limitToOneToolCall(none), false);
 });
 
-test('a new game build adds the long-deliverable note to system so Claude does not draft code in reasoning', async () => {
+test('a new game build adds the long-deliverable note to the initial user prompt consistently across turns', async () => {
   const tools = [{ type: 'function', function: { name: 'create_file', parameters: { type: 'object', properties: {} } } }];
-  const params = {
+  const turn1 = {
     ...toAnthropicParams({
       model: 'claude-sonnet-5-5',
       reasoning_effort: 'medium',
@@ -336,13 +336,32 @@ test('a new game build adds the long-deliverable note to system so Claude does n
     }),
     max_tokens: 128000,
   };
-  assert.equal(addToolDeliverableNote(params), true);
-  assert.equal(params.system.length, 1);
-  assert.ok(params.system[0].text.startsWith('Build games.\n\n'));
-  assert.ok(params.system[0].text.includes(longDeliverableNote(128000)));
-  assert.match(params.system[0].text, /never draft or write file contents inside reasoning/i);
-  // User messages are untouched so multi-turn prompt caching and signed thinking stay intact.
-  assert.deepEqual(params.messages.at(-1).content, [{ type: 'text', text: 'Make a breakout game' }]);
+  assert.equal(addToolDeliverableNote(turn1), true);
+  assert.equal(turn1.messages[0].content.length, 2);
+  assert.ok(turn1.messages[0].content[1].text.includes(longDeliverableNote(128000)));
+  assert.match(turn1.messages[0].content[1].text, /never draft or write file contents inside reasoning/i);
+
+  // On later turns (even after a repair user message), the note still lands on
+  // the exact same initial user message so prompt caching and thinking stay intact.
+  const turn2 = {
+    ...toAnthropicParams({
+      model: 'claude-sonnet-5-5',
+      reasoning_effort: 'medium',
+      tools,
+      tool_choice: 'auto',
+      messages: [
+        { role: 'system', content: 'Build games.' },
+        { role: 'user', content: 'Make a breakout game' },
+        { role: 'assistant', content: null, tool_calls: [{ id: 'toolu_1', type: 'function', function: { name: 'create_file', arguments: '{"name":"index.html","content":"<html/>"}' } }] },
+        { role: 'tool', tool_call_id: 'toolu_1', content: '{"success":true}' },
+        { role: 'user', content: 'Fix syntax error' },
+      ],
+    }),
+    max_tokens: 128000,
+  };
+  assert.equal(addToolDeliverableNote(turn2), true);
+  assert.deepEqual(turn2.messages[0].content, turn1.messages[0].content);
+  assert.equal(turn2.messages.at(-1).content.length, 2); // tool_result + repair text, no note
 
   // Skipped without tools or on non-adaptive models.
   const noTools = { ...toAnthropicParams({ model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: 'hi' }] }), max_tokens: 128000 };
@@ -350,7 +369,7 @@ test('a new game build adds the long-deliverable note to system so Claude does n
   const old = { ...toAnthropicParams({ model: 'claude-haiku-4-5', tools, messages: [{ role: 'user', content: 'hi' }] }), max_tokens: 64000 };
   assert.equal(addToolDeliverableNote(old), false);
 
-  // callAnthropic attaches it to system when oneToolCall is true.
+  // callAnthropic attaches it to the initial user prompt when oneToolCall is true.
   let sent;
   await callAnthropic({
     model: 'claude-sonnet-5-5',
@@ -368,6 +387,5 @@ test('a new game build adds the long-deliverable note to system so Claude does n
       return sse(replyEvents);
     },
   });
-  assert.ok(sent.system[0].text.includes(longDeliverableNote(sent.max_tokens)));
-  assert.deepEqual(sent.messages.at(-1).content, [{ type: 'text', text: 'Make a breakout game' }]);
+  assert.ok(sent.messages[0].content.at(-1).text.includes(longDeliverableNote(sent.max_tokens)));
 });

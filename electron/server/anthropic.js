@@ -170,20 +170,36 @@ export const addLongDeliverableNote = (params) => {
   return true;
 };
 
+// Finds the user prompt that kicked off the tool loop: the last user message
+// before the first tool_use turn (or the last message on turn 1). Attaching
+// the long-deliverable note here puts it right at the end of the user turn
+// (where Anthropic's "Long deliverables" guide places it) while staying at the
+// exact same index on every subsequent turn so prompt caching and signed
+// thinking blocks remain byte-for-byte identical.
+const initialToolPromptMessage = (messages) => {
+  const firstToolTurn = messages.findIndex(
+    (msg) => msg?.role === 'assistant' && Array.isArray(msg.content) && msg.content.some((block) => block?.type === 'tool_use'),
+  );
+  const limit = firstToolTurn >= 0 ? firstToolTurn : messages.length;
+  for (let i = limit - 1; i >= 0; i--) {
+    if (messages[i]?.role === 'user' && Array.isArray(messages[i].content)) return messages[i];
+  }
+  return null;
+};
+
 // For multi-turn tool builds (a new game creating files one per turn), Claude
-// with adaptive thinking can still draft entire files inside its thinking block
-// before calling create_file. Adding the long-deliverable note to `params.system`
-// (rather than mutating a user message) keeps every turn's prefix identical so
-// prompt caching and signed thinking blocks stay intact across turns.
+// with adaptive thinking tends to draft entire files inside its thinking block
+// before calling create_file. Adding the long-deliverable note at the end of
+// the initial user prompt tells Claude to plan briefly and write code only in
+// tool calls, without mutating history between turns.
 export const addToolDeliverableNote = (params) => {
   if (!ADAPTIVE_MODEL.test(params.model) || !params.tools?.length || !params.max_tokens) return false;
-  const note = `${longDeliverableNote(params.max_tokens)}\nWhen writing files with tool calls (such as create_file), never draft or write file contents inside reasoning; plan briefly and write each file directly in its tool call.`;
-  if (Array.isArray(params.system) && params.system.length) {
-    const last = params.system.at(-1);
-    last.text = `${last.text}\n\n${note}`;
-  } else {
-    params.system = [{ type: 'text', text: note, cache_control: CACHE }];
-  }
+  const target = initialToolPromptMessage(params.messages);
+  if (!target) return false;
+  target.content.push({
+    type: 'text',
+    text: `${longDeliverableNote(params.max_tokens)}\nWhen writing files with tool calls (such as create_file), never draft or write file contents inside reasoning; plan briefly and write each file directly in its tool call.`,
+  });
   return true;
 };
 
@@ -438,7 +454,8 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     // only a backstop for other callers.
     params.max_tokens ??= defaultBuildMaxTokens('anthropic', params.model);
     if (oneToolCall) limitToOneToolCall(params);
-    const noted = (deliverable && addLongDeliverableNote(params)) || (oneToolCall && addToolDeliverableNote(params));
+    const noted = (deliverable && addLongDeliverableNote(params))
+      || ((oneToolCall || Boolean(params.thinking)) && addToolDeliverableNote(params));
     console.info(`[anthropic] request: ${describeParams(params, noted)}${body.stream ? ' (streaming)' : ''}`);
     source = client.beta.messages.stream(params);
     if (!body.stream) {

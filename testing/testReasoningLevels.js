@@ -16,7 +16,9 @@ const levelsOf = (providerId, model) => staticReasoningLevels(providerId, model)
 test('static levels follow each provider\'s documented table', () => {
   // Anthropic: Opus 5.5 can't turn thinking off; 4.6 models lack Extra high.
   assert.deepEqual(levelsOf('anthropic', 'claude-opus-5-5'), ['low', 'medium', 'high', 'xhigh', 'max']);
+  assert.equal(staticReasoningLevels('anthropic', 'claude-opus-5-5').defaultLevel, 'low');
   assert.deepEqual(levelsOf('anthropic', 'claude-sonnet-5-5'), ['none', 'low', 'medium', 'high', 'xhigh', 'max']);
+  assert.equal(staticReasoningLevels('anthropic', 'claude-sonnet-5-5').defaultLevel, 'low');
   assert.deepEqual(levelsOf('anthropic', 'claude-sonnet-4-6'), ['none', 'low', 'medium', 'high', 'max']);
   assert.deepEqual(levelsOf('anthropic', 'claude-haiku-4-5'), []);
   // OpenAI
@@ -60,9 +62,9 @@ test('discovery metadata parsers', () => {
     effort: { supported: true, low: supported, medium: supported, high: supported, xhigh: supported, max: supported },
     thinking: { supported: true, types: { adaptive: supported, disabled: { supported: false }, between_tools: { supported: false } } },
   };
-  assert.deepEqual(parseAnthropicCapabilities(opus).levels, ['low', 'medium', 'high', 'xhigh', 'max']);
+  assert.deepEqual(parseAnthropicCapabilities(opus), { levels: ['low', 'medium', 'high', 'xhigh', 'max'], defaultLevel: 'low' });
   const sonnet46 = { ...opus, effort: { ...opus.effort, xhigh: null }, thinking: { types: { disabled: supported } } };
-  assert.deepEqual(parseAnthropicCapabilities(sonnet46).levels, ['none', 'low', 'medium', 'high', 'max']);
+  assert.deepEqual(parseAnthropicCapabilities(sonnet46), { levels: ['none', 'low', 'medium', 'high', 'max'], defaultLevel: 'low' });
   assert.equal(parseAnthropicCapabilities(null), undefined);
 
   assert.deepEqual(parseDeepSeekEffort({ supported_levels: ['low', 'high', 'max'], default_level: 'high' }), { levels: ['none', 'low', 'high', 'max'], defaultLevel: 'high' });

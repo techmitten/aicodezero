@@ -375,7 +375,7 @@ function LiveCodePeek({ codeRef, page = null, reasoning = '', className = '', ba
           <span className="live-code-peek-activity" aria-hidden="true">
             <i /><i /><i /><i /><i /><i /><i /><i />
           </span>
-          <span className="live-code-peek-footer-label">Writing code...</span>
+          <span className="live-code-peek-footer-label">{hasLines ? 'Writing code...' : 'Working...'}</span>
         </div>
       )}
     </div>

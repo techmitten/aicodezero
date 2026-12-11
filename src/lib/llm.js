@@ -1235,9 +1235,11 @@ const generateAppCodeCore = async (
   const isGame = studioMode === 'game';
   const htmlSystemPrompt = () => buildHtmlSystemPrompt(studioMode, getActiveConnectors(), undefined, undefined, singleFile);
   const refinementTools = getRefinementTools(studioMode, singleFile);
-  // Every code-writing call (build, edits, syntax/link/auto-fix repairs)
-  // follows the user's reasoning setting; chat-only calls stay off.
-  const buildEffort = reasoningEffort?.build ?? 'none';
+  // Every code-writing call (build, edits, syntax/link repairs) follows the
+  // user's reasoning setting; chat-only calls and automatic background error
+  // fixes run with reasoning off (clamped up only on always-thinking models)
+  // so Auto Error Checking responds quickly instead of stalling.
+  const buildEffort = isAutoFix ? CHAT_REASONING_EFFORT : (reasoningEffort?.build ?? 'none');
   // Pages of the site so far. Non-website projects only ever have index.html.
   // Empty files are left out: a project that only had a clarifying question so
   // far can hold an empty index.html, which a new game must still create.
@@ -1392,7 +1394,7 @@ const generateAppCodeCore = async (
   // the build stops here, before anything is routed, researched or written.
   let introReply = '';
   const checkPublicWriting = !isAutoFix && getActiveConnectors().some(({ id }) => id === 'sheets');
-  if (onChunk || checkPublicWriting) {
+  if (!isAutoFix && (onChunk || checkPublicWriting)) {
     try {
       const intro = await generateChatReply({ prompt, currentCode, onChunk, signal, studioMode, attachment, checkPublicWriting, chatHistory });
       if (intro && typeof intro === 'object') {
@@ -1658,9 +1660,9 @@ const generateAppCodeCore = async (
   const isNewGame = Boolean(newGameMessages);
   // With the Tavily connector on, or the globe switched on, the model can
   // also search the web.
-  const webSearch = isNewGame ? null : startWebSearch({ signal });
+  const webSearch = isNewGame || isAutoFix ? null : startWebSearch({ signal });
   // The photo library, for websites and apps.
-  const photoSearch = isGame ? null : startPhotoSearch({ signal });
+  const photoSearch = isGame || isAutoFix ? null : startPhotoSearch({ signal });
   const systemPrompt = htmlSystemPrompt();
   const fullSystemPrompt = [systemPrompt, webSearch?.guidance, clarifySkill ? CLARIFYING_QUESTIONS_SKILL_NOTE : CLARIFYING_QUESTIONS_SKILL_OFF_NOTE].filter(Boolean).join('\n\n');
   const messages = isNewGame ? [...newGameMessages] : [
@@ -1677,9 +1679,12 @@ const generateAppCodeCore = async (
 
   let workingFiles = startFiles;
   let linkRepairCycles = 0;
-  // The user's step limit (Settings → AI); none by default, so the loop runs
-  // until the AI stops calling tools. Repairs and nudges have bounds of their own.
-  const maxTurns = loadBuildStepLimit() ?? Infinity;
+  // The user's step limit (Settings → AI); none by default, so normal builds
+  // run until the AI stops calling tools. Automatic error fixes are bounded so
+  // a stubborn runtime error can't loop endlessly.
+  const MAX_AUTO_FIX_TURNS = 8;
+  const userStepLimit = loadBuildStepLimit() ?? Infinity;
+  const maxTurns = isAutoFix ? Math.min(userStepLimit, MAX_AUTO_FIX_TURNS) : userStepLimit;
   // Every result carries the whole site so callers can persist all pages.
   const filesResult = () => ({ code: getLanding(workingFiles), files: workingFiles });
   let editsApplied = false;

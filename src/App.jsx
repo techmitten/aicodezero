@@ -68,7 +68,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadSavedReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -151,12 +151,13 @@ export default function App({ coldStart = false }) {
   };
   // Wide layouts only (lg+): shrinks the build pane to a thin rail so the
   // preview gets the room. Below lg the chat/preview switcher applies instead.
-  const [buildReasoningEffort, setBuildReasoningEffort] = useState(() => loadReasoningEffort());
+  const [buildReasoningEffort, setBuildReasoningEffort] = useState(() => loadSavedReasoningEffort());
   // The levels the active provider and model accept. The saved choice is kept
-  // as picked (so switching back to a provider restores it); requests use the
-  // nearest level this model accepts, or Off when it has no levels.
+  // as picked (so switching back to a provider restores it); until the user
+  // picks one, Anthropic defaults to Low and other providers default to Medium.
   const reasoning = useReasoningLevels();
-  const effectiveReasoningEffort = nearestLevel(buildReasoningEffort, reasoning.levels) ?? 'none';
+  const desiredReasoningEffort = buildReasoningEffort ?? (reasoning.providerId === 'anthropic' ? 'low' : 'medium');
+  const effectiveReasoningEffort = nearestLevel(desiredReasoningEffort, reasoning.levels) ?? 'none';
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // Tab to open Settings on (e.g. the hero rail's Extensions link); null = last used.
   const [settingsInitialTab, setSettingsInitialTab] = useState(null);
@@ -2087,7 +2088,9 @@ export default function App({ coldStart = false }) {
   }, [chatMode]);
 
   useEffect(() => {
-    safeStorage('local')?.setItem(BUILD_REASONING_EFFORT_KEY, String(buildReasoningEffort));
+    if (buildReasoningEffort != null) {
+      safeStorage('local')?.setItem(BUILD_REASONING_EFFORT_KEY, String(buildReasoningEffort));
+    }
   }, [buildReasoningEffort]);
 
   useEffect(() => {
@@ -3676,7 +3679,7 @@ export default function App({ coldStart = false }) {
         onBuildPaneSideChange={setBuildPaneSide}
         showSplashScreen={showSplashScreen}
         onShowSplashScreenChange={handleShowSplashScreenChange}
-        buildReasoningEffort={buildReasoningEffort}
+        buildReasoningEffort={desiredReasoningEffort}
         reasoningLevels={reasoning}
         onBuildReasoningEffortChange={setBuildReasoningEffort}
         onDeleteAllProjects={handleDeleteAllProjects}

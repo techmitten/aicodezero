@@ -41,8 +41,7 @@ const anthropicLevels = (model) => {
   const off = /^claude-opus-5-5/.test(model) ? [] : ['none'];
   // Extra high arrived with Opus 4.7; 4.6 models and Mythos Preview lack it.
   const xhigh = /^claude-(?:opus|sonnet)-4-6|^claude-mythos-preview/.test(model) ? [] : ['xhigh'];
-  const defaultLevel = /^claude-(?:opus-5-5|haiku-5-5)/.test(model) ? 'medium' : 'high';
-  return levels([...off, 'low', 'medium', 'high', ...xhigh, 'max'], defaultLevel);
+  return levels([...off, 'low', 'medium', 'high', ...xhigh, 'max'], 'low');
 };
 
 const openaiLevels = (model) => {
@@ -143,7 +142,7 @@ export const parseAnthropicCapabilities = (capabilities) => {
   const list = ['low', 'medium', 'high', 'xhigh', 'max'].filter((level) => effort[level]?.supported === true);
   const types = capabilities.thinking?.types;
   const canStop = types?.disabled?.supported === true || types?.between_tools?.supported === true;
-  return { levels: list.length && canStop ? ['none', ...list] : list, defaultLevel: null };
+  return { levels: list.length && canStop ? ['none', ...list] : list, defaultLevel: list.includes('low') ? 'low' : null };
 };
 
 // DeepSeek /models: effort.supported_levels (excludes 'none', which always
