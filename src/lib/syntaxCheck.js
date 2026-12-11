@@ -33,31 +33,35 @@ export const JSX_TYPE = 'text/jsx';
 // only see compiled documents (loop protection) leave it off.
 export const extractInlineScripts = (html, { jsx = false } = {}) => {
   const blocks = [];
-  const openTagRe = /<script\b([^>]*)>/gi;
+  const openTagRe = /<!--[\s\S]*?(?:-->|$)|<(style|textarea|title)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|<script\b([^>]*)>/gi;
+  const closeTagRe = /<\/script(?=[\s/>])[^>]*>/gi;
   let open;
   while ((open = openTagRe.exec(html)) !== null) {
-    const attrs = open[1];
-    if (getAttribute(attrs, 'src') !== null) continue;
+    const attrs = open[2];
+    if (attrs === undefined) continue;
+    const external = getAttribute(attrs, 'src') !== null;
     const type = getAttribute(attrs, 'type');
-    if (type !== null && !JS_TYPES.has(type) && !(jsx && type === JSX_TYPE)) continue;
+    const parseable = !external && (type === null || JS_TYPES.has(type) || (jsx && type === JSX_TYPE));
 
     const contentStart = openTagRe.lastIndex;
-    const startLine = countNewlines(html.slice(0, contentStart)) + 1;
-    const closeIdx = html.toLowerCase().indexOf('</script', contentStart);
-    if (closeIdx === -1) {
-      blocks.push({ code: null, startLine, type: null, unclosed: true });
+    closeTagRe.lastIndex = contentStart;
+    const close = closeTagRe.exec(html);
+    if (!close) {
+      const startLine = countNewlines(html.slice(0, contentStart)) + 1;
+      if (parseable || jsx) blocks.push({ code: null, startLine, type: null, unclosed: true });
       break;
     }
+    openTagRe.lastIndex = closeTagRe.lastIndex;
+    if (!parseable) continue;
     blocks.push({
       tagStart: open.index,
-      code: html.slice(contentStart, closeIdx),
-      startLine,
+      code: html.slice(contentStart, close.index),
+      startLine: countNewlines(html.slice(0, contentStart)) + 1,
       startIdx: contentStart,
-      endIdx: closeIdx,
+      endIdx: close.index,
       type,
       unclosed: false
     });
-    openTagRe.lastIndex = html.indexOf('>', closeIdx) + 1;
   }
   return blocks;
 };

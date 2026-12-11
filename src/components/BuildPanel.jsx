@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { TriangleAlert, RotateCcw, X, SquarePen } from 'lucide-react';
 import '../styles/app/build-panel.css';
 import '../styles/app/chat-transcript.css';
@@ -66,6 +67,10 @@ export default function BuildPanel({
 }) {
   const isClarifying = chatMode === 'build' && versions[currentVersionIndex]?.editMode === 'clarify';
   const hasClarifyingChoices = Boolean(isClarifying && versions[currentVersionIndex]?.clarifyingQuestions?.length);
+  const errorRef = useRef(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
   return (
     <>
     {/* Fixed-width frame. It (not .build-panel) carries the width because
@@ -199,7 +204,7 @@ export default function BuildPanel({
           )}
 
           {error && (
-            <div role="alert" className="build-alert build-alert-error select-text animate-fade-in">
+            <div ref={errorRef} role="alert" className="build-alert build-alert-error select-text animate-fade-in">
               <TriangleAlert size={16} className="build-alert-icon" aria-hidden="true" />
               <div className="flex-1 min-w-0">
                 <p className="build-alert-body build-alert-body-strong"><ErrorText text={error} /></p>

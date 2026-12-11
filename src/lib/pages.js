@@ -101,16 +101,23 @@ export function checkFilesLimits(files) {
   return null;
 }
 
+// Skip comments and raw text when looking for markup. Match the whole script
+// so examples in its source cannot be mistaken for links or stylesheets.
+const NON_MARKUP_RE = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
+
 /** Internal page links in `html` that point at pages missing from `files`. */
-export function findBrokenLinks(files) {
+export function findBrokenLinks(files, { explicitFilesOnly = false } = {}) {
   const broken = [];
-  const re = /<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  const anchorRe = /<a\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi;
   for (const name of pageNames(files)) {
-    const html = files[name];
-    let m;
-    while ((m = re.exec(html))) {
-      const target = resolvePageLink(m[1] ?? m[2]);
-      if (target && !(target in files)) broken.push({ page: name, target });
+    const markup = files[name].replace(NON_MARKUP_RE, '');
+    for (const [, attrs] of markup.matchAll(anchorRe)) {
+      const href = attrValue(attrs, 'href');
+      const localPath = localAssetPath(href);
+      const fileLink = /\.html$/i.test(localPath || '');
+      // Apps and games can use extensionless routes handled by their own code.
+      const target = fileLink ? localPath : explicitFilesOnly ? null : resolvePageLink(href);
+      if (target && (typeof files[target] !== 'string' || !files[target].trim())) broken.push({ page: name, target });
     }
   }
   return broken;
@@ -243,23 +250,20 @@ const withoutAttrs = (attrs, names) => {
 
 // <script src="..."></script> and <link rel="stylesheet" href="..."> tags
 // with a relative reference, in document order: { kind, tag, attrs, path, index }.
-const SCRIPT_SRC_RE = /<script\b([^>]*)>\s*<\/script\s*>/gi;
-const LINK_RE = /<link\b([^>]*?)\/?>/gi;
+const ASSET_TAG_RE = /<!--[\s\S]*?(?:-->|$)|<(script|style|textarea|title)\b([^>]*)>[\s\S]*?(?:<\/\1\s*>|$)|<link\b([^>]*?)\/?>/gi;
 function localAssetTags(html) {
   const tags = [];
-  let m;
-  SCRIPT_SRC_RE.lastIndex = 0;
-  while ((m = SCRIPT_SRC_RE.exec(html))) {
-    const path = localAssetPath(attrValue(m[1], 'src'));
-    if (path) tags.push({ kind: 'script', tag: m[0], attrs: m[1], path, index: m.index });
+  for (const match of html.matchAll(ASSET_TAG_RE)) {
+    const [tag, rawTag, rawAttrs, linkAttrs] = match;
+    if (rawTag?.toLowerCase() === 'script' && /<\/script\s*>$/i.test(tag)) {
+      const path = localAssetPath(attrValue(rawAttrs, 'src'));
+      if (path) tags.push({ kind: 'script', tag, attrs: rawAttrs, path, index: match.index });
+    } else if (linkAttrs && /(?:^|\s)stylesheet(?:\s|$)/i.test(attrValue(linkAttrs, 'rel') || '')) {
+      const path = localAssetPath(attrValue(linkAttrs, 'href'));
+      if (path) tags.push({ kind: 'style', tag, attrs: linkAttrs, path, index: match.index });
+    }
   }
-  LINK_RE.lastIndex = 0;
-  while ((m = LINK_RE.exec(html))) {
-    if (!/(?:^|\s)stylesheet(?:\s|$)/i.test(attrValue(m[1], 'rel') || '')) continue;
-    const path = localAssetPath(attrValue(m[1], 'href'));
-    if (path) tags.push({ kind: 'style', tag: m[0], attrs: m[1], path, index: m.index });
-  }
-  return tags.sort((a, b) => a.index - b.index);
+  return tags;
 }
 
 /** Scripts and stylesheets the pages load that are missing from `files`. */
@@ -267,7 +271,7 @@ export function findMissingAssets(files) {
   const missing = [];
   for (const page of pageNames(files)) {
     for (const { path } of localAssetTags(files[page])) {
-      if (!(path in (files || {}))) missing.push({ page, target: path });
+      if (!Object.hasOwn(files, path) || typeof files[path] !== 'string') missing.push({ page, target: path });
     }
   }
   return missing;

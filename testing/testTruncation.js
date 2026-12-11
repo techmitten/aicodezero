@@ -182,7 +182,9 @@ try {
   // A limit set in Settings stops the build there, and says why.
   saveBuildStepLimit(1);
   responses = [createFile('main.js', gameMain)];
-  await assert.rejects(buildGame(), (err) => err.message === stepLimitMessage(1));
+  await assert.rejects(buildGame(), (err) => err.message.includes(stepLimitMessage(1)) && /Missing required pages \(index\.html\)/.test(err.message));
+  responses = [createFile('index.html', gameIndex)];
+  await assert.rejects(buildGame(), /Missing scripts or stylesheets \(index\.html → main\.js\).*No build was saved/);
   saveBuildStepLimit(null);
 
   // A game that stops without its index.html is asked to create it.
@@ -198,6 +200,44 @@ try {
   assert.equal(responses.length, 0);
   assert.equal(requests[2].messages.at(-1).content, NEW_GAME_MISSING_INDEX_INSTRUCTION);
   assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
+
+  // Every generated page must pass validation, including those written after
+  // the home page. Failed generation gets a repair chance before promotion.
+  const replyText = (content = '') => ({ message: { content }, finish: 'stop' });
+  const callTool = (name, args) => ({ message: { content: '', tool_calls: [{ id: `call_${name}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, finish: 'tool_calls' });
+  const editCode = (file, search, replace) => callTool('apply_surgical_edits', { file, edits: [{ search, replace }] });
+  const home = '<!DOCTYPE html><html><body><a href="contact.html">Contact</a></body></html>';
+  const contact = '<!DOCTYPE html><html><body><script>const value = 1;</script></body></html>';
+  const buildWebsite = (current = null) => generateAppCode('Build a contact page', current?.['index.html'], [], null, 'both', null, false, false, null, false, { build: 'none' }, 'website', current, '', false, false);
+
+  responses = [replyText(home), replyText(''), replyText(''), callTool('create_page', { name: 'contact.html', html: contact }), replyText('Built your site.')];
+  requests = [];
+  result = await buildWebsite();
+  assert.equal(result.files['contact.html'], contact);
+  assert.match(requests[3].messages.at(-1).content, /finish the required pages: contact\.html/);
+  assert.equal(responses.length, 0);
+
+  responses = [replyText(home), replyText(contact.replace('= 1', '= ')), editCode('contact.html', 'const value = ;', 'const value = 1;'), replyText('Built your site.')];
+  requests = [];
+  result = await buildWebsite();
+  assert.equal(result.files['contact.html'], contact);
+  assert.match(requests[2].messages.at(-1).content, /\[contact\.html\]/);
+  assert.equal(responses.length, 0);
+
+  responses = [replyText(home), replyText(''), replyText(''), editCode('index.html', 'href="contact.html"', 'href="#"'), replyText()];
+  await assert.rejects(buildWebsite(), /Missing required pages \(contact\.html\).*No build was saved/);
+  assert.equal(responses.length, 0);
+
+  const previousSite = { 'index.html': home, 'contact.html': contact };
+  responses = [callTool('delete_page', { name: 'contact.html' }), replyText(), replyText(), replyText()];
+  await assert.rejects(buildWebsite(previousSite), /Broken internal links \(index\.html → contact\.html\).*previous version is still active/);
+  assert.deepEqual(previousSite, { 'index.html': home, 'contact.html': contact });
+  assert.equal(responses.length, 0);
+
+  const previousApp = '<!DOCTYPE html><html><body><script>const value = 1;</script></body></html>';
+  responses = [editCode('index.html', 'const value = 1;', 'const value = ;'), replyText(), replyText()];
+  await assert.rejects(generateAppCode('Change the value', previousApp, [], null, 'both', null, false, false), /Syntax errors.*previous version is still active/);
+  assert.equal(responses.length, 0);
 
   // Non-string inputs to HTML/reply extractors never throw (e.g. `.indexOf is not a function`).
   for (const bad of [null, undefined, {}, { content: '' }, 42]) {

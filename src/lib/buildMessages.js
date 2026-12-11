@@ -4,6 +4,13 @@ export const AUTO_FIX_PROMPT = 'Automatically fixing a problem';
 export const AUTO_FIX_REPLY = 'An automatic fix has been applied.';
 export const AUTO_FIX_FAILURE = 'The automatic fix could not be completed. Try asking for a change or restoring an earlier version.';
 
+export class StudioBuildValidationError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'StudioBuildValidationError';
+  }
+}
+
 export function isAutomaticRepair(entry) {
   if (typeof entry?.isAutoFix === 'boolean') return entry.isAutoFix;
   // Older versions and interrupted jobs predate the explicit flag. Match

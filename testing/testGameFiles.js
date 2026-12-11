@@ -9,7 +9,7 @@ import {
   formatFilesForPrompt, localAssetPath, mapPages, MAX_FILES, pageNames, scriptKind,
   sniffStreamedPage, sourceLineOf, validateFileName,
 } from '../src/lib/pages.js';
-import { executeFilesTool, checkSyntaxFiles, buildMissingAssetsInstruction } from '../src/lib/pageTools.js';
+import { executeFilesTool, checkSyntaxFiles, checkStudioBuildFiles, buildMissingAssetsInstruction } from '../src/lib/pageTools.js';
 import { getRefinementTools, buildHtmlSystemPrompt } from '../src/lib/prompts.js';
 
 const doc = (body, head = '') => `<!DOCTYPE html>\n<html>\n<head>${head}</head>\n<body>\n${body}\n</body>\n</html>`;
@@ -126,6 +126,24 @@ test('syntax check covers scripts', () => {
   const mod = { 'index.html': doc('<script type="module" src="a.js"></script>'), 'a.js': 'import x from "three";' };
   assert.deepEqual(checkSyntaxFiles(mod).errors, []);
   assert.equal(checkSyntaxFiles({ ...mod, 'index.html': doc('<script src="a.js"></script>') }).errors.length, 1);
+  assert.match(checkSyntaxFiles({ 'index.html': '<script>let x = 1;</script' }).errors[0].message, /Unclosed/);
+  const examples = '<!-- <script>const broken = ;</script> --><textarea><script>const broken = ;</textarea><style>p::before { content: "<script>"; }</style>';
+  assert.deepEqual(checkSyntaxFiles({ 'index.html': examples }).errors, []);
+});
+
+test('studio validation checks static links and assets without treating examples or app routes as missing files', () => {
+  const files = {
+    'index.html': doc(`
+      <!-- <script src="ignored.js"></script><a href="ignored.html">Ignored</a> -->
+      <script>const example = '<a href="sample.html"><link rel="stylesheet" href="sample.css">';</script>
+      <a href=/dashboard>Dashboard</a><a href=help.html>Help</a>
+      <script src=missing.js></script>`),
+  };
+  const problems = checkStudioBuildFiles(files, 'app');
+  assert.deepEqual(problems.syntaxErrors, []);
+  assert.deepEqual(problems.brokenLinks, [{ page: 'index.html', target: 'help.html' }]);
+  assert.deepEqual(problems.missingAssets, [{ page: 'index.html', target: 'missing.js' }]);
+  assert.ok(checkStudioBuildFiles(files, 'website').brokenLinks.some(({ target }) => target === 'dashboard.html'));
 });
 
 test('prompts and tools', () => {

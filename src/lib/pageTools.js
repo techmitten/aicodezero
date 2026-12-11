@@ -160,12 +160,24 @@ export const checkSyntaxFiles = (files) => {
   return { errors };
 };
 
-export const buildBrokenLinkInstruction = (broken) => {
-  const targets = [...new Set(broken.map((b) => b.target))];
-  return `Some pages link to pages that do not exist: ${broken.map((b) => `${b.page} -> ${b.target}`).join(', ')}. For each missing page (${targets.join(', ')}), either create it with create_page or retarget/remove the link with apply_surgical_edits (pass the file parameter).`;
+export function checkStudioBuildFiles(files, studioMode, requiredPages = []) {
+  const { errors: syntaxErrors } = checkSyntaxFiles(files);
+  return {
+    syntaxErrors,
+    brokenLinks: findBrokenLinks(files, { explicitFilesOnly: studioMode !== 'website' }),
+    missingAssets: findMissingAssets(files),
+    missingPages: [LANDING_PAGE, ...requiredPages].filter((name) => !files[name]?.trim()),
+  };
+}
+
+export const buildBrokenLinkInstruction = (broken, studioMode = 'website') => {
+  const create = studioMode === 'website' ? 'create_page' : studioMode === 'game' ? 'create_file' : null;
+  return `Some pages link to pages that do not exist: ${broken.map((b) => `${b.page} -> ${b.target}`).join(', ')}. ${create ? `Create the missing pages with ${create}, or ` : ''}correct any mistaken links with apply_surgical_edits (pass the file parameter).`;
 };
 
-export const buildMissingAssetsInstruction = (missing) => {
-  const targets = [...new Set(missing.map((m) => m.target))];
-  return `Some pages load files that do not exist: ${missing.map((m) => `${m.page} -> ${m.target}`).join(', ')}. For each missing file (${targets.join(', ')}), either create it with create_file or remove or change its <script src> / <link href> tag with apply_surgical_edits (pass the file parameter). Project files have flat names with no folders.`;
+export const buildMissingAssetsInstruction = (missing, studioMode = 'game') => {
+  const instructions = studioMode === 'game'
+    ? 'Create the necessary files with create_file (use flat names), or correct the references with apply_surgical_edits.'
+    : 'Inline the required script or stylesheet, or correct the reference with apply_surgical_edits.';
+  return `Some pages load files that do not exist: ${missing.map((m) => `${m.page} -> ${m.target}`).join(', ')}. ${instructions}`;
 };

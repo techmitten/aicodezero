@@ -16,12 +16,13 @@ import {
 } from './unsplash';
 import { logWarn } from './errorLog';
 import { trackRequest } from './tokenUsage';
-import { executeFilesTool, checkSyntaxFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction, modelEditFailure } from './pageTools';
+import { executeFilesTool, checkSyntaxFiles, checkStudioBuildFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction, modelEditFailure } from './pageTools';
+import { StudioBuildValidationError } from './buildMessages';
 import {
   MAX_RESEARCH_SEARCHES, formatWebResearch, isWebFetchCall, isWebToolCall, researchPage, startWebSearch,
 } from './webSearch';
 import {
-  LANDING_PAGE, MAX_PAGES, findBrokenLinks, findMissingAssets, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage,
+  LANDING_PAGE, MAX_PAGES, findBrokenLinks, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage, validatePageName,
 } from './pages';
 import { parseClarifyingQuestionsArgs } from './clarifyingQuestions';
 import { parseSkillCommand, stripSkillCommand } from './skills';
@@ -31,7 +32,6 @@ import {
   buildAskConnectorNote,
   buildImageGalleryNote,
   
-  REFINEMENT_TOOLS,
   getRefinementTools,
   buildCreatePageParts,
   ASK_CLARIFYING_QUESTIONS_TOOL,
@@ -1027,8 +1027,8 @@ export const executeRefinementTool = (workingCode, toolCall) => {
 
 // Website initial builds emit only index.html. If its navigation links to
 // pages that do not exist yet, create each one now (one focused call per page,
-// so every page gets the landing page's design as context). A page that fails
-// is skipped -- the link stays dead in the preview but the build still succeeds.
+// so every page gets the landing page's design as context). Missing pages go
+// through the same final repair pass as the rest of the site.
 //
 // Each page is requested as plain streamed text (like the landing page) rather
 // than through create_page: some providers deliver tool-call arguments as a
@@ -1043,9 +1043,8 @@ const createPageContent = ({ shared, task }) => [
   { type: 'text', text: task },
 ];
 
-const createMissingPages = async ({ files, request, signal, onChunk, projectName, reasoningEffort }) => {
+const createMissingPages = async ({ files, targets, request, signal, onChunk, projectName, reasoningEffort }) => {
   let result = files;
-  const targets = [...new Set(findBrokenLinks(files).map((b) => b.target))].slice(0, MAX_PAGES - 1);
   if (onChunk && targets.length) {
     // The landing page is finished: let the live views keep it as its own tab.
     onChunk(JSON.stringify({ page: LANDING_PAGE, html: getLanding(files) }), 'live_page_done');
@@ -1131,7 +1130,30 @@ const runSkill = async ({ skill, request }, { currentCode, chatHistory, signal, 
 };
 
 // Shown when a build stops at the user's step limit (Settings → AI).
-export const stepLimitMessage = (limit) => `The AI stopped after ${limit} steps, the limit set in Settings → AI, before it finished. Raise the limit or clear it, then try again.`;
+export const stepLimitMessage = (limit) => `The AI stopped after ${limit} ${limit === 1 ? 'step' : 'steps'}, the limit set in Settings → AI, before it finished. Raise the limit or clear it, then try again.`;
+
+function assertStudioBuild({ syntaxErrors, brokenLinks, missingAssets, missingPages }, noun, hasPrevious, reason = '') {
+  const describeRefs = (refs) => [...new Set(refs.map(({ page, target }) => `${page} → ${target}`))];
+  const brief = (items) => items.length > 3 ? `${items.slice(0, 3).join(', ')} and ${items.length - 3} more` : items.join(', ');
+  const details = [
+    syntaxErrors.length && `Syntax errors on ${brief(syntaxErrors.map(({ line, message }) => `line ${line} (${message})`))}.`,
+    missingPages.length && `Missing required pages (${brief(missingPages)}).`,
+    brokenLinks.length && `Broken internal links (${brief(describeRefs(brokenLinks))}).`,
+    missingAssets.length && `Missing scripts or stylesheets (${brief(describeRefs(missingAssets))}).`,
+  ].filter(Boolean);
+  if (!details.length) return;
+  const outcome = hasPrevious ? 'Your previous version is still active.' : 'No build was saved.';
+  throw new StudioBuildValidationError([`The ${noun} did not pass the build checks.`, ...details, reason, outcome].filter(Boolean).join(' '));
+}
+
+function buildFileRepairInstructions({ brokenLinks, missingAssets, missingPages }, studioMode) {
+  return [
+    missingPages.includes(LANDING_PAGE) && studioMode === 'game' && NEW_GAME_MISSING_INDEX_INSTRUCTION,
+    studioMode === 'website' && missingPages.length > 0 && `Use create_page to finish the required pages: ${missingPages.join(', ')}. Keep these pages even if you change their links.`,
+    brokenLinks.length && buildBrokenLinkInstruction(brokenLinks, studioMode),
+    missingAssets.length && buildMissingAssetsInstruction(missingAssets, studioMode),
+  ].filter(Boolean).join('\n\n');
+}
 
 const generateAppCodeCore = async (
   prompt,
@@ -1481,35 +1503,43 @@ const generateAppCodeCore = async (
     const userNote = extractUserNotes(leadingText);
     const reply = [introReply || (userNote ? '' : leadingText), combinedRouterNote].filter(Boolean).join('\n\n') || undefined;
 
-    // End-of-generation gate: parse the finished files (and, for a game, check
-    // every script and stylesheet index.html loads exists). Problems go back
-    // to the model, which fixes them with surgical edits rather than
-    // regenerating everything.
     let files = makeFiles(code);
-    let check = checkSyntaxFiles(files);
-    let missingAssets = isGame ? findMissingAssets(files) : [];
-    const syntaxAutoFixAttempted = check.errors.length > 0;
-    const repairInstruction = () => (check.errors.length
-      ? buildSyntaxRepairInstruction(check.errors, studioMode)
-      : buildMissingAssetsInstruction(missingAssets));
-    if (check.errors.length || missingAssets.length) {
-      const repairTools = isGame ? getRefinementTools(studioMode) : REFINEMENT_TOOLS;
+    const requiredPages = isWebsite
+      ? [...new Set(findBrokenLinks(files).map(({ target }) => target))].filter(validatePageName).slice(0, MAX_PAGES - 1)
+      : [];
+    if (requiredPages.length) {
+      files = await createMissingPages({ files, targets: requiredPages, request: [prompt, research, photoPicks].filter(Boolean).join('\n\n'), signal, onChunk, projectName, reasoningEffort: buildEffort });
+    }
+
+    // Check all the pages together, including any page that failed to generate.
+    const checkFiles = () => checkStudioBuildFiles(files, studioMode, requiredPages);
+    let problems = checkFiles();
+    const syntaxAutoFixAttempted = problems.syntaxErrors.length > 0;
+    const repairInstruction = () => [
+      problems.syntaxErrors.length && buildSyntaxRepairInstruction(problems.syntaxErrors, studioMode),
+      buildFileRepairInstructions(problems, studioMode),
+    ].filter(Boolean).join('\n\n');
+    if (repairInstruction()) {
+      const repairTools = getRefinementTools(studioMode);
       const toolNames = repairTools.map((t) => t.function.name).join(', ');
-      let repairMessages = [
+      const repairMessages = [
         { role: 'system', content: buildHtmlSystemPrompt(studioMode, getActiveConnectors()) },
         { role: 'user', content: `${formatFilesForPrompt(files, noun)}\n\nTask: ${repairInstruction()}` }
       ];
 
-      for (let repairs = 0; (check.errors.length || missingAssets.length) && repairs < MAX_SYNTAX_REPAIR_ATTEMPTS; repairs++) {
+      for (let repairs = 0; repairInstruction() && repairs < MAX_SYNTAX_REPAIR_ATTEMPTS; repairs++) {
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (onChunk) onChunk(check.errors.length ? 'Syntax errors found — fixing…' : 'Adding missing files…', 'status');
+        if (onChunk) onChunk(problems.syntaxErrors.length ? 'Syntax errors found — fixing…' : 'Fixing links and missing files…', 'status');
 
-        let repairMessage = await requestModelText({
+        const repairMessage = await requestModelText({
           messages: repairMessages,
           tools: repairTools,
           tool_choice: 'required',
           signal,
           reasoningEffort: buildEffort
+        }).catch((err) => {
+          if (err.name !== 'AbortError') assertStudioBuild(problems, noun, false, 'The repair request failed.');
+          throw err;
         });
         repairMessages.push(assistantTurn(repairMessage));
 
@@ -1532,33 +1562,25 @@ const generateAppCodeCore = async (
         if (editsApplied) {
           reportChangedPages(onChunk, files, nextFiles);
           files = nextFiles;
-          check = checkSyntaxFiles(files);
-          missingAssets = isGame ? findMissingAssets(files) : [];
-          if (check.errors.length || missingAssets.length) {
-            repairMessages.push({ role: 'user', content: repairInstruction() });
-          }
+          problems = checkFiles();
+          const instruction = repairInstruction();
+          if (instruction) repairMessages.push({ role: 'user', content: instruction });
         } else {
           repairMessages.push({ role: 'user', content: `You must call a tool (${toolNames}) to make progress on the task.` });
         }
       }
-      code = getLanding(files);
     }
-
-    if (isWebsite) {
-      // The extra pages (a menu, a contact page) need the same facts.
-      files = await createMissingPages({ files, request: [prompt, research, photoPicks].filter(Boolean).join('\n\n'), signal, onChunk, projectName, reasoningEffort: buildEffort });
-    }
+    assertStudioBuild(problems, noun, false);
 
     return {
-      code,
+      code: getLanding(files),
       files,
       editMode: 'full-generation',
       editSummary: `Initial ${noun} generation.`,
       reply,
       ...(userNote ? { userNote } : {}),
       syntaxAutoFixAttempted,
-      syntaxAutoFixSuccess: syntaxAutoFixAttempted ? check.errors.length === 0 : undefined,
-      ...(check.errors.length ? { syntaxErrors: check.errors } : {}),
+      syntaxAutoFixSuccess: syntaxAutoFixAttempted ? true : undefined,
       ...(outputTruncated ? { outputTruncated } : {})
     };
   }
@@ -1616,9 +1638,6 @@ const generateAppCodeCore = async (
     messages.push({ role: 'user', content: buildSyntaxRepairInstruction(syntaxErrors, studioMode) });
   };
 
-  const syntaxResultFields = () =>
-    syntaxErrors.length ? { syntaxErrors } : {};
-
   // The reply for a finished edit. The model's own text is normally nothing,
   // or notes for the user (prompts.js REPLY_GUIDELINES), which the caller
   // adds to the reply; a note repeated on a later turn is kept once. Any
@@ -1636,6 +1655,16 @@ const generateAppCodeCore = async (
   const editResultFields = () => (isNewGame
     ? { editMode: 'full-generation', editSummary: `Initial ${noun} generation.` }
     : { editMode: 'surgical', editSummary: prompt });
+  const finishEdit = (problems, reason) => {
+    assertStudioBuild(problems, noun, Boolean(currentCode), reason);
+    return {
+      ...filesResult(),
+      ...editResultFields(),
+      ...replyResultFields(),
+      syntaxAutoFixAttempted: syntaxRepairCycles > 0,
+      syntaxAutoFixSuccess: syntaxRepairCycles > 0 ? true : undefined,
+    };
+  };
 
   // Progress line for the UI. Auto-fix passes keep their own "Fixing ..." status.
   const reportStatus = (text) => {
@@ -1669,6 +1698,11 @@ const generateAppCodeCore = async (
       signal,
       reasoningEffort: buildEffort,
       oneToolCall: isNewGame,
+    }).catch((err) => {
+      if (err.name !== 'AbortError' && editsApplied) {
+        assertStudioBuild(checkStudioBuildFiles(workingFiles, studioMode), noun, Boolean(currentCode), 'The AI request failed.');
+      }
+      throw err;
     });
 
     if (message.content && message.content.trim()) {
@@ -1678,41 +1712,21 @@ const generateAppCodeCore = async (
     messages.push(assistantTurn(message));
 
     if (!message.tool_calls || message.tool_calls.length === 0) {
-      // A new game isn't finished until it has its index.html.
-      if (isNewGame && editsApplied && !getLanding(workingFiles) && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
-        linkRepairCycles++;
-        messages.push({ role: 'user', content: NEW_GAME_MISSING_INDEX_INSTRUCTION });
-        continue;
-      }
       if (editsApplied) {
+        const problems = checkStudioBuildFiles(workingFiles, studioMode);
+        syntaxErrors = problems.syntaxErrors;
         if (syntaxErrors.length && syntaxRepairCycles < MAX_SYNTAX_REPAIR_ATTEMPTS) {
           nudgeSyntaxRepair();
           continue;
         }
-        // Multi-page sites: don't finish while a page links to one that doesn't exist.
-        const brokenLinks = isWebsite ? findBrokenLinks(workingFiles) : [];
-        if (brokenLinks.length && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
+        const fileRepair = buildFileRepairInstructions(problems, studioMode);
+        if (fileRepair && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
           linkRepairCycles++;
-          if (onChunk) onChunk('Fixing links between pages…', 'status');
-          messages.push({ role: 'user', content: buildBrokenLinkInstruction(brokenLinks) });
+          if (onChunk) onChunk('Fixing links and missing files…', 'status');
+          messages.push({ role: 'user', content: fileRepair });
           continue;
         }
-        // Games: nor while index.html loads a script or stylesheet that doesn't exist.
-        const missingAssets = isGame ? findMissingAssets(workingFiles) : [];
-        if (missingAssets.length && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
-          linkRepairCycles++;
-          if (onChunk) onChunk('Adding missing files…', 'status');
-          messages.push({ role: 'user', content: buildMissingAssetsInstruction(missingAssets) });
-          continue;
-        }
-        return {
-          ...filesResult(),
-          ...editResultFields(),
-          ...replyResultFields(),
-          syntaxAutoFixAttempted: syntaxRepairCycles > 0,
-          syntaxAutoFixSuccess: syntaxRepairCycles > 0 ? syntaxErrors.length === 0 : undefined,
-          ...syntaxResultFields()
-        };
+        return finishEdit(problems);
       }
       if (nudged) {
         logWarn(`The model answered without calling an edit tool twice. Its text: ${replyParts.join(' ').slice(0, 300) || '(empty)'}`);
@@ -1729,12 +1743,12 @@ const generateAppCodeCore = async (
         const { reply, questions } = parseClarifyingQuestionArgs(toolCall.function.arguments);
 
         return {
-          ...filesResult(),
+          code: getLanding(startFiles),
+          files: startFiles,
           editMode: 'clarify',
           editSummary: prompt,
           reply,
           ...(questions ? { clarifyingQuestions: questions } : {}),
-          ...(syntaxErrors.length ? { syntaxErrors } : {})
         };
       }
 
@@ -1765,7 +1779,7 @@ const generateAppCodeCore = async (
     // After every edit-applying turn, parse the working code; if it no longer
     // parses, inject the errors as corrective context and let the model fix
     // them with the same tools before the loop is allowed to finish.
-    if (editsApplied) {
+    if (workingFiles !== turnStartFiles) {
       syntaxErrors = checkSyntaxFiles(workingFiles).errors;
       if (syntaxErrors.length && syntaxRepairCycles < MAX_SYNTAX_REPAIR_ATTEMPTS) {
         syntaxRepairCycles++;
@@ -1788,19 +1802,8 @@ const generateAppCodeCore = async (
     }
   }
 
-  if (isNewGame && !getLanding(workingFiles)) {
-    throw new Error(stepLimitMessage(maxTurns));
-  }
   if (editsApplied) {
-    syntaxErrors = checkSyntaxFiles(workingFiles).errors;
-    return {
-      ...filesResult(),
-      ...editResultFields(),
-      ...replyResultFields(),
-      syntaxAutoFixAttempted: syntaxRepairCycles > 0,
-      syntaxAutoFixSuccess: syntaxRepairCycles > 0 ? syntaxErrors.length === 0 : undefined,
-      ...syntaxResultFields()
-    };
+    return finishEdit(checkStudioBuildFiles(workingFiles, studioMode), stepLimitMessage(maxTurns));
   }
   throw new Error(stepLimitMessage(maxTurns));
 };
@@ -1983,6 +1986,7 @@ const generateAppCodeWithSummary = async (...args) => {
   const result = await generateAppCodeCore(...args);
   const [prompt, currentCode, chatHistory, onChunk, , signal, , , , isAutoFix, , studioMode, currentFiles] = args;
   const isBuildResult = result?.editMode === 'full-generation' || result?.editMode === 'surgical';
+  const checkedFiles = result?.files;
   const galleryNote = isBuildResult ? fixGalleryRefs(result, onChunk) : '';
   // Stock photos new in this build that don't load (the AI writes their
   // addresses from memory). Checked alongside the Pollinations images.
@@ -2002,6 +2006,9 @@ const generateAppCodeWithSummary = async (...args) => {
     isBuildResult ? resolvePollinationsImages(result, { onChunk, signal }) : '',
     checkStockPhotos(),
   ]);
+  if (isBuildResult && result.files !== checkedFiles) {
+    assertStudioBuild(checkStudioBuildFiles(result.files, studioMode), studioNoun(studioMode), Boolean(currentCode));
+  }
   const imageNote = [galleryNote, pollinationsNote, stockPhotoNote].filter(Boolean).join('\n\n');
   // Photos from the library that this build started using: their downloads
   // are reported to Unsplash, as its guidelines ask. Not awaited.
