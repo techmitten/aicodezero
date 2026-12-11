@@ -187,6 +187,9 @@
    animations (e.g. the welcome slide's fade-ins) would replay from invisible
    and flicker as it slides away. Freeze them in their finished state. */
 .onboarding-viewport > .onboarding-stage.is-leaving * { animation: none !important; }
+/* The logo's wave rests undrawn and only its `forwards` draw-in shows it, so
+   with that animation gone the clone needs the finished state spelled out. */
+.onboarding-viewport > .onboarding-stage.is-leaving .welcome-logo-wave { stroke-dashoffset: 0; }
 
 .desktop-onboarding-card.is-setup .onboarding-stage {
   position: relative;
@@ -1315,8 +1318,13 @@
      the card's height, so the card is the size container here and the stage
      reserves the bottom 24% of it plus a margin. The hero's own type is sized
      from the stage's content box, so it shrinks into what's left instead of
-     running onto the moon. */
-  .desktop-onboarding-card.is-intro { container-type: size; }
+     running onto the moon.
+     The card stays the container on every slide, not just while it is
+     .is-intro: the welcome slide's outgoing clone keeps these cqh paddings
+     as it slides off, and if the card stopped being a container they would
+     fall back to the viewport and the hero would jump up on the first frame.
+     The card's height is fixed, so the containment changes nothing else. */
+  .desktop-onboarding-card.is-setup { container-type: size; }
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro {
     padding-top: clamp(0.5rem, 3cqh, 2rem);
     padding-bottom: calc(24cqh + clamp(1.25rem, 4.5cqh, 3rem));

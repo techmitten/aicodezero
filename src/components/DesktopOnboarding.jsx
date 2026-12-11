@@ -748,6 +748,12 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       ghost.dataset.dir = STEP_RANK[next] < STEP_RANK[step] ? 'back' : 'forward';
       ghost.setAttribute('aria-hidden', 'true');
       ghost.inert = true;
+      // Keep the clone at the outgoing slide's size. The welcome slide hides
+      // the footer, so the viewport gets shorter as setup begins; a clone that
+      // followed it would re-lay its cqh-sized hero and jump on the first
+      // frame. The viewport clips whatever now sits behind the footer.
+      ghost.style.bottom = 'auto';
+      ghost.style.height = `${old.offsetHeight}px`;
       // `animationend` bubbles up from the slide's own child animations (the
       // welcome slide's fade-ins), so only remove the ghost when its push-out ends.
       const onEnd = (event) => {
