@@ -143,9 +143,8 @@ function ProviderSelect({ options, value, onChange, invalid }) {
 }
 
 // Shown when the model list is opened before a provider and key are chosen:
-// the list comes from the provider, so it can't load without them. Portaled to <body> because
-// the setup card's backdrop-filter would otherwise trap a fixed overlay inside
-// it. It follows the app theme, as the page does.
+// the list comes from the provider, so it can't load without them. Portaled to
+// <body> so the slide's transform and clipping don't trap the fixed overlay.
 function NeedKeyModal({ providerLabel, onClose }) {
   // No label = no provider chosen yet.
   const copy = providerLabel
@@ -244,7 +243,6 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             data-field="key"
             autoComplete="off"
             spellCheck={false}
-            autoFocus
           />
           <button type="button" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? 'Hide API key' : 'Show API key'}>
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -727,6 +725,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   // one slides in after it. A DOM clone, so the old slide's form state isn't
   // kept alive; it's removed when its animation ends.
   const stageRef = useRef(null);
+  const [skyReady, setSkyReady] = useState(true);
   const setStep = (next) => {
     const old = stageRef.current;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -757,19 +756,27 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
       // frame. The viewport clips whatever now sits behind the footer.
       ghost.style.bottom = 'auto';
       ghost.style.height = `${old.offsetHeight}px`;
-      // `animationend` bubbles up from the slide's own child animations (the
-      // welcome slide's fade-ins), so only remove the ghost when its push-out ends.
-      const onEnd = (event) => {
-        if (event.target !== ghost) return;
-        ghost.removeEventListener('animationend', onEnd);
-        ghost.remove();
+      // Animation events bubble from children, so wait for the ghost itself.
+      const removeGhost = (event) => {
+        if (event.target === ghost) ghost.remove();
       };
-      ghost.addEventListener('animationend', onEnd);
+      ghost.addEventListener('animationend', removeGhost);
+      ghost.addEventListener('animationcancel', removeGhost);
       viewport.appendChild(ghost);
       ghost.scrollTop = old.scrollTop;
     }
+    if (next === 'welcome' && next !== step) setSkyReady(Boolean(reduced));
     setCurrentStep(next);
   };
+  useEffect(() => {
+    if (step !== 'welcome' || skyReady) return undefined;
+    // Initializing the starfield's shaders can stall the slide on the way back.
+    const entrance = stageRef.current?.getAnimations?.()[0];
+    let cancelled = false;
+    const showSky = () => { if (!cancelled) setSkyReady(true); };
+    Promise.resolve(entrance?.finished).then(showSky, showSky);
+    return () => { cancelled = true; };
+  }, [step, skyReady]);
   const [profile] = useState(loadProfile);
   const [name, setName] = useState(profile.name);
   const [avatar, setAvatar] = useState(profile.avatar || AVATAR_IDS[0]);
@@ -935,7 +942,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
       <div className="onboarding-backdrop" aria-hidden="true"><i /><i /><i /></div>
       <main data-step={step} className={`desktop-onboarding-card is-setup${isWelcome || (termsOnly && isTerms) ? ' is-welcome' : ''}${isWelcome ? ' is-intro' : ''}${cosmos}${handoff}`}>
-        {isWelcome && (
+        {isWelcome && skyReady && (
           <div className="onboarding-sky" aria-hidden="true">
             <Galaxy
               className="onboarding-galaxy"
@@ -953,6 +960,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
               mouseRepulsion
               clickWarp
               layers={2}
+              dpr={0.6}
               lightMode={resolvedTheme === 'light'}
               opacity={resolvedTheme === 'light' ? 0.28 : 0.88}
             />
@@ -976,9 +984,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                   </mask>
                 </defs>
                 <g transform="rotate(-22 900 300)" mask="url(#onboarding-ring-mask)">
-                  <ellipse className="cosmos-ring-band" cx="900" cy="300" rx="880" ry="156" pathLength="1" />
-                  <ellipse className="cosmos-ring-line" cx="900" cy="300" rx="810" ry="140" pathLength="1" />
-                  <ellipse className="cosmos-ring-line is-inner" cx="900" cy="300" rx="740" ry="126" pathLength="1" />
+                  <ellipse className="cosmos-ring-band" cx="900" cy="300" rx="880" ry="156" />
+                  <ellipse className="cosmos-ring-line" cx="900" cy="300" rx="810" ry="140" />
+                  <ellipse className="cosmos-ring-line is-inner" cx="900" cy="300" rx="740" ry="126" />
                 </g>
               </svg>
               {step === 'ai' && slide.dir === 'forward' && <span className="cosmos-ping"><i /><i /><i /></span>}
