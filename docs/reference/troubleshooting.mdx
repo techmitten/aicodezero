@@ -27,13 +27,13 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     - Opened the same address as before, including the port. `localhost` and `127.0.0.1` count as different addresses.
     - Used the same browser, not a private window.
 
-    Clearing your browser's data for that address deletes the projects. Back up now and then with **Settings → Data → Export**.
+    Clearing your browser's data for that address deletes the projects. See [Data settings](/reference/settings#data) for the backup and source export options.
   </Accordion>
 
   <Accordion title="&quot;This project could not be saved: the browser's storage for AppBlips is full&quot;">
     Your browser has run out of room. Your latest change isn't saved yet.
 
-    1. Open **Settings → Data** and click **Export** to back up.
+    1. Save a copy using the [backup or source export](/reference/settings#data) for your project type.
     2. Delete apps you don't need.
     3. Try again.
 
@@ -62,7 +62,7 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     - **From source** (macOS or Linux): `PORT=3001 npm start`. On Windows PowerShell: `$env:PORT=3001; npm start`. Then open `http://localhost:3001`.
     - **Docker:** add `AICODEZERO_PORT=3001` to a `.env` file and run `docker compose up -d` again. See [Use another port](/self-hosting/docker#use-another-port).
 
-    A new port is a new address, so it starts with no projects. Export them from the old address first (**Settings → Data**).
+    A new port is a new address, so it starts with no projects. Open the old address first and follow [Back up or move your projects](/quickstart-desktop#back-up-or-move-your-projects).
   </Accordion>
 
   <Accordion title="&quot;This address isn't allowed&quot;">
@@ -110,14 +110,18 @@ Linux doesn't use Smart App Control, so the AppImage and `.deb` aren't blocked t
     3. Still blank? Click **Previous version** and try your prompt again with more detail.
 
     <Tip>
-      The **Code** tab shows the code, and **Edit** lets you fix it yourself. No tab? Turn on **Code view** in **Settings → Workspace**.
+      Open **Files** for a React + Vite project or **Code** for an HTML project, then click **Edit** to fix a source file yourself. To show the **Code** tab, turn on **Code view** in **Settings → Workspace**.
     </Tip>
   </Accordion>
 
   <Accordion title="A link in the preview doesn't go anywhere">
     The preview keeps links inside your project. A link to another page of your website opens that page, links to other websites open in a new tab, and a link to a page that doesn't exist does nothing.
 
-    Ask for the fix in the chat, for example `The "Pricing" link should open the pricing page`. In the App and Game studios, ask for screens inside the app instead of links.
+    Ask for the fix in the chat, for example `The "Pricing" link should open the pricing page`. In a React + Vite project, you can also type the route in the [preview address bar](/features/live-preview#browser-bar-and-pages) to test it directly.
+  </Accordion>
+
+  <Accordion title="A React project preview shows a build or dependency error">
+    Share the error in chat and ask the AI to fix the named file or package. If you need to diagnose it locally, [export the source](/features/exporting#run-or-build-a-react-project), install its dependencies and run its build command.
   </Accordion>
 </AccordionGroup>
 

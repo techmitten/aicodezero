@@ -16,7 +16,7 @@ Open **Settings** from the side panel to change how AppBlips looks and works. Ch
 
 ## Workspace
 
-- **Code view**: shows the **Code** tab in the preview toolbar, where you can read and edit your app's code. Default: on. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
+- **Code view** shows the **Code** tab for HTML projects. React + Vite projects always show **Files**. Default is on. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 - **Auto Follow Code**: while an app is being written, the **Code** tab scrolls to the newest line. Default: on.
 - **Code autocomplete**: suggests words as you edit code. The suggestions come from your own code and common keywords, never from the AI. Default: on.
 - **Live code preview**: shows the code being written in the preview pane during a build. Default: on.
@@ -71,8 +71,8 @@ The list only shows levels your provider and model support, and marks the model'
 
 ### Other AI settings
 
-- **Multi-file projects**: let new apps, websites, and games use multiple source files, including when Smart studio picks the studio. Turn this off to create each new project as one HTML file. Website pages become sections, and game styles and scripts go inside the HTML. Default is on.
-- **Clarifying questions**: the AI asks a few questions (up to 5) before the first build. For a business website it also asks for an optional address and phone number. Default: on.
+- **Multi-file projects** is on by default. New apps use React + Vite, websites can have separate HTML pages, and games use separate HTML, CSS and JavaScript. Turn it off before the first build to create one HTML file, including when Smart studio picks the studio. Saved projects keep their format. See [Pick a studio](/features/building-apps#pick-a-studio).
+- **Clarifying questions** lets the AI ask up to five questions before the first build of a website, game or single-file app. For a business website it can also ask for an optional address and phone number. Default is on.
 - **Suggested prompts**: after each build, suggests next prompts above the chat box. Uses a few extra tokens. Default: off.
 - **Smart game engine**: in the Game studio, the AI picks an engine such as Phaser or Three.js for each game. An engine you name always wins. Default: on. See [Game engines](/features/building-apps#game-engines).
 - **Smart website add-ons**: in the Website studio, the AI adds libraries a site needs, such as GSAP or Chart.js. Off means plain JavaScript only. Default: on. See [Website add-ons](/features/building-apps#website-add-ons).
@@ -104,7 +104,8 @@ Tools are built in and need no outside account. Each has an **Enable** switch. S
 ## Data
 
 - **Projects folder** (desktop app): where your projects are saved. **Open** shows the folder; **Change…** moves your projects to another one. The browser version saves projects in your browser.
-- **Export all projects**: downloads every saved project, with its history, as one backup file. Imported sites aren't included; export each from its own project as a `.zip`. Images from **My images** aren't included either.
+- **Export all projects** saves HTML projects and their history as a restorable JSON backup. React + Vite projects and image files from **My images** are omitted.
+- **Download all projects as a .zip** saves the current files in one folder per project, including React + Vite apps and imported sites. To reopen a React + Vite project, use its individual source ZIP with [Import a site](/features/importing-sites#react-projects). A source ZIP carries the current files only, so it opens with a fresh history.
 - **Import projects**: restores projects from a backup file. A project you already have is replaced only if the backup's copy is newer. The desktop and browser versions can import each other's backups.
 
 See [Back up or move your projects](/quickstart-desktop#back-up-or-move-your-projects).

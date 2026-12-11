@@ -22,7 +22,7 @@ Open [web.appblips.com](https://web.appblips.com) and start building in a few mi
     Type a name or nickname and pick an avatar. Both appear next to your chat messages. Click **Continue**.
   </Step>
   <Step title="Where your projects are saved">
-    Your projects are saved in this browser, so clearing its data, using a private window, or switching browsers or devices removes them. To keep a backup, use **Settings → Data → Export all projects**. Click **I understand**. There's no AppBlips account to create.
+    Your projects are saved in this browser. A private window, another browser or another device starts with an empty workspace. Clearing site data deletes the projects. Click **I understand**.
   </Step>
   <Step title="Connect your AI provider">
     On **Choose the AI that builds with you.**, choose your **Provider**, paste your **API key** and choose a **Model**. Click **Test connection** to check them if you like, then click **Start building**. No key yet? **Get a key** opens your provider's key page, or click **Skip for now** and add one later in **Settings → AI**.
@@ -31,6 +31,8 @@ Open [web.appblips.com](https://web.appblips.com) and start building in a few mi
     AppBlips opens in **Smart studio (auto-pick)**, which picks App, Website or Game from what you ask for — or click **App studio**, **Website studio** or **Game studio** at the bottom of the prompt box to choose yourself (on a phone, tap the studio button there to move through them). Describe what you want, such as "a quiz about the planets with a score at the end", and press Enter.
   </Step>
 </Steps>
+
+New App studio projects use React + Vite. To build a single HTML file or publish an app directly from AppBlips, turn off **Multi-file projects** in **Settings → AI** before your first build. See [Pick a studio](/features/building-apps#pick-a-studio).
 
 ## Change your provider or key
 
@@ -44,7 +46,7 @@ Your provider bills you for what you use. See [Choose an AI provider](/ai-provid
 ## Good to know
 
 - **Your projects live in this browser.** A different browser, device or private window starts empty.
-- **Clearing site data deletes them.** Back up often: open **Settings → Data** and click **Export** next to **Export all projects**. To restore, click **Import…** next to **Import projects**.
+- **Clearing site data deletes them.** Use **Settings → Data → Export all projects** to back up HTML projects with their history. For React + Vite projects, use **Export** to save the current source. See [Data settings](/reference/settings#data).
 - **Your API key stays in this browser.** Your browser sends it straight to your AI provider. It never goes to AppBlips's server.
 - **Published sites stay online** even if you clear your browser data.
 - **Privacy-friendly web analytics.** The hosted web version uses [Umami](https://umami.is) (cookieless, privacy-friendly analytics that collects no personal data; prompts and generated code are never sent). The desktop, Android, and self-hosted versions do not include analytics.

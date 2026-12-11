@@ -22,7 +22,7 @@ Clearing your browser data for AppBlips removes saved keys. So does **Settings â
 Apps you build run in an isolated preview frame, not inside AppBlips. An app can't read AppBlips's page, cookies or browser storage (where the browser version keeps your keys), and it can't use your key to call your provider. **Open in new tab** uses the same isolation.
 
 <Warning>
-  An exported app is an ordinary HTML file with full permission to run scripts. Open it as a local file or host it on its own website. Never serve it from the same address as the browser version of AppBlips, where it could read what AppBlips keeps in the browser.
+  An HTML export or the built output from a React + Vite export runs outside the preview sandbox. Host it at its own address so its scripts are isolated from the browser version of AppBlips.
 </Warning>
 
 ## The desktop app

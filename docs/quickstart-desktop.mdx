@@ -84,7 +84,7 @@ Each project is a folder:
 
 To open the folder, go to **Settings → Data**, find **Projects folder** and click **Open**. Click **Change…** to move it somewhere else. AppBlips offers to move your existing projects.
 
-Each folder holds the whole project, including versions and chat, plus a `site` folder with plain `.html` copies of the pages. You can share those files, but editing them doesn't change the project in AppBlips. Deleting a project moves its folder to your trash.
+Each folder holds the project, including versions and chat, plus a `site` folder with a copy of the current files. For React + Vite projects, this includes the source tree and assets. For HTML projects, it contains the pages and any separate scripts and styles. To update the saved project, edit it inside AppBlips. Deleting a project moves its folder to your trash.
 
 <Warning>
   Uninstalling the Microsoft Store version can delete the default projects folder. Back up first, or pick your own folder with **Change…**.
@@ -96,7 +96,7 @@ Each folder holds the whole project, including versions and chat, plus a `site` 
 2. Next to **Export all projects**, click **Export**. You get one backup file.
 3. To restore it, click **Import…** next to **Import projects** and choose the file. This works on another computer, and with backups from the browser version.
 
-Imported React + Vite sites aren't in the backup. Download each as a `.zip` instead. See [Import a site](/features/importing-sites).
+For React + Vite apps and imported React projects, use **Export** in the workspace to save an individual source ZIP, or **Download all projects as a .zip** in **Settings → Data** to save the current files for all projects together. To reopen an individual React + Vite source ZIP as a new project, use [Import a site](/features/importing-sites#react-projects).
 
 ## Updates
 

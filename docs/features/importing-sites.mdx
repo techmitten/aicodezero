@@ -10,7 +10,7 @@ You can import:
 
 - **A single `.html` file:** opens as a one-page site in the Website studio.
 - **A `.zip` of a plain website** (HTML, CSS, JavaScript, images): opens in the Website studio with all its pages.
-- **A `.zip` of a React + Vite project:** opens as an imported site that keeps all its files. See [React projects](#react-projects).
+- **A `.zip` of a React + Vite project:** opens in the same workspace as a multi-file app built in App studio, with its supported files and folders. See [React projects](#react-projects).
 
 ## Import a page or plain website
 
@@ -108,27 +108,18 @@ If a site needs settings only a server can use, it can't run in the preview, so 
 
 ### Browse and edit files
 
-Click the **Files** tab in the preview toolbar.
-
-- Type in **Search files…** to find a file by name.
-- A dot marks files the AI changed last, and **Changed in the last edit** lists them.
-- Images, fonts and videos show a preview. **Copy** copies a file's code.
-- To edit a file yourself, click **Edit**, make your changes, then click **Save** (or press **Ctrl+S**, **⌘S** on a Mac). Each save is a version you can undo.
+Click **Files** in the preview toolbar to browse the source or edit a file yourself. See [Read the code](/features/live-preview#read-the-code).
 
 ### Export the project
 
 Click **Export** in the preview toolbar to download a `.zip`. Every file keeps its original path, and files the AI didn't touch are unchanged.
 
-To build or host it, you need [Node.js](https://nodejs.org). Unzip it, open a terminal in the folder, then run `npm install` and `npm run build`.
-
-<Note>
-  AppBlips checks for conflicts it can find between `package.json` and peer requirements in `package-lock.json`. The preview shows those conflicts and asks you to confirm a source download if you export before fixing them. Run `npm install` to update the lockfile after changing package requirements. Run the project's build command to verify the exported site.
-</Note>
+See [Run or build a React project](/features/exporting#run-or-build-a-react-project) to try the export locally or prepare it for hosting.
 
 ### Good to know
 
 - Editing needs an internet connection, because the preview loads npm packages online.
-- Imported sites can't be published from AppBlips. Export and host them yourself.
-- They don't use SEO, My images, or extensions other than [Tavily](/features/connectors#tavily).
-- **Settings → Data → Export all projects** doesn't include imported sites. Export each one as a `.zip` to back it up.
-- In the desktop app, each imported site's files are also kept in a `site` folder inside its project folder. **Projects folder** under **Settings → Data** shows where.
+- To publish a React + Vite project, export the source and build it for your own host.
+- React + Vite projects support [web search](/features/building-apps#let-the-ai-look-things-up) during AI edits. [SEO and My images](/features/tools) are available for HTML projects.
+- To save a copy, click **Export** or use **Download all projects as a .zip** in [Data settings](/reference/settings#data). You can import an individual React + Vite source ZIP again to open it as a new project.
+- In the desktop app, the project's current files are also kept in a `site` folder inside its project folder. **Projects folder** under **Settings → Data** shows where.

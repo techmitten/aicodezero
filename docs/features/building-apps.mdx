@@ -10,17 +10,25 @@ You don't need to code. Describe your idea in everyday words, and the AI builds 
 
 Choose a studio based on what you want to build:
 
-- **App studio** for tools, dashboards and utilities, like a budget tracker, quiz or timer. New apps are React + Vite projects by default. Open **Files** to browse or edit the source and **Export** to download it as a ZIP.
-- **Website studio** for sites with a menu and several pages, like a business, portfolio or event site. See [Multi-page websites](/features/multi-page-websites).
-- **Game studio** for 2D and 3D games you play with a keyboard, mouse or touch.
+- **App studio** for tools, dashboards and utilities, like a budget tracker, quiz or timer. New apps start from a [React + Vite project](#react-projects-in-app-studio).
+- **Website studio** for sites like a portfolio or event site. Ask for [multiple pages](/features/multi-page-websites) to give each page its own HTML file.
+- **Game studio** for 2D and 3D games you play with a keyboard, mouse or touch. New games use [separate HTML, CSS and JavaScript files](#game-files).
 
 The **Agent (its own computer)** key next to them opens the [Agent](/features/agent), a chat with an assistant that runs code on its own Linux computer instead of building a page.
 
 AppBlips opens on the home page in **Smart studio (auto-pick)**, which chooses App, Website or Game for you based on your prompt. To choose a studio yourself, use the buttons at the bottom of the prompt box. On a phone, tap the studio button to cycle through the choices. What you've typed stays in the box.
 
-Turn off **Multi-file projects** in **Settings → AI** to create new apps, websites, and games as one HTML file. This also applies in Smart studio. Website requests for several pages become linked sections in one page, and game logic and styles are built into the HTML.
+**Multi-file projects** is on by default in **Settings → AI**. Turn it off before your first build to create a project as one HTML file. This applies whether you choose a studio or let Smart studio pick. Website requests for several pages become linked sections on one page, and game logic and styles go inside the HTML. Saved projects keep their format when you change this setting.
 
 When you send your first build prompt, AppBlips names the project automatically from your prompt (you can rename it any time from **Projects** in the side panel). To start a new project later, click **New** in the side panel (or in the menu (☰) in a narrow window). If a build is running or your work isn't saved yet, AppBlips asks first.
+
+### React projects in App studio
+
+The App studio starts with `src/main.jsx`, `src/App.jsx`, a stylesheet, and the Vite configuration. As you ask for features, the AI can add components, pages and other source files. Use [**Files**](/features/live-preview#read-the-code) to browse and edit them, and [**Export**](/features/exporting#run-or-build-a-react-project) to download the source as a ZIP.
+
+In **Projects**, use **React projects** to find apps built this way and imported React + Vite projects.
+
+To [publish directly from AppBlips](/features/publishing), start a single-file app with **Multi-file projects** turned off. To host a React + Vite app, export it and build it for a web host.
 
 ## Write your first prompt
 
@@ -128,7 +136,7 @@ The AI's knowledge can be out of date. To let it search the web for current fact
 
 ## Use your own images
 
-To build with your own photos or logo, turn on **My images** and add pictures (**Settings → Tools**). Then mention an image by name, like "put team-photo in the hero section". The AI shows which image it matched and waits for you to click **Yes, use it**. See [My images](/features/tools#my-images-beta).
+For an HTML project, turn on **My images** and add pictures (**Settings → Tools**). Then mention an image by name, like "put team-photo in the hero section". The AI shows which image it matched and waits for you to click **Yes, use it**. See [My images](/features/tools#my-images-beta).
 
 ## Settings that shape a build
 
@@ -142,7 +150,7 @@ Reasoning lets the AI think before it writes code. It helps with tricky logic, b
 
 With **Clarifying questions** on, the AI may ask a few short questions (up to 5) before the first build when your prompt leaves room for doubt. It's on by default.
 
-When you build a website for a business, the AI also asks for the business's address and phone number so the site can show them. Both are optional: type your answer, or choose **Skip** and the site leaves them out.
+Clarifying questions apply to Website studio, Game studio and single-file apps. When you build a business website, the AI may also ask for an optional address and phone number. Enter them or choose **Skip**.
 
 ### Game engines
 
@@ -156,7 +164,7 @@ The reply tells you which one it chose. To choose yourself, name it in your prom
 
 ### Game files
 
-A new game is built as a few files instead of one: `index.html` for the page, `style.css` for the look, and several JavaScript files, each with one job, such as `player.js`, `levels.js` and `main.js`. The AI writes them one at a time, so you can watch each file appear in the **Code** tab. Later changes edit the file that needs it, and a new feature can get a file of its own. Open the **Code** tab to see each file. Games made before this stay as one file and keep working as they are.
+With **Multi-file projects** on, a new game has `index.html` for the page, `style.css` for the look, and JavaScript files such as `player.js`, `levels.js` and `main.js`. You can watch each file appear in the **Code** tab as the AI writes it. Later changes can edit the files that need it or add new ones.
 
 ### Website add-ons
 
@@ -174,7 +182,7 @@ A site gets at most three, and simple sites usually get none. Name a library in 
 
 ## Automatic error fixing
 
-Before saving an App, Website, or Game build, AppBlips checks for JavaScript syntax errors, broken links to project pages, and missing scripts or stylesheets. It asks the AI to fix problems it finds. If the checks still fail, the chat shows what failed and your previous version stays active.
+Before saving an HTML app, website or game, AppBlips checks for JavaScript syntax errors, broken links to project pages, and missing scripts or stylesheets. For React + Vite projects, it checks dependency conflicts and tries to bundle the app for preview. It asks the AI to fix problems it finds. If the checks still fail, the chat shows what failed and your previous version stays active.
 
 After the build opens in the preview, AppBlips watches for errors while it runs. The preview shows **Auto Error Checking** during a runtime repair, and you can click **Cancel** to stop. A saved fix becomes a version you can undo. It doesn't auto-fix errors in code you edited yourself. See [Edit the code yourself](/features/live-preview#edit-the-code-yourself).
 

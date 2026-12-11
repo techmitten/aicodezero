@@ -4,7 +4,9 @@ sidebarTitle: "Multi-page websites"
 description: "Ask for a website with several pages, then move between, edit, add and remove pages."
 ---
 
-In the **Website studio**, a site can have a home page plus pages like About, Menu or Contact. All pages share the same look, menu and footer, and links between them work in the preview, in exports and on a published site. In the App and Game studios, ask for screens inside the app instead.
+In the **Website studio**, a site can have a home page plus pages like About, Menu or Contact. All pages share the same look, menu and footer, and links between them work in the preview, in exports and on a published site.
+
+Leave **Multi-file projects** on in **Settings → AI** when you start the site. With the setting off, requests for several pages become linked sections in a single HTML file.
 
 ## Ask for the pages you want
 
@@ -28,7 +30,7 @@ You can follow along:
 
 Each page is a separate request to your AI provider. [Prompt caching](/costs/prompt-caching) makes the later pages cheaper and quicker to start.
 
-If a page can't be written, the build still finishes, and its link doesn't open anything yet. Ask for it in the chat, for example "Add the menu page".
+AppBlips checks that the requested pages exist and that links point to them before saving the build. If a page is still missing after a repair attempt, the chat reports the error. You can ask for the page by name and try again.
 
 ## Move between pages
 

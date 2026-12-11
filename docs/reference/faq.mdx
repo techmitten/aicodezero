@@ -12,7 +12,7 @@ Short answers to the questions people ask most.
   <Accordion title="What can AppBlips build?">
     Apps, websites and 2D or 3D browser games, from a description in Natural Language: tools, calculators, quizzes, dashboards, portfolio sites, business sites, arcade games and more.
 
-    New apps are React + Vite projects by default. New games use separate CSS and JavaScript files, and websites can have several pages. To create apps, websites, and games as one HTML file, turn off **Multi-file projects** in **Settings → AI**.
+    New apps are React + Vite projects by default. New games use separate CSS and JavaScript files, and websites can have several pages. Turn off **Multi-file projects** in **Settings → AI** before your first build to create a project as one HTML file. See [Pick a studio](/features/building-apps#pick-a-studio).
 
     AppBlips doesn't build native phone apps or apps that need their own server. To save what visitors send, such as RSVPs or votes, try the [Google Sheets Backend](/features/connectors#google-sheets-backend) extension.
   </Accordion>
@@ -85,6 +85,10 @@ Short answers to the questions people ask most.
     React + Vite source requires Node.js to build or run locally. Standalone HTML exports open in a browser, and pages that load libraries from the internet need a connection.
   </Accordion>
 
+  <Accordion title="Can I publish a React + Vite app from AppBlips?">
+    Use **Export** to download the source, then [build it for a web host](/features/exporting#run-or-build-a-react-project). To use **Publish** inside AppBlips, build a single-file app, a website in Website studio, or a game.
+  </Accordion>
+
   <Accordion title="How do I undo a change?">
     Click **Previous version** (the left arrow in the preview toolbar) or press `Ctrl+Z` (`⌘Z` on a Mac). To jump to any earlier version, click **History** in the side panel. See [Undo and history](/features/live-preview).
   </Accordion>
@@ -108,7 +112,7 @@ Short answers to the questions people ask most.
     - **GitHub:** to check for new versions at startup and every hour. The AppImage also downloads updates from there. Turn this off in **Settings → Workspace → Check for updates**. The Snap version checks the Snap Store instead, and the Microsoft Store version only checks GitHub for announcements. web.appblips.com doesn't check, since it always runs the latest version.
     - **AppBlips website (appblips.com):** the app checks the date of the Privacy Policy and Terms of Service so it can ask you to agree again if they change. Links to the policies, Showcase and docs open there.
     - **Google Fonts:** for the fonts AppBlips uses.
-    - **Code libraries:** the apps you build, and imported sites, load libraries such as React, Tailwind CSS or game engines from public sites like esm.sh, jsDelivr and cdn.tailwindcss.com. Exported apps load them from there too.
+    - **Code libraries:** the preview can load packages from public CDNs such as esm.sh or jsDelivr. HTML exports keep their CDN links. React + Vite source exports list npm dependencies in `package.json`.
     - **Hugging Face:** the first time you use voice input, after you agree, AppBlips downloads the speech model (about 76 MB) from there. It's kept on your device, and your recordings never leave it.
 
     - **Umami (hosted web version):** AppBlips loads Umami on the hosted web version to understand overall page visits and usage. Umami does not use cookies or collect personal data, and your prompts and generated app code are never sent to analytics. Desktop, Android, and self-hosted builds never load this script.

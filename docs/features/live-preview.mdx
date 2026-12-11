@@ -16,7 +16,7 @@ The preview shows the AppBlips logo drawing itself, with the stage the build is 
 
 1. **Understanding your idea**
 2. **Reasoning** (only when the AI is thinking, see [Reasoning](/features/building-apps#reasoning))
-3. **Writing the code** (on a multi-page website, the line below names the page being written)
+3. **Writing the code** (for a multi-page website or multi-file game, the line below can name the page or file being written)
 4. **Checking for errors**
 5. **Finishing up**
 
@@ -39,21 +39,23 @@ Next to them:
 - **Reload** restarts your app.
 - **Zoom out** and **Zoom in** change the zoom. The box between them shows **Auto** when the preview fits the pane. Click it to go back to fitting. Zoom is off in Full size.
 
-Apps and games open in Smartphone view, and websites in Full size. AppBlips remembers your choice. In a narrow window, some keys move into the **Preview tools** menu, and **Chat** and **Preview** take turns on screen. On a phone or tablet, your project always fills the screen.
+Single-file apps and games open in Smartphone view. Websites and React + Vite projects open in Full size. AppBlips remembers your choice. In a narrow window, some keys move into the **Preview tools** menu, and **Chat** and **Preview** take turns on screen. On a phone or tablet, your project always fills the screen.
 
 ### Browser bar and pages
 
 In Desktop and Full size views, a browser bar above your app has **Back**, **Forward** and **Reload** buttons that work inside your app. Phone and tablet views leave it out.
 
-When a website has several pages, use the page picker in the toolbar. For an [imported site](/features/importing-sites), the bar shows an address like `aicodezero.local/about` that you can edit to go to another page.
+When a Website studio project has several pages, use **Switch page** in the toolbar. If a React + Vite project has routes, type a path such as `/about` in its address bar and press Enter.
 
 ### Open it in a new tab
 
-Click **Open in a new tab** to try the current version in a full browser window. A dialog asks you to confirm first: the tab shows a copy of your project as it is now, so it doesn't update when you make changes, and nothing you do in it is saved to your project. It isn't available for imported sites. To put your project online, use the publish button beside it. See [Publish to the web](/features/publishing).
+For HTML apps, websites and games, click **Open in a new tab** to try a copy of the current version in a full browser window. Changes you make in AppBlips stay in the workspace, and activity in the new tab stays in that tab. To try a React + Vite project outside the preview, [export and run it locally](/features/exporting#run-or-build-a-react-project).
 
 ## Read the code
 
-Click **Code** at the left of the toolbar to read the code behind your app, and **Preview** to go back. For an imported site, this tab is called **Files** and shows every file.
+Click **Code** at the left of the toolbar, then **Preview** to go back. Websites show a tab for each page. Multi-file games show a tab for each source file.
+
+React + Vite projects, including new apps and imported projects, use **Files**. Open it to browse the file tree or use **Search files…** to find a file by name. **Changed in the last edit** lists files added or changed in the latest version. Select an image, font or video file to preview it.
 
 <Frame caption="The Code tab. Click Edit to change the code yourself.">
   <img src="/images/screens/code-tab.webp" alt="The Code tab showing the app's HTML with line numbers, and Edit and Copy buttons at the top right" width="1280" height="800" />
@@ -61,7 +63,7 @@ Click **Code** at the left of the toolbar to read the code behind your app, and 
 
 Two settings in **Settings → Workspace** affect it:
 
-- **Code view** shows or hides the **Code** tab.
+- **Code view** shows or hides the **Code** tab. React + Vite projects always show **Files**.
 - **Auto Follow Code** scrolls along with the newest line during a build.
 
 ### Edit the code yourself
@@ -69,8 +71,8 @@ Two settings in **Settings → Workspace** affect it:
 If you know some HTML, CSS or JavaScript, you can change the code by hand.
 
 <Steps>
-  <Step title="Open the page">
-    Click **Code** and pick the page you want. In a game, the tabs are its files, such as `index.html`, `style.css` and `main.js`.
+  <Step title="Open a page or source file">
+    In **Code**, pick a page or game file tab. In **Files**, select a source file from the tree.
   </Step>
   <Step title="Click Edit">
     It's at the top right of the code.
@@ -83,7 +85,7 @@ If you know some HTML, CSS or JavaScript, you can change the code by hand.
   </Step>
 </Steps>
 
-You can't edit while the AI is working. Each save is a new version, so you can undo it. If you switch to Preview before saving, your changes are kept until you return. Switching to another page first asks whether to discard them.
+You can't edit while the AI is working. Each save is a new version, so you can undo it. If you switch to Preview before saving, your changes are kept until you return. Switching to another page or file first asks whether to discard them.
 
 If your change causes an error, the chat tells you where. AppBlips doesn't ask the AI to fix your own edits, so your work is never overwritten. Fix it in the Code tab, or ask the AI in the chat.
 
