@@ -122,7 +122,7 @@ Click **Export** in the preview toolbar to download a `.zip`. Every file keeps i
 To build or host it, you need [Node.js](https://nodejs.org). Unzip it, open a terminal in the folder, then run `npm install` and `npm run build`.
 
 <Note>
-  If the AI added or removed an npm package, AppBlips tells you when you export. Use `npm install`, not `npm ci`, so the lockfile catches up.
+  AppBlips checks for conflicts it can find between `package.json` and peer requirements in `package-lock.json`. The preview shows those conflicts and asks you to confirm a source download if you export before fixing them. Run `npm install` to update the lockfile after changing package requirements. Run the project's build command to verify the exported site.
 </Note>
 
 ### Good to know

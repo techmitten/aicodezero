@@ -4,6 +4,7 @@
 // this runs in the privileged renderer, and vite.config.ts is arbitrary code.
 import { ENV_TEMPLATES, parseEnv } from './environment.js';
 import { logWarn } from '../errorLog.js';
+import semver from 'semver';
 
 // JSON with comments and trailing commas, as tsconfig allows.
 export function parseJsonc(text) {
@@ -172,19 +173,22 @@ export function envValues(files) {
   return env;
 }
 
+export function npmLockPackages(lockText) {
+  if (!lockText) return {};
+  try {
+    return JSON.parse(lockText)?.packages || {};
+  } catch (err) {
+    logWarn('package-lock.json is not valid JSON, using the version ranges in package.json', err);
+    return {};
+  }
+}
+
 // Exact installed versions of top-level packages from package-lock.json v2/v3.
 export function lockfileVersions(lockText) {
   const versions = {};
-  if (!lockText) return versions;
-  try {
-    const lock = JSON.parse(lockText);
-    for (const [key, entry] of Object.entries(lock.packages || {})) {
-      // Only top-level installs: nested node_modules copies are a package's own deps.
-      const match = key.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)$/);
-      if (match && entry?.version) versions[match[1]] = entry.version;
-    }
-  } catch (err) {
-    logWarn('package-lock.json is not valid JSON, using the version ranges in package.json', err);
+  for (const [key, entry] of Object.entries(npmLockPackages(lockText))) {
+    const match = key.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)$/);
+    if (match && typeof entry?.version === 'string') versions[match[1]] = entry.version;
   }
   return versions;
 }
@@ -200,7 +204,9 @@ export function packageVersions(files) {
   const locked = lockfileVersions(files['package-lock.json']);
   const versions = {};
   for (const [name, range] of Object.entries(declared)) {
-    versions[name] = locked[name] || cleanRange(range);
+    const version = locked[name];
+    const semverRange = typeof range === 'string' && semver.validRange(range);
+    versions[name] = version && (!semverRange || semver.satisfies(version, semverRange)) ? version : cleanRange(range);
   }
   return { versions, declared, locked };
 }
@@ -209,5 +215,5 @@ export function packageVersions(files) {
 function cleanRange(range) {
   const value = String(range || '').trim();
   if (!value || /^(file|link|git|github|https?|workspace|npm):/.test(value) || value.includes('/')) return 'latest';
-  return value === '*' ? 'latest' : value.replace(/\s+/g, '');
+  return value === '*' ? 'latest' : value;
 }

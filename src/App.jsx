@@ -2195,8 +2195,7 @@ export default function App({ coldStart = false }) {
     if (!value) setActiveTab('preview');
   };
 
-  // The codebase edit loop's build check: the preview bundler run on the
-  // edited files, plus imports missing from package.json.
+  // The codebase edit loop checks dependencies and bundles the edited files.
   const runCodebaseBuildCheck = async (checkFiles, checkAssets, { diagnostics, verifyRuntime = false } = {}) => {
     diagnostics?.info('Waiting for esbuild initialization');
     const [{ loadEsbuild }, { checkCodebaseBuild }] = await Promise.all([
@@ -3144,13 +3143,21 @@ export default function App({ coldStart = false }) {
     };
   }, [handleRemixFromUrl, openProjectCopy, onboardingDone]);
 
-  // The project back as a .zip, every file at its original path. The lockfile
-  // is exported as imported, so if the AI changed package.json the user is
-  // told to run `npm install` (not `npm ci`) first.
+  // Export the project with its original paths and tell the user when the
+  // dependency requirements have changed since import.
   const [exportNotice, setExportNotice] = useState(null);
-  const handleExportCodebase = async () => {
+  const [exportConflict, setExportConflict] = useState(null);
+  const exportCodebase = async (confirmedFiles = null) => {
     if (!isCodebase) return;
     try {
+      if (confirmedFiles !== files) {
+        const { checkDependencyConflicts } = await import('./lib/codebase/dependencyCheck');
+        const conflicts = checkDependencyConflicts(files, codebaseMeta?.packageManager);
+        if (conflicts.length) {
+          setExportConflict({ files, conflicts });
+          return;
+        }
+      }
       const assets = currentAssets || {};
       await ensureBlobs(currentProjectId, Object.values(assets));
       const { exportCodebaseZip, dependencyChanges } = await import('./lib/codebase/export');
@@ -3160,8 +3167,9 @@ export default function App({ coldStart = false }) {
       const original = versions.find((v) => v.editMode === 'import')?.files?.['package.json'];
       const changes = dependencyChanges(original, files);
       const notes = [];
-      if (changes.added.length || changes.removed.length) {
-        notes.push(`The AI changed the packages in package.json (${[...changes.added.map((n) => `+${n}`), ...changes.removed.map((n) => `-${n}`)].join(', ')}). Run "npm install" (not "npm ci") before building, so the lockfile catches up.`);
+      const updatedPackages = [...changes.added.map((name) => `+${name}`), ...changes.removed.map((name) => `−${name}`), ...changes.changed];
+      if (updatedPackages.length) {
+        notes.push(`Package requirements changed (${updatedPackages.join(', ')}). Run "npm install" before building to update the lockfile.`);
       }
       if (missing.length) notes.push(`${missing.length} image or font file(s) could not be found and were left out: ${missing.slice(0, 5).join(', ')}`);
       setExportNotice(notes.length ? notes.join('\n\n') : null);
@@ -3170,6 +3178,7 @@ export default function App({ coldStart = false }) {
       setError(`Export failed: ${err?.message || err}`);
     }
   };
+  const handleExportCodebase = () => exportCodebase();
 
   // A project with an id is auto-saved after every change, so leaving it loses
   // nothing; only a running build (picking a studio aborts it) or work that
@@ -3739,6 +3748,24 @@ export default function App({ coldStart = false }) {
         </Suspense>
       )}
 
+      {exportConflict && (
+        <ConfirmModal
+          title="Dependency conflict in this project"
+          subtitle="The exported project has conflicting npm requirements. You can download the source to fix them outside AppBlips."
+          onClose={() => setExportConflict(null)}
+          onConfirm={() => {
+            const confirmedFiles = exportConflict.files;
+            setExportConflict(null);
+            void exportCodebase(confirmedFiles);
+          }}
+          confirmLabel="Download source"
+          confirmClass="brand-fill-text inline-flex items-center gap-1.5 rounded-lg px-5 py-2 font-semibold bg-brand text-white hover:bg-brand-hover transition-colors"
+        >
+          <ul className="space-y-3 text-sm text-slate-600">
+            {exportConflict.conflicts.map(({ text }) => <li key={text}>{text}</li>)}
+          </ul>
+        </ConfirmModal>
+      )}
       {exportNotice && (
         <ConfirmModal
           title="Site exported"
@@ -4085,7 +4112,7 @@ export default function App({ coldStart = false }) {
                 // Android has one window: window.open would replace AppBlips with the app.
                 onOpenNewTab={isCodebase || isAndroidApp() ? null : () => setIsOpenNewTabConfirmOpen(true)}
                 onExportHtml={isCodebase ? handleExportCodebase : handleExportHtml}
-                exportTip={isCodebase ? 'Download the project as a .zip (all files, ready for npm install)' : undefined}
+                exportTip={isCodebase ? 'Download the project source as a .zip' : undefined}
                 onExportReactProject={canExportReactProject ? handleExportReactProject : null}
                 onPublish={isCodebase ? null : () => setIsPublishOpen(true)}
                 isPublished={Boolean(loadPublishedName(currentProjectId))}

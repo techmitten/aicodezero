@@ -83,6 +83,27 @@ test('imports missing from package.json fail the build check but still preview',
   assert.ok(preview.html.includes('https://esm.sh/canvas-confetti'));
 });
 
+test('an incompatible Vite peer requirement is reported at import, preview, and edit validation', async () => {
+  const original = await load('vite-ts-tw4');
+  const manifest = JSON.parse(original.files['package.json']);
+  manifest.devDependencies.vite = '^8.3.5';
+  const broken = await importCodebaseZip(zipFixture('vite-ts-tw4', {
+    extra: { 'package.json': JSON.stringify(manifest) },
+  }));
+  const warning = broken.warnings.find((message) => message.includes('@vitejs/plugin-react'));
+  assert.match(warning, /requires vite .*package.json requests vite \^8\.3\.5/);
+
+  const preview = await buildCodebasePreview(esbuild, { ...broken, assetUrl });
+  assert.equal(preview.ok, false);
+  assert.match(preview.html, /requires vite/);
+  assert.deepEqual((await checkCodebaseBuild(esbuild, broken)).errors, preview.errors);
+
+  manifest.devDependencies['@vitejs/plugin-react'] = '^6.0.1';
+  const edited = { ...broken, files: { ...broken.files, 'package.json': JSON.stringify(manifest) } };
+  assert.deepEqual((await checkCodebaseBuild(esbuild, edited)).errors, []);
+  assert.ok((await buildCodebasePreview(esbuild, { ...edited, assetUrl })).ok);
+});
+
 test('preview document: entry replaced, import map first, nothing stored in files', async () => {
   const { files, assets, meta } = await load('vite-ts-tw3');
   const original = JSON.stringify(files);
@@ -169,7 +190,10 @@ test('export round trip is byte-identical; dependency changes are reported', asy
   const pkg = JSON.parse(imported.files['package.json']);
   pkg.dependencies['canvas-confetti'] = '^1.9.0';
   delete pkg.dependencies.clsx;
-  assert.deepEqual(dependencyChanges(imported.files['package.json'], { 'package.json': JSON.stringify(pkg) }), { added: ['canvas-confetti'], removed: ['clsx'] });
+  pkg.devDependencies.vite = '^7.0.0';
+  assert.deepEqual(dependencyChanges(imported.files['package.json'], { 'package.json': JSON.stringify(pkg) }), {
+    added: ['canvas-confetti'], removed: ['clsx'], changed: ['vite'],
+  });
 });
 
 // Ground truth, opt-in (slow, needs network): an edited export must pass the

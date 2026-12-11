@@ -28,6 +28,8 @@ jobs:
       # dev-server UI tests that package.json leaves out) need Playwright and
       # a running app, so they are not run here.
       - run: npm test
+        env:
+          CODEBASE_REAL_BUILD: 1
 
   docker:
     runs-on: ubuntu-latest

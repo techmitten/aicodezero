@@ -6,6 +6,7 @@ import { buildPreviewHtml } from './previewHtml.js';
 import { packageVersions, readAliases, strictnessFlags } from './config.js';
 import { checkImports } from './importCheck.js';
 import { createCodebaseDiagnostics } from './diagnostics.js';
+import { checkDependencyConflicts } from './dependencyCheck.js';
 export { makeAssetUrl, mapPreviewLine } from './previewHelpers.js';
 
 function undeclaredErrors(undeclared) {
@@ -24,6 +25,11 @@ function undeclaredErrors(undeclared) {
 // changed (compared with `baseline`, the files before it) must have no
 // imports `tsc -b` would reject.
 export async function checkCodebaseBuild(esbuild, { files, assets, meta, baseline = null, diagnostics = createCodebaseDiagnostics('check', { entry: meta?.entry }) }) {
+  const dependencyErrors = checkDependencyConflicts(files, meta?.packageManager);
+  if (dependencyErrors.length) {
+    diagnostics.error('Dependency validation failed', { errors: dependencyErrors });
+    return { errors: dependencyErrors };
+  }
   diagnostics.info('Bundling for edit validation');
   const result = await bundleCodebase(esbuild, { files, assets, meta, assetUrl: () => 'data:,', diagnostics });
   if (!result.ok) return { errors: result.errors };
@@ -46,6 +52,11 @@ export async function checkCodebaseBuild(esbuild, { files, assets, meta, baselin
 }
 
 export async function buildCodebasePreview(esbuild, { files, assets, meta, assetUrl, route = '/', runtimeCheckToken = null, diagnostics = createCodebaseDiagnostics('preview', { entry: meta?.entry, route }) }) {
+  const dependencyErrors = checkDependencyConflicts(files, meta?.packageManager);
+  if (dependencyErrors.length) {
+    diagnostics.error('Dependency validation failed', { errors: dependencyErrors });
+    return { ok: false, errors: dependencyErrors, html: buildErrorPage(dependencyErrors) };
+  }
   diagnostics.info('Bundling preview');
   const bundle = await bundleCodebase(esbuild, { files, assets, meta, assetUrl, diagnostics });
   if (!bundle.ok) return { ok: false, errors: bundle.errors, html: buildErrorPage(bundle.errors) };

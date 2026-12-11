@@ -10,6 +10,7 @@ import {
 } from './paths.js';
 import { sha256Hex } from './hash.js';
 import { lockfileVersions } from './config.js';
+import { checkDependencyConflicts } from './dependencyCheck.js';
 import { inspectEnvironment } from './environment.js';
 
 // Hard ceiling on what a zip may decompress to, checked against the declared
@@ -87,7 +88,7 @@ export function inspectProject(files, assets = {}) {
       : (has('bun.lockb') || has('bun.lock')) ? 'bun'
         : has('package-lock.json') ? 'npm' : null;
 
-  const warnings = [];
+  const warnings = checkDependencyConflicts(files, packageManager).map(({ text }) => text);
   const paths = Object.keys(files);
   if (paths.some((p) => /\.(scss|sass|less|styl)$/.test(p))) {
     warnings.push('Sass/Less stylesheets were found. The preview can\'t show them, but they are kept and still work when you build the project.');

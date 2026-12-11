@@ -23,16 +23,18 @@ export function exportCodebaseZip({ files, assets = {}, bytesOf, folder = 'site'
   return { zip: zipSync(entries), missing };
 }
 
-// Packages added to or removed from package.json since the import: the
-// lockfile no longer matches, so `npm ci` would refuse to install.
+// Changes to the manifest's install requirements since import may require
+// refreshing the exported lockfile, even when the package names stayed put.
 export function dependencyChanges(originalPackageJson, files) {
-  const before = readPackageJson({ 'package.json': originalPackageJson || '{}' });
+  if (!originalPackageJson) return { added: [], removed: [], changed: [] };
+  const before = readPackageJson({ 'package.json': originalPackageJson });
   const after = readPackageJson(files);
-  const names = (pkg) => new Set(Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) }));
-  const a = names(before);
-  const b = names(after);
+  const requirements = (pkg) => ({ ...pkg.devDependencies, ...pkg.peerDependencies, ...pkg.dependencies, ...pkg.optionalDependencies });
+  const a = requirements(before);
+  const b = requirements(after);
   return {
-    added: [...b].filter((n) => !a.has(n)),
-    removed: [...a].filter((n) => !b.has(n)),
+    added: Object.keys(b).filter((name) => !Object.hasOwn(a, name)),
+    removed: Object.keys(a).filter((name) => !Object.hasOwn(b, name)),
+    changed: Object.keys(b).filter((name) => Object.hasOwn(a, name) && a[name] !== b[name]),
   };
 }

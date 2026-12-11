@@ -53,6 +53,11 @@ test('package versions: lockfile first, then cleaned ranges', () => {
   const { versions } = packageVersions(files);
   assert.equal(versions.react, '18.3.1');
   assert.equal(versions['react-router-dom'], '6.30.6');
+  const manifest = JSON.parse(files['package.json']);
+  manifest.dependencies.react = '^19.0.0';
+  const edited = packageVersions({ ...files, 'package.json': JSON.stringify(manifest) });
+  assert.equal(edited.versions.react, '^19.0.0');
+  assert.equal(edited.versions['react-router-dom'], '6.30.6');
   const loose = packageVersions({ 'package.json': JSON.stringify({ dependencies: { a: '^1.2.0', b: 'file:../b', c: '*', d: 'npm:other@1' } }) }).versions;
   assert.deepEqual(loose, { a: '^1.2.0', b: 'latest', c: 'latest', d: 'latest' });
 });
