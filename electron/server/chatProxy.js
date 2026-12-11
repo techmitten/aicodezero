@@ -166,6 +166,13 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
   const { model } = provider;
 
   const { messages, tools, tool_choice, stream, reasoning_effort } = payload;
+  // The reply is one whole document (llm.js requestFullText). Only Claude
+  // uses it (anthropic.js); it stays out of bodyObj so no provider receives
+  // a field it doesn't know.
+  const deliverable = payload.deliverable === true;
+  // A new game's first build (llm.js): one file per turn. Also Claude only,
+  // and also kept out of bodyObj.
+  const oneToolCall = payload.one_tool_call === true;
 
   // 0.0 everywhere (desktop, browser, Docker, Android); reasoning models,
   // which reject a temperature, have it removed (providers.js).
@@ -202,7 +209,7 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
   // point; the connect timer only runs until the provider's headers arrive.
   // (The Anthropic SDK has its own timeout, anthropic.js.)
   const send = async (body) => {
-    if (provider.id === 'anthropic') return callAnthropic(body, provider);
+    if (provider.id === 'anthropic') return callAnthropic(body, provider, { deliverable, oneToolCall });
     const control = new AbortController();
     const timer = setTimeout(() => control.abort(new Error(`${providerLabel(provider.id)} did not answer within ${Math.round(connectTimeoutMs / 1000)} s.`)), connectTimeoutMs);
     const onClientGone = () => control.abort(request.signal?.reason);

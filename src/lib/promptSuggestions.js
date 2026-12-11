@@ -73,19 +73,21 @@ export function outlinePage(html = '') {
   return lines.join('\n');
 }
 
-// The page list (multi-page sites), then an outline of the landing page. A
-// thin outline is topped up with the start of the page's largest script.
+// The page list (multi-page sites) or file list (games), then an outline of
+// the landing page. A thin outline is topped up with the start of the
+// largest script, inline or a game's own .js file.
 // Everything stays within PROJECT_BUDGET.
 export function describeProjectForSuggestions(files = {}) {
   const pages = Object.keys(files);
   if (!pages.length) return '';
   const landing = String(files['index.html'] ?? files[pages[0]] ?? '');
-  const pageList = pages.length > 1 ? `Pages: ${pages.join(', ')}\n\n` : '';
+  const pageList = pages.length > 1 ? `${pages.every((p) => p.endsWith('.html')) ? 'Pages' : 'Files'}: ${pages.join(', ')}\n\n` : '';
   let outline = outlinePage(landing);
   if (outline.length > PROJECT_BUDGET) outline = `${outline.slice(0, PROJECT_BUDGET).replace(/\n[^\n]*$/, '')}\n...[outline truncated]`;
   let script = '';
   if (outline.length < THIN_OUTLINE) {
-    const main = inlineScripts(landing).sort((a, b) => b.length - a.length)[0] || '';
+    const scriptFiles = pages.filter((p) => p.endsWith('.js')).map((p) => String(files[p] ?? ''));
+    const main = [...inlineScripts(landing), ...scriptFiles].sort((a, b) => b.length - a.length)[0] || '';
     const room = PROJECT_BUDGET - outline.length;
     if (main) script = `\n\nStart of the main script:\n${main.length > room ? `${main.slice(0, room)}\n...[truncated]` : main}`;
   }

@@ -57,6 +57,12 @@ A token is a small piece of text, about three-quarters of a word. These two fiel
 - **Output tokens: building**: the longest reply when building, editing or fixing. Default: 64,000, enough for a large app. **Use default** clears your value.
 - **Output tokens: Ask**: the longest reply in Ask mode. Default: whatever your provider uses (64,000 on Anthropic, which needs a limit). **Use provider default** clears your value.
 
+### AI steps per build
+
+The AI builds and edits in steps. Each step is one AI request: reading code, writing a file or making a change. A new game, for example, takes a step for each of its files. This field caps how many steps one build or edit can take. If a build reaches it, the AI stops and says so. Raise the limit or clear it and try again.
+
+Default: no limit. The AI keeps going until it's done. Each step is billed by your AI provider, so set a limit if you want to cap what one build can cost. **No limit** clears your value.
+
 ### Reasoning
 
 How much the AI thinks before it writes. Lower levels are faster and cheaper; higher levels suit complex apps but take longer and use more tokens. Default: **Medium**.

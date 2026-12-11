@@ -355,3 +355,9 @@ test('temperature is 0.0', async (t) => {
   assert.equal(upstream.body.temperature, 0);
 });
 
+
+test('the whole-document and one-tool-call flags are never sent to a provider', async (t) => {
+  const body = await captureRequest(t, { deliverable: true, one_tool_call: true, stream: true });
+  assert.equal(Object.hasOwn(body, 'deliverable'), false);
+  assert.equal(Object.hasOwn(body, 'one_tool_call'), false);
+});

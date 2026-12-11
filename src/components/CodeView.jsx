@@ -380,15 +380,15 @@ export default function CodeView({
 
   const isSvgText = hasFileList && !activeFileIsBinary && /\.svg$/i.test(activeFile || '') && Boolean(code);
   const highlighted = useMemo(
-    () => (isEditing ? '' : highlightSource(code, hasFileList ? activeFile : 'index.html')),
-    [isEditing, code, hasFileList, activeFile],
+    () => (isEditing ? '' : highlightSource(code, hasFileList ? activeFile : activePage || 'index.html')),
+    [isEditing, code, hasFileList, activeFile, activePage],
   );
   const draft = isEditing ? editing.draft : '';
   // A text area ending in a newline shows an empty last line; a <pre> doesn't,
   // so the layer gets a space there to keep the same number of lines.
   const editorHighlighted = useMemo(
-    () => (isEditing ? highlightTokens(draft, hasFileList ? activeFile : 'index.html') + (draft === '' || draft.endsWith('\n') ? ' ' : '') : ''),
-    [isEditing, draft, hasFileList, activeFile],
+    () => (isEditing ? highlightTokens(draft, hasFileList ? activeFile : editTarget || 'index.html') + (draft === '' || draft.endsWith('\n') ? ' ' : '') : ''),
+    [isEditing, draft, hasFileList, activeFile, editTarget],
   );
   const editorLineNumbers = useMemo(() => {
     if (!isEditing) return '';
@@ -516,7 +516,7 @@ export default function CodeView({
         {hasFileList && activeFile ? (
           <Breadcrumbs path={activeFile} onReveal={revealFolder} />
         ) : hasTabs ? (
-          <div className="flex min-w-0 items-end gap-0.5 self-stretch -mb-2 overflow-x-auto custom-scrollbar" role="tablist" aria-label="Site pages">
+          <div className="flex min-w-0 items-end gap-0.5 self-stretch -mb-2 overflow-x-auto custom-scrollbar" role="tablist" aria-label="Project files">
             {pages.map((name) => {
               const isActive = name === activePage;
               return (

@@ -9,6 +9,7 @@ import {
 } from '../lib/surge';
 import { addNoIndex } from '../lib/seo';
 import { inlineTailwind } from '../lib/tailwindBuild';
+import { assemblePages } from '../lib/pages';
 import { buildPwaManifest, buildServiceWorker, defaultPwaIconBase64, injectPwaPrompt } from '../lib/pwa';
 import { REMIX_MANIFEST_PATH, buildRemixManifest, injectRemixWidget } from '../lib/remix';
 import { MIN_GATE_PASSWORD_LENGTH, checkGatePassword } from '../lib/passwordGate';
@@ -387,6 +388,9 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
         rawAssets = site?.assets || null;
       } else {
         rawPages = await buildFiles();
+        // A locked site's pages are encrypted whole, so a game's stylesheets
+        // and scripts go inside its page rather than beside it in the open.
+        if (locked) rawPages = assemblePages(rawPages);
       }
     } catch (err) {
       if (!mounted.current) return;

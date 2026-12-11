@@ -11,7 +11,7 @@
 //
 // An imported file is treated as untrusted input: anything malformed is
 // skipped (and counted), never half-applied.
-import { validatePageName } from './pages.js';
+import { validateFileName } from './pages.js';
 
 export const BACKUP_FORMAT = 'aicodezero-backup';
 // fixed AppBlips id: backups made under the AI Code Zero name still restore.
@@ -50,7 +50,7 @@ const validVersion = (version) => {
   if (version.files != null) {
     if (!isPlainObject(version.files)) return false;
     for (const [name, html] of Object.entries(version.files)) {
-      if (!validatePageName(name) || typeof html !== 'string') return false;
+      if (!validateFileName(name) || typeof html !== 'string') return false;
     }
   }
   return true;

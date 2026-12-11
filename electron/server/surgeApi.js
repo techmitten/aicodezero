@@ -52,7 +52,7 @@
 // version, electron/surgeStore.js (OS keychain) on desktop.
 import { isForeignOrigin } from './chatProxy.js';
 import { createTar, gzip, splitUstarPath } from './tar.js';
-import { MAX_FILES_BYTES, MAX_PAGES, validatePageName } from '../../src/lib/pages.js';
+import { MAX_FILES, MAX_FILES_BYTES, MAX_PAGES, isPageFile, validateFileName } from '../../src/lib/pages.js';
 import { MAX_SITE_IMAGES_BYTES, SITE_IMAGE_PATH_RE } from '../../src/lib/siteImages.js';
 import { FAVICON_PATH, MAX_FAVICON_BYTES, addFaviconLinks } from '../../src/lib/favicon.js';
 import { checkGatePassword, inlineGateImages, protectPages } from '../../src/lib/passwordGate.js';
@@ -119,10 +119,12 @@ const checkFiles = (files) => {
   if (!files || typeof files !== 'object' || Array.isArray(files)) return 'Nothing to publish.';
   const names = Object.keys(files);
   if (!names.includes('index.html')) return 'Nothing to publish.';
-  if (names.length > MAX_PAGES) return 'This project has too many pages to publish.';
+  if (names.filter(isPageFile).length > MAX_PAGES) return 'This project has too many pages to publish.';
+  if (names.length > MAX_FILES) return 'This project has too many files to publish.';
   let size = 0;
   for (const name of names) {
-    if (!validatePageName(name) || typeof files[name] !== 'string') return 'This project has a page that can’t be published.';
+    // Pages, and a game's stylesheets and scripts.
+    if (!validateFileName(name) || typeof files[name] !== 'string') return 'This project has a file that can’t be published.';
     size += files[name].length;
   }
   // Compiled JSX and loop guards make exports a little bigger than `files`.

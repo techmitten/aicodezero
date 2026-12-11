@@ -16,7 +16,9 @@ export default `  // -----------------------------------------------------------
     return typeof val === 'string' && EXTENSION_URL_RE.test(val);
   }
 
-  function reportRuntimeError(msg, line, col) {
+  // source: the script the error came from, when the browser names one (a
+  // game's inlined file carries a sourceURL such as main.js).
+  function reportRuntimeError(msg, line, col, source) {
     if (!msg || isExtensionSource(msg)) return;
     if (msg === 'Script error.' || msg === 'Script error') {
       msg = 'Script execution error' + (line ? ' at line ' + line : '');
@@ -28,7 +30,7 @@ export default `  // -----------------------------------------------------------
     }
     lastReportedError = key;
     lastReportedTime = now;
-    post('runtime_error', { message: msg, line: line, col: col });
+    post('runtime_error', { message: msg, line: line, col: col, source: typeof source === 'string' ? source.slice(0, 200) : '' });
   }
 
   window.addEventListener('error', function(e) {
@@ -45,7 +47,7 @@ export default `  // -----------------------------------------------------------
     if ((!msg || msg === 'Script error.' || msg === 'Script error') && e && e.error && e.error.message) {
       msg = e.error.message;
     }
-    reportRuntimeError(msg || (e && e.error ? String(e.error) : 'Script error'), e && e.lineno, e && e.colno);
+    reportRuntimeError(msg || (e && e.error ? String(e.error) : 'Script error'), e && e.lineno, e && e.colno, e && e.filename);
   }, true);
 
   window.onerror = function(message, source, lineno, colno, error) {
@@ -54,7 +56,7 @@ export default `  // -----------------------------------------------------------
     if ((!msg || msg === 'Script error.' || msg === 'Script error') && error && error.message) {
       msg = error.message;
     }
-    reportRuntimeError(msg || 'Script error', lineno, colno);
+    reportRuntimeError(msg || 'Script error', lineno, colno, source);
   };
 
   window.addEventListener('unhandledrejection', function(e) {

@@ -373,6 +373,29 @@ export const saveOutputTokenLimit = (value, askMode = false) => {
     else storage?.setItem(outputTokensKey(askMode), String(value));
   } catch { /* storage unavailable */ }
 };
+// The most AI steps one build may take (Settings → AI). A step is one AI
+// request in the build loop: reading code, writing a file or making an edit.
+// No saved value means no limit: the loop runs until the AI is done.
+export const BUILD_STEP_LIMIT_KEY = 'orion-build-step-limit';
+
+export const loadBuildStepLimit = () => {
+  try {
+    const value = Number(safeStorage('local')?.getItem(BUILD_STEP_LIMIT_KEY));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveBuildStepLimit = (value) => {
+  if (value != null && (!Number.isSafeInteger(value) || value <= 0)) return;
+  try {
+    const storage = safeStorage('local');
+    if (value == null) storage?.removeItem(BUILD_STEP_LIMIT_KEY);
+    else storage?.setItem(BUILD_STEP_LIMIT_KEY, String(value));
+  } catch { /* storage unavailable */ }
+};
+
 // 'build' | 'ask'; anything unrecognised falls back to 'build'.
 export const CHAT_MODE_KEY = 'orion-chat-mode';
 

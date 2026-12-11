@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { callAnthropic, toAnthropicMessages, toAnthropicParams } from '../electron/server/anthropic.js';
+import { addLongDeliverableNote, callAnthropic, longDeliverableNote, toAnthropicMessages, toAnthropicParams, limitToOneToolCall } from '../electron/server/anthropic.js';
 import { applyProviderSettings, resolveUserProvider } from '../electron/server/providers.js';
 import { listProviderModels } from '../electron/server/providerModels.js';
 
@@ -260,4 +260,63 @@ test('OpenRouter Claude keeps cache points and is pinned to one backend; OpenAI 
     assert.equal(body.prompt_cache_key, undefined, id);
     assert.equal(body.session_id, undefined, id);
   }
+});
+
+test('whole-document requests tell Claude to plan in thinking and write the document in the reply', async () => {
+  const cached = { type: 'text', text: 'Shared page rules', cache_control: { type: 'ephemeral' } };
+  const build = (extra = {}) => ({
+    ...toAnthropicParams({
+      model: 'claude-sonnet-5-5',
+      reasoning_effort: 'medium',
+      messages: [
+        { role: 'system', content: 'Build games.' },
+        { role: 'user', content: [cached, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }, { type: 'text', text: 'Make a breakout game' }] },
+      ],
+      ...extra,
+    }),
+    max_tokens: 128000,
+  });
+  const params = build();
+  assert.equal(addLongDeliverableNote(params), true);
+  const content = params.messages.at(-1).content;
+  // The note comes last; the cache-marked part and the image keep their place.
+  assert.deepEqual(content.map((block) => block.type), ['text', 'image', 'text', 'text']);
+  assert.deepEqual(content[0], cached);
+  assert.equal(content.at(-1).text, longDeliverableNote(128000));
+  assert.match(content.at(-1).text, /about 128,000 tokens/);
+  // Not for tool loops or models without adaptive thinking.
+  const withTools = build({ tools: [{ type: 'function', function: { name: 'edit', parameters: { type: 'object', properties: {} } } }] });
+  assert.equal(addLongDeliverableNote(withTools), false);
+  assert.equal(withTools.messages.at(-1).content.length, 3);
+  const old = { ...toAnthropicParams({ model: 'claude-haiku-4-5', messages: [{ role: 'user', content: 'Build it' }] }), max_tokens: 64000 };
+  assert.equal(addLongDeliverableNote(old), false);
+
+  // callAnthropic adds it only when asked, naming the limit actually sent.
+  for (const deliverable of [false, true]) {
+    let sent;
+    await callAnthropic({ model: 'claude-sonnet-5-5', reasoning_effort: 'medium', messages: [{ role: 'user', content: 'Build it' }] }, provider, {
+      deliverable,
+      fetchImpl: async (_url, init) => {
+        sent = JSON.parse(init.body);
+        return sse(replyEvents);
+      },
+    });
+    const texts = sent.messages.at(-1).content.map((block) => block.text);
+    assert.deepEqual(texts, deliverable ? ['Build it', longDeliverableNote(sent.max_tokens)] : ['Build it']);
+  }
+});
+
+test('a new game build allows one tool call per turn', () => {
+  const tools = [{ type: 'function', function: { name: 'create_file', parameters: { type: 'object', properties: {} } } }];
+  const params = toAnthropicParams({ model: 'claude-sonnet-5-5', reasoning_effort: 'medium', tools, tool_choice: 'auto', messages: [{ role: 'user', content: 'Build it' }] });
+  assert.equal(limitToOneToolCall(params), true);
+  assert.deepEqual(params.tool_choice, { type: 'auto', disable_parallel_tool_use: true });
+  // Thinking stays as the user set it.
+  assert.deepEqual(params.thinking, { type: 'adaptive', display: 'summarized' });
+  // Nothing to limit without tools, or when tools are switched off.
+  const noTools = toAnthropicParams({ model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(limitToOneToolCall(noTools), false);
+  assert.equal(noTools.tool_choice, undefined);
+  const none = toAnthropicParams({ model: 'claude-sonnet-5-5', tools, tool_choice: 'none', messages: [{ role: 'user', content: 'hi' }] });
+  assert.equal(limitToOneToolCall(none), false);
 });

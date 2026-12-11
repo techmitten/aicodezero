@@ -24,7 +24,7 @@ Node 22.12+.
 
 Tests are standalone Node scripts in `testing/`, run with the built-in `node:test` runner. There is no Jest or Vitest.
 
-- `npm test` runs every `testing/test*.js` except five Playwright UI tests. CI (`.github/workflows/ci.yml`) runs lint, build, `build:server`, `npm test`, a Docker build, and an Android release bundle + lint build.
+- `npm test` runs every `testing/test*.js` except six Playwright UI tests. CI (`.github/workflows/ci.yml`) runs lint, build, `build:server`, `npm test`, a Docker build, and an Android release bundle + lint build.
 - One test: `node --test testing/testSurgicalEdits.js`
 - `testing/testServer.js` spawns `server.js`, so run `npm run build` first.
 - Playwright tests and the Agent eval script: see `testing/CLAUDE.md`.

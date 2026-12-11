@@ -2,14 +2,14 @@
 // ../llm.js (tool calls against an in-memory copy, bounded turns) but with
 // codebase tools, and after every turn that changed files it runs a real
 // build check (the preview bundler) and feeds errors back for repair.
-import { asRoutedAnswerChunks, describeFileChanges, findSetupHints, generateChatReply, generateCompletionReply, isQuestionOnly, requestModelText } from '../llm.js';
+import { asRoutedAnswerChunks, describeFileChanges, findSetupHints, generateChatReply, generateCompletionReply, isQuestionOnly, requestModelText, stepLimitMessage } from '../llm.js';
+import { loadBuildStepLimit } from '../config.js';
 import { CODEBASE_READ_TOOLS, CODEBASE_TOOLS, describeCodebaseToolCall, executeCodebaseTool } from './tools.js';
 import { CODEBASE_ASK_PROMPT, CODEBASE_ROUTED_ASK_PROMPT, CODEBASE_SYSTEM_PROMPT, buildRepairInstruction, formatCodebaseContext } from './prompts.js';
 import { changedProjectPaths, createCodebaseDiagnostics, toolDiagnostic } from './diagnostics.js';
 import { startWebSearch } from '../webSearch.js';
 import { REACTION_NOTE } from '../reactions.js';
 
-export const MAX_CODEBASE_TURNS = 20;
 export const MAX_CODEBASE_ASK_TURNS = 8;
 export const MAX_BUILD_REPAIRS = 3;
 const MAX_EDIT_RECOVERIES = 3;
@@ -67,7 +67,7 @@ export async function generateCodebaseEdit(options) {
   diagnostics.info('Started', {
     fileCount: Object.keys(options.files).length,
     assetCount: Object.keys(options.assets || {}).length,
-    maxTurns: options.isAsk ? MAX_CODEBASE_ASK_TURNS : MAX_CODEBASE_TURNS,
+    maxTurns: options.isAsk ? MAX_CODEBASE_ASK_TURNS : (loadBuildStepLimit() ?? 'unlimited'),
     maxBuildRepairs: MAX_BUILD_REPAIRS,
   });
   try {
@@ -193,7 +193,10 @@ async function runCodebaseEdit({
     }
   };
 
-  for (let turn = 1; turn <= MAX_CODEBASE_TURNS; turn++) {
+  // The user's step limit (Settings → AI); none by default. The read-only and
+  // repair guards below still stop a loop that makes no progress.
+  const maxTurns = loadBuildStepLimit() ?? Infinity;
+  for (let turn = 1; turn <= maxTurns; turn++) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (turn === 1) status('Looking through your site\'s files…');
     const requireEdit = maxReadOnlyTurns > 0 && readOnlyTurns >= maxReadOnlyTurns
@@ -307,8 +310,8 @@ async function runCodebaseEdit({
   }
 
   if (!completed) {
-    diagnostics.error('Model turn limit reached', { maxTurns: MAX_CODEBASE_TURNS, buildChecks, repairs });
-    throw new Error('The AI could not finish the requested changes in time. Your previous version has been kept. Try a smaller change.');
+    diagnostics.error('Model turn limit reached', { maxTurns, buildChecks, repairs });
+    throw new Error(`${stepLimitMessage(maxTurns)} Your previous version has been kept.`);
   }
 
   let reply = [intro, completionText].filter(Boolean).join('\n\n');

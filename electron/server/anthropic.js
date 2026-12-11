@@ -146,6 +146,39 @@ const toAnthropicTools = (tools) => (Array.isArray(tools) ? tools : [])
 // and the refinement loop nudges the model when no tool is called).
 const toAnthropicToolChoice = (choice) => (choice === 'none' ? { type: 'none' } : { type: 'auto' });
 
+// Asked for one long document in a single reply (a whole game, app or page),
+// Claude tends to draft it in full in its thinking and then write it again as
+// the reply. Thinking and reply share max_tokens, so the real reply comes out
+// cut off, or as a skeleton of the code it already wrote while thinking.
+// Anthropic's fix for this (the model migration guide, "Long deliverables")
+// is this note at the end of the user message, naming the real limit. It
+// shortens thinking on code requests much more than a lower effort does.
+export const longDeliverableNote = (maxTokens) => `Everything Claude produces in one reply, including any reasoning or drafting it does before the reply, counts toward a single limit of about ${Number(maxTokens).toLocaleString('en-US')} tokens. If that limit is reached before the reply is finished, the user receives a cut-off response and has to start over. Composing an entire output or deliverable in full as reasoning and then again as a reply would double the length of the turn without improving the result, so Claude doesn't do that.
+Instead, when the user has asked for a long or effort-intensive deliverable such as a multi-section document, a large table or dataset, or a complete code file such as a complete HTML document or game, Claude spends extra effort on understanding the request, checking the inputs Claude's answer depends on, settling the structure and other difficult decisions, and otherwise using the reasoning space to reason and the output space to write an output. If Claude plans well then it should not need to draft its output multiple times (and Claude is pretty good at planning, so this should not be an issue).`;
+
+// Adds longDeliverableNote to `params` (after max_tokens is final) when the
+// request is a whole-document reply (chatProxy's `deliverable`) to a model
+// that thinks. Only tool-free requests: these are one-shot, and their
+// continuations echo plain text without thinking blocks, so the note never
+// edits a history that carries thinking. It goes in its own text block after
+// any image or cache-marked parts, which keep their cache points.
+export const addLongDeliverableNote = (params) => {
+  if (!ADAPTIVE_MODEL.test(params.model) || params.tools?.length || !params.max_tokens) return false;
+  const last = params.messages.at(-1);
+  if (last?.role !== 'user') return false;
+  last.content.push({ type: 'text', text: longDeliverableNote(params.max_tokens) });
+  return true;
+};
+
+// One tool call per turn (chatProxy's `oneToolCall`): a new game creates its
+// files one at a time, each turn seeing the files before it, so no single
+// reply has to hold the whole game.
+export const limitToOneToolCall = (params) => {
+  if (!params.tools?.length || params.tool_choice?.type === 'none') return false;
+  params.tool_choice = { ...(params.tool_choice || { type: 'auto' }), disable_parallel_tool_use: true };
+  return true;
+};
+
 // The OpenAI-style request body (after applyProviderSettings) to Messages API
 // params. reasoning_effort is the user's level (reasoning.js), sent as
 // Claude's own effort. Absent or 'none' means "reasoning off": the lowest
@@ -192,7 +225,7 @@ export const toAnthropicParams = (body) => {
 // One terminal line per request and per result, so a reply that produced no
 // code can be traced (stop reason, which content blocks came back). Settings
 // and sizes only: never the key or the conversation.
-const describeParams = (params) => [
+const describeParams = (params, deliverable) => [
   params.model,
   `effort=${params.output_config?.effort ?? '-'}`,
   `thinking=${params.thinking?.type ?? 'default'}`,
@@ -200,6 +233,7 @@ const describeParams = (params) => [
   `tools=${params.tools?.length ?? 0}`,
   `tool_choice=${params.tool_choice?.type ?? '-'}`,
   `max_tokens=${params.max_tokens}`,
+  ...(deliverable ? ['deliverable=1'] : []),
 ].join(' ');
 
 const describeContent = (content) => content.map((block) => {
@@ -363,7 +397,9 @@ const streamAsChatChunks = (stream, firstEvent) => {
 
 // Sends the OpenAI-style `body` to Claude and returns an OpenAI-compatible
 // upstream Response. `fetchImpl` is a seam for tests.
-export async function callAnthropic(body, provider, { fetchImpl = globalThis.fetch } = {}) {
+// `deliverable`: the reply is one whole document (addLongDeliverableNote).
+// `oneToolCall`: at most one tool call per turn (limitToOneToolCall).
+export async function callAnthropic(body, provider, { fetchImpl = globalThis.fetch, deliverable = false, oneToolCall = false } = {}) {
   const client = new Anthropic({
     apiKey: provider.apiKey,
     // Only the key from Settings / .env is used; never ambient Anthropic
@@ -384,7 +420,9 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     // Messages requires max_tokens. chatProxy.js always sends one; this is
     // only a backstop for other callers.
     params.max_tokens ??= defaultBuildMaxTokens('anthropic', params.model);
-    console.info(`[anthropic] request: ${describeParams(params)}${body.stream ? ' (streaming)' : ''}`);
+    if (oneToolCall) limitToOneToolCall(params);
+    const noted = deliverable && addLongDeliverableNote(params);
+    console.info(`[anthropic] request: ${describeParams(params, noted)}${body.stream ? ' (streaming)' : ''}`);
     source = client.beta.messages.stream(params);
     if (!body.stream) {
       const message = await source.finalMessage();

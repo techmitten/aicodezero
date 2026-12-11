@@ -1,7 +1,7 @@
 // /api/remix: fetches a published site's `aicodezero-remix.json` manifest
 // server-side so browser hosts avoid CORS restrictions on Surge or custom domains.
 // Shared across all hosts (electron/main.js, server.js, vite.config.js, worker/index.js).
-import { MAX_FILES_BYTES, MAX_PAGES, validatePageName } from '../../src/lib/pages.js';
+import { MAX_FILES, MAX_FILES_BYTES, validateFileName } from '../../src/lib/pages.js';
 import { REMIX_MANIFEST_PATH } from '../../src/lib/remix.js';
 
 const VALID_STUDIO_MODES = new Set(['app', 'website', 'game']);
@@ -83,14 +83,14 @@ export function createRemixApi({ fetchImpl = fetch } = {}) {
     }
 
     const names = Object.keys(data.files);
-    if (!names.length || names.length > MAX_PAGES) {
+    if (!names.length || names.length > MAX_FILES) {
       return json({ error: 'The remix data on this site is invalid.' }, 502);
     }
 
     const files = {};
     let totalBytes = 0;
     for (const name of names) {
-      if (!validatePageName(name)) continue;
+      if (!validateFileName(name)) continue;
       const content = data.files[name];
       if (typeof content !== 'string') continue;
       totalBytes += content.length;

@@ -2,7 +2,7 @@ import { applySurgicalEdits, listSections, viewCode, sanitizeHtmlResponse, extra
 import { messageHeaders } from './messageId';
 import { EFFORT_SCALE } from '../../electron/server/reasoning.js';
 import { isDesktop, webProviderStore } from './desktop';
-import { loadAskClarifyingQuestions, loadOutputTokenLimit, loadPromptSuggestions } from './config';
+import { loadAskClarifyingQuestions, loadBuildStepLimit, loadOutputTokenLimit, loadPromptSuggestions } from './config';
 import { describeProjectForSuggestions, describeBuildLimits, recentRequests, parseSuggestions, MAX_SUGGESTIONS } from './promptSuggestions';
 import { connectorStatus, getActiveConnectors, savePollinationsAccount } from './connectors';
 import { findImageRequests, resolveImages } from './pollinations';
@@ -14,15 +14,14 @@ import { findNewStockPhotos, findBrokenStockPhotos, brokenStockPhotosNote } from
 import {
   MAX_PHOTO_SEARCHES_BEFORE_BUILD, formatPhotoPicks, isFindPhotosCall, startPhotoSearch, trackUsedPhotos,
 } from './unsplash';
-import { checkSyntax } from './syntaxCheck';
 import { logWarn } from './errorLog';
 import { trackRequest } from './tokenUsage';
-import { executeFilesTool, checkSyntaxFiles, buildBrokenLinkInstruction, modelEditFailure } from './pageTools';
+import { executeFilesTool, checkSyntaxFiles, buildBrokenLinkInstruction, buildMissingAssetsInstruction, modelEditFailure } from './pageTools';
 import {
   MAX_RESEARCH_SEARCHES, formatWebResearch, isWebFetchCall, isWebToolCall, researchPage, startWebSearch,
 } from './webSearch';
 import {
-  LANDING_PAGE, MAX_PAGES, findBrokenLinks, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage,
+  LANDING_PAGE, MAX_PAGES, findBrokenLinks, findMissingAssets, formatFilesForPrompt, getLanding, makeFiles, sniffStreamedPage,
 } from './pages';
 import { parseClarifyingQuestionsArgs } from './clarifyingQuestions';
 import { parseSkillCommand, stripSkillCommand } from './skills';
@@ -70,6 +69,7 @@ import {
   buildInitialGenerationPrompt,
   buildWebsiteInitialGenerationPrompt,
   buildGameInitialGenerationPrompt,
+  NEW_GAME_MISSING_INDEX_INSTRUCTION,
   buildSyntaxRepairInstruction,
   PUBLIC_WRITING_REPLY_NOTE,
 } from './prompts';
@@ -550,7 +550,15 @@ export const requestModelText = async ({
   // false = fail fast instead of backing off (a one-shot connection test).
   retry = true,
   // true = not part of a chat message (a connection test); counted by itself.
-  standalone = false
+  standalone = false,
+  // true = the reply is one whole document (requestFullText). Claude then
+  // gets a note to plan in its thinking and write the document only in the
+  // reply (anthropic.js longDeliverableNote).
+  deliverable = false,
+  // true = at most one tool call per turn: a new game creates its files one
+  // at a time. Claude only (anthropic.js limitToOneToolCall); other
+  // providers follow the prompt.
+  oneToolCall = false
 }) => {
   const delays = [1000, 2000, 4000, 8000, 16000];
   // Feeds the live token counter; a retry is tracked as its own request.
@@ -581,6 +589,8 @@ export const requestModelText = async ({
     const maxTokens = loadOutputTokenLimit(askMode);
     if (maxTokens != null) bodyObj.max_tokens = maxTokens;
     if (askMode) bodyObj.ask = true;
+    if (deliverable) bodyObj.deliverable = true;
+    if (oneToolCall) bodyObj.one_tool_call = true;
 
     // The user's own provider rides along with the request, added only to the
     // wire copy so a typed key never lands in bodyObj. The Settings "Test
@@ -759,7 +769,7 @@ export const requestModelText = async ({
                   // Surgical-edit arguments are the only "code being written"
                   // on the refinement path; surface them for the live peek.
                   const streamedName = toolCallsBuffer[idx].function.name;
-                  if (streamedName === 'apply_surgical_edits' || streamedName === 'create_page') {
+                  if (streamedName === 'apply_surgical_edits' || streamedName === 'create_page' || streamedName === 'create_file') {
                     // A new tool call (or a retry / the next refinement turn,
                     // which restarts at index 0) starts the peek fresh.
                     if (idx !== lastStreamedIdx) {
@@ -808,7 +818,7 @@ export const requestModelText = async ({
         signal?.addEventListener('abort', abort, { once: true });
       });
       return requestModelText({
-        messages, onChunk, tools, tool_choice, reasoningEffort, retryCount: retryCount + 1, signal, askMode, userProvider
+        messages, onChunk, tools, tool_choice, reasoningEffort, retryCount: retryCount + 1, signal, askMode, userProvider, deliverable, oneToolCall
       });
     }
     const failure = new Error(err.message || 'Failed to generate app.');
@@ -829,6 +839,7 @@ const LEADING_FENCE_RE = /^\s*```[a-z]*[ \t]*\n?/i;
 // same request again would only repeat that, so the retry asks for less
 // reasoning.
 export const REDUCED_EFFORT = 'low';
+
 const thoughtThroughLimit = (message) => (
   message?.finishReason === 'length' && !String(message.content || '').trim() && !message.tool_calls?.length
 );
@@ -840,7 +851,7 @@ const aboveReducedEffort = (effort) => EFFORT_SCALE.indexOf(effort) > EFFORT_SCA
 // continue and join the parts. Streamed continuation text reaches onChunk
 // like the first part, so live views keep growing.
 export const requestFullText = async ({ messages, onChunk = null, ...requestOptions }) => {
-  let options = requestOptions;
+  let options = { ...requestOptions, deliverable: true };
   let message = await requestModelText({ messages, onChunk, ...options });
   if (thoughtThroughLimit(message) && aboveReducedEffort(options.reasoningEffort)) {
     if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -892,9 +903,6 @@ const reportChangedPages = (onChunk, before, after) => {
   }
 };
 
-export const MAX_REFINEMENT_TURNS = 8;
-// Multi-page edits touch several files (one tool call per page), so give them more turns.
-export const MAX_WEBSITE_REFINEMENT_TURNS = 14;
 // Before a new project's first build (one streamed reply with no tools), let
 // the model search the web for facts the request depends on, when web search
 // is on (`web`, webSearch.js startWebSearch: the Tavily connector, or
@@ -982,10 +990,12 @@ export const describeToolCall = (toolCall) => {
   if (name === 'web_search') return 'Searching the web…';
   if (name === 'web_fetch') return 'Reading a web page…';
   if (name === 'find_photos') return 'Finding photos…';
-  if (['list_sections', 'view_code', 'list_pages'].includes(name)) return 'Reviewing your build…';
+  if (['list_sections', 'view_code', 'list_pages', 'list_files'].includes(name)) return 'Reviewing your build…';
   if (name === 'apply_surgical_edits') return 'Applying your changes…';
   if (name === 'create_page') return 'Adding a page…';
   if (name === 'delete_page') return 'Removing a page…';
+  if (name === 'create_file') return 'Adding a file…';
+  if (name === 'delete_file') return 'Removing a file…';
   return 'Working on your changes…';
 };
 
@@ -1120,6 +1130,9 @@ const runSkill = async ({ skill, request }, { currentCode, chatHistory, signal, 
   return noChange(`/${skill.command} isn’t available here.`);
 };
 
+// Shown when a build stops at the user's step limit (Settings → AI).
+export const stepLimitMessage = (limit) => `The AI stopped after ${limit} steps, the limit set in Settings → AI, before it finished. Raise the limit or clear it, then try again.`;
+
 const generateAppCodeCore = async (
   prompt,
   currentCode = null,
@@ -1158,7 +1171,10 @@ const generateAppCodeCore = async (
   // follows the user's reasoning setting; chat-only calls stay off.
   const buildEffort = reasoningEffort?.build ?? 'none';
   // Pages of the site so far. Non-website projects only ever have index.html.
-  const startFiles = currentFiles && Object.keys(currentFiles).length ? currentFiles : makeFiles(currentCode);
+  // Empty files are left out: a project that only had a clarifying question so
+  // far can hold an empty index.html, which a new game must still create.
+  const filledFiles = Object.fromEntries(Object.entries(currentFiles || {}).filter(([, text]) => typeof text === 'string' && text.trim()));
+  const startFiles = Object.keys(filledFiles).length ? filledFiles : makeFiles(currentCode);
   const noun = studioNoun(studioMode);
   // Set by the engine / add-on router before the first build (see below).
   let engineDirective = '';
@@ -1358,8 +1374,13 @@ const generateAppCodeCore = async (
   const combinedRouterNote = [studioNote, routerNote].filter(Boolean).join('\n');
   if (combinedRouterNote && onChunk) onChunk(`${introReply ? '\n\n' : ''}${combinedRouterNote}`, 'reply');
 
+  // A new project's research and photos, and the messages that build it.
+  // A new game's messages go to the edit loop below (newGameMessages).
+  let research = '';
+  let photoPicks = '';
+  let newBuildMessages = null;
+  let newGameMessages = null;
   if (!currentCode) {
-    let research = '';
     const researchWeb = isAutoFix ? null : startWebSearch({ searches: MAX_RESEARCH_SEARCHES, signal });
     if (researchWeb) {
       try {
@@ -1376,7 +1397,6 @@ const generateAppCodeCore = async (
     }
     // Real photos from the photo library, for websites and apps (games draw
     // their art in code).
-    let photoPicks = '';
     const pickPhotos = !isAutoFix && !isGame ? startPhotoSearch({ searches: MAX_PHOTO_SEARCHES_BEFORE_BUILD, signal }) : null;
     if (pickPhotos) {
       try {
@@ -1399,7 +1419,7 @@ const generateAppCodeCore = async (
       return msg;
     });
 
-    const messages = [
+    newBuildMessages = [
       { role: 'system', content: buildHtmlSystemPrompt(studioMode, getActiveConnectors()) },
       ...formattedChatHistory,
       {
@@ -1411,6 +1431,15 @@ const generateAppCodeCore = async (
       }
     ];
 
+    // A new game is written through the edit loop below, one file per turn
+    // (create_file), rather than all in one reply: asked for a whole game at
+    // once, a model that thinks tends to draft all of it in its thinking first
+    // and then runs out of room writing it again.
+    if (isGame) newGameMessages = newBuildMessages;
+  }
+
+  if (!currentCode && !newGameMessages) {
+    const messages = newBuildMessages;
     // The model occasionally returns only a conversational reply with no code
     // at all (e.g. a truncated/incomplete turn) -- sanitizeHtmlResponse
     // signals this with `null`. Retry a couple of times rather than silently
@@ -1452,24 +1481,32 @@ const generateAppCodeCore = async (
     const userNote = extractUserNotes(leadingText);
     const reply = [introReply || (userNote ? '' : leadingText), combinedRouterNote].filter(Boolean).join('\n\n') || undefined;
 
-    // End-of-generation syntax gate: parse the finished document, and if it
-    // doesn't parse, feed the errors back for correction. Repair requests use
-    // surgical edits so we don't regenerate the entire document.
-    let check = checkSyntax(code);
+    // End-of-generation gate: parse the finished files (and, for a game, check
+    // every script and stylesheet index.html loads exists). Problems go back
+    // to the model, which fixes them with surgical edits rather than
+    // regenerating everything.
+    let files = makeFiles(code);
+    let check = checkSyntaxFiles(files);
+    let missingAssets = isGame ? findMissingAssets(files) : [];
     const syntaxAutoFixAttempted = check.errors.length > 0;
-    if (check.errors.length) {
+    const repairInstruction = () => (check.errors.length
+      ? buildSyntaxRepairInstruction(check.errors, studioMode)
+      : buildMissingAssetsInstruction(missingAssets));
+    if (check.errors.length || missingAssets.length) {
+      const repairTools = isGame ? getRefinementTools(studioMode) : REFINEMENT_TOOLS;
+      const toolNames = repairTools.map((t) => t.function.name).join(', ');
       let repairMessages = [
         { role: 'system', content: buildHtmlSystemPrompt(studioMode, getActiveConnectors()) },
-        { role: 'user', content: `Current ${noun} Code:\n\`\`\`html\n${code}\n\`\`\`\n\nTask: ${buildSyntaxRepairInstruction(check.errors, studioMode)}` }
+        { role: 'user', content: `${formatFilesForPrompt(files, noun)}\n\nTask: ${repairInstruction()}` }
       ];
 
-      for (let repairs = 0; check.errors.length && repairs < MAX_SYNTAX_REPAIR_ATTEMPTS; repairs++) {
+      for (let repairs = 0; (check.errors.length || missingAssets.length) && repairs < MAX_SYNTAX_REPAIR_ATTEMPTS; repairs++) {
         if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (onChunk) onChunk('Syntax errors found — fixing…', 'status');
-        
+        if (onChunk) onChunk(check.errors.length ? 'Syntax errors found — fixing…' : 'Adding missing files…', 'status');
+
         let repairMessage = await requestModelText({
           messages: repairMessages,
-          tools: REFINEMENT_TOOLS,
+          tools: repairTools,
           tool_choice: 'required',
           signal,
           reasoningEffort: buildEffort
@@ -1477,35 +1514,36 @@ const generateAppCodeCore = async (
         repairMessages.push(assistantTurn(repairMessage));
 
         if (!repairMessage.tool_calls || repairMessage.tool_calls.length === 0) {
-          repairMessages.push({ role: 'user', content: 'You must call the apply_surgical_edits tool to fix the syntax errors.' });
+          repairMessages.push({ role: 'user', content: `You must call a tool (${toolNames}) to fix these problems.` });
           continue;
         }
 
         let editsApplied = false;
-        let nextCode = code;
+        let nextFiles = files;
         for (const toolCall of repairMessage.tool_calls) {
           if (toolCall.function?.name === 'ask_clarifying_questions') continue;
           if (onChunk) onChunk(describeToolCall(toolCall), 'status');
-          const result = executeRefinementTool(nextCode, toolCall);
-          nextCode = result.code;
+          const result = executeFilesTool(nextFiles, toolCall);
+          nextFiles = result.files;
           if (result.applied) editsApplied = true;
           repairMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result.result) });
         }
 
         if (editsApplied) {
-          reportChangedPages(onChunk, { [LANDING_PAGE]: code }, { [LANDING_PAGE]: nextCode });
-          code = nextCode;
-          check = checkSyntax(code);
-          if (check.errors.length) {
-            repairMessages.push({ role: 'user', content: buildSyntaxRepairInstruction(check.errors, studioMode) });
+          reportChangedPages(onChunk, files, nextFiles);
+          files = nextFiles;
+          check = checkSyntaxFiles(files);
+          missingAssets = isGame ? findMissingAssets(files) : [];
+          if (check.errors.length || missingAssets.length) {
+            repairMessages.push({ role: 'user', content: repairInstruction() });
           }
         } else {
-          repairMessages.push({ role: 'user', content: 'You must call a tool (apply_surgical_edits, view_code, or list_sections) to make progress on the task.' });
+          repairMessages.push({ role: 'user', content: `You must call a tool (${toolNames}) to make progress on the task.` });
         }
       }
+      code = getLanding(files);
     }
 
-    let files = makeFiles(code);
     if (isWebsite) {
       // The extra pages (a menu, a contact page) need the same facts.
       files = await createMissingPages({ files, request: [prompt, research, photoPicks].filter(Boolean).join('\n\n'), signal, onChunk, projectName, reasoningEffort: buildEffort });
@@ -1536,14 +1574,18 @@ const generateAppCodeCore = async (
     return msg;
   });
 
+  // A new game: the loop starts with no files and creates them one per turn
+  // with create_file. Research already ran, and clarifying questions were
+  // already asked, before the build.
+  const isNewGame = Boolean(newGameMessages);
   // With the Tavily connector on, or the globe switched on, the model can
   // also search the web.
-  const webSearch = startWebSearch({ signal });
+  const webSearch = isNewGame ? null : startWebSearch({ signal });
   // The photo library, for websites and apps.
   const photoSearch = isGame ? null : startPhotoSearch({ signal });
   const systemPrompt = buildHtmlSystemPrompt(studioMode, getActiveConnectors());
   const fullSystemPrompt = [systemPrompt, webSearch?.guidance, clarifySkill ? CLARIFYING_QUESTIONS_SKILL_NOTE : CLARIFYING_QUESTIONS_SKILL_OFF_NOTE].filter(Boolean).join('\n\n');
-  const messages = [
+  const messages = isNewGame ? [...newGameMessages] : [
     { role: 'system', content: fullSystemPrompt },
     ...formattedChatHistory,
     {
@@ -1557,7 +1599,9 @@ const generateAppCodeCore = async (
 
   let workingFiles = startFiles;
   let linkRepairCycles = 0;
-  const maxTurns = isWebsite ? MAX_WEBSITE_REFINEMENT_TURNS : MAX_REFINEMENT_TURNS;
+  // The user's step limit (Settings → AI); none by default, so the loop runs
+  // until the AI stops calling tools. Repairs and nudges have bounds of their own.
+  const maxTurns = loadBuildStepLimit() ?? Infinity;
   // Every result carries the whole site so callers can persist all pages.
   const filesResult = () => ({ code: getLanding(workingFiles), files: workingFiles });
   let editsApplied = false;
@@ -1581,11 +1625,17 @@ const generateAppCodeCore = async (
   // other text only stands in for a missing intro reply.
   const replyResultFields = () => {
     const userNote = extractUserNotes(replyParts.join('\n\n'));
+    const reply = introReply || (userNote ? '' : replyParts.join(' ').trim());
     return {
-      reply: introReply || (userNote ? '' : replyParts.join(' ').trim()) || undefined,
+      // A new game's reply also says which engine the router chose.
+      reply: [reply, isNewGame ? combinedRouterNote : ''].filter(Boolean).join('\n\n') || undefined,
       ...(userNote ? { userNote } : {}),
     };
   };
+  // What the finished loop is: a first build of a new game, or an edit.
+  const editResultFields = () => (isNewGame
+    ? { editMode: 'full-generation', editSummary: `Initial ${noun} generation.` }
+    : { editMode: 'surgical', editSummary: prompt });
 
   // Progress line for the UI. Auto-fix passes keep their own "Fixing ..." status.
   const reportStatus = (text) => {
@@ -1601,13 +1651,13 @@ const generateAppCodeCore = async (
       ...getRefinementTools(studioMode),
       ...(webSearch ? webSearch.tools() : []),
       ...(photoSearch ? photoSearch.tools() : []),
-      ...(clarifySkill ? [ASK_CLARIFYING_QUESTIONS_SKILL_TOOL] : []),
+      ...(clarifySkill && !isNewGame ? [ASK_CLARIFYING_QUESTIONS_SKILL_TOOL] : []),
     ];
 
     // Once edits have applied cleanly, the next turn is normally just the model
     // confirming it is done (or tidying up).
     const confirmingEdits = editsApplied && syntaxErrors.length === 0;
-    if (turn === 1) reportStatus(`Writing edits to your ${noun}…`);
+    if (turn === 1) reportStatus(isNewGame ? `Writing your ${noun}…` : `Writing edits to your ${noun}…`);
     else if (confirmingEdits) reportStatus('Edits applied — reviewing the result…');
     else reportStatus('Working out the next step…');
 
@@ -1617,7 +1667,8 @@ const generateAppCodeCore = async (
       tools: currentTools,
       tool_choice: turn === 1 ? 'required' : 'auto',
       signal,
-      reasoningEffort: buildEffort
+      reasoningEffort: buildEffort,
+      oneToolCall: isNewGame,
     });
 
     if (message.content && message.content.trim()) {
@@ -1627,6 +1678,12 @@ const generateAppCodeCore = async (
     messages.push(assistantTurn(message));
 
     if (!message.tool_calls || message.tool_calls.length === 0) {
+      // A new game isn't finished until it has its index.html.
+      if (isNewGame && editsApplied && !getLanding(workingFiles) && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
+        linkRepairCycles++;
+        messages.push({ role: 'user', content: NEW_GAME_MISSING_INDEX_INSTRUCTION });
+        continue;
+      }
       if (editsApplied) {
         if (syntaxErrors.length && syntaxRepairCycles < MAX_SYNTAX_REPAIR_ATTEMPTS) {
           nudgeSyntaxRepair();
@@ -1640,10 +1697,17 @@ const generateAppCodeCore = async (
           messages.push({ role: 'user', content: buildBrokenLinkInstruction(brokenLinks) });
           continue;
         }
+        // Games: nor while index.html loads a script or stylesheet that doesn't exist.
+        const missingAssets = isGame ? findMissingAssets(workingFiles) : [];
+        if (missingAssets.length && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
+          linkRepairCycles++;
+          if (onChunk) onChunk('Adding missing files…', 'status');
+          messages.push({ role: 'user', content: buildMissingAssetsInstruction(missingAssets) });
+          continue;
+        }
         return {
           ...filesResult(),
-          editMode: 'surgical',
-          editSummary: prompt,
+          ...editResultFields(),
           ...replyResultFields(),
           syntaxAutoFixAttempted: syntaxRepairCycles > 0,
           syntaxAutoFixSuccess: syntaxRepairCycles > 0 ? syntaxErrors.length === 0 : undefined,
@@ -1655,7 +1719,7 @@ const generateAppCodeCore = async (
         throw new Error('Model did not use any tool to make the requested edit.');
       }
       nudged = true;
-      messages.push({ role: 'user', content: 'You must call a tool (apply_surgical_edits, view_code, or list_sections) to make progress on the task.' });
+      messages.push({ role: 'user', content: `You must call a tool (${getRefinementTools(studioMode).map((t) => t.function.name).join(', ')}) to make progress on the task.` });
       continue;
     }
 
@@ -1724,19 +1788,21 @@ const generateAppCodeCore = async (
     }
   }
 
+  if (isNewGame && !getLanding(workingFiles)) {
+    throw new Error(stepLimitMessage(maxTurns));
+  }
   if (editsApplied) {
     syntaxErrors = checkSyntaxFiles(workingFiles).errors;
     return {
       ...filesResult(),
-      editMode: 'surgical',
-      editSummary: prompt,
+      ...editResultFields(),
       ...replyResultFields(),
       syntaxAutoFixAttempted: syntaxRepairCycles > 0,
       syntaxAutoFixSuccess: syntaxRepairCycles > 0 ? syntaxErrors.length === 0 : undefined,
       ...syntaxResultFields()
     };
   }
-  throw new Error(`Failed to apply updates after ${MAX_REFINEMENT_TURNS} turns.`);
+  throw new Error(stepLimitMessage(maxTurns));
 };
 
 // A compact, line-based summary of what changed between two file maps, so the

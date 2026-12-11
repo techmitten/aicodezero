@@ -24,7 +24,7 @@ import { mkdir, readdir, readFile, rename, rm, writeFile, cp, copyFile, stat, ls
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, sep } from 'node:path';
-import { versionFiles, validatePageName, MAX_PAGES } from '../src/lib/pages.js';
+import { versionFiles, validateFileName, MAX_FILES } from '../src/lib/pages.js';
 import { HASH_RE, validateProjectPath, MAX_CODEBASE_FILES } from '../src/lib/codebase/paths.js';
 
 export const PROJECT_FILE = 'project.json';
@@ -235,19 +235,20 @@ export function createProjectStore({ root, orphanDir, trash } = {}) {
     return versions[index] || versions[versions.length - 1];
   }
 
-  // Mirror of the current version's pages. Stale .html files from removed
-  // pages are deleted; anything else a user put in site/ is left alone.
+  // Mirror of the current version's files (pages, and a game's stylesheets and
+  // scripts). Stale .html, .css and .js files from removed ones are deleted;
+  // anything else a user put in site/ is left alone.
   async function writeSiteMirror(dir, row) {
     if (isCodebaseRow(row)) return writeCodebaseMirror(dir, row);
     const version = currentVersion(row);
     if (!version) return;
     const files = versionFiles(version);
-    const names = Object.keys(files).filter((name) => validatePageName(name) && typeof files[name] === 'string').slice(0, MAX_PAGES);
+    const names = Object.keys(files).filter((name) => validateFileName(name) && typeof files[name] === 'string').slice(0, MAX_FILES);
     if (!names.length) return;
     const siteDir = join(dir, SITE_DIR);
     await mkdir(siteDir, { recursive: true });
     for (const existing of await readdir(siteDir)) {
-      if (existing.endsWith('.html') && !names.includes(existing)) await rm(join(siteDir, existing), { force: true });
+      if (/\.(?:html|css|js)$/.test(existing) && !names.includes(existing)) await rm(join(siteDir, existing), { force: true });
     }
     for (const name of names) await writeFileAtomic(join(siteDir, name), files[name]);
   }

@@ -1,10 +1,12 @@
-// Tool execution and validation for multi-page websites. Kept separate from
+// Tool execution and validation for multi-file projects (website pages, game
+// stylesheets and scripts). Kept separate from
 // llm.js (which pulls in the app's config) so it can be unit-tested with plain node.
 import { applySurgicalEdits, listSections, viewCode, invalidArgumentsError } from './edits.js';
-import { checkSyntax } from './syntaxCheck.js';
+import { checkSyntax, checkScriptSyntax } from './syntaxCheck.js';
 import { logWarn } from './errorLog.js';
 import {
-  LANDING_PAGE, MAX_PAGES, checkFilesLimits, findBrokenLinks, pageNames, pageTitle, validatePageName,
+  LANDING_PAGE, MAX_PAGES, checkFilesLimits, fileNames, findBrokenLinks, findMissingAssets, isPageFile, pageNames,
+  pageTitle, scriptKind, validateFileName, validatePageName,
 } from './pages.js';
 
 // A failed edit as reported to the model, without failedBlock: that is the
@@ -27,6 +29,60 @@ export const executeFilesTool = (files, toolCall) => {
   }
   const fail = (error) => ({ files, applied: false, result: { success: false, error } });
   const pages = pageNames(files);
+  const all = fileNames(files);
+
+  if (name === 'list_files') {
+    return {
+      files,
+      applied: false,
+      result: {
+        success: true,
+        files: all.map((f) => ({ name: f, chars: files[f].length, ...(isPageFile(f) ? { title: pageTitle(files[f]) } : {}) })),
+      },
+    };
+  }
+
+  if (name === 'create_file') {
+    const fileName = args.name;
+    if (!validateFileName(fileName)) return fail(`Invalid file name "${fileName}". Use lowercase letters, digits and hyphens ending in .html, .css or .js, with no folder.`);
+    if (fileName in files) return fail(`"${fileName}" already exists. Use apply_surgical_edits with file: "${fileName}" to change it.`);
+    if (typeof args.content !== 'string' || !args.content.trim()) return fail('content must be the whole file.');
+    if (isPageFile(fileName) && !looksLikeDocument(args.content)) return fail('An .html file must be a complete HTML document beginning at <!DOCTYPE html>.');
+    const next = { ...files, [fileName]: `${args.content.trim()}\n` };
+    const limit = checkFilesLimits(next);
+    if (limit) return fail(limit);
+    // `files` doesn't hold it yet, so a page that already loads it shows up as missing.
+    const unloaded = !isPageFile(fileName) && !findMissingAssets(files).some((m) => m.target === fileName);
+    return {
+      files: next,
+      applied: true,
+      result: {
+        success: true,
+        created: fileName,
+        ...(unloaded ? { warning: `No page loads ${fileName} yet: add its <script src> or <link rel="stylesheet"> tag to index.html.` } : {}),
+      },
+    };
+  }
+
+  if (name === 'delete_file') {
+    const fileName = args.name;
+    if (fileName === LANDING_PAGE) return fail('index.html cannot be deleted.');
+    if (!(fileName in files)) return fail(`No file named "${fileName}". Existing files: ${all.join(', ')}.`);
+    const next = { ...files };
+    delete next[fileName];
+    const loadedFrom = findMissingAssets(next).filter((m) => m.target === fileName).map((m) => m.page);
+    const linkedFrom = findBrokenLinks(next).filter((b) => b.target === fileName).map((b) => b.page);
+    const refs = [...new Set([...loadedFrom, ...linkedFrom])];
+    return {
+      files: next,
+      applied: true,
+      result: {
+        success: true,
+        deleted: fileName,
+        ...(refs.length ? { warning: `These pages still refer to ${fileName}; remove or change those tags: ${refs.join(', ')}.` } : {}),
+      },
+    };
+  }
 
   if (name === 'list_pages') {
     return {
@@ -71,7 +127,7 @@ export const executeFilesTool = (files, toolCall) => {
 
   if (name === 'list_sections' || name === 'view_code' || name === 'apply_surgical_edits') {
     const file = args.file || LANDING_PAGE;
-    if (!(file in files)) return fail(`No page named "${file}". Existing pages: ${pages.join(', ')}.`);
+    if (!(file in files)) return fail(`No file named "${file}". Existing files: ${all.join(', ')}.`);
     const code = files[file];
     if (name === 'list_sections') return { files, applied: false, result: { success: true, file, sections: listSections(code) } };
     if (name === 'view_code') return { files, applied: false, result: { file, ...viewCode(code, args) } };
@@ -88,12 +144,16 @@ export const executeFilesTool = (files, toolCall) => {
   return fail(`Unknown tool: ${name}`);
 };
 
-// Syntax-checks every page. Errors from pages other than the landing page are
-// prefixed with the filename so the model knows which `file` to edit.
+// Syntax-checks every page and script (stylesheets aren't checked). Errors
+// from files other than the landing page are prefixed with the filename so the
+// model knows which `file` to edit.
 export const checkSyntaxFiles = (files) => {
   const errors = [];
-  for (const name of pageNames(files)) {
-    for (const err of checkSyntax(files[name]).errors) {
+  for (const name of fileNames(files)) {
+    const result = isPageFile(name)
+      ? checkSyntax(files[name])
+      : name.endsWith('.js') ? checkScriptSyntax(files[name], { module: scriptKind(files, name) === 'module' }) : { errors: [] };
+    for (const err of result.errors) {
       errors.push(name === LANDING_PAGE ? err : { ...err, message: `[${name}] ${err.message}` });
     }
   }
@@ -103,4 +163,9 @@ export const checkSyntaxFiles = (files) => {
 export const buildBrokenLinkInstruction = (broken) => {
   const targets = [...new Set(broken.map((b) => b.target))];
   return `Some pages link to pages that do not exist: ${broken.map((b) => `${b.page} -> ${b.target}`).join(', ')}. For each missing page (${targets.join(', ')}), either create it with create_page or retarget/remove the link with apply_surgical_edits (pass the file parameter).`;
+};
+
+export const buildMissingAssetsInstruction = (missing) => {
+  const targets = [...new Set(missing.map((m) => m.target))];
+  return `Some pages load files that do not exist: ${missing.map((m) => `${m.page} -> ${m.target}`).join(', ')}. For each missing file (${targets.join(', ')}), either create it with create_file or remove or change its <script src> / <link href> tag with apply_surgical_edits (pass the file parameter). Project files have flat names with no folders.`;
 };

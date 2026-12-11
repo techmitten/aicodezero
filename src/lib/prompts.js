@@ -184,7 +184,7 @@ Write a factual description in plain text, at most about 150 words. Cover what t
 // download and a tiny canvas game. A small reasoning-free call reads the
 // request and answers with one word; the matching directive is appended to the
 // user's prompt as an explicit ENGINE line.
-export const GAME_ENGINE_ROUTER_SYSTEM_PROMPT = `You choose the engine for a browser game that will be built as one self-contained HTML file. Read the user's request (and any follow-up answers) and reply with exactly one word:
+export const GAME_ENGINE_ROUTER_SYSTEM_PROMPT = `You choose the engine for a browser game that will be built as a small static web project (HTML, CSS and JavaScript files, no build step). Read the user's request (and any follow-up answers) and reply with exactly one word:
 - phaser: 2D games with many sprites, animations, tilemaps, scrolling levels, arcade physics or lots of moving actors -- platformers, side-scrollers, top-down RPGs and adventures, dungeon crawlers, shoot-em-ups, bullet hell, tower defense, beat-em-ups, survivor-likes, physics launchers.
 - three: anything that should be 3D -- 3D racing, first- or third-person games, flight, voxel or Minecraft-like worlds, 3D mazes, open worlds.
 - canvas: simple 2D games that need no engine -- single-screen arcade classics (snake, pong, breakout, flappy), slicing, tapping and reaction games, puzzles (2048, tetris, match-3, sudoku, minesweeper), card, board, word, quiz, clicker and idle games. When in doubt, choose canvas: it has nothing extra to download.
@@ -574,8 +574,79 @@ export const WEBSITE_REFINEMENT_TOOLS = [
   LIST_PAGES_TOOL
 ];
 
+// --- Multi-file games ----------------------------------------------------
+// A game is index.html plus the stylesheet and scripts it loads. Same edit
+// tools with a `file` parameter, plus tools to add, remove and list files.
+const GAME_FILE_PARAM = {
+  type: ['string', 'null'],
+  description: 'File to operate on, e.g. "main.js" or "style.css". Null for index.html.'
+};
+
+const withGameFileParam = (tool) => {
+  const withFile = withFileParam(tool);
+  return {
+    ...withFile,
+    function: {
+      ...withFile.function,
+      parameters: { ...withFile.function.parameters, properties: { ...withFile.function.parameters.properties, file: GAME_FILE_PARAM } }
+    }
+  };
+};
+
+export const CREATE_FILE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'create_file',
+    description: 'Adds a new file to the game: index.html (when the game has none yet), a script (.js) or a stylesheet (.css). Fails if the file already exists -- use apply_surgical_edits to change an existing file. A script or stylesheet does nothing until index.html loads it, so index.html must have its <script src> or <link rel="stylesheet"> tag.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Lowercase filename with no folder, using only letters, digits and hyphens, ending in .html, .js or .css, e.g. "index.html", "enemies.js" or "hud.css".' },
+        content: { type: 'string', description: 'The whole file.' }
+      },
+      required: ['name', 'content'],
+      additionalProperties: false
+    },
+    strict: true
+  }
+};
+
+export const DELETE_FILE_TOOL = {
+  type: 'function',
+  function: {
+    name: 'delete_file',
+    description: 'Removes a script or stylesheet from the game. index.html cannot be removed. Also remove the tag in index.html that loads it, and any code that used it.',
+    parameters: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Filename to remove, e.g. "old-hud.js".' } },
+      required: ['name'],
+      additionalProperties: false
+    },
+    strict: true
+  }
+};
+
+export const LIST_FILES_TOOL = {
+  type: 'function',
+  function: {
+    name: 'list_files',
+    description: 'Lists every file in the game with its size. Ground truth -- call this before assuming a file exists.',
+    parameters: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    strict: true
+  }
+};
+
+export const GAME_REFINEMENT_TOOLS = [
+  withGameFileParam(SURGICAL_EDIT_TOOL),
+  withGameFileParam(VIEW_CODE_TOOL),
+  withGameFileParam(LIST_SECTIONS_TOOL),
+  CREATE_FILE_TOOL,
+  DELETE_FILE_TOOL,
+  LIST_FILES_TOOL
+];
+
 export const getRefinementTools = (studioMode = 'app') =>
-  studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
+  studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : studioMode === 'game' ? GAME_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
 
 // The extra pages of an initial build are requested as plain streamed text, like
 // the landing page: some providers do not stream tool-call arguments, so a
@@ -781,11 +852,11 @@ ${REPLY_GUIDELINES}`;
 // static mockup of one -- the model's default failure mode when asked for a
 // game is a pretty screenshot with no interactivity.
 export const GAME_HTML_SYSTEM_PROMPT = `You are an expert game developer and frontend engineer.
-Generate a single self-contained HTML file that implements the user's requested game. "Self-contained" describes the delivery format -- one file, no build step -- not the technology: that file may carry inline CSS, an import map, and module scripts pulling real libraries from a CDN (see rule 4). The game must be genuinely PLAYABLE, not a screenshot or a mockup of a game.
+Build the user's requested game as a small static web project with no build step: index.html, one stylesheet and a few JavaScript files, laid out as GAME FILES below describes. The scripts may pull real libraries from a CDN (see rule 4). The game must be genuinely PLAYABLE, not a screenshot or a mockup of a game.
 
 CRITICAL RULES:
-1. Your response must be the HTML document itself, beginning at <!DOCTYPE html> (optionally preceded by a note for the user, see REPLY GUIDELINES below), or a tool call for edits. This is a rule about the response envelope only. Never emit a bare .js/.jsx file, a description of the file, or a diff.
-2. DO NOT wrap the output in markdown formatting (e.g., no \`\`\`html or \`\`\` blocks).
+1. Write and change the game only with tool calls: create_file for each file of a new game (see GAME FILES), and the editing tools for changes. Never answer with the code as text, a description of the files or a diff. A note for the user goes in the text of a turn that calls a tool (see REPLY GUIDELINES below).
+2. DO NOT wrap any file in markdown formatting (e.g., no \`\`\`html, \`\`\`js or \`\`\` blocks).
 3. A REAL GAME LOOP IS MANDATORY. Something must advance the simulation and redraw continuously: Phaser's scene update loop if you use Phaser (see PHASER GUIDELINES), or your own requestAnimationFrame loop driven by delta time (clamped so a background tab cannot teleport the world). Never build a game whose main action is a static screen, a CSS transition, or a setTimeout that only re-renders once.
 4. ENGINE CHOICE -- if the request carries an ENGINE line, follow it exactly. Otherwise pick the lightest tool that truly fits the genre:
    - Simple arcade, puzzle, or single-screen games: raw Canvas 2D (<canvas> + getContext('2d')). Set the canvas backing store to its CSS size times devicePixelRatio and scale the context, so it is crisp on retina screens, and re-run that sizing on resize. Size the play area as rule 16 says: an open-field game uses the real viewport, and only a fixed-board game keeps a fixed logical board that is scaled to fit and centered.
@@ -811,7 +882,7 @@ CRITICAL RULES:
 9. PROGRESSION: track a score, and where the genre calls for it, lives/health, a timer, and levels or escalating difficulty (waves that speed up, more enemies, faster spawns). Make the challenge ramp so the game does not stay trivial or become impossible.
 10. DATA PERSISTENCE: use localStorage for the high-score table, best times, unlocked levels, and settings (sound on/off, difficulty). Always read defensively with graceful defaults (e.g. try { return JSON.parse(localStorage.getItem(KEY)) ?? DEFAULT; } catch { return DEFAULT; }) so a first run with an empty store works. Do NOT use indexedDB (unavailable on an opaque origin).
 11. Use Tailwind CSS via CDN (<script src="https://cdn.tailwindcss.com"></script>) for the surrounding UI chrome (menus, HUD panels, buttons). Build menus, HUD and overlays with plain HTML in the markup that JavaScript shows, hides and updates; do not load a component framework (React, Preact, Vue) for them. Never write JSX in a game and never load Babel standalone.
-12. Structure the output with <!-- @section: name --> landmark comments around each meaningful region (head, HUD, menu, canvas, each system). Inside a <script type="module"> (or plain <script>) block use the JavaScript form, // @section: name, on its own line -- an HTML comment there is a syntax error.
+12. Structure every file with landmark comments around each meaningful region: <!-- @section: name --> in index.html (head, HUD, menu, canvas), and // @section: name on its own line in .js files (each system, class or group of functions) and inside any <script> block, where an HTML comment is a syntax error. In .css files use /* @section: name */.
 13. Keep the game fair and self-contained: the only network requests are the CDN libraries you declare and use (Tailwind, plus the one engine rule 4 leads to) -- never fetch game data, images, audio or remote APIs at runtime. There are no external image or audio assets: draw sprites with canvas/Phaser graphics, primitive shapes, emoji, gradients or inline SVG, and synthesize sound with Web Audio. Never depend on a backend.
 14. CLARIFICATION PHASE: If the "ask_clarifying_questions" tool is available, you may call it with up to 5 concise multiple-choice questions when the user's request leaves meaningful room to clarify their goals, genre, controls, or style. Never ask about tech stack, game engines, frameworks, or build tools. Provide 2 to 4 concrete answer options per question, tagging one "(recommended)" and putting it first only when it is genuinely the better default, never for facts only the user knows such as their opening hours or location (never include "Other", as the UI adds it automatically). Do NOT ask questions if the request is already completely specific, and never ask a question the user's words already clearly answer (if they said "make the background black", don't ask what color the background should be). If you call this tool, do NOT generate any HTML or code.
 15. PAGE METADATA: Always set <html lang="en"> (or the user's language), a short descriptive <title> naming the game, and a <meta name="description"> of one sentence, so the page is understandable when shared.
@@ -842,7 +913,7 @@ PHASER GUIDELINES (use these only when the game is built on Phaser 3):
 - Input: this.input.keyboard.createCursorKeys() and this.input.keyboard.addKeys('W,A,S,D,SPACE'), plus pointer events (this.input.on('pointerdown', ...)). For touch, add large Tailwind-styled DOM buttons around the canvas that set input flags the active scene reads; do not rely on hidden keyboard input being available on phones.
 - Use Arcade Physics for movement and collision (this.physics.add.sprite, groups, collider, overlap) rather than writing collision math by hand. Use this.tweens for easing and this.add.particles for juice.
 - Do not use Phaser's audio loader (there are no audio files); keep the Web Audio approach from rule 7 for procedural sound effects and the mute toggle.
-- Keep the Phaser.Game instance in a module-scoped const that the rest of the code can reach, and make sure scenes are defined before the game config references them.
+- Keep the Phaser.Game instance on the shared namespace (Game.phaser) so every file can reach it, and load the files that define the scenes before main.js, where the game config references them.
 
 ${CONTENT_POLICY_SECTION}
 
@@ -857,6 +928,19 @@ SURGICAL EDIT GUIDELINES:
 - NEVER break the game loop: an edit that stops requestAnimationFrame from being scheduled, throws inside the update/draw functions, or leaves input listeners detached turns a working game into a frozen screen. Keep the loop and input wiring intact.
 
 ${REPLY_GUIDELINES}`;
+
+const GAME_FILES_PROMPT = `GAME FILES:
+- A game is a set of flat files with no folders: index.html, style.css, and 2 to 6 JavaScript files, each with one job, such as config.js (constants and tuning), audio.js, input.js, entities.js (player, enemies, projectiles), levels.js, ui.js (menus, HUD, overlays) and main.js (state machine, game loop, start-up). Pick names that fit the game. A very small game may use fewer scripts, but always at least main.js.
+- index.html holds the <head> setup (metadata, Tailwind, fonts, the engine's CDN tag or import map) and the markup (canvas or game container, HUD, menus, overlays, touch controls). It has no game logic and no inline <style> beyond what Tailwind needs. It loads <link rel="stylesheet" href="style.css"> in the <head>, and the local scripts at the end of <body>, in dependency order with main.js last: <script src="config.js"></script>. Reference files by bare name (href="style.css", src="main.js"), never with a folder or a leading slash, and never use defer or async on them.
+- Local files never import or export from each other. They share one global namespace: every script starts with window.Game = window.Game || {}; and attaches what other files need (Game.config, Game.Player, Game.audio), and reads others' parts from it only once the game starts (inside functions), never at load time of a file that runs earlier.
+- Every local script has the same type. With Three.js or Matter.js (import map, rule 4) every local script is type="module", and each file that uses the library imports it itself (import * as THREE from 'three'). With Phaser, another engine from a CDN tag, or plain Canvas, they are classic scripts after the engine's tag.
+- A new game has no files yet. Create them with create_file, ONE FILE PER TURN, in this order: index.html, then style.css, then the scripts in the order index.html loads them. Each call writes one whole, finished file, never a stub to fill in later. Decide the file list and what each file puts on window.Game before the first call, so index.html loads exactly the files you go on to create and every file agrees on the shared names. After each file, carry on with the next; once every file index.html loads exists, reply without a tool call.
+- Editing: the current files are shown under their names. Pass file to view_code, list_sections and apply_surgical_edits to target one (null for index.html). Put a new system in a new file with create_file and add its <script> tag to index.html before main.js; remove a file with delete_file and its tag with apply_surgical_edits. Call list_files if unsure which files exist.
+- Some older games are a single index.html with everything inline. Keep editing such a game in place unless the user asks to split it; a new system for it may still go in a new file that index.html loads.`;
+
+// A new game is written one file per turn with create_file (llm.js), so no
+// reply has to hold the whole game. The loop doesn't finish without this.
+export const NEW_GAME_MISSING_INDEX_INSTRUCTION = 'The game has no index.html yet. Create it with create_file: the <head> setup and the markup, loading every stylesheet and script you created.';
 
 const MULTI_PAGE_PROMPT = `MULTIPLE PAGES:
 - A website is a set of pages: index.html is the landing page and every other page is its own file such as about.html or pricing.html. Each page is a complete standalone HTML document.
@@ -1061,7 +1145,7 @@ export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], galle
   const base = studioMode === "website"
     ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + MULTI_PAGE_PROMPT
     : studioMode === "game"
-      ? GAME_HTML_SYSTEM_PROMPT
+      ? GAME_HTML_SYSTEM_PROMPT + "\n\n" + GAME_FILES_PROMPT
       : HTML_SYSTEM_PROMPT;
   const extras = [
     buildConnectorDirective(connectors, studioMode),
@@ -1147,8 +1231,8 @@ export const GAME_OPENER_DIRECTIONS = [
 export const pickGameOpenerDirection = (random = Math.random) =>
   GAME_OPENER_DIRECTIONS[Math.floor(random() * GAME_OPENER_DIRECTIONS.length) % GAME_OPENER_DIRECTIONS.length];
 
-// The Games Studio's initial-generation instruction. Games are single-file like
-// apps, but the brief leads with gameplay: a playable loop, both control
+// The Games Studio's initial-generation instruction. The files' layout is in
+// the system prompt (GAME FILES); the brief leads with gameplay: a playable loop, both control
 // schemes, and a start/play/game-over flow -- the parts a generic "build an
 // app" brief tends to omit, yielding pretty but dead screens.
 export const buildGameInitialGenerationPrompt = (prompt, projectName, engineDirective = '', openerDirection = pickGameOpenerDirection()) => {
@@ -1167,5 +1251,6 @@ Build it like a real game, not a mockup:
 - Include a start screen designed for this game (rule 17, not a generic centered card) that shows the controls, active play with a visible score/HUD, a pause state, and a game-over or win screen with restart. Add escalating difficulty, particle/juice effects, and a high-score saved to localStorage.
 - Add procedural Web Audio sound effects with a visible mute toggle (sound starts on the first user interaction).
 - Make it self-contained: draw the art in code and synthesize the sound, with no external image or audio assets and no runtime data fetches, unless a USER IMAGES or CONNECTORS section in your instructions allows one. Never use alert(), confirm() or prompt().
-- Make it look and play great on BOTH a desktop monitor and a phone (rule 16): fill the whole screen, use landscape space on desktop instead of a narrow phone-width column, keep HUD panels from overlapping the playfield or the menus, and show touch controls only on touch devices.${nameInstruction}`;
+- Make it look and play great on BOTH a desktop monitor and a phone (rule 16): fill the whole screen, use landscape space on desktop instead of a narrow phone-width column, keep HUD panels from overlapping the playfield or the menus, and show touch controls only on touch devices.
+- Split it into files as GAME FILES says: index.html, style.css and a few scripts with one job each.${nameInstruction}`;
 };

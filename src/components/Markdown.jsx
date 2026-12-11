@@ -70,7 +70,7 @@ export default function Markdown({ text, linkAction = null }) {
   if (!blocks.length) return null;
 
   return (
-    <div className="space-y-1.5 text-slate-900 dark:text-white">
+    <div className="space-y-1.5 text-black dark:text-white">
       {blocks.map((block, i) => {
         switch (block.type) {
           case 'code':
@@ -94,7 +94,7 @@ export default function Markdown({ text, linkAction = null }) {
           case 'heading': {
             const size = HEADING_SIZE[block.level] || HEADING_SIZE[3];
             return (
-              <p key={i} className={`font-semibold text-slate-900 dark:text-white ${size}`}>
+              <p key={i} className={`font-semibold text-black dark:text-white ${size}`}>
                 {renderInline(block.inline, `h${i}`, linkAction)}
               </p>
             );

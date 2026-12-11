@@ -162,5 +162,24 @@ export const checkSyntax = (html) => {
   return { errors };
 };
 
+// Parse-only check of a standalone .js file (a game's script). `module` when
+// the page loads it with type="module". Same { errors } shape as checkSyntax,
+// with lines counted in the file itself.
+export const checkScriptSyntax = (code, { module = false } = {}) => {
+  const errors = [];
+  if (typeof code !== 'string') return { errors };
+  try {
+    acorn.Parser.parse(code, { ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', locations: true });
+  } catch (err) {
+    let message = err.message.replace(/ \(\d+:\d+\)$/, '');
+    const errLine = err.loc ? (code.split(/\r?\n/)[err.loc.line - 1] || '') : '';
+    if (err.loc && /^<\s*\/?[a-zA-Z]/.test(errLine.slice(err.loc.column))) {
+      message += ' — this file is plain JavaScript: put markup in the HTML page, or build it with the DOM API or a template string.';
+    }
+    errors.push({ line: err.loc ? err.loc.line : 1, message });
+  }
+  return { errors };
+};
+
 export const formatSyntaxErrors = (errors) =>
   (errors || []).map((e) => `- Line ${e.line}: ${e.message}`).join('\n');

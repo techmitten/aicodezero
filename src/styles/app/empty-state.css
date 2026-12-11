@@ -326,7 +326,7 @@
   min-height: clamp(280px, 40vh, 420px);
   border-radius: 12px;
   overflow: hidden;
-  --peek-fg: #24292f;
+  --peek-fg: #000000;
   --peek-label: #6b7280;
   --peek-accent: #256db1;
   --peek-comment: #6e7781;

@@ -4,6 +4,14 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'vite';
 
+// The step limit (Settings → AI) is read from localStorage.
+const stored = new Map();
+globalThis.localStorage = {
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => stored.set(key, String(value)),
+  removeItem: (key) => stored.delete(key),
+  get length() { return stored.size; },
+};
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 const savedFetch = globalThis.fetch;
 try {
@@ -52,6 +60,8 @@ try {
     { role: 'user', content: CONTINUE_INSTRUCTION },
   ]);
   assert.ok(statuses.some((s) => /length limit/.test(s)));
+  // Whole-document requests, continuations included, are marked for Claude.
+  assert.deepEqual(requests.map((body) => body.deliverable), [true, true]);
   const html = sanitizeHtmlResponse(reply.content);
   assert.equal(checkSyntax(html).errors.length, 0, 'the joined page parses');
 
@@ -79,6 +89,7 @@ try {
   });
   assert.equal(rethought.content, '<!DOCTYPE html><html><body>ok</body></html>');
   assert.deepEqual(requests.map((body) => body.reasoning_effort), ['high', REDUCED_EFFORT]);
+  assert.deepEqual(requests.map((body) => body.deliverable), [true, true]);
   assert.ok(statuses.some((s) => /less reasoning/.test(s)));
   // Already at the reduced effort: nothing to lower, so no extra request.
   responses = [{ parts: [], finish: 'length' }];
@@ -101,6 +112,8 @@ try {
   assert.equal(result.syntaxAutoFixAttempted, false);
   assert.equal(result.outputTruncated, undefined);
   assert.ok(!requests.some((req) => req.tools), 'no surgical repair was needed');
+  // The closing summary is not a whole document.
+  assert.equal(requests.at(-1).deliverable, undefined);
   assert.equal(checkSyntax(result.code).errors.length, 0);
 
   // Still cut off after every continuation: the reply says why. (No script,
@@ -113,6 +126,78 @@ try {
   assert.equal(responses.length, 0);
   assert.equal(result.outputTruncated, true);
   assert.match(result.reply, /reached its output limit/);
+
+  // A new game is written through the edit loop, one file per turn with
+  // create_file, never as one reply holding every file.
+  const { NEW_GAME_MISSING_INDEX_INSTRUCTION } = await server.ssrLoadModule('/src/lib/prompts.js');
+  const gameIndex = '<!DOCTYPE html><html><head><title>Shooter</title></head><body><canvas></canvas><script src="main.js"></script></body></html>';
+  const gameMain = 'window.Game = window.Game || {};\n';
+  const createFile = (name, content) => ({ message: { content: '', tool_calls: [{ id: `call_${name}`, type: 'function', function: { name: 'create_file', arguments: JSON.stringify({ name, content }) } }] }, finish: 'tool_calls' });
+  const buildGame = (files = null) => generateAppCode('Build a space shooter', null, [], null, 'both', null, false, false, null, false, { build: 'medium' }, 'game', files, '', false);
+  responses = [
+    createFile('index.html', gameIndex),
+    createFile('main.js', gameMain),
+    { message: { content: '' }, finish: 'stop' },
+    { message: { content: 'Built your game.' }, finish: 'stop' },
+  ];
+  requests = [];
+  result = await buildGame();
+  assert.equal(responses.length, 0);
+  assert.equal(result.editMode, 'full-generation');
+  assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
+  assert.match(result.code, /<canvas>/);
+  const firstTurn = requests[0];
+  assert.equal(firstTurn.one_tool_call, true);
+  assert.equal(firstTurn.deliverable, undefined);
+  assert.equal(firstTurn.reasoning_effort, 'medium');
+  assert.ok(firstTurn.tools.some((tool) => tool.function.name === 'create_file'));
+  assert.ok(!firstTurn.tools.some((tool) => tool.function.name === 'ask_clarifying_questions'), 'questions were asked before the build');
+  // After a clarifying question the project can hold an empty index.html:
+  // the game still creates it.
+  responses = [
+    createFile('index.html', gameIndex),
+    createFile('main.js', gameMain),
+    { message: { content: '' }, finish: 'stop' },
+    { message: { content: 'Built your game.' }, finish: 'stop' },
+  ];
+  requests = [];
+  result = await buildGame({ 'index.html': '' });
+  assert.equal(responses.length, 0);
+  assert.match(result.code, /<canvas>/);
+  // No step limit by default: a build that takes many steps still finishes
+  // (the old fixed limit was 14).
+  const { saveBuildStepLimit } = await server.ssrLoadModule('/src/lib/config.js');
+  const { stepLimitMessage } = await server.ssrLoadModule('/src/lib/llm.js');
+  const listFiles = { message: { content: '', tool_calls: [{ id: 'call_list', type: 'function', function: { name: 'list_files', arguments: '{}' } }] }, finish: 'tool_calls' };
+  responses = [
+    ...Array.from({ length: 20 }, () => listFiles),
+    createFile('index.html', gameIndex),
+    createFile('main.js', gameMain),
+    { message: { content: '' }, finish: 'stop' },
+    { message: { content: 'Built your game.' }, finish: 'stop' },
+  ];
+  result = await buildGame();
+  assert.equal(responses.length, 0);
+  assert.match(result.code, /<canvas>/);
+  // A limit set in Settings stops the build there, and says why.
+  saveBuildStepLimit(1);
+  responses = [createFile('main.js', gameMain)];
+  await assert.rejects(buildGame(), (err) => err.message === stepLimitMessage(1));
+  saveBuildStepLimit(null);
+
+  // A game that stops without its index.html is asked to create it.
+  responses = [
+    createFile('main.js', gameMain),
+    { message: { content: '' }, finish: 'stop' },
+    createFile('index.html', gameIndex),
+    { message: { content: '' }, finish: 'stop' },
+    { message: { content: 'Built your game.' }, finish: 'stop' },
+  ];
+  requests = [];
+  result = await buildGame();
+  assert.equal(responses.length, 0);
+  assert.equal(requests[2].messages.at(-1).content, NEW_GAME_MISSING_INDEX_INSTRUCTION);
+  assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
 
   // Non-string inputs to HTML/reply extractors never throw (e.g. `.indexOf is not a function`).
   for (const bad of [null, undefined, {}, { content: '' }, 42]) {

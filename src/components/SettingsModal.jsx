@@ -10,6 +10,7 @@ import { UpdateCheckButton, UpdateCheckResult } from './UpdateCheckButton';
 import { useUpdateCheck } from '../hooks/useUpdateCheck';
 import DesktopProviderSettings from './DesktopProviderSettings';
 import OutputTokenSettings from './OutputTokenSettings';
+import BuildStepSetting from './BuildStepSetting';
 import {
   SelectMenu, SettingRow, Switch, TabList, PRIMARY_BUTTON, SECONDARY_BUTTON, TAB_PANEL_CLASS,
 } from './SettingControls';
@@ -418,6 +419,7 @@ export default function SettingsModal({
             <>
               <DesktopProviderSettings guardRef={providerGuardRef} onSavedChange={setProviderInfo} />
               <OutputTokenSettings provider={providerInfo} />
+              <BuildStepSetting />
               <ReasoningSetting value={buildReasoningEffort} onChange={onBuildReasoningEffortChange} reasoning={reasoningLevels} />
               <SettingRow id="set-prompt-suggestions" title="Suggested prompts" description="Show AI-suggested next prompts above the chat box after each build. Each build makes one extra AI request of about 2,000 tokens.">
                 <Switch checked={promptSuggestions} onChange={onPromptSuggestionsChange} labelledBy="set-prompt-suggestions" />

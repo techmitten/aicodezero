@@ -16,7 +16,7 @@ export const LEGAL_DATES_URL = 'https://appblips.com/legal.json';
 
 // The dates as of this build: used offline, or when the landing site can't be
 // reached, so a check that fails never asks for (or skips) more than this.
-export const BUNDLED_LEGAL_DATES = { terms: '2026-11-17', privacy: '2026-11-17' };
+export const BUNDLED_LEGAL_DATES = { terms: '2026-12-05', privacy: '2026-12-05' };
 
 const AGREEMENT_KEY = 'orion-legal-agreement';
 const FETCH_TIMEOUT_MS = 8000;
@@ -54,10 +54,17 @@ export const loadAgreement = () => {
   }
 };
 
-// Saves agreement to the given dates and returns the record. A failed save
-// only means the user is asked again next time.
+// Saves agreement to the given dates and returns the record. A date never
+// moves backwards: agreeing again in a session that only has this build's
+// (older) dates, e.g. replaying onboarding offline, keeps the newer ones
+// already agreed to, so the user isn't asked again for terms they accepted.
+// A failed save only means the user is asked again next time.
 export const saveAgreement = (dates) => {
-  const agreement = { terms: dates.terms, privacy: dates.privacy, agreedAt: new Date().toISOString() };
+  const previous = loadAgreement();
+  const agreement = {
+    ...Object.fromEntries(DOCUMENTS.map((doc) => [doc, previous ? later(dates[doc], previous[doc]) : dates[doc]])),
+    agreedAt: new Date().toISOString(),
+  };
   try {
     safeStorage('local')?.setItem(AGREEMENT_KEY, JSON.stringify(agreement));
   } catch (err) {

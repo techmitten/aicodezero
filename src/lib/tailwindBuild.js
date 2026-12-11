@@ -149,7 +149,9 @@ export async function inlineTailwind(pages, { compile = compileTailwind } = {}) 
   }
   const out = { ...pages };
   for (const { found, names } of groups.values()) {
-    const classes = [...new Set(names.flatMap((name) => candidateClasses(pages[name])))];
+    // A game's scripts can add classes to its page too (menus, HUD).
+    const scripts = Object.keys(pages).filter((name) => name.endsWith('.js') && typeof pages[name] === 'string');
+    const classes = [...new Set([...names, ...scripts].flatMap((name) => candidateClasses(pages[name])))];
     let css = null;
     try {
       css = await compile({ ...found, classes });

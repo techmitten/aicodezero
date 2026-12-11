@@ -18,12 +18,21 @@ import { handleChatProxy } from '../electron/server/chatProxy.js';
 // resolves (same approach as testCodeReviewPipeline.js).
 let server;
 let generateCodebaseEdit;
-let MAX_CODEBASE_TURNS;
+let saveBuildStepLimit;
 let prepareEnvironmentFreeSite;
 const savedFetch = globalThis.fetch;
+// The step limit (Settings → AI) is read from localStorage.
+const stored = new Map();
+globalThis.localStorage ??= {
+  getItem: (key) => (stored.has(key) ? stored.get(key) : null),
+  setItem: (key, value) => stored.set(key, String(value)),
+  removeItem: (key) => stored.delete(key),
+  get length() { return stored.size; },
+};
 before(async () => {
   server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
-  ({ generateCodebaseEdit, MAX_CODEBASE_TURNS } = await server.ssrLoadModule('/src/lib/codebase/llm.js'));
+  ({ generateCodebaseEdit } = await server.ssrLoadModule('/src/lib/codebase/llm.js'));
+  ({ saveBuildStepLimit } = await server.ssrLoadModule('/src/lib/config.js'));
   const preparation = await server.ssrLoadModule('/src/lib/codebase/prepareEnvironment.js');
   // Browser execution is exercised in the UI regression; these Node tests
   // inject its result while using real bundling and model/proxy tool loops.
@@ -271,7 +280,7 @@ test('a forced edit failure can reread source and retry without losing the origi
 
 test('a provider that ignores the edit requirement cannot keep reviewing for twenty turns', async () => {
   const imported = await importCodebaseZip(zipFixture('vite-ts-tw3'));
-  const requests = mockModel(Array.from({ length: MAX_CODEBASE_TURNS }, () => [call('read_file', { path: 'index.html' })]));
+  const requests = mockModel(Array.from({ length: 20 }, () => [call('read_file', { path: 'index.html' })]));
   await assert.rejects(prepareEnvironmentFreeSite(imported, { buildCheck: async () => ({ errors: [] }) }), /kept reviewing.*uploaded files are unchanged/);
   assert.equal(requests.filter((request) => request.tools).length, 6);
   assert.ok(requests.some((request) => request.messages.some((message) => message.role === 'tool' && message.content.includes('temporarily unavailable'))));
@@ -585,9 +594,15 @@ test('turn exhaustion preserves the previous version even when the partial edits
   const { files, assets } = state0();
   const before = { ...files };
   const read = call('read_file', { path: 'src/App.tsx', start_line: null, end_line: null });
-  mockModel([[editCall('src/App.tsx', 'Hello', 'Hi')], ...Array.from({ length: MAX_CODEBASE_TURNS - 1 }, () => [read])]);
-  await assert.rejects(generateCodebaseEdit({ prompt: 'Update the site', files, assets, isAutoFix: true, buildCheck: async () => ({ errors: [] }) }), /could not finish.*previous version has been kept/);
-  assert.deepEqual(files, before);
+  // Steps are unlimited by default; this runs with a limit of 20 set in Settings.
+  saveBuildStepLimit(20);
+  try {
+    mockModel([[editCall('src/App.tsx', 'Hello', 'Hi')], ...Array.from({ length: 19 }, () => [read])]);
+    await assert.rejects(generateCodebaseEdit({ prompt: 'Update the site', files, assets, isAutoFix: true, buildCheck: async () => ({ errors: [] }) }), /stopped after 20 steps.*previous version has been kept/);
+    assert.deepEqual(files, before);
+  } finally {
+    saveBuildStepLimit(null);
+  }
 });
 
 test('a no-op retry does not hide a failed edit on an already changed file', async () => {
