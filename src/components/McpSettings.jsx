@@ -31,13 +31,13 @@ function ToolList({ inspection }) {
   if (!inspection) return null;
   return (
     <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">
-      <p role="status" className="break-words font-medium">Connected to {inspection.server}</p>
+      <p role="status" className="wrap-break-word font-medium">Connected to {inspection.server}</p>
       {inspection.tools.length ? (
         <details>
           <summary className="cursor-pointer">{inspection.tools.length} {inspection.tools.length === 1 ? 'tool' : 'tools'}</summary>
           <ul className="mt-2 max-h-52 space-y-2 overflow-auto">
             {inspection.tools.map((tool) => (
-              <li key={tool.name} className="break-words">
+              <li key={tool.name} className="wrap-break-word">
                 <strong className="font-medium">{tool.name}</strong>
                 {tool.description && <p className="text-xs text-slate-600">{tool.description.slice(0, 400)}</p>}
               </li>
@@ -266,7 +266,7 @@ export default function McpSettings() {
             <div className="flex items-start gap-2.5">
               <Server size={17} className="mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
               <div className="min-w-0">
-                <h4 className="break-words text-sm font-semibold text-slate-900">{server.name}</h4>
+                <h4 className="wrap-break-word text-sm font-semibold text-slate-900">{server.name}</h4>
                 <p className="break-all text-xs text-slate-600">{server.command || server.url}</p>
                 <p className="mt-0.5 text-xs text-slate-600">{TRANSPORTS[server.transport]} · {server.enabled ? 'Enabled' : 'Disabled'}</p>
               </div>
@@ -323,7 +323,7 @@ export default function McpSettings() {
         onConfirm={() => perform('remove', { id: remove.id })}
         confirmClass={PRIMARY_BUTTON}
       >
-        <p className="break-words text-sm text-slate-700">This removes {remove.name} and its saved credentials.</p>
+        <p className="wrap-break-word text-sm text-slate-700">This removes {remove.name} and its saved credentials.</p>
         {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       </ConfirmModal>, document.body)}
     </section>
