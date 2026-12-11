@@ -254,9 +254,7 @@
   }
 }
 
-/* Phones: the four keys don't fit on one footer row, so a single key
-   shows the current studio (tinted like a selected key) and each tap moves
-   to the next one. */
+/* Phones use one key to cycle through studios. */
 .hero-studio-cycle {
   display: none;
 }
@@ -282,8 +280,7 @@
   outline-offset: 1px;
 }
 
-/* Very narrow phones: the footer wraps to two rows, and the example prompt
-   runs to three lines, so give the field room for all of it. */
+/* Leave room for longer prompts to wrap on narrow phones. */
 @media (max-width: 359px) {
   .hero-landing .hero-composer .prompt-input-field {
     min-height: 6.5rem;
@@ -504,6 +501,52 @@
 
 .hero-landing.dark .hero-composer .prompt-input-footer {
   border-top-color: rgb(255 255 255 / 0.07);
+}
+
+@media (max-width: 639px) {
+  /* Keep the message mode above one aligned row of tools and actions. */
+  .hero-composer .prompt-input-footer:has(.chat-mode-switch) {
+    --composer-key-size: 44px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px 4px;
+
+    :is(.prompt-input-tools, .prompt-input-actions) {
+      display: contents;
+    }
+
+    .chat-mode-switch {
+      grid-area: 1 / 1 / auto / -1;
+      justify-self: start;
+    }
+
+    .prompt-input-mode {
+      grid-area: 2 / 1;
+      gap: 4px;
+    }
+
+    .hero-studio-switch {
+      grid-area: 2 / 2;
+      justify-self: start;
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .prompt-input-actions > button {
+      grid-area: 2 / 3;
+    }
+
+    .prompt-input-actions > .prompt-input-send {
+      grid-column: 4;
+    }
+
+    .voice-listening-label {
+      grid-area: 3 / 1 / auto / -1;
+      justify-self: end;
+    }
+  }
 }
 
 /* Room to write: a taller field at reading size (16px also stops iOS from

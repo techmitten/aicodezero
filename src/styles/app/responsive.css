@@ -205,9 +205,7 @@
     inset: -15px -10px;
   }
   .prompt-input-field { font-size: 16px; max-height: min(176px, 28dvh); }
-  /* When the keys don't fit one line (the home page's studio switch on a
-     phone), the left group wraps within itself (PromptInput.jsx) and mic and
-     send stay at the end of its last row. */
+  /* Let the workspace composer's left group wrap on narrow screens. */
   .prompt-input-footer { gap: 8px; }
   .preview-canvas {
     padding-left: max(12px, env(safe-area-inset-left));

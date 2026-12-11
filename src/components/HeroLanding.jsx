@@ -196,10 +196,10 @@ export default function HeroLanding({
 }) {
   const isWideLayout = useSyncExternalStore(subscribeWideLayout, getWideLayoutSnapshot, getWideLayoutServerSnapshot);
 
-  // The home page always builds (App resets Ask on the way here); Build/Ask
-  // is in the workspace, so there is no Ask copy.
   const studioKey = COPY[studioMode] ? studioMode : 'auto';
   const copy = COPY[studioKey];
+  const isAgent = studioKey === 'agent';
+  const isAsk = !isAgent && chatMode === 'ask';
   // Only a studio switch animates the heading's noun, not the first paint
   // (the whole heading already fades in then).
   const [titleStudio, setTitleStudio] = useState(studioKey);
@@ -304,12 +304,12 @@ export default function HeroLanding({
             <div className="hero-column mx-auto flex min-h-full w-full max-w-2xl flex-col items-stretch justify-center gap-4 px-4 sm:px-6">
               <div className="hero-heading animate-stagger-1">
                 <h1 className="hero-title">
-                  {copy.titleLead || "Let's build "}
-                  <span key={studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
-                    {copy.titleNoun}
+                  {isAsk ? 'Ask ' : copy.titleLead || "Let's build "}
+                  <span key={isAsk ? 'ask' : studioKey} className={titleSwitched ? 'hero-title-noun is-switching' : 'hero-title-noun'}>
+                    {isAsk ? 'anything' : copy.titleNoun}
                   </span>
                 </h1>
-                <p className="hero-subtitle">{copy.subtitle}</p>
+                <p className="hero-subtitle">{isAsk ? 'Get answers and explore ideas.' : copy.subtitle}</p>
               </div>
 
               <div className="hero-composer w-full animate-stagger-2">
@@ -321,7 +321,8 @@ export default function HeroLanding({
                   isGenerating={isGenerating}
                   isChatActive={false}
                   hasCode={false}
-                  chatMode="build"
+                  chatMode={isAsk ? 'ask' : 'build'}
+                  onChatModeChange={isAgent ? undefined : onChatModeChange}
                   isClarifying={false}
                   studioMode={studioMode}
                   attachment={attachment}
@@ -330,7 +331,7 @@ export default function HeroLanding({
                   onAttachScreenshot={onAttachScreenshot}
                   onAttachFile={onAttachFile}
                   onRemoveAttachment={onRemoveAttachment}
-                  fileAttachments={studioMode === 'agent' ? agentAttachments : null}
+                  fileAttachments={isAgent ? agentAttachments : null}
                   webSearchAvailable={webSearchAvailable}
                   webSearchProvider={webSearchProvider}
                   webSearch={webSearch}
@@ -395,7 +396,9 @@ export default function HeroLanding({
                   <div className="flex items-start gap-2.5">
                     <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-200" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold text-amber-900 dark:text-amber-100">The last build was interrupted</p>
+                      <p className="text-[13px] font-semibold text-amber-900 dark:text-amber-100">
+                        {interruptedJob.chatMode === 'ask' ? 'The last reply was interrupted' : 'The last build was interrupted'}
+                      </p>
                       <p className="truncate text-xs font-medium text-amber-950/80 dark:text-white/75" title={interruptedJob.prompt}>
                         &ldquo;{interruptedJob.prompt}&rdquo;
                       </p>
@@ -433,7 +436,7 @@ export default function HeroLanding({
               )}
 
               <p className="hero-kbd-hint animate-stagger-3" aria-hidden="true">
-                <span>Press <kbd>Enter</kbd> to {chatMode === 'ask' ? 'send' : 'build'}</span>
+                <span>Press <kbd>Enter</kbd> to {isAsk ? 'send' : 'build'}</span>
                 <span className="hero-kbd-sep" />
                 <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
               </p>

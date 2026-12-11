@@ -1,9 +1,6 @@
 import { useRef } from 'react';
 
-// The Build/Ask switch in the build pane's composer: both modes visible, the
-// current one raised, so what the next message will do reads at a glance.
-// Radio-group semantics: Tab lands on the selected mode, arrow keys move
-// between them. The home page has none: a first message always builds.
+// Tab lands on the selected mode and arrow keys move between modes.
 const MODES = [
   { id: 'build', label: 'Build', hint: 'Build: your message changes the project' },
   { id: 'ask', label: 'Ask', hint: 'Ask: get an answer without changing anything' },

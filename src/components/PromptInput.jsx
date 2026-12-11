@@ -347,12 +347,10 @@ export default function PromptInput({
           placeholder={
             isClarifying
               ? "Type your answer…"
-              // Before the first message (the home page) every studio and
-              // mode shares one short line, so switching changes nothing.
-              : !isChatActive
-                ? "Describe your idea…"
-                : chatMode === 'ask'
-                  ? `Ask about your ${noun.toLowerCase()}…`
+              : chatMode === 'ask'
+                ? (isChatActive ? `Ask about your ${noun.toLowerCase()}…` : 'Ask a question…')
+                : !isChatActive
+                  ? 'Describe your idea…'
                   : `Describe a change to your ${noun.toLowerCase()}…`
           }
           className={`prompt-input-field w-full min-h-14 sm:min-h-16.5 max-h-40 px-5 pt-4 pb-2 outline-none resize-none text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-sm font-medium leading-relaxed bg-transparent custom-scrollbar`}
@@ -360,12 +358,10 @@ export default function PromptInput({
         />
       </div>
       <div className="prompt-input-footer flex items-end justify-between gap-2 px-3 sm:px-3.5 pb-3 pt-1.5">
-        {/* On a narrow screen the left keys wrap among themselves, so mic and
-            send stay at the end of the last row instead of on a row alone. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
-          {(onChatModeChange || (!isGenerating && (showAttach || showScreenshot || showWebSearch))) && (
+        <div className="prompt-input-tools flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
+          {!isGenerating && (showAttach || showScreenshot || showWebSearch) && (
             <div className="prompt-input-mode">
-              {!isGenerating && showAttach && (
+              {showAttach && (
               <input
                 ref={fileInputRef}
                 type="file"
@@ -375,7 +371,7 @@ export default function PromptInput({
                 className="hidden"
               />
               )}
-              {!isGenerating && showAttach && (
+              {showAttach && (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -387,7 +383,7 @@ export default function PromptInput({
                 <Paperclip size={18} aria-hidden="true" />
               </button>
               )}
-              {!isGenerating && showScreenshot && (
+              {showScreenshot && (
                 <button
                   type="button"
                   onClick={onAttachScreenshot}
@@ -399,7 +395,7 @@ export default function PromptInput({
                   {isCapturingScreenshot ? <Loader2 className="animate-spin" size={18} /> : <Camera size={18} aria-hidden="true" />}
                 </button>
               )}
-              {!isGenerating && showWebSearch && (
+              {showWebSearch && (
                 <button
                   type="button"
                   onClick={() => onWebSearchChange(!webSearch)}
@@ -411,14 +407,14 @@ export default function PromptInput({
                   <Globe size={18} aria-hidden="true" />
                 </button>
               )}
-              {onChatModeChange && (
-                <ChatModeToggle chatMode={chatMode} onChatModeChange={onChatModeChange} disabled={isGenerating} />
-              )}
             </div>
+          )}
+          {onChatModeChange && (
+            <ChatModeToggle chatMode={chatMode} onChatModeChange={onChatModeChange} disabled={isGenerating} />
           )}
           {footerExtra}
         </div>
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="prompt-input-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
           {isGenerating && (
             <button
               onClick={onCancelGeneration}

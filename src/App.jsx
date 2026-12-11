@@ -1990,9 +1990,6 @@ export default function App({ coldStart = false }) {
   // prompt is submitted (which flips isChatActive), then the same shell's stage
   // holds the build/preview workspace for good.
   const showHero = !isChatActive && !agentSession;
-  // The home page has no Build/Ask key (it lives in the build pane's header),
-  // so a first message always builds, even if Ask was left on last time.
-  if (showHero && chatMode === 'ask') setChatMode('build');
 
   // Opening a saved project mounts the transcript after this effect would have
   // run on an unchanged `versions.length`, so the pane stayed at the top.
@@ -2228,8 +2225,9 @@ export default function App({ coldStart = false }) {
     const runId = ++generationRunRef.current;
     setIsGenerating(true);
     isGeneratingRef.current = true;
-    setMobileView('preview');
-    if (!isWideLayout()) {
+    setMobileView(chatMode === 'ask' ? 'chat' : 'preview');
+    if (showHero && chatMode === 'ask') setBuildPaneCollapsed(false);
+    if (chatMode === 'build' && !isWideLayout()) {
       setActiveTab('preview');
     }
     clearStreamingState();
@@ -3177,11 +3175,12 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (target !== 'auto' && !Object.hasOwn(STUDIO_MODES, target)) return;
-    // Switching studios on the home page keeps what was typed so far.
+    // Switching studios on the home page keeps the draft and message mode.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(target);
     studioModeRef.current = target;
     if (keptPrompt) setPrompt(keptPrompt);
+    if (showHero) setChatMode(chatMode);
     if (target === 'agent') promptAgentSignInIfNeeded();
     requestAnimationFrame(() => document.getElementById('prompt')?.focus());
   };
