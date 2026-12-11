@@ -89,36 +89,45 @@ function whisperRequest(message, transfer = []) {
   });
 }
 
-// Resolves once `stream` carries sound (or after the timeout, or if the level
-// can't be read), so the UI only says "Listening…" when it really is.
-function waitForSignal(stream, isCancelled) {
-  return new Promise((resolve) => {
-    let context = null;
-    let poll = null;
-    const finish = () => {
-      clearTimeout(timeout);
+// Use the same analyser for microphone warm-up and the recording indicator.
+function monitorMic(stream, onReady, onLevel) {
+  let context;
+  const ready = () => {
+    clearTimeout(warmup);
+    warmup = null;
+    onReady();
+  };
+  let warmup = setTimeout(ready, MIC_WARMUP_TIMEOUT_MS);
+  try {
+    context = new AudioContext();
+    const analyser = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(analyser);
+    context.resume().catch(() => {});
+    const samples = new Float32Array(analyser.fftSize);
+    const poll = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      let peak = 0;
+      let energy = 0;
+      for (const sample of samples) {
+        peak = Math.max(peak, Math.abs(sample));
+        energy += sample * sample;
+      }
+      if (warmup !== null && peak > MIC_SIGNAL_LEVEL) ready();
+      const rms = Math.sqrt(energy / samples.length);
+      // Suppress quiet background noise and give quieter voices room to register.
+      const level = Math.min(1, Math.sqrt(Math.max(0, rms - 0.006) * 8));
+      onLevel(level);
+    }, 50);
+    return () => {
+      clearTimeout(warmup);
       clearInterval(poll);
-      context?.close().catch(() => {});
-      resolve();
+      context.close().catch(() => {});
+      onLevel(0);
     };
-    const timeout = setTimeout(finish, MIC_WARMUP_TIMEOUT_MS);
-    try {
-      context = new AudioContext();
-      const analyser = context.createAnalyser();
-      context.createMediaStreamSource(stream).connect(analyser);
-      context.resume().catch(() => {});
-      const samples = new Float32Array(analyser.fftSize);
-      poll = setInterval(() => {
-        if (isCancelled()) return finish();
-        analyser.getFloatTimeDomainData(samples);
-        let peak = 0;
-        for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
-        if (peak > MIC_SIGNAL_LEVEL) finish();
-      }, 50);
-    } catch {
-      finish();
-    }
-  });
+  } catch {
+    context?.close().catch(() => {});
+    ready();
+  }
 }
 
 async function decodeToMono16k(blob) {
@@ -134,7 +143,7 @@ async function decodeToMono16k(blob) {
 
 // `onTranscript(text)` is called once per recording with the transcribed
 // text, after the user stops (or the time limit is reached).
-export default function useSpeechRecognition({ onTranscript }) {
+export default function useSpeechRecognition({ onTranscript, onLevel }) {
   // The mic is open and recording, but no sound has arrived yet.
   const [starting, setStarting] = useState(false);
   const [listening, setListening] = useState(false);
@@ -163,6 +172,8 @@ export default function useSpeechRecognition({ onTranscript }) {
   const releaseMic = (session) => {
     clearTimeout(session.timer);
     clearTimeout(session.tailTimer);
+    session.stopMonitoring?.();
+    session.stopMonitoring = null;
     session.stream?.getTracks().forEach((track) => track.stop());
   };
 
@@ -274,7 +285,12 @@ export default function useSpeechRecognition({ onTranscript }) {
         const audio = await decodeToMono16k(new Blob(session.chunks, { type: recorder.mimeType }));
         const language = (navigator.language || '').split('-')[0].toLowerCase() || undefined;
         const { text } = await whisperRequest({ type: 'transcribe', audio, language }, [audio.buffer]);
-        if (!session.cancelled && text) onTranscriptRef.current?.(text);
+        // Whisper can emit this marker for pauses as well as silent recordings.
+        const transcript = text.replace(/[ \t]*(?:\[BLANK_AUDIO\][ \t]*)+/gi, (marker, offset) => {
+          const next = text[offset + marker.length] ?? '';
+          return /[.,!?;:…。，、！？\s]/u.test(next) ? '' : ' ';
+        }).trim();
+        if (!session.cancelled && transcript) onTranscriptRef.current?.(transcript);
       } catch (err) {
         logError('Voice input failed', err);
         if (err?.code === 'missing') {
@@ -298,11 +314,12 @@ export default function useSpeechRecognition({ onTranscript }) {
     session.timer = setTimeout(() => {
       if (recorder.state === 'recording') recorder.stop();
     }, MAX_RECORDING_MS);
-    await waitForSignal(session.stream, () => session.cancelled || session.stopping);
-    if (sessionRef.current !== session || session.cancelled || session.stopping || recorder.state !== 'recording') return;
-    setStarting(false);
-    setListening(true);
-  }, [downloading]);
+    session.stopMonitoring = monitorMic(session.stream, () => {
+      if (sessionRef.current !== session || session.cancelled || session.stopping || recorder.state !== 'recording') return;
+      setStarting(false);
+      setListening(true);
+    }, onLevel);
+  }, [downloading, onLevel]);
 
   useEffect(() => cancel, [cancel]);
 

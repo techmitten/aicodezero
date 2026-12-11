@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X, Paperclip, Camera, Send, Mic, Globe, FileText } from 'lucide-react';
 import ImageLightbox from './ImageLightbox';
@@ -75,6 +75,10 @@ export default function PromptInput({
 }) {
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
+  const micButtonRef = useRef(null);
+  const updateMicGlow = useCallback((level) => {
+    micButtonRef.current?.style.setProperty('--voice-level', level);
+  }, []);
 
   // When the user stops dictation, append the transcript to the draft they
   // had when listening began.
@@ -84,6 +88,7 @@ export default function PromptInput({
     downloadPrompt, downloadModel, dismissDownload, downloading, modelProgress, modelReady,
   } = useSpeechRecognition({
     onTranscript: (text) => onPromptChange(voiceBaseRef.current + text.trim()),
+    onLevel: updateMicGlow,
   });
   // Sending mid-transcription would drop what the user just said.
   const canSubmit = !isGenerating && !transcribing && (prompt.trim().length > 0 || Boolean(fileAttachments?.items.length));
@@ -454,6 +459,7 @@ export default function PromptInput({
           )}
           {showVoice && (
             <button
+              ref={micButtonRef}
               type="button"
               onClick={toggleVoice}
               disabled={transcribing || downloading}

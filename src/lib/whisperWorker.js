@@ -13,6 +13,10 @@ import { env, pipeline } from '@huggingface/transformers';
 import { CACHE_NAME, CACHE_PREFIX, MODEL_FILES, MODEL_TOTAL_BYTES, modelFileUrl } from './whisperModel';
 
 const MODEL_NAME = 'whisper-base';
+const SAMPLES_PER_FRAME = 320; // 20 ms of the recorder's 16 kHz audio
+const MIN_PAUSE_SAMPLES = 16000;
+const SPEECH_PADDING_SAMPLES = 4800;
+const SILENCE_POWER = 0.001 ** 2;
 
 // transformers.js asks its cache for `${localModelPath}${MODEL_NAME}/<file>`;
 // the custom cache below answers with the verified files. The path is never
@@ -158,15 +162,45 @@ function loadTranscriber({ allowDownload = false } = {}) {
   return transcriberPromise;
 }
 
+// Whisper sometimes skips a phrase when two phrases share a window with a
+// long pause. Split only at quiet gaps and keep padding around each phrase.
+function splitAtPauses(audio) {
+  const parts = [];
+  let start = 0;
+  let speechEnd = 0;
+
+  for (let offset = 0; offset < audio.length; offset += SAMPLES_PER_FRAME) {
+    const end = Math.min(offset + SAMPLES_PER_FRAME, audio.length);
+    let energy = 0;
+    for (let index = offset; index < end; index++) {
+      energy += audio[index] * audio[index];
+    }
+    if (energy <= SILENCE_POWER * (end - offset)) continue;
+
+    if (offset - speechEnd >= MIN_PAUSE_SAMPLES) {
+      if (speechEnd > start) parts.push(audio.subarray(start, speechEnd + SPEECH_PADDING_SAMPLES));
+      start = offset - SPEECH_PADDING_SAMPLES;
+    }
+    speechEnd = end;
+  }
+
+  // Keep very quiet recordings eligible for transcription as well.
+  if (!speechEnd) return [audio];
+  const end = audio.length - speechEnd >= MIN_PAUSE_SAMPLES ? speechEnd + SPEECH_PADDING_SAMPLES : audio.length;
+  parts.push(audio.subarray(start, end));
+  return parts;
+}
+
 async function transcribe(audio, language) {
   const transcriber = await loadTranscriber();
+  const parts = splitAtPauses(audio);
   // Whisper handles audio longer than its 30 s window in overlapping chunks.
   const options = { task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 };
   try {
-    return await transcriber(audio, language ? { ...options, language } : options);
+    return await transcriber(parts, language ? { ...options, language } : options);
   } catch (err) {
     // A UI language Whisper doesn't know: let it detect the language itself.
-    if (language && /is not supported/.test(String(err?.message))) return transcriber(audio, options);
+    if (language && /is not supported/.test(String(err?.message))) return transcriber(parts, options);
     throw err;
   }
 }
@@ -179,8 +213,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ id, type: 'ready' });
     } else if (type === 'transcribe') {
       const result = await transcribe(data.audio, data.language);
-      const text = (Array.isArray(result) ? result.map((r) => r.text).join(' ') : result.text) || '';
-      self.postMessage({ id, type: 'result', text: text.trim() });
+      const text = result.map((part) => part.text.trim()).filter(Boolean).join(' ');
+      self.postMessage({ id, type: 'result', text });
     }
   } catch (err) {
     self.postMessage({ id, type: 'error', message: String(err?.message || err), code: err?.code });

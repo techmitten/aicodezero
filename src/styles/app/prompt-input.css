@@ -509,16 +509,15 @@
   .voice-ready-swap { animation: none; }
 }
 
-/* Voice dictation: while the mic is live, the key carries a soft pulsing ring
-   so it is obvious the device is listening. */
-.composer-key.voice-listening {
-  animation: voice-pulse 1.4s ease-out infinite;
-}
-
 .prompt-input-actions .composer-key.voice-listening,
 .prompt-input-actions .composer-key.voice-listening:hover:not(:disabled) {
+  --mic-level: var(--voice-level, 0);
   background: var(--color-red-700);
   color: white;
+  box-shadow:
+    0 0 0 2px rgb(248 113 113 / 0.28),
+    0 0 calc(3px + var(--mic-level) * 11px) calc(var(--mic-level) * 5px)
+      rgb(248 113 113 / calc(0.16 + var(--mic-level) * 0.48));
 }
 
 .composer-key.voice-listening:focus-visible {
@@ -526,11 +525,9 @@
   outline-offset: 2px;
 }
 
-@keyframes voice-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(248 113 113 / 0.5); }
-  100% { box-shadow: 0 0 0 12px rgb(248 113 113 / 0); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .composer-key.voice-listening { animation: none; box-shadow: 0 0 0 3px rgb(248 113 113 / 0.35); }
+  .prompt-input-actions .composer-key.voice-listening,
+  .prompt-input-actions .composer-key.voice-listening:hover:not(:disabled) {
+    --mic-level: 0;
+  }
 }
