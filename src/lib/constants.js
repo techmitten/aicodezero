@@ -53,15 +53,14 @@ export const STUDIO_MODES = {
     defaultPreviewMode: 'fill',
     description: 'An assistant with its own Linux computer — runs code, installs packages and works with files for you.',
   },
-  // An imported React + Vite project (src/lib/codebase/): real files and
-  // folders instead of generated HTML pages. Only created by importing a .zip.
+  // New and imported React + Vite projects with source files and folders.
   codebase: {
     key: 'codebase',
-    label: 'Imported site',
-    article: 'site',
-    untitledName: 'Imported Site',
+    label: 'Multi-file app',
+    article: 'app',
+    untitledName: 'Untitled App',
     defaultPreviewMode: 'fill',
-    description: 'A React + Vite project imported from a .zip — keeps its real files, exports back as a project.',
+    description: 'A React + Vite app with editable files, a live preview and a source ZIP export.',
   },
 };
 

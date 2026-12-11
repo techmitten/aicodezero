@@ -27,14 +27,15 @@ What you get depends on the project:
 - **One-page app, website or game:** a single `.html` file. Double-click it to open it.
 - **Website with several pages:** a `.zip` with one `.html` file per page. Unzip it, then open `index.html`, the home page.
 - **Game with several files:** a `.zip` with `index.html`, `style.css` and the game's JavaScript files. Unzip it, keep the files together and open `index.html`. A 3D game (Three.js) won't run straight from your disk: put the folder on a web host or a local web server to play it.
-- **App from the App studio:** a **Download as** menu appears. See [Apps](#apps-html-file-or-react-project).
+- **Multi-file app from App studio:** click **Export** to download the React + Vite source as a `.zip`. Unzip it, run `npm install`, then use `npm run dev` to open it locally or `npm run build` to prepare it for hosting.
+- **Single-file app from App studio:** download it as HTML. Apps that use React in their HTML also offer a React project export. See [Apps](#apps-html-file-or-react-project).
 - **Imported site:** the toolbar has an **Export** button instead. See [Import a site](/features/importing-sites#export-the-project).
 
 Your own pictures from [My images](/features/tools#my-images-beta) and images made with [Pollinations](/features/connectors#pollinations) come along. The same goes for anything your [extensions](/features/connectors) need, such as a form key. If the [SEO tool](/features/tools#seo) is on and has your website address, you also get `sitemap.xml` and `robots.txt`, which makes the download a `.zip`.
 
 ## Apps: HTML file or React project
 
-For apps, the **Download as** menu offers two choices:
+For a single-file app that uses React, the **Download as** menu offers two choices:
 
 - **HTML file:** opens in any browser and is ready to upload or share. Pick this if you just want to use or host the app.
 - **React project (.zip):** a Vite project for continuing in your own code editor. It needs [Node.js](https://nodejs.org).

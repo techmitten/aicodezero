@@ -58,9 +58,7 @@ const AURORA_PROPS = {
   dpr: 1,
 };
 
-// The studio switch inside the composer's footer: five quiet icon keys, one
-// click to move between the studios on the home page without opening the
-// side rail. Same action as the rail's New app / New website / New game keys.
+// The studio switch inside the home composer's footer.
 // Named by the plain `title`: a styled tooltip would be clipped by the dock.
 const STUDIO_SWITCH = [
   { key: 'auto', Icon: Sparkles, label: 'Smart studio (auto-pick)' },
@@ -370,7 +368,7 @@ export default function HeroLanding({
                       ))}
                       {(() => {
                         // Phones: one key showing the current studio; each tap
-                        // moves to the next (Smart, App, Website, Game, Agent).
+                        // moves to the next studio.
                         const index = Math.max(0, STUDIO_SWITCH.findIndex((s) => s.key === studioMode));
                         const { key, Icon, label } = STUDIO_SWITCH[index];
                         const next = STUDIO_SWITCH[(index + 1) % STUDIO_SWITCH.length];

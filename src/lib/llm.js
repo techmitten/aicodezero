@@ -77,7 +77,7 @@ import {
 // The studio's lowercase noun, used in prompts, labels and error copy. Games
 // ride the same single-file pipeline as apps -- only the prompts differ.
 const studioNoun = (studioMode) => (
-  studioMode === 'website' ? 'website' : studioMode === 'game' ? 'game' : studioMode === 'codebase' ? 'site' : 'app'
+  studioMode === 'website' ? 'website' : studioMode === 'game' ? 'game' : studioMode === 'codebase' ? 'React project' : 'app'
 );
 
 const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);

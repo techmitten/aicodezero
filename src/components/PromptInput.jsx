@@ -228,7 +228,7 @@ export default function PromptInput({
   const showScreenshot = Boolean(hasCode && onAttachScreenshot);
 
   const isWebsite = studioMode === 'website';
-  const noun = isWebsite ? 'Website' : studioMode === 'game' ? 'Game' : studioMode === 'codebase' ? 'Site' : studioMode === 'auto' ? 'Project' : 'App';
+  const noun = isWebsite ? 'Website' : studioMode === 'game' ? 'Game' : studioMode === 'auto' ? 'Project' : 'App';
 
   const submitLabel = isGenerating
     ? (chatMode === 'ask' ? 'Thinking...' : (isClarifying ? 'Answering...' : (hasCode ? `Updating ${noun}...` : `Building ${noun}...`)))

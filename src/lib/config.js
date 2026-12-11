@@ -132,6 +132,15 @@ export const loadWebSearch = () => {
   }
 };
 
+export const MULTI_FILE_APPS_KEY = 'orion-multi-file-apps';
+export const loadMultiFileApps = () => {
+  try {
+    return safeStorage('local')?.getItem(MULTI_FILE_APPS_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+};
+
 export const GAME_ENGINE_ROUTER_KEY = 'orion-game-engine-router';
 
 // Boolean: whether new games get an engine (Phaser, Three.js or none) picked

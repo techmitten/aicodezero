@@ -158,7 +158,7 @@ Do NOT call the tool if the request is already completely specific about the gen
 // deliberately a separate, reasoning-disabled completion that runs before the
 // heavy generation call, so the user sees a reply in the transcript immediately
 // instead of only after the model's (hidden) reasoning tokens have finished.
-export const CHAT_REPLY_SYSTEM_PROMPT = `You are the assistant in an app-building chat. The user has just asked to build a new single-file web app or change an existing one.
+export const CHAT_REPLY_SYSTEM_PROMPT = `You are the assistant in an app-building chat. The user has just asked to build a web app or change an existing one.
 Reply with ONE short, friendly sentence (roughly 15 words or fewer) that acknowledges the request and says what you are about to do. Write in the first person. Plain text only: no markdown, no bullet points, no code, no HTML, no quotation marks, and no questions back to the user. The app itself is generated separately after your reply, so never include or describe code.`;
 
 export const WEBSITE_CHAT_REPLY_SYSTEM_PROMPT = `You are the assistant in a website-building chat. The user has just asked to build a new website or change an existing one.

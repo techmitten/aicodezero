@@ -1,11 +1,12 @@
-// The AI edit loop for imported codebases. Follows the refinement loop in
+// The AI build and edit loop for React + Vite codebases. Follows the refinement loop in
 // ../llm.js (tool calls against an in-memory copy, bounded turns) but with
 // codebase tools, and after every turn that changed files it runs a real
 // build check (the preview bundler) and feeds errors back for repair.
 import { asRoutedAnswerChunks, describeFileChanges, findSetupHints, generateChatReply, generateCompletionReply, isQuestionOnly, requestModelText, stepLimitMessage } from '../llm.js';
 import { loadBuildStepLimit } from '../config.js';
+import { inspectProject } from './import.js';
 import { CODEBASE_READ_TOOLS, CODEBASE_TOOLS, describeCodebaseToolCall, executeCodebaseTool } from './tools.js';
-import { CODEBASE_ASK_PROMPT, CODEBASE_ROUTED_ASK_PROMPT, CODEBASE_SYSTEM_PROMPT, buildRepairInstruction, formatCodebaseContext } from './prompts.js';
+import { CODEBASE_ASK_PROMPT, CODEBASE_FIRST_BUILD_PROMPT, CODEBASE_ROUTED_ASK_PROMPT, CODEBASE_SYSTEM_PROMPT, buildRepairInstruction, formatCodebaseContext } from './prompts.js';
 import { changedProjectPaths, createCodebaseDiagnostics, toolDiagnostic } from './diagnostics.js';
 import { startWebSearch } from '../webSearch.js';
 import { REACTION_NOTE } from '../reactions.js';
@@ -51,7 +52,7 @@ const forwardChunks = (onChunk) => (chunk, kind) => {
 };
 
 // opts: { prompt, files, assets, meta, chatHistory, onChunk, signal, attachment,
-//   isAsk, isAutoFix, maxReadOnlyTurns, buildCheck(files, assets, { diagnostics }) -> Promise<{ errors }> }
+//   isAsk, isAutoFix, firstBuild, maxReadOnlyTurns, buildCheck(files, assets, { diagnostics }) -> Promise<{ errors }> }
 // Returns { files, assets, editMode, editSummary, reply, buildErrors }.
 export async function generateCodebaseEdit(options) {
   // A question typed in Build mode gets the read-only Ask loop instead of edits.
@@ -85,7 +86,7 @@ export async function generateCodebaseEdit(options) {
 
 async function runCodebaseEdit({
   prompt, files, assets = {}, meta, chatHistory = [], onChunk = null, signal = null,
-  attachment = null, isAsk = false, routedFromBuild = false, isAutoFix = false, buildCheck, diagnostics,
+  attachment = null, isAsk = false, routedFromBuild = false, isAutoFix = false, firstBuild = false, buildCheck, diagnostics,
   // The user's reasoning setting, used for edit turns; Ask answers stay off.
   reasoningEffort = 'none',
   // Import preparation bounds reviewing before it requires an actual edit.
@@ -98,7 +99,7 @@ async function runCodebaseEdit({
   // the globe is on), in edits and Ask answers.
   const webSearch = startWebSearch({ signal });
   const basePrompt = isAsk ? (routedFromBuild ? CODEBASE_ROUTED_ASK_PROMPT : CODEBASE_ASK_PROMPT) : CODEBASE_SYSTEM_PROMPT;
-  const systemPrompt = [basePrompt, webSearch?.guidance].filter(Boolean).join('\n\n') + (isAsk ? REACTION_NOTE : '');
+  const systemPrompt = [basePrompt, !isAsk && firstBuild && CODEBASE_FIRST_BUILD_PROMPT, webSearch?.guidance].filter(Boolean).join('\n\n') + (isAsk ? REACTION_NOTE : '');
   const messages = [
     { role: 'system', content: systemPrompt },
     ...chatHistory,
@@ -146,7 +147,7 @@ async function runCodebaseEdit({
   let intro = '';
   if (!isAutoFix) {
     try {
-      intro = await generateChatReply({ prompt, currentCode: 'codebase', onChunk, signal, studioMode: 'codebase', attachment });
+      intro = await generateChatReply({ prompt, currentCode: firstBuild ? '' : 'codebase', onChunk, signal, studioMode: 'codebase', attachment });
     } catch (err) {
       if (err?.name === 'AbortError') throw err;
       diagnostics.warn('Acknowledgement failed; continuing edits', { error: err });
@@ -178,6 +179,9 @@ async function runCodebaseEdit({
       changedFiles: changedProjectPaths(state.files, state.assets, files, assets),
     });
     try {
+      if (firstBuild && inspectProject(state.files, state.assets).meta.entry !== meta.entry) {
+        return [{ message: `Keep ${meta.entry} as the module entry in index.html.` }];
+      }
       const result = await buildCheck(state.files, state.assets, { diagnostics });
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       const errors = result?.errors || [];
@@ -314,6 +318,7 @@ async function runCodebaseEdit({
     throw new Error(`${stepLimitMessage(maxTurns)} Your previous version has been kept.`);
   }
 
+  const editMode = firstBuild ? 'full-generation' : 'surgical';
   let reply = [intro, completionText].filter(Boolean).join('\n\n');
   // The model's own closing line is one sentence, so when the changes left
   // something for the user to fill in, the summary call writes the setup steps.
@@ -321,7 +326,7 @@ async function runCodebaseEdit({
   if (!isAutoFix && (!completionText || setupHints.length)) {
     status('Writing a summary of the changes…');
     const completion = await generateCompletionReply({
-      prompt, editMode: 'surgical', studioMode: 'codebase', signal, changes: describeFileChanges(files, state.files), setupHints,
+      prompt, editMode, studioMode: 'codebase', signal, changes: describeFileChanges(files, state.files), setupHints,
     });
     onChunk?.(`${intro ? '\n\n' : ''}${completion}`, 'reply');
     reply = [intro, completion].filter(Boolean).join('\n\n');
@@ -332,7 +337,7 @@ async function runCodebaseEdit({
   return {
     files: state.files,
     assets: state.assets,
-    editMode: 'surgical',
+    editMode,
     editSummary: prompt,
     reply: reply || undefined,
     buildErrors,

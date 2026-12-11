@@ -67,7 +67,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileApps, MULTI_FILE_APPS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -127,6 +127,7 @@ export default function App({ coldStart = false }) {
   const [aiImages, setAiImages] = useState(loadAiImages);
   const [promptSuggestions, setPromptSuggestions] = useState(loadPromptSuggestions);
   const [gameEngineRouter, setGameEngineRouter] = useState(loadGameEngineRouter);
+  const [multiFileApps, setMultiFileApps] = useState(loadMultiFileApps);
   const [websiteAddonRouter, setWebsiteAddonRouter] = useState(loadWebsiteAddonRouter);
   const [webSearchOn, setWebSearchOn] = useState(loadWebSearch);
   const [autoFollowCode, setAutoFollowCode] = useState(loadAutoFollowCode);
@@ -259,10 +260,10 @@ export default function App({ coldStart = false }) {
   const [studioMode, setStudioMode] = useState(null);
   const studioModeRef = useRef(null);
   studioModeRef.current = studioMode;
-  // Imported React + Vite projects (studioMode 'codebase', lib/codebase/):
+  // React + Vite projects (studioMode 'codebase', lib/codebase/):
   // `files` holds the whole repo (path -> text) and the current version's
-  // `assets` (path -> blob hash) its images and fonts. `codebaseMeta` is what
-  // the import found (entry file, Tailwind version, ...), saved with the project.
+  // `assets` (path -> blob hash) its images and fonts. `codebaseMeta` describes
+  // the entry and build settings and is saved with the project.
   const isCodebase = studioMode === 'codebase';
   // The Agent studio (components/AgentWorkspace.jsx): a chat starts from the
   // home composer, or reopens from saved projects, and lives in its own
@@ -2129,7 +2130,7 @@ export default function App({ coldStart = false }) {
       // A pending build pins its studio: reopen straight into the studio the
       // build started in (its retry banner lives there).
       if (!studioModeRef.current) {
-        setStudioMode(normalizeStudioMode(job.studioMode));
+        setStudioMode(job.studioMode === 'auto' ? 'auto' : normalizeStudioMode(job.studioMode));
       }
     } else {
       setInterruptedJob(null);
@@ -2146,18 +2147,18 @@ export default function App({ coldStart = false }) {
   };
 
   // The codebase edit loop checks dependencies and bundles the edited files.
-  const runCodebaseBuildCheck = async (checkFiles, checkAssets, { diagnostics, verifyRuntime = false } = {}) => {
+  const runCodebaseBuildCheck = async (checkFiles, checkAssets, { diagnostics, meta, baseline, verifyRuntime = false }) => {
     diagnostics?.info('Waiting for esbuild initialization');
     const [{ loadEsbuild }, { checkCodebaseBuild }] = await Promise.all([
       import('./lib/codebase/esbuildBrowser'),
       import('./lib/codebase/preview'),
     ]);
     const esbuild = await loadEsbuild();
-    const result = await checkCodebaseBuild(esbuild, { files: checkFiles, assets: checkAssets, meta: codebaseMeta, baseline: files, diagnostics });
+    const result = await checkCodebaseBuild(esbuild, { files: checkFiles, assets: checkAssets, meta, baseline, diagnostics });
     if (result.errors.length || !verifyRuntime) return result;
     const { checkCodebaseRuntime } = await import('./lib/codebase/runtimeCheck');
     const runtime = await checkCodebaseRuntime({
-      files: checkFiles, assets: checkAssets, meta: codebaseMeta, diagnostics,
+      files: checkFiles, assets: checkAssets, meta, diagnostics,
       signal: abortControllerRef.current?.signal,
       assetUrl: makeAssetUrl({ projectId: currentProjectId, isDesktop, bytesOf: blobBytes }),
     });
@@ -2173,7 +2174,7 @@ export default function App({ coldStart = false }) {
   // `galleryCheckPrompt`: see generateAppCode (llm.js). `typed`: what the
   // user typed, for the content check; by default the chat box text less any
   // click-to-edit or Ask AI request the app put there (chatPrefillsRef).
-  const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null, typed = null } = {}) => {
+  const handleGenerate = async (e, overridePrompt, isAutoFix = false, autoFixError = null, { galleryCheckPrompt = null, typed = null, resumingJob = false } = {}) => {
     e?.preventDefault();
     const currentPrompt = typeof overridePrompt === 'string' ? overridePrompt : prompt;
     if (studioMode === 'agent') {
@@ -2187,6 +2188,18 @@ export default function App({ coldStart = false }) {
       return;
     }
     if (!currentPrompt.trim()) return;
+
+    const preferredAppMode = multiFileApps ? 'codebase' : 'app';
+    let activeStudioMode = studioMode;
+    if (!resumingJob && !isAutoFix && !currentProjectId && !versions.length
+        && (studioMode === 'app' || studioMode === 'codebase')) {
+      activeStudioMode = preferredAppMode;
+      if (activeStudioMode !== studioMode) {
+        setStudioMode(activeStudioMode);
+        studioModeRef.current = activeStudioMode;
+        setPreviewMode(STUDIO_MODES[activeStudioMode].defaultPreviewMode);
+      }
+    }
     if (!isAutoFix) {
       // Every request this prompt causes shares one message id (prompt caching).
       startUserMessage();
@@ -2230,18 +2243,18 @@ export default function App({ coldStart = false }) {
       typed: checkText,
       isAutoFix,
       chatMode,
-      studioMode,
+      studioMode: activeStudioMode,
       startedAt: Date.now(),
     });
     const updatedVersions = versions.slice(0, currentVersionIndex + 1);
     const prevVersion = updatedVersions[updatedVersions.length - 1];
     // Clarifying questions only run on the first initial prompt of a project.
-    const shouldAskClarifyingQuestions = updatedVersions.length === 0 && !generatedCode && !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && askClarifyingQuestions && studioMode !== 'codebase';
+    const shouldAskClarifyingQuestions = updatedVersions.length === 0 && !generatedCode && !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && askClarifyingQuestions && activeStudioMode !== 'codebase';
     // A request that uses My images waits for the user to confirm which image
     // each mention means (llm.js matchGalleryImages). Approving ("yes", or the
     // button) builds; any other answer is checked again as a correction.
     const answeringImageConfirm = Boolean(prevVersion?.imageConfirm);
-    const confirmGalleryImages = !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && studioMode !== 'codebase'
+    const confirmGalleryImages = !isAutoFix && currentPrompt !== SEO_APPLY_PROMPT && chatMode !== 'ask' && activeStudioMode !== 'codebase'
       && !(answeringImageConfirm && isImageApproval(currentPrompt))
       && (answeringImageConfirm ? 'answer' : true);
 
@@ -2322,13 +2335,12 @@ export default function App({ coldStart = false }) {
         setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
       }
       const untitledNames = new Set(['Untitled App', 'Untitled Website', 'Untitled Game', 'Untitled Project']);
-      const needsStudioPick = studioMode === 'auto';
+      const needsStudioPick = activeStudioMode === 'auto';
       const needsAutoName = !isAutoFix
         && chatMode !== 'ask'
-        && studioMode !== 'codebase'
+        && (activeStudioMode !== 'codebase' || !generatedCode)
         && (!projectName.trim() || untitledNames.has(projectName));
 
-      let activeStudioMode = studioMode;
       let studioNote = '';
       let activeProjectName = projectName;
       if (needsStudioPick || needsAutoName) {
@@ -2347,7 +2359,7 @@ export default function App({ coldStart = false }) {
             : null,
         ]);
         if (picked) {
-          activeStudioMode = picked.studio;
+          activeStudioMode = picked.studio === 'app' ? preferredAppMode : picked.studio;
           studioNote = picked.note;
           setStudioMode(activeStudioMode);
           studioModeRef.current = activeStudioMode;
@@ -2368,7 +2380,7 @@ export default function App({ coldStart = false }) {
             startedAt: Date.now(),
           });
         }
-        setGenerationStatus(shouldAskClarifyingQuestions ? 'Analyzing requirements...' : null);
+        setGenerationStatus(shouldAskClarifyingQuestions && activeStudioMode !== 'codebase' ? 'Analyzing requirements...' : null);
       }
       // The SEO connector's answers go to the AI once: with the first request
       // after they are saved or changed, and again in a new chat session, which
@@ -2515,21 +2527,28 @@ export default function App({ coldStart = false }) {
           }
         }
       };
+      const starter = activeStudioMode === 'codebase' && !generatedCode
+        ? (await import('./lib/codebase/starter')).createCodebaseStarter(activeProjectName)
+        : null;
+      const projectMeta = starter?.meta || codebaseMeta;
+      const generationFiles = starter?.files || files;
       const generationResult = activeStudioMode === 'codebase'
         ? await (await import('./lib/codebase/llm')).generateCodebaseEdit({
             prompt: currentPrompt,
             projectId: currentProjectId,
-            files,
+            files: generationFiles,
             assets: currentAssets || {},
-            meta: codebaseMeta,
+            meta: projectMeta,
             chatHistory,
             onChunk: handleChunk,
             signal,
             attachment: attachmentForRequest,
             isAsk: chatMode === 'ask',
             isAutoFix,
+            firstBuild: Boolean(starter),
             buildCheck: (checkFiles, checkAssets, options) => runCodebaseBuildCheck(checkFiles, checkAssets, {
-              ...options, verifyRuntime: isAutoFix && codebaseMeta?.environmentResolution === 'ai',
+              ...options, meta: projectMeta, baseline: generationFiles,
+              verifyRuntime: isAutoFix && codebaseMeta?.environmentResolution === 'ai',
             }),
             maxReadOnlyTurns: isAutoFix && codebaseMeta?.environmentResolution === 'ai' ? 3 : 0,
             reasoningEffort: effectiveReasoningEffort,
@@ -2546,6 +2565,7 @@ export default function App({ coldStart = false }) {
       const newFiles = isBuildVersion ? (generationResult.files ?? { ...files, [LANDING_PAGE]: generationResult.code }) : files;
       if (isBuildVersion) {
         clearPreviewSync(true);
+        if (starter) applyCodebaseMeta(starter.meta);
         setFiles(newFiles);
         if (!(activePage in newFiles)) setActivePage(LANDING_PAGE);
       }
@@ -2596,13 +2616,17 @@ export default function App({ coldStart = false }) {
 
       // Auto-save
       usageSavedWithVersion = true;
-      saveProject({
+      const saved = saveProject({
         versionsToSave: finalVersions,
         indexToSave: updatedVersions.length,
         nameToSave: activeProjectName,
         studioModeToSave: activeStudioMode,
+        ...(starter && isBuildVersion ? { codebaseToSave: starter.meta } : {}),
         ...(seoToSave ? { seoToSave } : {})
       });
+      // A new codebase needs its project ID before the next turn can save files.
+      if (starter) await saved;
+      if (signal.aborted || runId !== generationRunRef.current) return;
 
       // Generation completed successfully — no interrupted job to resume.
       clearPendingJob();
@@ -3134,7 +3158,7 @@ export default function App({ coldStart = false }) {
       setIsImportSiteOpen(true);
       return;
     }
-    if (target !== 'auto' && (!STUDIO_MODES[target] || target === 'codebase')) return;
+    if (target !== 'auto' && !Object.hasOwn(STUDIO_MODES, target)) return;
     // Switching studios on the home page keeps what was typed so far.
     const keptPrompt = showHero ? prompt : '';
     resetCurrentWorkspace(target);
@@ -3308,7 +3332,7 @@ export default function App({ coldStart = false }) {
     const jobPrompt = interruptedJob.prompt;
     const jobTyped = typeof interruptedJob.typed === 'string' ? interruptedJob.typed : null;
     const jobChatMode = interruptedJob.chatMode || 'build';
-    const jobStudioMode = normalizeStudioMode(interruptedJob.studioMode);
+    const jobStudioMode = interruptedJob.studioMode === 'auto' ? 'auto' : normalizeStudioMode(interruptedJob.studioMode);
     setInterruptedJob(null);
     clearPendingJob();
     setChatMode(jobChatMode);
@@ -3316,7 +3340,7 @@ export default function App({ coldStart = false }) {
     const autoFix = isAutomaticRepair(interruptedJob);
     if (!autoFix) setPrompt(jobPrompt);
     // Use setTimeout so state setters flush before handleGenerate reads them.
-    setTimeout(() => handleGenerateRef.current?.(null, jobPrompt, autoFix, null, { typed: jobTyped }), 0);
+    setTimeout(() => handleGenerateRef.current?.(null, jobPrompt, autoFix, null, { typed: jobTyped, resumingJob: true }), 0);
   }, [interruptedJob]);
 
   const handleDismissInterruptedJob = useCallback(() => {
@@ -3342,6 +3366,7 @@ export default function App({ coldStart = false }) {
     setIsGenerating(false);
     clearStreamingState();
     clearFiles();
+    applyCodebaseMeta(null);
     setPrompt('');
     setAttachment(null);
     setAttachmentError(null);
@@ -3598,6 +3623,11 @@ export default function App({ coldStart = false }) {
         onAskClarifyingQuestionsChange={setAskClarifyingQuestions}
         promptSuggestions={promptSuggestions}
         onPromptSuggestionsChange={setPromptSuggestions}
+        multiFileApps={multiFileApps}
+        onMultiFileAppsChange={(enabled) => {
+          setMultiFileApps(enabled);
+          try { safeStorage('local')?.setItem(MULTI_FILE_APPS_KEY, String(enabled)); } catch { /* session only */ }
+        }}
         gameEngineRouter={gameEngineRouter}
         onGameEngineRouterChange={setGameEngineRouter}
         websiteAddonRouter={websiteAddonRouter}
@@ -3865,7 +3895,7 @@ export default function App({ coldStart = false }) {
 
       <Suspense fallback={null}>
       <HeroLanding
-        studioMode={studioMode}
+        studioMode={showHero && isCodebase ? 'app' : studioMode}
         theme={resolvedTheme}
         chatMode={chatMode}
         onChatModeChange={setChatMode}
