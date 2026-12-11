@@ -338,30 +338,41 @@ const summarizeSteps = (steps) => {
   return text[0].toUpperCase() + text.slice(1);
 };
 
-// A run of consecutive steps, folded into one line of the Agent's turn. It
-// is open while a step in it runs, and closes to its summary when done,
-// unless the user opened or closed it.
-function StepGroup({ steps }) {
-  const [userOpen, setUserOpen] = useState(null);
-  const current = steps.find((step) => step.status === 'running');
-  const open = userOpen ?? Boolean(current);
+// A run of consecutive steps, folded into one line of the Agent's turn.
+// While the Agent works, the line shows the step it is on, replaced by the
+// next one as it starts, so steps don't pile up in the chat. When done, it
+// shows a summary. Clicking it lists every step.
+function StepGroup({ steps, live }) {
+  const [open, setOpen] = useState(false);
+  const current = steps.find((step) => step.status === 'running') || (live ? steps.at(-1) : null);
   const failed = steps.filter((step) => {
     const r = step.result || {};
     return Boolean(r.error) || r.check?.ok === false
       || ((step.name === 'run_command' || step.name === 'lint') && r.exitCode != null && r.exitCode !== 0);
   }).length;
+  const label = current && (TOOL_LABEL[current.name] || { running: 'Using', verb: 'Used' });
+  const auto = current?.name === 'lint' && current.args?.auto;
+  const action = current && (current.status === 'running'
+    ? (auto ? 'Auto-linting' : label.running)
+    : (auto ? 'Auto-linted' : label.verb));
   return (
     <div data-agent-steps="" className="w-full">
       <button
         type="button"
-        onClick={() => setUserOpen(!open)}
+        onClick={() => setOpen(!open)}
         aria-expanded={open}
         className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg py-1 pr-2 text-left text-[13px] text-slate-600 hover:text-slate-900"
       >
         {current
           ? <Loader2 size={13} className="shrink-0 animate-spin" aria-hidden="true" />
           : <Cpu size={13} className="shrink-0" aria-hidden="true" />}
-        <span className="truncate">{current ? `Working · ${steps.length} ${steps.length === 1 ? 'step' : 'steps'}` : summarizeSteps(steps)}</span>
+        {current ? (
+          <span data-agent-current-step="" className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0 font-semibold text-slate-800">{action}</span>
+            <code className="min-w-0 truncate font-mono text-[12.5px]">{toolSubject(current.name, current.args || {})}</code>
+            <span className="shrink-0 text-slate-500">{`· step ${steps.indexOf(current) + 1}`}</span>
+          </span>
+        ) : <span className="truncate">{summarizeSteps(steps)}</span>}
         {!current && failed > 0 && (
           <span className="shrink-0 text-amber-600 dark:text-amber-400">{`· ${failed} failed`}</span>
         )}
@@ -1214,7 +1225,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
               Ask for anything. The Agent can run code, install packages and work with files on its own Linux computer.
             </p>
           )}
-          {chatTurns(items).map((turn) => {
+          {chatTurns(items).map((turn, turnIndex, turns) => {
             if (turn.kind === 'user') {
               const { item, index: i } = turn;
               if (editingIndex === i) {
@@ -1290,9 +1301,15 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
                   <Bot size={15} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
-                  {turn.parts.map((part) => {
+                  {turn.parts.map((part, partIndex) => {
                     const { item } = part;
-                    if (part.kind === 'steps') return <StepGroup key={part.steps[0].id || part.index} steps={part.steps} />;
+                    // The steps the Agent is on right now: nothing but its
+                    // thinking has come after them yet.
+                    const live = running && turnIndex === turns.length - 1
+                      && turn.parts.slice(partIndex + 1).every((after) => after.kind === 'thinking');
+                    if (part.kind === 'steps') return <StepGroup key={part.steps[0].id || part.index} steps={part.steps} live={live} />;
+                    // A live step line already shows the Agent is working.
+                    if (part.kind === 'thinking' && turn.parts[partIndex - 1]?.kind === 'steps') return null;
                     if (part.kind === 'assistant') {
                       return (
                         <div key={part.index} data-agent-answer="" className="max-w-none text-[15px] leading-relaxed text-slate-950">
@@ -1454,7 +1471,7 @@ export default function AgentWorkspace({ initialPrompt = '', initialAttachments 
             >
               Pollen
             </ConfirmedLink>
-            . The computer is private to you and deleted when this chat ends. Download anything you want to keep. AI can make mistakes. Always verify.
+            . Private computer, deleted with this chat. AI can make mistakes.
           </span>
         </p>
       </form>

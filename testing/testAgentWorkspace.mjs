@@ -96,7 +96,8 @@ try {
   await page.locator('#prompt').press('Enter');
   await page.getByText('Running', { exact: true }).waitFor({ timeout: 20_000 });
   await assert.doesNotReject(page.getByText('Computer running').waitFor({ timeout: 5000 }));
-  assert.equal(await steps.count(), 2, 'calls are shown as they start, one at a time');
+  assert.equal(await steps.count(), 0, 'steps are not stacked in the chat while the Agent works');
+  assert.match(await page.locator('[data-agent-current-step]').innerText(), /^Running\s+slow step\s+· step 2$/, 'one line shows the step the Agent is on');
   await stopButton.click();
   await finished();
   await page.getByText('Stopped. Say “continue” to carry on from here.').waitFor();
