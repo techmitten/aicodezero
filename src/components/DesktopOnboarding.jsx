@@ -693,7 +693,7 @@ const SLIDE_COPY = {
   },
   theme: {
     title: 'Light or dark?',
-    text: 'System follows your device’s setting. You can switch any time with the sun and moon button.',
+    text: 'What do you prefer? You can always change this later.',
   },
   profile: {
     title: 'What should we call you?',
