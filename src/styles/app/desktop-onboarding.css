@@ -1726,7 +1726,10 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 1.5rem;
-    overflow: auto;
+    /* Vertical only: the CTA's star-border glow sticks out past the column,
+       and with `overflow: auto` that let a finger drag the slide sideways. */
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 0.75rem;
     padding: 1.75rem var(--m-right) 2rem var(--m-left);
