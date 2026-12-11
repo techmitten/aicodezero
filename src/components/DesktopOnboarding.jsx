@@ -773,7 +773,9 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     return () => media.removeEventListener('change', update);
   }, []);
 
-  const [step, setCurrentStep] = useState(() => (termsOnly ? 'terms' : 'welcome'));
+  // The welcome slide is hidden on phones and touch tablets for now: setup
+  // starts at the terms, and a returning user's launch welcome is skipped.
+  const [step, setCurrentStep] = useState(() => (termsOnly || compact ? 'terms' : 'welcome'));
   // Slide direction follows the step order; only updated when the step
   // changes so unrelated re-renders don't restart the animation.
   const [slide, setSlide] = useState({ step, rank: STEP_RANK[step], dir: 'forward', from: null });
@@ -991,8 +993,8 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     ? ['terms']
     : welcomeOnly
       ? ['welcome']
-      : ['welcome', 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
-  if (!steps.includes(step)) setCurrentStep('welcome');
+      : [...(compact ? [] : ['welcome']), 'terms', 'theme', 'profile', ...(hasStorage ? ['storage'] : []), 'ai'];
+  if (!steps.includes(step) && !(welcomeOnly && compact)) setCurrentStep(steps[0]);
   const stepIndex = steps.indexOf(step);
   const back = stepIndex > 0 ? steps[stepIndex - 1] : null;
   const stepCount = steps.length;
@@ -1022,6 +1024,12 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   ];
 
   const activeWelcomeAccent = (WELCOME_PILLARS[welcomePillar] || WELCOME_PILLARS[0]).accent;
+
+  const skipLaunchWelcome = welcomeOnly && compact;
+  useEffect(() => {
+    if (skipLaunchWelcome) finishSetup?.();
+  }, [skipLaunchWelcome, finishSetup]);
+  if (skipLaunchWelcome) return null;
 
   return (
     <div className="desktop-onboarding" role="dialog" aria-modal="true" aria-labelledby="desktop-onboarding-title">
