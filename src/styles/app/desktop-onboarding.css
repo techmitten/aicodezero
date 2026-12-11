@@ -946,8 +946,7 @@
      terms    the planet on the left, lit from the top right (the base
               position above).
      theme    it swings right across the card to sit behind the form, and a
-              sunrise in the top-left corner lights it from the other side,
-              with a lens streak sweeping across as the sun comes up.
+              sunrise in the top-left corner lights it from the other side.
      profile  the camera drops: the planet sinks into a wide horizon along
               the bottom with a dawn glow.
      storage  it lifts back to the left, smaller and further off, and rings
@@ -1064,23 +1063,6 @@
   transition: opacity 1.2s ease, transform 1.6s cubic-bezier(.16,1,.3,1);
 }
 [data-step="theme"] .cosmos-sun { opacity: 1; transform: none; }
-.cosmos-flare {
-  position: absolute;
-  top: 16%;
-  left: -30%;
-  width: 160%;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgb(255 190 160 / 0.5) 30%, rgb(255 244 236 / 0.95) 50%, rgb(255 190 160 / 0.5) 70%, transparent);
-  box-shadow: 0 0 22px 5px rgb(255 140 100 / 0.32), 0 0 70px 14px rgb(236 100 82 / 0.14);
-  opacity: 0;
-  animation: cosmos-flare 1.8s cubic-bezier(.22,1,.36,1) 0.3s both;
-}
-@keyframes cosmos-flare {
-  0% { opacity: 0; transform: translateX(-45%) scaleX(0.4); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(35%) scaleX(1); }
-}
 
 /* Fade the rings in as the planet moves. They scale with its orbit. */
 .cosmos-ring {
@@ -1168,7 +1150,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cosmos-orbit, .cosmos-sun, .cosmos-ring, .cosmos-satellite { transition: none; }
-  .cosmos-flare, .cosmos-ping { display: none; }
+  .cosmos-ping { display: none; }
   .cosmos-satellite > i { animation: none; opacity: 1; }
 }
 

@@ -1006,7 +1006,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
         {!isWelcome && !compact && (
           <div className="onboarding-cosmos" aria-hidden="true">
             <span className="cosmos-sun" />
-            {step === 'theme' && slide.dir === 'forward' && <span className="cosmos-flare" />}
             <div className="cosmos-orbit">
               <svg className="cosmos-ring" viewBox="0 0 1800 600" focusable="false">
                 <defs>
