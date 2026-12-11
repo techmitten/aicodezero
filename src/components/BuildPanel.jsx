@@ -243,6 +243,7 @@ export default function BuildPanel({
           webSearchProvider={webSearchProvider}
           webSearch={webSearch}
           onWebSearchChange={onWebSearchChange}
+          voiceInput
         />
         {/* Said once, before the first build: afterwards the preview beside
             the chat shows exactly what the AI did. */}

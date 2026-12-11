@@ -47,6 +47,7 @@ const browser = await chromium.launch({
 try {
   const context = await browser.newContext({ permissions: ['microphone'] });
   await context.addInitScript(() => {
+    sessionStorage.setItem('orion-app-session-started', 'true');
     localStorage.setItem('appblips-web-provider', JSON.stringify({ onboardingComplete: true }));
     localStorage.setItem('appblips-tour-home-v1', 'dismissed');
     localStorage.setItem('orion-legal-agreement', JSON.stringify({ terms: '2099-01-01', privacy: '2099-01-01', agreedAt: new Date().toISOString() }));
@@ -68,10 +69,12 @@ try {
 
   const recordOnce = async () => {
     await page.getByRole('button', { name: 'Start voice input' }).click();
-    await expect(page.getByText('Listening…')).toBeVisible();
+    const stopHint = page.getByText('Tap or click the mic again when you’re done.', { exact: false });
+    await expect(stopHint).toBeVisible();
     // The clip is 11 s; the fake device loops it, so record all of it once.
     await page.waitForTimeout(11500);
     await page.getByRole('button', { name: 'Stop voice input' }).click();
+    await expect(stopHint).toHaveCount(0);
     await expect(page.getByText('Transcribing…')).toBeVisible();
     await expect(page.locator('#prompt')).toHaveValue(/what your country can do for you/i, { timeout: 120_000 });
     await expect(page.getByText('Transcribing…')).toHaveCount(0);

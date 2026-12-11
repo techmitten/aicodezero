@@ -561,11 +561,6 @@
       grid-column: 4;
     }
 
-    .voice-listening-label {
-      grid-area: calc(var(--hero-controls-row) + 1) / 1 / auto / -1;
-      justify-self: end;
-    }
-
     @media (max-width: 369px) {
       &:has(.prompt-web-search) {
         --hero-controls-row: 2;
@@ -1135,14 +1130,13 @@
   color: #4b5468;
 }
 
-/* Every icon in the home composer's footer is one quiet gray (both
-   themes), darkening on hover. Send keeps its filled key, and web search
-   keeps its red while it's on (it spends on the provider's key). */
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send):not(.prompt-web-search[aria-pressed="true"]) {
+/* In both themes, idle footer icons use the same gray. Send keeps its fill,
+   and web search and the mic have their own active colors. */
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"]) {
   color: var(--hero-switch-fg);
 }
 
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send):not(.prompt-web-search[aria-pressed="true"]):not([aria-pressed="true"].hero-studio-switch-btn):hover:not(:disabled) {
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], [aria-pressed="true"].hero-studio-switch-btn):hover:not(:disabled) {
   color: var(--hero-switch-fg-strong);
 }
 

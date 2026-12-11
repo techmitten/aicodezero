@@ -511,8 +511,19 @@
 
 /* Voice dictation: while the mic is live, the key carries a soft pulsing ring
    so it is obvious the device is listening. */
-.voice-listening {
+.composer-key.voice-listening {
   animation: voice-pulse 1.4s ease-out infinite;
+}
+
+.prompt-input-actions .composer-key.voice-listening,
+.prompt-input-actions .composer-key.voice-listening:hover:not(:disabled) {
+  background: var(--color-red-700);
+  color: white;
+}
+
+.composer-key.voice-listening:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
 }
 
 @keyframes voice-pulse {
@@ -521,5 +532,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-listening { animation: none; box-shadow: 0 0 0 3px rgb(248 113 113 / 0.35); }
+  .composer-key.voice-listening { animation: none; box-shadow: 0 0 0 3px rgb(248 113 113 / 0.35); }
 }

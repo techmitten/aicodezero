@@ -9,8 +9,8 @@ import { matchSkillCommands } from '../lib/skills';
 import ChatModeToggle from './ChatModeToggle';
 
 // Shown once the voice model has downloaded. The two halves take turns in one
-// short line (the full sentence was too long for the composer's footer): the
-// news first, then the next step, which stays until the mic is clicked.
+// short line: the news first, then the next step, which stays until the mic
+// is clicked.
 // Screen readers get the whole sentence once.
 const VOICE_READY_HANDOFF_MS = 2400;
 
@@ -21,12 +21,12 @@ function VoiceReadyLabel() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <span role="status" className="voice-listening-label text-xs font-semibold text-slate-500 dark:text-slate-400">
+    <>
       <span className="sr-only">Voice input is ready. Click the microphone to speak.</span>
       <span key={showHint ? 'hint' : 'ready'} aria-hidden="true" className="voice-ready-swap">
         {showHint ? 'Click the microphone' : 'Voice input is ready'}
       </span>
-    </span>
+    </>
   );
 }
 
@@ -76,9 +76,8 @@ export default function PromptInput({
   const textareaRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Optional microphone dictation (the first-build hero turns it on). Spoken
-  // text is transcribed when the user stops, and appended after whatever was
-  // already typed when listening began.
+  // When the user stops dictation, append the transcript to the draft they
+  // had when listening began.
   const voiceBaseRef = useRef('');
   const {
     supported: voiceSupported, starting: voiceStarting, listening, transcribing, error: voiceError, start: startVoice, stop: stopVoice, cancel: cancelVoice,
@@ -358,6 +357,24 @@ export default function PromptInput({
           disabled={isGenerating}
         />
       </div>
+      {showVoice && (
+        <div role="status" className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+          {(voiceStarting || listening || transcribing || downloading || modelReady) && (
+            <div className="px-3 pb-1 text-right sm:px-3.5">
+              {voiceStarting && 'Starting microphone…'}
+              {listening && (
+                <span>
+                  <span className="text-rose-700 dark:text-rose-400">Listening…</span>{' '}
+                  Tap or click the mic again when you’re done.
+                </span>
+              )}
+              {transcribing && 'Transcribing…'}
+              {downloading && (modelProgress != null ? `Downloading voice model… ${modelProgress}%` : 'Preparing voice input…')}
+              {modelReady && <VoiceReadyLabel />}
+            </div>
+          )}
+        </div>
+      )}
       <div className="prompt-input-footer flex items-end justify-between gap-2 px-3 sm:px-3.5 pb-3 pt-1.5">
         <div className="prompt-input-tools flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
           {!isGenerating && (showAttach || showScreenshot || showWebSearch) && (
@@ -436,40 +453,16 @@ export default function PromptInput({
             </button>
           )}
           {showVoice && (
-            <>
-              {voiceStarting && (
-                <span role="status" className="voice-listening-label text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Starting microphone…
-                </span>
-              )}
-              {listening && (
-                <span role="status" className="voice-listening-label text-xs font-semibold text-rose-500 dark:text-rose-400">
-                  Listening…
-                </span>
-              )}
-              {transcribing && (
-                <span role="status" className="voice-listening-label text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Transcribing…
-                </span>
-              )}
-              {downloading && (
-                <span role="status" className="voice-listening-label text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {modelProgress != null ? `Downloading voice model… ${modelProgress}%` : 'Preparing voice input…'}
-                </span>
-              )}
-              {modelReady && <VoiceReadyLabel />}
-              <button
-                type="button"
-                onClick={toggleVoice}
-                disabled={transcribing || downloading}
-                aria-pressed={listening || voiceStarting}
-                aria-label={listening ? 'Stop voice input' : voiceStarting ? 'Cancel voice input' : transcribing ? 'Transcribing voice input' : downloading ? 'Downloading the voice model' : 'Start voice input'}
-                title={listening ? 'Stop voice input' : voiceStarting ? 'Starting the microphone… Click to cancel.' : transcribing ? 'Transcribing…' : downloading ? 'Downloading the voice model…' : 'Speak your prompt'}
-                className={`composer-key rounded-full! ${listening ? 'composer-key-danger voice-listening' : ''}`}
-              >
-                {transcribing || downloading ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={toggleVoice}
+              disabled={transcribing || downloading}
+              aria-label={listening ? 'Stop voice input' : voiceStarting ? 'Cancel voice input' : transcribing ? 'Transcribing voice input' : downloading ? 'Downloading the voice model' : 'Start voice input'}
+              title={listening ? 'Stop voice input and transcribe' : voiceStarting ? 'Starting the microphone… Click to cancel.' : transcribing ? 'Transcribing…' : downloading ? 'Downloading the voice model…' : 'Speak your prompt'}
+              className={`composer-key rounded-full!${listening ? ' voice-listening' : ''}`}
+            >
+              {transcribing || downloading ? <Loader2 className="animate-spin" size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+            </button>
           )}
           <button
             onClick={submit}
