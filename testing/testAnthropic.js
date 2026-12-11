@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addLongDeliverableNote, callAnthropic, longDeliverableNote, toAnthropicMessages, toAnthropicParams, limitToOneToolCall } from '../electron/server/anthropic.js';
+import { addLongDeliverableNote, addToolDeliverableNote, callAnthropic, longDeliverableNote, toAnthropicMessages, toAnthropicParams, limitToOneToolCall } from '../electron/server/anthropic.js';
 import { applyProviderSettings, resolveUserProvider } from '../electron/server/providers.js';
 import { listProviderModels } from '../electron/server/providerModels.js';
 
@@ -319,4 +319,55 @@ test('a new game build allows one tool call per turn', () => {
   assert.equal(noTools.tool_choice, undefined);
   const none = toAnthropicParams({ model: 'claude-sonnet-5-5', tools, tool_choice: 'none', messages: [{ role: 'user', content: 'hi' }] });
   assert.equal(limitToOneToolCall(none), false);
+});
+
+test('a new game build adds the long-deliverable note to system so Claude does not draft code in reasoning', async () => {
+  const tools = [{ type: 'function', function: { name: 'create_file', parameters: { type: 'object', properties: {} } } }];
+  const params = {
+    ...toAnthropicParams({
+      model: 'claude-sonnet-5-5',
+      reasoning_effort: 'medium',
+      tools,
+      tool_choice: 'auto',
+      messages: [
+        { role: 'system', content: 'Build games.' },
+        { role: 'user', content: 'Make a breakout game' },
+      ],
+    }),
+    max_tokens: 128000,
+  };
+  assert.equal(addToolDeliverableNote(params), true);
+  assert.equal(params.system.length, 1);
+  assert.ok(params.system[0].text.startsWith('Build games.\n\n'));
+  assert.ok(params.system[0].text.includes(longDeliverableNote(128000)));
+  assert.match(params.system[0].text, /never draft or write file contents inside reasoning/i);
+  // User messages are untouched so multi-turn prompt caching and signed thinking stay intact.
+  assert.deepEqual(params.messages.at(-1).content, [{ type: 'text', text: 'Make a breakout game' }]);
+
+  // Skipped without tools or on non-adaptive models.
+  const noTools = { ...toAnthropicParams({ model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: 'hi' }] }), max_tokens: 128000 };
+  assert.equal(addToolDeliverableNote(noTools), false);
+  const old = { ...toAnthropicParams({ model: 'claude-haiku-4-5', tools, messages: [{ role: 'user', content: 'hi' }] }), max_tokens: 64000 };
+  assert.equal(addToolDeliverableNote(old), false);
+
+  // callAnthropic attaches it to system when oneToolCall is true.
+  let sent;
+  await callAnthropic({
+    model: 'claude-sonnet-5-5',
+    reasoning_effort: 'medium',
+    tools,
+    tool_choice: 'auto',
+    messages: [
+      { role: 'system', content: 'Build games.' },
+      { role: 'user', content: 'Make a breakout game' },
+    ],
+  }, provider, {
+    oneToolCall: true,
+    fetchImpl: async (_url, init) => {
+      sent = JSON.parse(init.body);
+      return sse(replyEvents);
+    },
+  });
+  assert.ok(sent.system[0].text.includes(longDeliverableNote(sent.max_tokens)));
+  assert.deepEqual(sent.messages.at(-1).content, [{ type: 'text', text: 'Make a breakout game' }]);
 });

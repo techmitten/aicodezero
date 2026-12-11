@@ -1744,17 +1744,18 @@ const generateAppCodeCore = async (
     // Once edits have applied cleanly, the next turn is normally just the model
     // confirming it is done (or tidying up).
     const confirmingEdits = editsApplied && syntaxErrors.length === 0;
-    if (turn === 1) reportStatus(isNewGame ? `Writing your ${noun}…` : `Writing edits to your ${noun}…`);
+    if (turn === 1) reportStatus(isNewGame ? `Planning your ${noun}…` : `Writing edits to your ${noun}…`);
+    else if (isNewGame && confirmingEdits) reportStatus(`Writing your ${noun}…`);
     else if (confirmingEdits) reportStatus('Edits applied — reviewing the result…');
     else reportStatus('Working out the next step…');
 
-    const message = await requestModelText({
+    const requestTurn = (effort) => requestModelText({
       messages,
       onChunk,
       tools: currentTools,
       tool_choice: turn === 1 ? 'required' : 'auto',
       signal,
-      reasoningEffort: buildEffort,
+      reasoningEffort: effort,
       oneToolCall: isNewGame,
     }).catch((err) => {
       if (err.name !== 'AbortError' && editsApplied) {
@@ -1762,6 +1763,13 @@ const generateAppCodeCore = async (
       }
       throw err;
     });
+
+    let message = await requestTurn(buildEffort);
+    if (thoughtThroughLimit(message) && aboveReducedEffort(buildEffort)) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      reportStatus('The AI used its whole output limit on reasoning. Retrying with less reasoning…');
+      message = await requestTurn(REDUCED_EFFORT);
+    }
 
     if (message.content && message.content.trim()) {
       replyParts.push(message.content.trim());

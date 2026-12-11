@@ -201,6 +201,22 @@ try {
   assert.equal(requests[2].messages.at(-1).content, NEW_GAME_MISSING_INDEX_INSTRUCTION);
   assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
 
+  // A new game turn that burns its entire output limit on reasoning retries at
+  // reduced effort instead of nudging at the same high effort.
+  responses = [
+    { message: { content: '' }, finish: 'length' },
+    createFile('index.html', gameIndex),
+    createFile('main.js', gameMain),
+    { message: { content: '' }, finish: 'stop' },
+    { message: { content: 'Built your game.' }, finish: 'stop' },
+  ];
+  requests = [];
+  result = await buildGame();
+  assert.equal(responses.length, 0);
+  assert.equal(requests[0].reasoning_effort, 'medium');
+  assert.equal(requests[1].reasoning_effort, 'low');
+  assert.deepEqual(Object.keys(result.files).sort(), ['index.html', 'main.js']);
+
   // Every generated page must pass validation, including those written after
   // the home page. Failed generation gets a repair chance before promotion.
   const replyText = (content = '') => ({ message: { content }, finish: 'stop' });

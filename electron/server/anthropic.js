@@ -170,6 +170,23 @@ export const addLongDeliverableNote = (params) => {
   return true;
 };
 
+// For multi-turn tool builds (a new game creating files one per turn), Claude
+// with adaptive thinking can still draft entire files inside its thinking block
+// before calling create_file. Adding the long-deliverable note to `params.system`
+// (rather than mutating a user message) keeps every turn's prefix identical so
+// prompt caching and signed thinking blocks stay intact across turns.
+export const addToolDeliverableNote = (params) => {
+  if (!ADAPTIVE_MODEL.test(params.model) || !params.tools?.length || !params.max_tokens) return false;
+  const note = `${longDeliverableNote(params.max_tokens)}\nWhen writing files with tool calls (such as create_file), never draft or write file contents inside reasoning; plan briefly and write each file directly in its tool call.`;
+  if (Array.isArray(params.system) && params.system.length) {
+    const last = params.system.at(-1);
+    last.text = `${last.text}\n\n${note}`;
+  } else {
+    params.system = [{ type: 'text', text: note, cache_control: CACHE }];
+  }
+  return true;
+};
+
 // One tool call per turn (chatProxy's `oneToolCall`): a new game creates its
 // files one at a time, each turn seeing the files before it, so no single
 // reply has to hold the whole game.
@@ -421,7 +438,7 @@ export async function callAnthropic(body, provider, { fetchImpl = globalThis.fet
     // only a backstop for other callers.
     params.max_tokens ??= defaultBuildMaxTokens('anthropic', params.model);
     if (oneToolCall) limitToOneToolCall(params);
-    const noted = deliverable && addLongDeliverableNote(params);
+    const noted = (deliverable && addLongDeliverableNote(params)) || (oneToolCall && addToolDeliverableNote(params));
     console.info(`[anthropic] request: ${describeParams(params, noted)}${body.stream ? ' (streaming)' : ''}`);
     source = client.beta.messages.stream(params);
     if (!body.stream) {
