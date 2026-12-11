@@ -122,3 +122,27 @@ test('OpenRouter hides uncensored models, matched on id and name only', async ()
   ] }) });
   assert.deepEqual(models, [{ id: 'ok/model', label: 'Fine' }]);
 });
+
+test('local providers list models without a key only when allowLocal is enabled', async () => {
+  for (const [id, baseUrl] of [['lmstudio', 'http://192.168.1.20:1234/v1'], ['ollama', 'http://ollama:11434/v1']]) {
+    const models = await listProviderModels({ id, baseUrl }, {
+      allowLocal: true,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, `${baseUrl}/models`);
+        assert.equal(options.headers.Authorization, undefined);
+        return catalog();
+      },
+    });
+    assert.deepEqual(models.map((m) => m.id), ['a', 'bare', 'z']);
+  }
+
+  // Docker host rewriting via baseUrlFor
+  await listProviderModels({ id: 'ollama', baseUrl: 'http://localhost:11434/v1' }, {
+    allowLocal: true,
+    baseUrlFor: () => 'http://host.docker.internal:11434/v1',
+    fetchImpl: async (url) => {
+      assert.equal(url, 'http://host.docker.internal:11434/v1/models');
+      return catalog();
+    },
+  });
+});

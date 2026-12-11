@@ -1,3 +1,5 @@
+import { Cpu, Server } from 'lucide-react';
+
 // Provider logos from Lobe Icons (@lobehub/icons-static-svg 1.102.0, MIT; the
 // marks are the providers' trademarks, used to name them), in
 // public/provider-logos. Shared by Settings → Tools and the onboarding
@@ -32,6 +34,14 @@ const build = (mono) => Object.fromEntries(Object.entries(LOGO_FILES).map(([id, 
 }));
 
 // For Settings → Tools (light or dark theme).
-export const PROVIDER_LOGOS = build();
+export const PROVIDER_LOGOS = {
+  ...build(),
+  lmstudio: tinted(Cpu, 'text-violet-500'),
+  ollama: tinted(Server, 'text-slate-700 dark:text-slate-200'),
+};
 // For the onboarding (light or dark): mono marks take the surrounding text colour.
-export const ONBOARDING_PROVIDER_LOGOS = build('');
+export const ONBOARDING_PROVIDER_LOGOS = {
+  ...build(''),
+  lmstudio: tinted(Cpu, ''),
+  ollama: tinted(Server, ''),
+};

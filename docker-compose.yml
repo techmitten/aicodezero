@@ -14,8 +14,13 @@ services:
       PORT: 3000
       HOST: 0.0.0.0
       AICODEZERO_PUBLIC_PORT: ${AICODEZERO_PORT:-${APPBLIPS_PORT:-3000}}
+      # Lets LM Studio and Ollama on your computer be reached from inside the
+      # container (see the Docker guide for the one setting they need).
+      AICODEZERO_LOCAL_AI_HOST: host.docker.internal
       # The volume below. Set here so an empty one in .env can't override it.
       AICODEZERO_DATA_DIR: /data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Older versions kept the Settings → AI key here; it now stays in your
       # browser, and the server deletes the old files from this volume.

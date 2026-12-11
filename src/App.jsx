@@ -201,7 +201,7 @@ export default function App({ coldStart = false }) {
   useEffect(() => {
     let cancelled = false;
     providerApi.get().then((info) => {
-      const ready = info.enabled && info.id && info.model && info.hasKey;
+      const ready = info.enabled && info.id && info.model && (info.local || info.hasKey);
       if (cancelled) return;
       const firstRun = !ready && !info.onboardingComplete;
       // Full onboarding starts on the same welcome slide, so it isn't shown twice.

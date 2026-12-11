@@ -65,8 +65,45 @@ test('resolveUserProvider rejects bad input', () => {
   for (const input of bad) assert.ok(resolveUserProvider(input).error, JSON.stringify(input));
 });
 
-test('LM Studio and Ollama are no longer offered', () => {
-  for (const id of ['lmstudio', 'ollama']) assert.ok(resolveUserProvider({ id, model: 'local-coder' }).error);
+test('LM Studio and Ollama are rejected unless allowLocal is enabled', () => {
+  for (const id of ['lmstudio', 'ollama']) {
+    assert.ok(resolveUserProvider({ id, model: 'local-coder' }).error);
+  }
+});
+
+test('LM Studio and Ollama resolve with optional key and loopback, LAN, or custom host URLs when allowLocal is true', () => {
+  const lm = resolveUserProvider({ id: 'lmstudio', model: 'qwen-coder' }, { allowLocal: true });
+  assert.equal(lm.error, undefined);
+  assert.equal(lm.local, true);
+  assert.equal(lm.apiKey, '');
+  assert.equal(lm.baseUrl, 'http://localhost:1234/v1');
+  assert.equal(lm.forcedToolChoice, false);
+  assert.equal(lm.streamUsage, false);
+
+  const ollamaDefault = resolveUserProvider({ id: 'ollama', model: 'qwen3:32b' }, { allowLocal: true });
+  assert.equal(ollamaDefault.error, undefined);
+  assert.equal(ollamaDefault.baseUrl, 'http://localhost:11434/v1');
+
+  for (const raw of [
+    'http://127.0.0.1:11434/v1/',
+    'http://192.168.1.50:11434/v1',
+    'http://ollama:11434/v1/',
+    'https://llm.home.arpa/v1',
+  ]) {
+    const resolved = resolveUserProvider({ id: 'ollama', model: 'qwen3', baseUrl: raw }, { allowLocal: true });
+    assert.equal(resolved.error, undefined, raw);
+    assert.equal(resolved.baseUrl, raw.replace(/\/$/, ''));
+  }
+
+  for (const bad of [
+    'ftp://localhost:11434/v1',
+    'not-a-url',
+    'http://user:pass@localhost:11434/v1',
+    'http://localhost:11434/v1?foo=bar',
+    'http://localhost:11434/v1#frag',
+  ]) {
+    assert.ok(resolveUserProvider({ id: 'lmstudio', model: 'm', baseUrl: bad }, { allowLocal: true }).error, bad);
+  }
 });
 
 test('Gemini uses the official endpoint and compatible reasoning settings', async (t) => {

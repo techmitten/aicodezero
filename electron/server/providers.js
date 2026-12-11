@@ -1,7 +1,22 @@
 // LLM providers the proxies can talk to. Users choose Anthropic, OpenAI,
-// Gemini, xAI, DeepSeek or OpenRouter in Settings → AI.
+// Gemini, xAI, DeepSeek or OpenRouter in Settings → AI; the self-hosted web
+// server also allows local OpenAI-compatible servers (LM Studio, Ollama).
 
 const PROVIDERS = {
+  lmstudio: {
+    label: 'LM Studio',
+    baseUrl: 'http://localhost:1234/v1',
+    local: true,
+    forcedToolChoice: false,
+    streamUsage: false,
+  },
+  ollama: {
+    label: 'Ollama',
+    baseUrl: 'http://localhost:11434/v1',
+    local: true,
+    forcedToolChoice: false,
+    streamUsage: false,
+  },
   deepseek: {
     label: 'DeepSeek',
     baseUrl: 'https://api.deepseek.com',
@@ -68,13 +83,23 @@ export const defaultBuildMaxTokens = (providerId, model) => (
 );
 
 // The first entry is the default in onboarding and Settings.
+// Cloud providers are available everywhere; local servers (LM Studio, Ollama)
+// are only enabled on the self-hosted web server.
 export const USER_PROVIDER_IDS = ['anthropic', 'openai', 'gemini', 'xai', 'deepseek', 'openrouter'];
-export const USER_PROVIDER_OPTIONS = USER_PROVIDER_IDS.map((id) => ({
+export const LOCAL_PROVIDER_IDS = ['lmstudio', 'ollama'];
+export const ALL_USER_PROVIDER_IDS = [...USER_PROVIDER_IDS, ...LOCAL_PROVIDER_IDS];
+export const isLocalProvider = (id) => LOCAL_PROVIDER_IDS.includes(id);
+const toProviderOption = (id) => ({
   id,
   label: PROVIDERS[id].label,
+  local: Boolean(PROVIDERS[id].local),
   baseUrl: PROVIDERS[id].baseUrl,
   models: [],
-}));
+});
+export const USER_PROVIDER_OPTIONS = USER_PROVIDER_IDS.map(toProviderOption);
+export const userProviderOptions = ({ allowLocal = false } = {}) => (
+  (allowLocal ? ALL_USER_PROVIDER_IDS : USER_PROVIDER_IDS).map(toProviderOption)
+);
 export const providerLabel = (id) => PROVIDERS[id]?.label || id;
 
 // OpenRouter lists models sold as uncensored (Venice's "Uncensored", the
@@ -95,33 +120,51 @@ const MAX_USER_KEY_LENGTH = 512;
 const MAX_USER_MODEL_LENGTH = 200;
 
 // Builds a provider from user-supplied settings (the request's
-// `user_provider` field): { id, apiKey, model, baseUrl, reasoningParam,
+// `user_provider` field): { id, apiKey, model, baseUrl, local, reasoningParam,
 // forcedToolChoice, streamUsage }, or { error }.
-export const resolveUserProvider = (input) => {
+export const resolveUserProvider = (input, { allowLocal = false } = {}) => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { error: 'Invalid provider settings.' };
   const id = typeof input.id === 'string' ? input.id.trim().toLowerCase() : '';
   const apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
   const model = typeof input.model === 'string' ? input.model.trim() : '';
-  if (!USER_PROVIDER_IDS.includes(id)) return { error: `Choose one of: ${USER_PROVIDER_OPTIONS.map((p) => p.label).join(', ')}.` };
-  if (!apiKey) return { error: 'The API key is empty.' };
+  const allowedIds = allowLocal ? ALL_USER_PROVIDER_IDS : USER_PROVIDER_IDS;
+  if (!allowedIds.includes(id)) {
+    const options = userProviderOptions({ allowLocal });
+    return { error: `Choose one of: ${options.map((p) => p.label).join(', ')}.` };
+  }
+  const preset = PROVIDERS[id];
+  if (!apiKey && !preset.local) return { error: 'The API key is empty.' };
   // eslint-disable-next-line no-control-regex
   if (apiKey.length > MAX_USER_KEY_LENGTH || /[\s\x00-\x1f\x7f]/.test(apiKey)) return { error: 'The API key is not valid.' };
   if (!model) return { error: 'The model is empty.' };
   // eslint-disable-next-line no-control-regex
   if (model.length > MAX_USER_MODEL_LENGTH || /[\x00-\x1f\x7f]/.test(model)) return { error: 'The model name is not valid.' };
-  const allowedModels = USER_PROVIDER_OPTIONS.find((option) => option.id === id)?.models || [];
+  const allowedModels = userProviderOptions({ allowLocal }).find((option) => option.id === id)?.models || [];
   if (allowedModels.length && !allowedModels.some((option) => option.id === model)) {
     return { error: `Choose one of the supported ${providerLabel(id)} models.` };
   }
   if (id === 'openrouter' && isUncensoredModel(model)) return { error: UNCENSORED_ERROR };
-  const preset = PROVIDERS[id];
+  let baseUrl = preset.baseUrl;
+  const rawBaseUrl = typeof input.baseUrl === 'string' ? input.baseUrl.trim() : '';
+  if (preset.local && rawBaseUrl) {
+    try {
+      const url = new URL(rawBaseUrl);
+      if (!['http:', 'https:'].includes(url.protocol)
+        || !url.hostname
+        || url.username || url.password || url.search || url.hash) throw new Error();
+      baseUrl = url.href.replace(/\/$/, '');
+    } catch {
+      return { error: `Use a valid server URL such as ${preset.baseUrl}.` };
+    }
+  }
   return {
     id,
     ...PRESET_DEFAULTS,
     ...preset,
+    local: Boolean(preset.local),
     apiKey,
     model,
-    baseUrl: preset.baseUrl,
+    baseUrl,
     reasoningParam: preset.reasoningParam,
   };
 };
@@ -257,8 +300,14 @@ export const applyProviderSettings = (bodyObj, provider, { effort, cacheKey } = 
     // Omit it when reasoning is off: some always-thinking models reject an
     // explicit "none", while omission uses the model default.
     bodyObj.reasoning_effort = raw;
+  } else if (provider.id === 'ollama') {
+    // Ollama resolves levels against the model's own metadata and maps
+    // "none" to thinking off; unknown levels fall back to the model default.
+    bodyObj.reasoning_effort = raw;
   }
 
+  // LM Studio only documents reasoning effort on its Responses API.
+  if (provider.id === 'lmstudio') delete bodyObj.reasoning_effort;
   if (provider.streamUsage === false) delete bodyObj.stream_options;
   // DeepSeek supports thinking + tools, but thinking rejects "required"
   // and named choices. Keep thinking enabled and retain the offered tools.
@@ -267,7 +316,7 @@ export const applyProviderSettings = (bodyObj, provider, { effort, cacheKey } = 
     bodyObj.tool_choice = 'auto';
   }
 
-  const reasoningEnabled = !off;
+  const reasoningEnabled = !off && provider.id !== 'lmstudio';
 
   // Thinking models often get stuck in endless reasoning loops
   // if temperature is forced to 0 (which the proxy does for syntax repairs).

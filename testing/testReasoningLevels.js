@@ -121,3 +121,27 @@ test('the proxy clamps levels the model is known to reject', () => {
   // DeepSeek maps in-between levels itself.
   assert.equal(apply('deepseek', 'deepseek-flash', 'medium').reasoning_effort, 'medium');
 });
+
+test('Ollama and LM Studio reasoning levels and proxy behavior', () => {
+  const ollama = staticReasoningLevels('ollama', 'qwen3:32b');
+  assert.equal(ollama.known, false);
+  assert.deepEqual(ollama.levels, ['none', 'low', 'medium', 'high']);
+
+  const lm = staticReasoningLevels('lmstudio', 'qwen3-coder');
+  assert.equal(lm.known, true);
+  assert.deepEqual(lm.levels, []);
+  assert.match(lm.note, /LM Studio/);
+
+  const ollamaProvider = resolveUserProvider({ id: 'ollama', model: 'qwen3:32b' }, { allowLocal: true });
+  const ollamaBody = { model: 'qwen3:32b', temperature: 0 };
+  applyProviderSettings(ollamaBody, ollamaProvider, { effort: 'medium' });
+  assert.equal(ollamaBody.reasoning_effort, 'medium');
+  assert.equal(ollamaBody.temperature, undefined);
+
+  const lmProvider = resolveUserProvider({ id: 'lmstudio', model: 'qwen3-coder' }, { allowLocal: true });
+  const lmBody = { model: 'qwen3-coder', temperature: 0, reasoning_effort: 'high' };
+  const { reasoningEnabled } = applyProviderSettings(lmBody, lmProvider, { effort: 'high' });
+  assert.equal(reasoningEnabled, false);
+  assert.equal(lmBody.reasoning_effort, undefined);
+  assert.equal(lmBody.temperature, 0);
+});

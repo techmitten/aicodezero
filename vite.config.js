@@ -88,7 +88,7 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const incoming = await toChatRequest(req, res)
-        const response = await withKeys('provider', incoming, async (keys) => handleChatProxy(await withSavedProvider(incoming, keys), env))
+        const response = await withKeys('provider', incoming, async (keys) => handleChatProxy(await withSavedProvider(incoming, keys), env, { allowLocal: true }))
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       server.middlewares.use('/api/provider', guarded(async (req, res) => {
@@ -98,7 +98,7 @@ function llmProxyDevMiddleware(mode) {
           return
         }
         const request = await toFetchRequest(req, res)
-        const response = await withKeys('provider', request, (keys) => handleProviderApi(request, env, keys))
+        const response = await withKeys('provider', request, (keys) => handleProviderApi(request, env, keys, { allowLocal: true }))
         sendWebResponse(res, response, {}, '[dev-proxy]')
       }))
       // Publish to Surge, with the Surge token from the browser.

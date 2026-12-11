@@ -76,6 +76,13 @@ Everyone still chooses their own AI provider and key in **Settings → AI**.
 
 Run `docker compose up -d` after you change `.env`. The [configuration reference](/self-hosting/configuration) lists every setting.
 
+## Connect to LM Studio or Ollama
+
+In the self-hosted version, **Settings → AI** also offers **LM Studio** and **Ollama**.
+
+- **On the same computer (host machine):** `docker-compose.yml` sets `AICODEZERO_LOCAL_AI_HOST=host.docker.internal` and maps `host.docker.internal` to your host, so the default URLs (`http://localhost:1234/v1` for LM Studio, `http://localhost:11434/v1` for Ollama) reach the host automatically. Make sure your local server is configured to listen on all interfaces (for example, `OLLAMA_HOST=0.0.0.0` for Ollama, or **Serve on Local Network** in LM Studio) so the container can connect to it.
+- **On another machine or Docker service:** enter its full `/v1` URL directly in **Settings → AI** (for example, `http://192.168.1.50:11434/v1` or `http://ollama:11434/v1`).
+
 ## Keep it private
 
 `docker-compose.yml` publishes AppBlips on `127.0.0.1`, so only your own computer can open it.

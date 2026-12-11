@@ -13,6 +13,9 @@
 // localStorage can be read by scripts on AppBlips's own origin. The apps
 // AppBlips builds run in sandboxed frames without that origin, so they can't.
 
+import { isLocalProvider } from '../../electron/server/providers.js';
+import { isHostedWebHost } from './updates.js';
+
 const KEY_HEADER = 'x-aicodezero-key';
 const KEY_SET_HEADER = 'x-aicodezero-key-set';
 const SESSION_HEADER = 'x-aicodezero-session';
@@ -104,6 +107,21 @@ export function installBrowserKeyStorage() {
     return directApi;
   };
 
+  const proxyToServer = async (slot, reqOrInput, reqInit) => {
+    const headers = new Headers(reqInit?.headers ?? (reqOrInput instanceof Request ? reqOrInput.headers : undefined));
+    headers.set(SESSION_HEADER, sessionId());
+    const saved = read(STORAGE_PREFIX + slot);
+    if (saved) headers.set(KEY_HEADER, saved);
+    else headers.delete(KEY_HEADER);
+
+    const response = reqOrInput instanceof Request
+      ? await originalFetch(new Request(reqOrInput, { headers }))
+      : await originalFetch(reqOrInput, { ...reqInit, headers });
+    const update = response.headers.get(KEY_SET_HEADER);
+    if (update) write(STORAGE_PREFIX + slot, update === KEY_CLEARED ? null : update);
+    return response;
+  };
+
   window.fetch = async (input, init) => {
     let url;
     try { url = new URL(input instanceof Request ? input.url : String(input), window.location.href); }
@@ -120,18 +138,34 @@ export function installBrowserKeyStorage() {
           headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
         });
       }
-      if (slot === 'provider' && (path === '/api/chat' || path.startsWith('/api/web'))) {
-        const isOwn = request.method === 'POST' && await request.clone().text().then((text) => {
-          try {
-            const body = JSON.parse(text);
-            return body != null && typeof body === 'object' && body.user_provider != null;
-          } catch { return false; }
+      // On the self-hosted web server, local LLM providers (LM Studio, Ollama)
+      // proxy through server.js / Vite instead of browserDirect.js to avoid
+      // CORS blocks, mixed-content errors, and to support Docker host rewriting.
+      const allowLocalProxy = !isHostedWebHost(window.location?.hostname);
+      if (slot === 'provider' && allowLocalProxy && (
+        (path === '/api/provider' && request.method === 'PUT')
+        || (path === '/api/provider/models' && request.method === 'POST')
+      )) {
+        const isLocal = await request.clone().text().then((text) => {
+          try { return isLocalProvider(JSON.parse(text)?.id); } catch { return false; }
         }).catch(() => false);
-        if (!isOwn) {
+        if (isLocal) return proxyToServer(slot, input instanceof Request ? request : input, init);
+      }
+      if (slot === 'provider' && (path === '/api/chat' || path.startsWith('/api/web'))) {
+        const body = request.method === 'POST' ? await request.clone().text().then((text) => {
+          try {
+            const parsed = JSON.parse(text);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+          } catch { return null; }
+        }).catch(() => null) : null;
+        if (!body?.user_provider) {
           const headers = new Headers(request.headers);
           headers.delete(KEY_HEADER);
           headers.set(SESSION_HEADER, sessionId());
           return originalFetch(new Request(request, { headers }));
+        }
+        if (path === '/api/chat' && allowLocalProxy && isLocalProvider(body.user_provider.id)) {
+          return proxyToServer(slot, input instanceof Request ? request : input, init);
         }
       }
       const { respond, handle } = await loadDirectApi();
@@ -144,15 +178,6 @@ export function installBrowserKeyStorage() {
       return originalFetch(new Request(request, { headers }));
     }
 
-    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-    headers.set(SESSION_HEADER, sessionId());
-    const saved = read(STORAGE_PREFIX + slot);
-    if (saved) headers.set(KEY_HEADER, saved);
-    else headers.delete(KEY_HEADER);
-
-    const response = await originalFetch(input, { ...init, headers });
-    const update = response.headers.get(KEY_SET_HEADER);
-    if (update) write(STORAGE_PREFIX + slot, update === KEY_CLEARED ? null : update);
-    return response;
+    return proxyToServer(slot, input, init);
   };
 }

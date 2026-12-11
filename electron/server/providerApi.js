@@ -7,11 +7,11 @@
 // questions over IPC instead (electron/main.js).
 //
 //   GET    /api/provider          -> { id, hasKey, … }
-//   PUT    /api/provider          -> save { id, model, apiKey, enabled }
+//   PUT    /api/provider          -> save { id, model, baseUrl?, apiKey, enabled }
 //   DELETE /api/provider          -> forget the key
-//   POST   /api/provider/models   -> [{ id, label }] for { id, apiKey? }
-import { isForeignOrigin } from './chatProxy.js';
-import { resolveUserProvider } from './providers.js';
+//   POST   /api/provider/models   -> [{ id, label }] for { id, baseUrl?, apiKey? }
+import { isForeignOrigin, localServerUrl } from './chatProxy.js';
+import { resolveUserProvider, isLocalProvider } from './providers.js';
 import { listProviderModels } from './providerModels.js';
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -23,7 +23,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 // is saved without resolving it.
 const MAX_KEY_LENGTH = 512;
 
-export async function handleProviderApi(request, env, keys) {
+export async function handleProviderApi(request, env, keys, { allowLocal = false } = {}) {
   // Only AppBlips's own page may change or use the key. A JSON body also
   // forces a CORS preflight, which other sites can't pass.
   if (isForeignOrigin(request, env)) return json({ error: 'Not allowed.' }, 403);
@@ -52,13 +52,15 @@ export async function handleProviderApi(request, env, keys) {
       if (typed.length > MAX_KEY_LENGTH) return json({ error: 'The API key is not valid.' }, 400);
       // An empty key keeps the saved one, unless the provider changes.
       const apiKey = typed || keys.keyFor(id);
+      let baseUrl = typeof info.baseUrl === 'string' ? info.baseUrl.trim() : '';
       if (info.enabled === true) {
-        const resolved = resolveUserProvider({ ...info, apiKey });
+        const resolved = resolveUserProvider({ ...info, apiKey }, { allowLocal });
         if (resolved.error) return json({ error: resolved.error }, 400);
+        baseUrl = resolved.local ? resolved.baseUrl : '';
       }
       if (apiKey) await keys.save(id, apiKey);
       else await keys.clear();
-      return json(keys.describe());
+      return json({ ...keys.describe(), baseUrl, local: isLocalProvider(id) });
     }
     return json({ error: 'Method not allowed.' }, 405);
   }
@@ -69,7 +71,10 @@ export async function handleProviderApi(request, env, keys) {
     if (!input) return json({ error: 'Invalid provider settings.' }, 400);
     const typed = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
     try {
-      const models = await listProviderModels({ ...input, apiKey: typed || keys.keyFor(input.id) });
+      const models = await listProviderModels(
+        { ...input, apiKey: typed || keys.keyFor(input.id) },
+        { allowLocal, baseUrlFor: (provider) => localServerUrl(env, provider) },
+      );
       return json(models);
     } catch (err) {
       return json({ error: err?.message || 'Could not load models.' }, 400);

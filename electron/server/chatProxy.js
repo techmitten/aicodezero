@@ -23,6 +23,24 @@ const toChatCompletionsUrl = (baseUrl) => {
   return /\/chat\/completions$/.test(trimmed) ? trimmed : `${trimmed}/chat/completions`;
 };
 
+// Inside a Docker container, localhost is the container itself.
+// AICODEZERO_LOCAL_AI_HOST names the machine that runs LM Studio or Ollama
+// instead (docker-compose.yml sets host.docker.internal). Only loopback URLs
+// are rewritten; LAN IPs and custom hostnames (e.g. a Compose service name)
+// are left untouched.
+export const localServerUrl = (env, provider) => {
+  const host = String(env?.AICODEZERO_LOCAL_AI_HOST || env?.APPBLIPS_LOCAL_AI_HOST || '').trim();
+  if (!provider?.local || !host) return provider?.baseUrl || '';
+  try {
+    const url = new URL(provider.baseUrl);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return provider.baseUrl;
+    url.hostname = host;
+    return url.href.replace(/\/$/, '');
+  } catch {
+    return provider.baseUrl;
+  }
+};
+
 const badRequest = (error, status = 400) => new Response(JSON.stringify({ error }), {
   status,
   headers: { 'content-type': 'application/json' },
@@ -30,9 +48,9 @@ const badRequest = (error, status = 400) => new Response(JSON.stringify({ error 
 
 // The user's own provider (Settings → AI). Returns { provider } or
 // { response } (an error to send back).
-const pickProvider = (payload) => {
+const pickProvider = (payload, { allowLocal = false } = {}) => {
   if (payload?.user_provider == null) return { response: badRequest('Choose an AI provider and add your API key in Settings → AI.') };
-  const provider = resolveUserProvider(payload.user_provider);
+  const provider = resolveUserProvider(payload.user_provider, { allowLocal });
   if (provider.error) return { response: badRequest(`Your AI provider settings are incomplete: ${provider.error}`) };
   return { provider };
 };
@@ -120,7 +138,7 @@ const rejectedUserKey = (provider) => badRequest(`${providerLabel(provider.id)} 
 // answers holds the request open for good.
 export const UPSTREAM_CONNECT_MS = 120_000;
 
-export async function handleChatProxy(request, env, { connectTimeoutMs = UPSTREAM_CONNECT_MS } = {}) {
+export async function handleChatProxy(request, env, { connectTimeoutMs = UPSTREAM_CONNECT_MS, allowLocal = false } = {}) {
   if (request.method !== 'POST') {
     return new Response('Method not allowed', { status: 405 });
   }
@@ -146,7 +164,7 @@ export async function handleChatProxy(request, env, { connectTimeoutMs = UPSTREA
     return badRequest('The output token limit must be a positive whole number. Change it in Settings → AI.');
   }
 
-  const picked = pickProvider(payload);
+  const picked = pickProvider(payload, { allowLocal });
   if (picked.response) return picked.response;
   const { provider } = picked;
 
@@ -156,12 +174,12 @@ export async function handleChatProxy(request, env, { connectTimeoutMs = UPSTREA
     return lookupGenerationUsage(payload.usage_lookup, provider, { signal: request.signal });
   }
 
-  return forward(request, payload, provider, maxTokens, connectTimeoutMs);
+  return forward(request, payload, provider, maxTokens, connectTimeoutMs, env);
 }
 
 // Sends the request to `provider` and returns its answer, or an error.
-async function forward(request, payload, provider, maxTokens, connectTimeoutMs) {
-  const url = toChatCompletionsUrl(provider.baseUrl);
+async function forward(request, payload, provider, maxTokens, connectTimeoutMs, env) {
+  const url = toChatCompletionsUrl(localServerUrl(env, provider));
   const apiKey = provider.apiKey;
   const { model } = provider;
 
@@ -187,9 +205,11 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
     bodyObj.stream_options = { include_usage: true };
   }
 
-  // Anthropic requires a limit, so its Ask requests get the default here too,
-  // where a rejection can be retried.
-  const defaultLimit = maxTokens == null && (payload.ask !== true || provider.id === 'anthropic');
+  // Local servers are left alone: 64K can exceed a small local model's
+  // context, and they stream until done without a limit anyway. Anthropic
+  // requires a limit, so its Ask requests get the default here too, where a
+  // rejection can be retried.
+  const defaultLimit = maxTokens == null && !provider.local && (payload.ask !== true || provider.id === 'anthropic');
   if (maxTokens != null) bodyObj.max_tokens = maxTokens;
   else if (defaultLimit) bodyObj.max_tokens = defaultBuildMaxTokens(provider.id, model);
 
@@ -218,7 +238,7 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
       return await fetch(url, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(body),
@@ -254,7 +274,9 @@ async function forward(request, payload, provider, maxTokens, connectTimeoutMs) 
     // to the provider, and some providers (OpenAI) send their error replies
     // without CORS headers, so a rejected key or a lack of credit looks like
     // a network failure here.
-    const error = `Couldn't reach ${providerLabel(provider.id)}. Check your internet connection, then check your API key and credit in Settings → AI.`;
+    const error = provider.local
+      ? `Couldn't reach ${providerLabel(provider.id)} at ${provider.baseUrl}. Make sure your local server is running and check the server URL in Settings → AI.`
+      : `Couldn't reach ${providerLabel(provider.id)}. Check your internet connection, then check your API key and credit in Settings → AI.`;
     return new Response(JSON.stringify({ error }), {
       status: 502,
       headers: { 'content-type': 'application/json' },

@@ -1,6 +1,7 @@
 import { logError, logWarn } from './errorLog.js';
 import { safeStorage } from './config.js';
-import { USER_PROVIDER_IDS } from '../../electron/server/providers.js';
+import { USER_PROVIDER_IDS, ALL_USER_PROVIDER_IDS, isLocalProvider } from '../../electron/server/providers.js';
+import { isHostedWebHost } from './updates.js';
 import { createIdbProjectBackend, indexedDbAvailable } from './idbProjectStore.js';
 
 // Project storage. In the desktop app, electron/preload.cjs exposes
@@ -21,6 +22,7 @@ const bridge = typeof window !== 'undefined' ? window.aicodezeroDesktop || null 
 
 export const isDesktop = Boolean(bridge);
 export const isAndroid = typeof window !== 'undefined' && window.Capacitor?.getPlatform?.() === 'android';
+export const isSelfHostedWeb = () => typeof window !== 'undefined' && !isDesktop && !isAndroid && !isHostedWebHost(window.location?.hostname);
 export const desktopBridge = bridge;
 
 // { list, save(row), delete(id), saveAppData(id, map | null) }.
@@ -199,12 +201,18 @@ const readWebProvider = () => {
   try {
     const saved = JSON.parse(safeStorage('local')?.getItem(WEB_PROVIDER_KEY) || '{}');
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
-    // A provider AppBlips no longer offers (LM Studio, Ollama) counts as not
-    // set, so Settings → AI asks for a new one.
-    if (saved.id && !USER_PROVIDER_IDS.includes(saved.id)) return saved.onboardingComplete ? { enabled: false, onboardingComplete: true } : {};
-    // Only local servers had a URL.
-    delete saved.baseUrl;
-    delete saved.local;
+    const allowLocal = isSelfHostedWeb();
+    const allowedIds = allowLocal ? ALL_USER_PROVIDER_IDS : USER_PROVIDER_IDS;
+    // A provider this build doesn't offer (e.g. LM Studio or Ollama outside
+    // the self-hosted server) counts as not set, so Settings → AI asks for one.
+    if (saved.id && !allowedIds.includes(saved.id)) return saved.onboardingComplete ? { enabled: false, onboardingComplete: true } : {};
+    if (allowLocal && isLocalProvider(saved.id)) {
+      saved.baseUrl = typeof saved.baseUrl === 'string' ? saved.baseUrl : '';
+      saved.local = true;
+    } else {
+      delete saved.baseUrl;
+      delete saved.local;
+    }
     return saved;
   } catch (err) {
     // Not the error itself: a JSON SyntaxError's message can quote the saved data.
@@ -261,9 +269,9 @@ export const webProviderStore = {
   // goes as given, with its typed key or an empty one meaning "the saved key".
   forRequest(input = null) {
     if (input) return input;
-    const { enabled, id, model } = readWebProvider();
+    const { enabled, id, model, baseUrl } = readWebProvider();
     if (!enabled || !id || !model) return null;
-    return { id, model };
+    return baseUrl ? { id, model, baseUrl } : { id, model };
   },
   async listModels(input) {
     await moveLegacyKey();
@@ -282,6 +290,8 @@ export const webProviderStore = {
       return {
         enabled: false,
         ...info,
+        baseUrl: info.baseUrl || '',
+        local: Boolean(info.id && isLocalProvider(info.id)),
         hasKey: Boolean(info.id && server.id === info.id && server.hasKey),
       };
     })().finally(() => { inFlightProviderGet = null; });
@@ -297,9 +307,10 @@ export const webProviderStore = {
     await moveLegacyKey();
     // /api/provider checks the settings (with the saved key when none is typed)
     // and keeps the key; only the rest is saved here.
-    await providerRequest('/api/provider', 'PUT', info);
+    const saved = await providerRequest('/api/provider', 'PUT', info);
     writeWebProvider({
       ...info,
+      ...(saved?.local ? { baseUrl: saved.baseUrl || '', local: true } : {}),
       onboardingComplete: Boolean(previous.onboardingComplete || info.enabled),
     });
     return this.get();
@@ -312,7 +323,7 @@ export const webProviderStore = {
     const onboardingComplete = Boolean(previous.onboardingComplete && !resetOnboarding);
     if (onboardingComplete) writeWebProvider({ enabled: false, onboardingComplete: true });
     else safeStorage('local')?.removeItem(WEB_PROVIDER_KEY);
-    return { enabled: false, id: '', model: '', hasKey: false, onboardingComplete };
+    return { enabled: false, id: '', model: '', baseUrl: '', local: false, hasKey: false, onboardingComplete };
   }
 };
 

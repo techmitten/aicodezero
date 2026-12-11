@@ -25,13 +25,13 @@ const memoryKeys = () => {
 // over a fake localStorage, its /api calls answered by the real handlers
 // through browserKeys.js as server.js wires them. `upstream` stands in for
 // the provider. One `server` can be shared by several `browsers`.
-const createServer = () => {
+const createServer = ({ allowLocal = true } = {}) => {
   const withKeys = createBrowserKeys();
   const env = {};
   return async (url, options = {}) => {
     const request = new Request(ORIGIN + url, { ...options, headers: { ...Object.fromEntries(new Headers(options.headers)), origin: ORIGIN } });
-    if (url === '/api/chat') return withKeys('provider', request, async (keys) => handleChatProxy(await withSavedProvider(request, keys), env));
-    return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys));
+    if (url === '/api/chat') return withKeys('provider', request, async (keys) => handleChatProxy(await withSavedProvider(request, keys), env, { allowLocal }));
+    return withKeys('provider', request, (keys) => handleProviderApi(request, env, keys, { allowLocal }));
   };
 };
 
@@ -98,7 +98,7 @@ test('a saved key stays in the browser and is attached to chat requests', async 
   await assert.rejects(webProviderStore.set({ enabled: true, id: 'gemini', model: 'g', apiKey: '' }), /key is empty/);
 
   const cleared = await webProviderStore.clear();
-  assert.deepEqual(cleared, { enabled: false, id: '', model: '', hasKey: false, onboardingComplete: true });
+  assert.deepEqual(cleared, { enabled: false, id: '', model: '', baseUrl: '', local: false, hasKey: false, onboardingComplete: true });
   assert.equal(ctx.values.has(KEY_SLOT), false);
   assert.equal(webProviderStore.forRequest(), null);
   assert.equal((await webProviderStore.get()).hasKey, false);
@@ -152,4 +152,37 @@ test('one shared server never hands a key to another browser', async (t) => {
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /key is empty/);
   assert.equal(auth, null);
+});
+
+test('self-hosted local providers proxy through the server and persist baseUrl without a key', async (t) => {
+  const ctx = await setup(t, { server: createServer({ allowLocal: true }) });
+  const info = await webProviderStore.set({ enabled: true, id: 'ollama', model: 'qwen3', baseUrl: 'http://192.168.1.50:11434/v1/', apiKey: '' });
+  assert.equal(info.id, 'ollama');
+  assert.equal(info.local, true);
+  assert.equal(info.hasKey, false);
+  assert.equal(info.baseUrl, 'http://192.168.1.50:11434/v1');
+  assert.deepEqual(webProviderStore.forRequest(), { id: 'ollama', model: 'qwen3', baseUrl: 'http://192.168.1.50:11434/v1' });
+
+  let seenUrl = null;
+  ctx.upstream = async (url) => {
+    seenUrl = url;
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }));
+  };
+  const reply = await chat(webProviderStore.forRequest());
+  assert.equal(reply.status, 200);
+  assert.equal(seenUrl, 'http://192.168.1.50:11434/v1/chat/completions');
+});
+
+test('hosted web.appblips.com rejects local providers even if present in storage', async (t) => {
+  const ctx = await setup(t, {
+    server: createServer({ allowLocal: false }),
+    legacy: { enabled: true, id: 'ollama', model: 'qwen3', baseUrl: 'http://localhost:11434/v1', local: true, onboardingComplete: true },
+  });
+  globalThis.location = new URL('https://web.appblips.com/');
+  const info = await webProviderStore.get();
+  assert.equal(info.id, undefined);
+  assert.equal(info.enabled, false);
+  assert.equal(info.onboardingComplete, true);
+  await assert.rejects(webProviderStore.set({ enabled: true, id: 'lmstudio', model: 'm', baseUrl: 'http://localhost:1234/v1' }));
+  assert.equal(ctx.values.has(KEY_SLOT), false);
 });

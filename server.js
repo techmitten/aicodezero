@@ -155,7 +155,7 @@ const server = createServer((req, res) => {
     }
     const handle = async () => {
       const incoming = await toChatRequest(req, res);
-      const response = await withKeys('provider', incoming, async (keys) => handleChatProxy(await withSavedProvider(incoming, keys), process.env));
+      const response = await withKeys('provider', incoming, async (keys) => handleChatProxy(await withSavedProvider(incoming, keys), process.env, { allowLocal: true }));
       sendWebResponse(res, response, SECURITY_HEADERS, '[server]');
     };
     handle().catch(fail);
@@ -164,7 +164,7 @@ const server = createServer((req, res) => {
 
   if (req.url === '/api/provider' || req.url.startsWith('/api/provider/')) {
     toFetchRequest(req, res)
-      .then((request) => withKeys('provider', request, (keys) => handleProviderApi(request, process.env, keys)))
+      .then((request) => withKeys('provider', request, (keys) => handleProviderApi(request, process.env, keys, { allowLocal: true })))
       .then((response) => sendWebResponse(res, response, SECURITY_HEADERS, '[server]'))
       .catch(fail);
     return;

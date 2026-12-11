@@ -6,9 +6,9 @@ import { defaultBuildMaxTokens } from '../../electron/server/providers.js';
 // Building has an app default for the saved model (applied by the chat
 // proxy); Ask leaves the limit to the AI provider.
 const formatTokens = (count) => count.toLocaleString('en-US');
-const defaultLabel = (askMode, buildDefault) => (askMode ? 'Provider default' : `Default (${formatTokens(buildDefault)})`);
+const defaultLabel = (askMode, buildDefault, isLocal = false) => (askMode ? 'Provider default' : isLocal ? 'Server default' : `Default (${formatTokens(buildDefault)})`);
 
-function OutputTokenLimit({ askMode = false, buildDefault, title, description }) {
+function OutputTokenLimit({ askMode = false, isLocal = false, buildDefault, title, description }) {
   const [draft, setDraft] = useState(() => String(loadOutputTokenLimit(askMode) ?? ''));
   const [invalid, setInvalid] = useState(false);
   const id = askMode ? 'set-max-tokens-ask' : 'set-max-tokens-build';
@@ -42,7 +42,7 @@ function OutputTokenLimit({ askMode = false, buildDefault, title, description })
           step="1"
           value={draft}
           onChange={changeLimit}
-          placeholder={defaultLabel(askMode, buildDefault)}
+          placeholder={defaultLabel(askMode, buildDefault, isLocal)}
           aria-labelledby={id}
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : undefined}
@@ -58,9 +58,17 @@ function OutputTokenLimit({ askMode = false, buildDefault, title, description })
 export default function OutputTokenSettings({ provider }) {
   if (!provider) return null;
   const buildDefault = defaultBuildMaxTokens(provider.id, provider.model);
+  const isLocal = Boolean(provider.local);
   return (
     <>
-      <OutputTokenLimit buildDefault={buildDefault} title="Output tokens: building" description={`Maximum tokens per response when building, including thinking. Leave empty for the default of ${formatTokens(buildDefault)}.`} />
+      <OutputTokenLimit
+        isLocal={isLocal}
+        buildDefault={buildDefault}
+        title="Output tokens: building"
+        description={isLocal
+          ? 'Maximum tokens per response when building. Leave empty to let your local server choose.'
+          : `Maximum tokens per response when building, including thinking. Leave empty for the default of ${formatTokens(buildDefault)}.`}
+      />
       <OutputTokenLimit askMode title="Output tokens: Ask" description="Maximum tokens per Ask response. Leave empty to let your AI provider choose." />
     </>
   );

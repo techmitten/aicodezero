@@ -5,14 +5,15 @@ import { parseDeepSeekEffort, parseOpenRouterReasoning } from './reasoning.js';
 
 // Shared by the main-process IPC handler and the browser version's server
 // (providerApi.js). Model discovery needs credentials and an endpoint, but
-// does not require a selected model.
-export async function listProviderModels(input, { fetchImpl = globalThis.fetch } = {}) {
+// does not require a selected model. `baseUrlFor` lets the Docker server reach
+// LM Studio and Ollama on the host (localServerUrl in chatProxy.js).
+export async function listProviderModels(input, { fetchImpl = globalThis.fetch, allowLocal = false, baseUrlFor = (provider) => provider.baseUrl } = {}) {
   const provider = resolveUserProvider({
     ...input,
     model: 'model-discovery',
     // OpenRouter exposes a public catalog, unlike the direct cloud APIs.
     apiKey: input?.id === 'openrouter' && !input?.apiKey ? 'public-catalog' : input?.apiKey,
-  });
+  }, { allowLocal });
   if (provider.error) throw new Error(provider.error);
   if (provider.id === 'anthropic') {
     try {
@@ -28,10 +29,10 @@ export async function listProviderModels(input, { fetchImpl = globalThis.fetch }
   if (typeof input?.apiKey === 'string' && input.apiKey.trim()) headers.Authorization = `Bearer ${provider.apiKey}`;
   let response;
   try {
-    response = await fetchImpl(`${provider.baseUrl.replace(/\/+$/, '')}/models`, {
+    response = await fetchImpl(`${baseUrlFor(provider).replace(/\/+$/, '')}/models`, {
       headers,
       signal: AbortSignal.timeout(15000),
-      // Keep credentials on the provider's own endpoint.
+      // Keep credentials on the validated endpoint, including local servers.
       redirect: 'error',
     });
   } catch (err) {

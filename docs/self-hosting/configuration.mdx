@@ -48,6 +48,10 @@ Settings start with `AICODEZERO_`, from when the app was called AI Code Zero. Th
   AppBlips refuses AI requests that come from any page but its own. If a reverse proxy changes the address the server sees, builds can fail with `Requests from other sites are not allowed.` List the exact address you open AppBlips at, separated by commas. Example: `https://appblips.home.example`.
 </ParamField>
 
+<ParamField body="AICODEZERO_LOCAL_AI_HOST" type="string">
+  Self-hosted only. When AppBlips runs inside Docker, `localhost` points to the container itself. Setting this rewrites `localhost`, `127.0.0.1`, and `[::1]` URLs for LM Studio and Ollama to this host (`docker-compose.yml` sets `host.docker.internal`). LAN IP addresses and custom hostnames (such as another Docker Compose service) are used as entered.
+</ParamField>
+
 <ParamField body="AICODEZERO_DATA_DIR" type="string" default="~/.appblips">
   Older AppBlips versions stored saved keys here. Keys now stay in your browser, and the server deletes any old key files from this folder at startup. You don't need to set it. The Docker image uses `/data`.
 </ParamField>

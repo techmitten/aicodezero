@@ -1,5 +1,5 @@
 import { ConfirmedLink } from './ExternalLinkConfirm';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Cpu, Eye, EyeOff, Loader2, CircleCheck, CircleAlert, TriangleAlert } from 'lucide-react';
 import ConfirmModal from './ConfirmModal';
@@ -9,10 +9,10 @@ import useAnchoredList from '../hooks/useAnchoredList';
 import useTestCooldown from '../hooks/useTestCooldown';
 import { PROVIDER_LOGOS, ONBOARDING_PROVIDER_LOGOS } from './providerLogos';
 import { SettingRow, FIELD_CLASS, SECONDARY_BUTTON } from './SettingControls';
-import { ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
+import { ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { requestModelText, CHAT_REASONING_EFFORT } from '../lib/llm';
 import { logError } from '../lib/errorLog';
-import { USER_PROVIDER_OPTIONS } from '../../electron/server/providers.js';
+import { providerLabel, userProviderOptions } from '../../electron/server/providers.js';
 
 // Settings → AI. In the desktop app the key is saved in the main process,
 // encrypted with the OS keychain (electron/providerStore.js); in the browser
@@ -127,14 +127,14 @@ function ProviderDropdown({ value, onChange, options }) {
   );
 }
 
-const providerLabel = (id) => USER_PROVIDER_OPTIONS.find((p) => p.id === id)?.label || id;
 // No provider until one is chosen (as in onboarding), so an unset Settings → AI
 // shows "Select a provider" rather than quietly defaulting to the first.
-const EMPTY_DRAFT = { id: '', model: '', apiKey: '' };
+const EMPTY_DRAFT = { id: '', model: '', baseUrl: '', apiKey: '' };
 
 // `onSavedChange` hears each saved state (provider.get() result), so other
 // Settings rows can follow which provider is in use.
 export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
+  const providerOptions = useMemo(() => userProviderOptions({ allowLocal: isSelfHostedWeb() }), []);
   const [saved, setSaved] = useState(null); // provider.get() result
   useEffect(() => { if (saved) onSavedChange?.(saved); }, [saved, onSavedChange]);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
@@ -150,14 +150,14 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
   const modelList = useProviderModels({
     ...draft,
     // No provider: an empty id and key keep the list from loading for nothing.
-    ...(draft.id ? {} : { id: '', apiKey: '' }),
+    ...(draft.id ? {} : { id: '', apiKey: '', baseUrl: '' }),
     hasSavedKey: Boolean(saved?.hasKey && saved.id === draft.id),
   });
 
   useEffect(() => {
     providerApi.get().then((info) => {
       setSaved(info);
-      if (info.id) setDraft({ id: info.id, model: info.model, apiKey: '' });
+      if (info.id) setDraft({ id: info.id, model: info.model, baseUrl: info.baseUrl || '', apiKey: '' });
     }).catch((err) => {
       logError('Could not read the AI settings', err);
       setStatus({ kind: 'error', text: ipcErrorMessage(err) || 'Could not read the AI settings.' });
@@ -171,6 +171,8 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
     setStatus(null);
   };
 
+  const option = providerOptions.find((p) => p.id === draft.id) || null;
+  const local = Boolean(option?.local);
   const keepsSavedKey = Boolean(saved?.hasKey && saved.id === draft.id);
   // The field is empty and stands for the saved key.
   const showsSavedKey = keepsSavedKey && !draft.apiKey;
@@ -182,12 +184,12 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
     // After the dialog unmounts, so focus lands back in the field.
     requestAnimationFrame(() => keyInputRef.current?.focus());
   };
-  const complete = draft.id && draft.model.trim() && (draft.apiKey.trim() || keepsSavedKey);
-  const dirty = !saved?.enabled || saved.id !== draft.id || saved.model !== draft.model.trim() || Boolean(draft.apiKey.trim());
-  const active = saved?.enabled && saved.id && saved.model && saved.hasKey;
+  const complete = draft.id && draft.model.trim() && (local || draft.apiKey.trim() || keepsSavedKey);
+  const dirty = !saved?.enabled || saved.id !== draft.id || saved.model !== draft.model.trim() || (saved.baseUrl || '') !== draft.baseUrl.trim() || Boolean(draft.apiKey.trim());
+  const active = saved?.enabled && saved.id && saved.model && (saved.local || saved.hasKey);
   // Anything typed that Save hasn't stored yet.
-  const base = saved?.id ? { id: saved.id, model: saved.model } : { id: '', model: '' };
-  const unsaved = Boolean(saved) && (draft.id !== base.id || draft.model.trim() !== base.model || Boolean(draft.apiKey.trim()));
+  const base = saved?.id ? { id: saved.id, model: saved.model, baseUrl: saved.baseUrl || '' } : { id: '', model: '', baseUrl: '' };
+  const unsaved = Boolean(saved) && (draft.id !== base.id || draft.model.trim() !== base.model || draft.baseUrl.trim() !== base.baseUrl || Boolean(draft.apiKey.trim()));
 
   const summary = !saved
     ? 'Loading…'
@@ -203,10 +205,11 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
         enabled: true,
         id: draft.id,
         model: draft.model.trim(),
+        ...(local ? { baseUrl: draft.baseUrl.trim() } : {}),
         ...(draft.apiKey.trim() ? { apiKey: draft.apiKey.trim() } : {}),
       });
       setSaved((prev) => ({ ...prev, ...next }));
-      setDraft((d) => ({ ...d, model: d.model.trim(), apiKey: '' }));
+      setDraft((d) => ({ ...d, model: d.model.trim(), baseUrl: next.baseUrl || '', apiKey: '' }));
       setShowKey(false);
       setReplaceKey(false);
       setStatus({ kind: 'ok', text: 'Saved.' });
@@ -236,7 +239,12 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
         // some models to switch thinking off, which always-thinking models
         // (e.g. Z.ai glm-5.3-flash) reject, failing a working setup.
         reasoningEffort: CHAT_REASONING_EFFORT,
-        userProvider: { id: draft.id, model: draft.model.trim(), apiKey: draft.apiKey.trim() },
+        userProvider: {
+          id: draft.id,
+          model: draft.model.trim(),
+          ...(local && draft.baseUrl.trim() ? { baseUrl: draft.baseUrl.trim() } : {}),
+          apiKey: draft.apiKey.trim(),
+        },
         retry: false,
         standalone: true,
       });
@@ -276,17 +284,32 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
         // One panel split into sections (provider, key, model, actions) so the
         // fields read as groups rather than one long stack.
         <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/6 divide-y divide-slate-200 dark:divide-white/10">
-          <div className="px-4 py-3.5 block text-sm font-medium text-slate-800">
-            Provider
-            <ProviderDropdown
-              value={draft.id}
-              onChange={(id) => update({ id, model: '', apiKey: '' })}
-              options={USER_PROVIDER_OPTIONS}
-            />
+          <div className="px-4 py-3.5 block text-sm font-medium text-slate-800 space-y-3">
+            <div>
+              Provider
+              <ProviderDropdown
+                value={draft.id}
+                onChange={(id) => update({ id, model: '', baseUrl: '', apiKey: '' })}
+                options={providerOptions}
+              />
+            </div>
+            {local && (
+              <label className="block text-sm font-medium text-slate-800">
+                Server URL
+                <input
+                  value={draft.baseUrl}
+                  onChange={(e) => update({ baseUrl: e.target.value })}
+                  placeholder={option.baseUrl}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT_CLASS}
+                />
+              </label>
+            )}
           </div>
           <div className="px-4 py-3.5 space-y-1.5">
           <label className="block text-sm font-medium text-slate-800">
-            {draft.id ? `${providerLabel(draft.id)} API key` : 'API key'}
+            {local ? `${providerLabel(draft.id)} API key (optional)` : draft.id ? `${providerLabel(draft.id)} API key` : 'API key'}
             <div className="relative">
               <input
                 ref={keyInputRef}
@@ -304,7 +327,7 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
                     askToReplace();
                   }
                 }}
-                placeholder={keepsSavedKey ? (isDesktop && !saved?.weakEncryption ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
+                placeholder={keepsSavedKey ? (isDesktop && !saved?.weakEncryption ? 'Saved (encrypted) — type to replace' : 'Saved — type to replace') : local ? 'Optional API key' : draft.id ? `Your ${providerLabel(draft.id)} API key` : 'Your API key'}
                 autoComplete="off"
                 spellCheck={false}
                 className={`${INPUT_CLASS} ${showsSavedKey ? '' : 'pr-11'} ${keyLocked ? 'cursor-pointer' : ''}`}
@@ -324,11 +347,13 @@ export default function DesktopProviderSettings({ guardRef, onSavedChange }) {
             </div>
           </label>
           <p className="text-xs text-slate-500 leading-snug">
-            {isDesktop
-              ? saved?.weakEncryption
-                ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
-                : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
-              : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
+            {local
+              ? 'Start your local server and load a model that supports tool calling. Enter the server URL including /v1 (localhost, LAN IP, or hostname). No API key is required unless your server uses authentication.'
+              : isDesktop
+                ? saved?.weakEncryption
+                  ? 'Your key is stored only on this computer, never in your projects. For extra protection, set up a system keyring such as GNOME Keyring or KWallet.'
+                  : 'Your key is encrypted with your system keychain and stored only on this computer, never in your projects.'
+                : 'Your key is saved in this browser only and goes straight to your provider. It is never sent to AppBlips’s server or saved in your projects.'}
           </p>
           {['anthropic', 'openai', 'gemini', 'xai', 'deepseek'].includes(draft.id) && <p className="text-xs text-slate-500">
             <ConfirmedLink why="To sign in to your provider's account and create an API key. AppBlips needs a key to send your prompts to that provider." href={draft.id === 'gemini' ? 'https://aistudio.google.com/apikey' : draft.id === 'openai' ? 'https://platform.openai.com/api-keys' : draft.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : draft.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://platform.deepseek.com/api_keys'} >Create a {providerLabel(draft.id)} API key</ConfirmedLink>.

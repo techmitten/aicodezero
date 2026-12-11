@@ -1,14 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import '../styles/app/desktop-onboarding.css';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, CircleCheck, Cpu, Download, Eye, EyeOff,
   FileText, FolderOpen, HardDrive, Info, KeyRound, Loader2, Monitor, Moon, Plug, ShieldCheck, Sparkles, Sun, UserRound, X,
 } from 'lucide-react';
-import { desktopBridge, ipcErrorMessage, providerApi, isDesktop } from '../lib/desktop';
+import { desktopBridge, ipcErrorMessage, providerApi, isDesktop, isSelfHostedWeb } from '../lib/desktop';
 import { logError, logWarn } from '../lib/errorLog';
 import { AVATAR_IDS, AVATAR_LABELS, MAX_NAME_LENGTH, loadProfile, saveProfile } from '../lib/profile';
-import { USER_PROVIDER_OPTIONS } from '../../electron/server/providers.js';
+import { userProviderOptions } from '../../electron/server/providers.js';
 import Modal from './Modal';
 import ProfileAvatar from './ProfileAvatar';
 import ModelCombobox from './ModelCombobox';
@@ -26,10 +26,10 @@ const COMPACT_ONBOARDING_QUERY = '(max-width: 560px), (max-width: 1440px) and (p
 
 // One labelled field. `error` appears only after the user has tried to
 // continue, so an untouched form doesn't open covered in red.
-function SetupField({ title, error, children }) {
+function SetupField({ title, optional, error, children }) {
   return (
     <div className={`onboarding-field ${error ? 'is-invalid' : ''}`}>
-      <span className="onboarding-field-label">{title}</span>
+      <span className="onboarding-field-label">{title}{optional && <em>Optional</em>}</span>
       {children}
       {error && <p className="onboarding-field-error" role="alert"><CircleAlert size={15} /> {error}</p>}
     </div>
@@ -179,18 +179,18 @@ function NeedKeyModal({ providerLabel, onClose }) {
   );
 }
 
-function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId, model, setModel, apiKey, setApiKey, showKey, setShowKey, weakEncryption, errors, compact }) {
+function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId, baseUrl, setBaseUrl, model, setModel, apiKey, setApiKey, showKey, setShowKey, weakEncryption, errors, compact }) {
   // `provider` is null until one is picked; the empty id and key keep the
   // model list from loading for no provider.
-  const modelList = useProviderModels({ id: provider ? provider.id : '', apiKey: provider ? apiKey : '' });
+  const modelList = useProviderModels({ id: provider ? provider.id : '', apiKey: provider ? apiKey : '', baseUrl: provider?.local ? baseUrl : '' });
   const [needKey, setNeedKey] = useState(false);
-  // The result belongs to the provider, key and model it was run with, so
+  // The result belongs to the provider, URL, key and model it was run with, so
   // editing any of them hides it rather than leaving a stale "Connected".
-  const testFor = `${provider?.id || ''}\n${model.trim()}\n${apiKey.trim()}`;
+  const testFor = `${provider?.id || ''}\n${provider?.local ? baseUrl.trim() : ''}\n${model.trim()}\n${apiKey.trim()}`;
   const [test, setTest] = useState(null); // { for, kind: 'busy' | 'ok' | 'error', text }
   const testShown = test?.for === testFor ? test : null;
   const testCooldown = useTestCooldown('ai');
-  const canTest = Boolean(provider && apiKey.trim() && model.trim()) && testShown?.kind !== 'busy' && !testCooldown.secondsLeft;
+  const canTest = Boolean(provider && (provider.local || apiKey.trim()) && model.trim()) && testShown?.kind !== 'busy' && !testCooldown.secondsLeft;
 
   // The same one-word request as Settings → AI's "Test connection", sent with
   // the typed (unsaved) key, so a wrong key or model shows up here instead of
@@ -207,7 +207,12 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
         // As in Settings: 'none' would make always-thinking models reject a
         // working setup.
         reasoningEffort: CHAT_REASONING_EFFORT,
-        userProvider: { id: provider.id, model: model.trim(), apiKey: apiKey.trim() },
+        userProvider: {
+          id: provider.id,
+          model: model.trim(),
+          ...(provider.local && baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+          apiKey: apiKey.trim(),
+        },
         retry: false,
         standalone: true,
       });
@@ -221,7 +226,7 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
   };
 
   const canOpenModels = () => {
-    if (provider && apiKey.trim()) return true;
+    if (provider && (provider.local || apiKey.trim())) return true;
     setNeedKey(true);
     return false;
   };
@@ -229,22 +234,36 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
     setNeedKey(false);
     formRef.current?.querySelector(provider ? '[data-field="key"]' : '[data-field="provider"]')?.focus();
   };
-  const keyUrl = !provider ? null : provider.id === 'gemini' ? 'https://aistudio.google.com/apikey' : provider.id === 'deepseek' ? 'https://platform.deepseek.com/api_keys' : provider.id === 'openai' ? 'https://platform.openai.com/api-keys' : provider.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : provider.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://openrouter.ai/settings/keys';
+  const keyUrl = !provider || provider.local ? null : provider.id === 'gemini' ? 'https://aistudio.google.com/apikey' : provider.id === 'deepseek' ? 'https://platform.deepseek.com/api_keys' : provider.id === 'openai' ? 'https://platform.openai.com/api-keys' : provider.id === 'anthropic' ? 'https://platform.claude.com/settings/keys' : provider.id === 'xai' ? 'https://console.x.ai/team/default/api-keys' : 'https://openrouter.ai/settings/keys';
 
   return (
     <form ref={formRef} className="desktop-onboarding-setup onboarding-ai-panel" noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
       <SetupField title="Provider" error={errors.provider}>
         <ProviderSelect options={providerOptions} value={provider?.id || ''} onChange={setProviderId} invalid={Boolean(errors.provider)} />
+        {provider?.local && (
+          <>
+            <input
+              value={baseUrl}
+              onChange={(event) => setBaseUrl(event.target.value)}
+              placeholder={provider.baseUrl}
+              className="onboarding-select onboarding-url"
+              aria-label="Local server URL"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <p className="onboarding-key-help">Start your local server and load a model that supports tool calling. Enter the URL including /v1.</p>
+          </>
+        )}
       </SetupField>
 
-      <SetupField title="API key" error={errors.key}>
+      <SetupField title="API key" optional={provider?.local} error={errors.key}>
         <span className="onboarding-key-input">
           <KeyRound size={19} />
           <input
             type={showKey ? 'text' : 'password'}
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
-            placeholder={provider ? `Your ${provider.label} API key` : 'Your API key'}
+            placeholder={provider?.local ? 'Optional API key' : provider ? `Your ${provider.label} API key` : 'Your API key'}
             aria-label={provider ? `${provider.label} API key` : 'API key'}
             aria-invalid={Boolean(errors.key)}
             data-field="key"
@@ -257,11 +276,13 @@ function SetupForm({ formRef, onSubmit, providerOptions, provider, setProviderId
             {showKey ? <EyeOff size={19} /> : <Eye size={19} />}
           </button>
         </span>
-        <p className="onboarding-key-help">
-          {isDesktop ? 'Stays on this computer.' : 'Saved in this browser only, never on the server.'}
-          {keyUrl && <a href={keyUrl} target="_blank" rel="noopener noreferrer">Get a key <ArrowUpRight size={15} /></a>}
-        </p>
-        {isDesktop && weakEncryption && (
+        {!provider?.local && (
+          <p className="onboarding-key-help">
+            {isDesktop ? 'Stays on this computer.' : 'Saved in this browser only, never on the server.'}
+            {keyUrl && <a href={keyUrl} target="_blank" rel="noopener noreferrer">Get a key <ArrowUpRight size={15} /></a>}
+          </p>
+        )}
+        {!provider?.local && isDesktop && weakEncryption && (
           <p className="onboarding-key-help">For extra protection, set up a system keyring such as GNOME Keyring or KWallet.</p>
         )}
       </SetupField>
@@ -716,7 +737,9 @@ const SLIDE_COPY = {
   },
   ai: {
     title: 'Choose the AI that builds with you.',
-    text: 'Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.',
+    text: isSelfHostedWeb()
+      ? 'Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter, or use LM Studio or Ollama on your local server. You can change this later in Settings.'
+      : 'Connect through Anthropic, OpenAI, Gemini, xAI, DeepSeek, or OpenRouter. You can change this later in Settings.',
   },
 };
 
@@ -812,10 +835,11 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   };
   const onComplete = leave(finishSetup);
   const onExit = exitSetup ? leave(exitSetup) : null;
-  const providerOptions = USER_PROVIDER_OPTIONS;
+  const providerOptions = useMemo(() => userProviderOptions({ allowLocal: isSelfHostedWeb() }), []);
   const [providerId, setProviderId] = useState(providerInfo?.id || '');
   const provider = providerOptions.find((option) => option.id === providerId) || null;
-  const changeProvider = (id) => { setProviderId(id); setModel(''); setApiKey(''); };
+  const [baseUrl, setBaseUrl] = useState(providerInfo?.baseUrl || '');
+  const changeProvider = (id) => { setProviderId(id); setModel(''); setApiKey(''); setBaseUrl(''); };
   const [model, setModel] = useState(
     (provider && providerInfo?.id === provider.id && providerInfo?.model) || provider?.models[0]?.id || '',
   );
@@ -876,7 +900,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
   const hasStorage = !isDesktop;
 
   const needsProvider = !provider;
-  const needsKey = !apiKey.trim();
+  const needsKey = !provider?.local && !apiKey.trim();
   const needsModel = !model.trim();
   const errors = attempted ? {
     provider: needsProvider ? 'Choose your AI provider.' : '',
@@ -895,7 +919,13 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
     }
     setStatus({ kind: 'busy', text: 'Saving your AI setup…' });
     try {
-      await providerApi.set({ enabled: true, id: provider.id, model: model.trim(), apiKey: apiKey.trim() });
+      await providerApi.set({
+        enabled: true,
+        id: provider.id,
+        model: model.trim(),
+        ...(provider.local ? { baseUrl: baseUrl.trim() } : {}),
+        apiKey: apiKey.trim(),
+      });
       setStatus({ kind: 'ok', text: 'You’re ready.' });
       window.setTimeout(onComplete, 350);
     } catch (error) {
@@ -1083,7 +1113,7 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
                 providerOptions={providerOptions}
                 provider={provider}
                 setProviderId={changeProvider}
-                {...{ model, setModel, apiKey, setApiKey, showKey, setShowKey, errors }}
+                {...{ baseUrl, setBaseUrl, model, setModel, apiKey, setApiKey, showKey, setShowKey, errors }}
                 weakEncryption={providerInfo?.weakEncryption}
                 compact={compact}
               />

@@ -16,6 +16,9 @@
 //   takes low/high, Grok 4.3 and later low/medium/high (reasoning always on).
 //   Other Grok models reject the parameter, so it is left out for them.
 // - OpenRouter: /models lists `reasoning.supported_efforts` and `mandatory`.
+// - Ollama: reasoning_effort, resolved against the model's own metadata.
+// - LM Studio: effort is only documented on /v1/responses, which AppBlips
+//   doesn't use, so there is no control.
 
 // Lowest to highest. 'none' is Off.
 export const EFFORT_SCALE = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
@@ -92,6 +95,8 @@ export const staticReasoningLevels = (providerId, model = '') => {
     case 'xai': return xaiLevels(id);
     case 'deepseek': return guess(['none', 'low', 'high', 'max'], 'high');
     case 'openrouter': return guess(['none', 'low', 'medium', 'high']);
+    case 'ollama': return guess(['none', 'low', 'medium', 'high']);
+    case 'lmstudio': return none('LM Studio sets reasoning in its own model settings. Change it there.');
     default: return guess(['none', 'low', 'medium', 'high']);
   }
 };

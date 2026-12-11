@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { handleChatProxy, smallerOutputLimit } from '../electron/server/chatProxy.js';
+import { handleChatProxy, localServerUrl, smallerOutputLimit } from '../electron/server/chatProxy.js';
 import { defaultBuildMaxTokens } from '../electron/server/providers.js';
 
 const env = {};
@@ -360,4 +360,67 @@ test('the whole-document and one-tool-call flags are never sent to a provider', 
   const body = await captureRequest(t, { deliverable: true, one_tool_call: true, stream: true });
   assert.equal(Object.hasOwn(body, 'deliverable'), false);
   assert.equal(Object.hasOwn(body, 'one_tool_call'), false);
+});
+
+test('localServerUrl rewrites loopback URLs for Docker and preserves LAN/custom hosts', () => {
+  const dockerEnv = { AICODEZERO_LOCAL_AI_HOST: 'host.docker.internal' };
+  assert.equal(
+    localServerUrl(dockerEnv, { local: true, baseUrl: 'http://localhost:11434/v1' }),
+    'http://host.docker.internal:11434/v1',
+  );
+  assert.equal(
+    localServerUrl(dockerEnv, { local: true, baseUrl: 'http://127.0.0.1:1234/v1' }),
+    'http://host.docker.internal:1234/v1',
+  );
+  assert.equal(
+    localServerUrl(dockerEnv, { local: true, baseUrl: 'http://192.168.1.50:11434/v1' }),
+    'http://192.168.1.50:11434/v1',
+  );
+  assert.equal(
+    localServerUrl(dockerEnv, { local: true, baseUrl: 'http://ollama:11434/v1' }),
+    'http://ollama:11434/v1',
+  );
+  assert.equal(
+    localServerUrl(dockerEnv, { local: false, baseUrl: 'https://api.openai.com/v1' }),
+    'https://api.openai.com/v1',
+  );
+});
+
+test('local providers are blocked unless allowLocal is true, skip default max_tokens, and omit empty auth', async (t) => {
+  const denied = await handleChatProxy(new Request('http://localhost:3000/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }], user_provider: { id: 'ollama', model: 'qwen3' } }),
+  }), {});
+  assert.equal(denied.status, 400);
+
+  let seen = null;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    seen = { url, headers: options.headers, body: JSON.parse(options.body) };
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'OK' } }] }));
+  });
+  const ok = await handleChatProxy(new Request('http://localhost:3000/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: 'hi' }],
+      user_provider: { id: 'ollama', model: 'qwen3', baseUrl: 'http://localhost:11434/v1' },
+      stream: true,
+    }),
+  }), { AICODEZERO_LOCAL_AI_HOST: 'host.docker.internal' }, { allowLocal: true });
+  assert.equal(ok.status, 200);
+  assert.equal(seen.url, 'http://host.docker.internal:11434/v1/chat/completions');
+  assert.equal(seen.headers.Authorization, undefined);
+  assert.equal(seen.body.max_tokens, undefined);
+  assert.equal(seen.body.stream_options, undefined);
+
+  // Unreachable local server returns a local-specific error message.
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('ECONNREFUSED'); });
+  const down = await handleChatProxy(new Request('http://localhost:3000/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: 'hi' }],
+      user_provider: { id: 'lmstudio', model: 'qwen', baseUrl: 'http://192.168.1.9:1234/v1' },
+    }),
+  }), {}, { allowLocal: true });
+  assert.equal(down.status, 502);
+  assert.match((await down.json()).error, /http:\/\/192\.168\.1\.9:1234\/v1/);
 });
