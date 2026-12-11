@@ -628,8 +628,10 @@ export default function DeviceMockup({
 
                 <div className="relative z-10 flex flex-col items-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
                   {/* The brand logo, one image visible per theme:
-                      dark lettering for light, white for dark. */}
-                  <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-76' : 'w-80 sm:w-104'}`}>
+                      dark lettering for light, white for dark. On the phone
+                      it stays near 60% of the ~380px screen so it keeps
+                      clear margins inside the rounded corners. */}
+                  <div className={`preview-empty-logo relative mb-4 max-w-full ${mode === 'mobile' ? 'w-56' : 'w-80 sm:w-104'}`}>
                     <img
                       src="/appblips-wordmark-light.svg"
                       alt="AppBlips"
