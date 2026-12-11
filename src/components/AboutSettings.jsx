@@ -18,13 +18,13 @@ const ABOUT_BUTTON = `${SECONDARY_BUTTON} group transition-all duration-200 hove
 const ICON_MOTION = 'transition-transform duration-200';
 const CURRENT_YEAR = Math.max(2026, new Date().getFullYear());
 const COPYRIGHT = `© ${CURRENT_YEAR} TechMitten LLC`;
-const WEBSITE_URL = 'https://www.appblips.com';
+const WEBSITE_URL = 'https://appblips.com';
 const REPO_URL = 'https://github.com/TechMitten/appblips';
 const BUG_REPORT_URL = `${REPO_URL}/issues/new`;
 const KOFI_URL = 'https://ko-fi.com/techray';
 const LEGAL_LINKS = [
-  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How AppBlips collects, uses and protects your data.', why: 'The Privacy Policy is published on the AppBlips website, not inside the app.', href: 'https://www.appblips.com/privacy' },
-  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use AppBlips.', why: 'The Terms of Service are published on the AppBlips website, not inside the app.', href: 'https://www.appblips.com/terms' },
+  { id: 'legal-privacy', title: 'Privacy Policy', description: 'How AppBlips collects, uses and protects your data.', why: 'The Privacy Policy is published on the AppBlips website, not inside the app.', href: 'https://appblips.com/privacy' },
+  { id: 'legal-terms', title: 'Terms of Service', description: 'The terms that apply when you use AppBlips.', why: 'The Terms of Service are published on the AppBlips website, not inside the app.', href: 'https://appblips.com/terms' },
   // A service, not shipped code (Publish talks to Surge's API with AppBlips'
   // own client, electron/server/surgeApi.js), so its terms go here, not under
   // Licenses.

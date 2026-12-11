@@ -28,7 +28,7 @@ import { DRAFT_ID_RE, PREVIEW_CSP, createD1DraftStore, editorUrl, renderDraftPre
 import { MANIFEST_PATH, SW_PATH, injectPwa, manifestFor, serviceWorkerFor } from './pwa.js';
 
 const DEFAULT_DOMAIN = 'apps.appblips.com';
-const HOME = 'https://www.appblips.com/';
+const HOME = 'https://appblips.com/';
 const DEFAULT_DRAFTS_HOST = 'preview.appblips.com';
 const DEFAULT_EDITOR_ORIGIN = 'https://web.appblips.com';
 

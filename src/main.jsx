@@ -19,6 +19,7 @@ startApp()
 
 function startApp() {
   installGlobalErrorLogging()
+  installStaleBuildReload()
   const coldStart = beginAppSession()
 
   const isAndroid = window.Capacitor?.getPlatform?.() === 'android'
@@ -58,4 +59,20 @@ function startApp() {
       </StrictMode>,
     )
   }).catch((err) => logError('Could not load saved projects; the app did not start', err))
+}
+
+// A tab opened before a deploy still points at the previous build's hashed
+// chunks, which the deploy removed, so the next lazy import fails. Reload once
+// to pick up the new build (the page warns first if a build is running); if it
+// fails again right after a reload, the error is real and goes through.
+function installStaleBuildReload() {
+  const KEY = 'appblips-stale-build-reload'
+  const storage = safeStorage('session')
+  window.addEventListener('vite:preloadError', (event) => {
+    const last = Number(storage?.getItem(KEY)) || 0
+    if (!storage || Date.now() - last < 60_000) return
+    storage.setItem(KEY, String(Date.now()))
+    event.preventDefault()
+    window.location.reload()
+  })
 }

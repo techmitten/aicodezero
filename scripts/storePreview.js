@@ -61,7 +61,7 @@ export function startStorePreview({ port = PORT, quiet = false } = {}) {
   };
   const server = createServer(async (req, res) => {
     // The Worker sends the bare apps domain's root to the live landing page
-    // (www.appblips.com). Here that is the address `npm run dev` prints, so
+    // (appblips.com). Here that is the address `npm run dev` prints, so
     // list the local apps instead of leaving this computer.
     const host = (req.headers.host || 'localhost').replace(/:\d+$/, '');
     if ((host === 'localhost' || host === '127.0.0.1') && req.url.split('?')[0] === '/') {

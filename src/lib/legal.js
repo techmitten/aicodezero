@@ -6,12 +6,13 @@ import { logWarn } from './errorLog.js';
 // The user agrees on onboarding's first slide; once either date there is newer
 // than the one they agreed to, the app asks again (components/DesktopOnboarding
 // with `termsOnly`).
-export const TERMS_URL = 'https://www.appblips.com/terms';
-export const PRIVACY_URL = 'https://www.appblips.com/privacy';
-// The canonical host (www; the bare domain 301-redirects to it), so the fetch
-// isn't redirected: the redirect response carries no Access-Control-Allow-Origin,
-// so the browser blocks it before it reaches the file (which allows any origin).
-export const LEGAL_DATES_URL = 'https://www.appblips.com/legal.json';
+export const TERMS_URL = 'https://appblips.com/terms';
+export const PRIVACY_URL = 'https://appblips.com/privacy';
+// The canonical host (the bare domain; www 301-redirects to it, see the landing
+// site's functions/_middleware.ts), so the fetch isn't redirected: the redirect
+// response carries no Access-Control-Allow-Origin, so the browser blocks it
+// before it reaches the file (which allows any origin).
+export const LEGAL_DATES_URL = 'https://appblips.com/legal.json';
 
 // The dates as of this build: used offline, or when the landing site can't be
 // reached, so a check that fails never asks for (or skips) more than this.

@@ -237,8 +237,17 @@ export default {
         return withSecurityHeaders(await mcpFor(request, env)(request));
       }
       const response = path.startsWith('/api/') ? await handleApi(request, env, path) : null;
+      if (response) return withSecurityHeaders(response);
+      // A missing bundle (an old build's chunk, asked for by a tab opened
+      // before a deploy) is a 404, not the app page: served as HTML it fails
+      // as a module with a MIME type error and the page can't tell why.
+      if (path.startsWith('/assets/')) {
+        const asset = await env.ASSETS.fetch(request);
+        if (asset.ok && !(asset.headers.get('content-type') || '').includes('text/html')) return withSecurityHeaders(asset);
+        return withSecurityHeaders(text(404, 'Not found.'));
+      }
       // Anything else (an unknown /api/ path included) is the app, as in server.js.
-      return withSecurityHeaders(response ?? await env.ASSETS.fetch(request));
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
     } catch (err) {
       console.error('[worker] request failed:', path, err);
       return text(500, 'Internal error.');

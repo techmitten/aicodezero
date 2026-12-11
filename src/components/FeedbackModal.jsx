@@ -14,7 +14,7 @@ import {
 const LABEL_CLASS = 'block text-sm font-semibold text-slate-900';
 const INPUT_CLASS = 'w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-[inset_0_1px_2px_rgb(15_23_42/0.05)] transition-colors hover:border-slate-400/70 focus:border-indigo-500 dark:shadow-none focus:bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-black/40 dark:hover:border-white/20 dark:focus:border-white/40 dark:focus:bg-black/40 dark:focus:ring-white/10';
 
-const PRIVACY_URL = 'https://www.appblips.com/privacy';
+const PRIVACY_URL = 'https://appblips.com/privacy';
 const WEB3FORMS_PRIVACY_URL = 'https://web3forms.com/privacy';
 const LINK_CLASS = 'font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-700 dark:text-slate-900 dark:decoration-white/40 dark:hover:text-white dark:hover:decoration-white';
 

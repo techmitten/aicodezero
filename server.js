@@ -102,6 +102,12 @@ async function serveStatic(req, res) {
       info = await stat(filePath);
     }
   } catch {
+    // A missing bundle (an old build's chunk) is a 404, not the app page,
+    // which would fail as a module with a MIME type error.
+    if (requested.startsWith('/assets/')) {
+      sendText(res, 404, 'Not found');
+      return;
+    }
     filePath = INDEX_FILE; // SPA fallback
     info = await stat(filePath);
   }
