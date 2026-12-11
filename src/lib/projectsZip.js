@@ -13,7 +13,7 @@
 import { zipSync } from 'fflate';
 import { fileNames, isPageFile, pageNames, validateFileName, versionFiles } from './pages.js';
 import { slugifyName } from './helpers.js';
-import { galleryExportFiles, normalizeGallery } from './galleryImages.js';
+import { galleryExportFiles, inlineGalleryImages, normalizeGallery } from './galleryImages.js';
 import { isSeoEnabled, normalizeSeoProfile, seoExtraFiles } from './seo.js';
 import { referencedTextHashes, unpackVersions } from './codebase/versions.js';
 
@@ -83,18 +83,20 @@ export async function buildProjectsZip(rows, { loadBlobs, bytesOf, textOf, trans
     const names = pageNames(pages).filter((page) => typeof pages[page] === 'string');
     if (!names.length) continue;
     const dir = `${root}${folderFor(name)}/`;
-    for (const page of names) add(dir + page, transformPage(pages[page]));
+    const images = normalizeGallery(data.images);
+    if (images.length) await loadBlobs(row.id, images.map((image) => image.hash));
+    const uploads = galleryExportFiles(pages, images, bytesOf);
+    const outputPages = data.singleFile ? inlineGalleryImages(pages, uploads) : pages;
+    for (const page of names) add(dir + page, transformPage(outputPages[page]));
     // A game's stylesheets and scripts go beside its page, as they are.
     for (const file of fileNames(pages)) {
       if (!isPageFile(file) && validateFileName(file) && typeof pages[file] === 'string') add(dir + file, pages[file]);
     }
-    const images = normalizeGallery(data.images);
-    if (images.length) {
-      await loadBlobs(row.id, images.map((image) => image.hash));
-      for (const { path, bytes } of galleryExportFiles(pages, images, bytesOf)) add(dir + path, bytes);
+    if (!data.singleFile) {
+      for (const { path, bytes } of uploads) add(dir + path, bytes);
+      const seo = normalizeSeoProfile(data.seo);
+      for (const { path, text } of seoExtraFiles({ enabled: isSeoEnabled(seo), form: seo?.form }, names)) add(dir + path, text);
     }
-    const seo = normalizeSeoProfile(data.seo);
-    for (const { path, text } of seoExtraFiles({ enabled: isSeoEnabled(seo), form: seo?.form }, names)) add(dir + path, text);
     projects += 1;
   }
 

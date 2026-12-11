@@ -1146,12 +1146,12 @@ function assertStudioBuild({ syntaxErrors, brokenLinks, missingAssets, missingPa
   throw new StudioBuildValidationError([`The ${noun} did not pass the build checks.`, ...details, reason, outcome].filter(Boolean).join(' '));
 }
 
-function buildFileRepairInstructions({ brokenLinks, missingAssets, missingPages }, studioMode) {
+function buildFileRepairInstructions({ brokenLinks, missingAssets, missingPages }, studioMode, singleFile) {
   return [
-    missingPages.includes(LANDING_PAGE) && studioMode === 'game' && NEW_GAME_MISSING_INDEX_INSTRUCTION,
-    studioMode === 'website' && missingPages.length > 0 && `Use create_page to finish the required pages: ${missingPages.join(', ')}. Keep these pages even if you change their links.`,
-    brokenLinks.length && buildBrokenLinkInstruction(brokenLinks, studioMode),
-    missingAssets.length && buildMissingAssetsInstruction(missingAssets, studioMode),
+    !singleFile && missingPages.includes(LANDING_PAGE) && studioMode === 'game' && NEW_GAME_MISSING_INDEX_INSTRUCTION,
+    !singleFile && studioMode === 'website' && missingPages.length > 0 && `Use create_page to finish the required pages: ${missingPages.join(', ')}. Keep these pages even if you change their links.`,
+    brokenLinks.length && buildBrokenLinkInstruction(brokenLinks, studioMode, singleFile),
+    missingAssets.length && buildMissingAssetsInstruction(missingAssets, studioMode, singleFile),
   ].filter(Boolean).join('\n\n');
 }
 
@@ -1185,10 +1185,13 @@ const generateAppCodeCore = async (
   // checked against My images. The quoted element names the picture already
   // on the page, which is not a request to use one.
   galleryCheckPrompt = null,
-  studioNote = ''
+  studioNote = '',
+  singleFile = false,
 ) => {
   const isWebsite = studioMode === 'website';
   const isGame = studioMode === 'game';
+  const htmlSystemPrompt = () => buildHtmlSystemPrompt(studioMode, getActiveConnectors(), undefined, undefined, singleFile);
+  const refinementTools = getRefinementTools(studioMode, singleFile);
   // Every code-writing call (build, edits, syntax/link/auto-fix repairs)
   // follows the user's reasoning setting; chat-only calls stay off.
   const buildEffort = reasoningEffort?.build ?? 'none';
@@ -1442,7 +1445,7 @@ const generateAppCodeCore = async (
     });
 
     newBuildMessages = [
-      { role: 'system', content: buildHtmlSystemPrompt(studioMode, getActiveConnectors()) },
+      { role: 'system', content: htmlSystemPrompt() },
       ...formattedChatHistory,
       {
         role: 'user',
@@ -1457,7 +1460,7 @@ const generateAppCodeCore = async (
     // (create_file), rather than all in one reply: asked for a whole game at
     // once, a model that thinks tends to draft all of it in its thinking first
     // and then runs out of room writing it again.
-    if (isGame) newGameMessages = newBuildMessages;
+    if (isGame && !singleFile) newGameMessages = newBuildMessages;
   }
 
   if (!currentCode && !newGameMessages) {
@@ -1477,7 +1480,7 @@ const generateAppCodeCore = async (
         if (onChunk) onChunk('No code returned — retrying…', 'status');
       }
 
-      if (onChunk && isWebsite) onChunk(JSON.stringify({ page: LANDING_PAGE }), 'live_page');
+      if (onChunk && isWebsite && !singleFile) onChunk(JSON.stringify({ page: LANDING_PAGE }), 'live_page');
       const message = await requestFullText({
         messages,
         onChunk,
@@ -1504,7 +1507,7 @@ const generateAppCodeCore = async (
     const reply = [introReply || (userNote ? '' : leadingText), combinedRouterNote].filter(Boolean).join('\n\n') || undefined;
 
     let files = makeFiles(code);
-    const requiredPages = isWebsite
+    const requiredPages = isWebsite && !singleFile
       ? [...new Set(findBrokenLinks(files).map(({ target }) => target))].filter(validatePageName).slice(0, MAX_PAGES - 1)
       : [];
     if (requiredPages.length) {
@@ -1517,13 +1520,13 @@ const generateAppCodeCore = async (
     const syntaxAutoFixAttempted = problems.syntaxErrors.length > 0;
     const repairInstruction = () => [
       problems.syntaxErrors.length && buildSyntaxRepairInstruction(problems.syntaxErrors, studioMode),
-      buildFileRepairInstructions(problems, studioMode),
+      buildFileRepairInstructions(problems, studioMode, singleFile),
     ].filter(Boolean).join('\n\n');
     if (repairInstruction()) {
-      const repairTools = getRefinementTools(studioMode);
+      const repairTools = refinementTools;
       const toolNames = repairTools.map((t) => t.function.name).join(', ');
       const repairMessages = [
-        { role: 'system', content: buildHtmlSystemPrompt(studioMode, getActiveConnectors()) },
+        { role: 'system', content: htmlSystemPrompt() },
         { role: 'user', content: `${formatFilesForPrompt(files, noun)}\n\nTask: ${repairInstruction()}` }
       ];
 
@@ -1553,7 +1556,7 @@ const generateAppCodeCore = async (
         for (const toolCall of repairMessage.tool_calls) {
           if (toolCall.function?.name === 'ask_clarifying_questions') continue;
           if (onChunk) onChunk(describeToolCall(toolCall), 'status');
-          const result = executeFilesTool(nextFiles, toolCall);
+          const result = executeFilesTool(nextFiles, toolCall, singleFile);
           nextFiles = result.files;
           if (result.applied) editsApplied = true;
           repairMessages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result.result) });
@@ -1605,7 +1608,7 @@ const generateAppCodeCore = async (
   const webSearch = isNewGame ? null : startWebSearch({ signal });
   // The photo library, for websites and apps.
   const photoSearch = isGame ? null : startPhotoSearch({ signal });
-  const systemPrompt = buildHtmlSystemPrompt(studioMode, getActiveConnectors());
+  const systemPrompt = htmlSystemPrompt();
   const fullSystemPrompt = [systemPrompt, webSearch?.guidance, clarifySkill ? CLARIFYING_QUESTIONS_SKILL_NOTE : CLARIFYING_QUESTIONS_SKILL_OFF_NOTE].filter(Boolean).join('\n\n');
   const messages = isNewGame ? [...newGameMessages] : [
     { role: 'system', content: fullSystemPrompt },
@@ -1677,7 +1680,7 @@ const generateAppCodeCore = async (
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
     const currentTools = [
-      ...getRefinementTools(studioMode),
+      ...refinementTools,
       ...(webSearch ? webSearch.tools() : []),
       ...(photoSearch ? photoSearch.tools() : []),
       ...(clarifySkill && !isNewGame ? [ASK_CLARIFYING_QUESTIONS_SKILL_TOOL] : []),
@@ -1719,7 +1722,7 @@ const generateAppCodeCore = async (
           nudgeSyntaxRepair();
           continue;
         }
-        const fileRepair = buildFileRepairInstructions(problems, studioMode);
+        const fileRepair = buildFileRepairInstructions(problems, studioMode, singleFile);
         if (fileRepair && linkRepairCycles < MAX_LINK_REPAIR_ATTEMPTS) {
           linkRepairCycles++;
           if (onChunk) onChunk('Fixing links and missing files…', 'status');
@@ -1733,7 +1736,7 @@ const generateAppCodeCore = async (
         throw new Error('Model did not use any tool to make the requested edit.');
       }
       nudged = true;
-      messages.push({ role: 'user', content: `You must call a tool (${getRefinementTools(studioMode).map((t) => t.function.name).join(', ')}) to make progress on the task.` });
+      messages.push({ role: 'user', content: `You must call a tool (${refinementTools.map((t) => t.function.name).join(', ')}) to make progress on the task.` });
       continue;
     }
 
@@ -1767,7 +1770,7 @@ const generateAppCodeCore = async (
         messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });
         continue;
       }
-      const { files: nextFiles, applied, result } = executeFilesTool(workingFiles, toolCall);
+      const { files: nextFiles, applied, result } = executeFilesTool(workingFiles, toolCall, singleFile);
       workingFiles = nextFiles;
       if (applied) editsApplied = true;
       messages.push({ role: 'tool', tool_call_id: toolCall.id, content: JSON.stringify(result) });

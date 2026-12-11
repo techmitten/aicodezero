@@ -58,6 +58,7 @@ describe('/api/remix handler', () => {
     const manifest = buildRemixManifest({
       projectName: 'Space Invaders',
       studioMode: 'game',
+      singleFile: true,
       files: { 'index.html': '<!doctype html><html><body>Game</body></html>' },
     });
     let fetchedUrl = '';
@@ -73,6 +74,7 @@ describe('/api/remix handler', () => {
     const body = await res.json();
     assert.equal(body.name, 'Space Invaders');
     assert.equal(body.studioMode, 'game');
+    assert.equal(body.singleFile, true);
     assert.ok(body.files['index.html'].includes('Game'));
   });
 

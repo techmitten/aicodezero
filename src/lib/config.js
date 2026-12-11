@@ -132,10 +132,11 @@ export const loadWebSearch = () => {
   }
 };
 
-export const MULTI_FILE_APPS_KEY = 'orion-multi-file-apps';
-export const loadMultiFileApps = () => {
+// Keep the existing storage key so the App studio preference carries over.
+export const MULTI_FILE_PROJECTS_KEY = 'orion-multi-file-apps';
+export const loadMultiFileProjects = () => {
   try {
-    return safeStorage('local')?.getItem(MULTI_FILE_APPS_KEY) !== 'false';
+    return safeStorage('local')?.getItem(MULTI_FILE_PROJECTS_KEY) !== 'false';
   } catch {
     return true;
   }

@@ -107,7 +107,7 @@ export default function usePreviewViewport({ activeTab, fillDesktop = false }) {
     const autoZoom = isAutoZoom || isFillMode;
     const calculateZoom = () => {
       if (!autoZoom) setFillSize(null);
-      if (!autoZoom || activeTab !== 'preview') return;
+      if (!autoZoom || activeTab !== 'preview' || !containerNode.isConnected) return;
 
       const el = containerNode;
       // Zoom fits inside the container's *content* box. clientWidth/Height

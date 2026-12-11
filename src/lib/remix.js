@@ -15,7 +15,7 @@ const VALID_STUDIO_MODES = new Set(['app', 'website', 'game']);
  * Builds the JSON manifest uploaded alongside a published site so AppBlips
  * can fetch a clean copy of the project for remixing.
  */
-export function buildRemixManifest({ projectName, studioMode, files }) {
+export function buildRemixManifest({ projectName, studioMode, files, singleFile = false }) {
   const name = (projectName || 'Remixed Project').trim() || 'Remixed Project';
   const mode = VALID_STUDIO_MODES.has(studioMode) ? studioMode : 'app';
   const cleanFiles = {};
@@ -28,6 +28,7 @@ export function buildRemixManifest({ projectName, studioMode, files }) {
     version: 1,
     name,
     studioMode: mode,
+    ...(singleFile && Object.keys(cleanFiles).length === 1 && cleanFiles['index.html'] ? { singleFile: true } : {}),
     files: cleanFiles,
   });
 }

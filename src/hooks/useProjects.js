@@ -43,8 +43,8 @@ let codebaseSaveChain = Promise.resolve();
 // all stable React state setters.
 export default function useProjects({ workspace }) {
   const {
-    versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, codebaseMeta, galleryImages, seoProfile, chatUsageRef,
-    setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage,
+    versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, codebaseMeta, galleryImages, seoProfile, chatUsageRef,
+    setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage,
     setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
     setIsResumingProject, clearStreamingState, setAgentSession,
   } = workspace;
@@ -103,6 +103,7 @@ export default function useProjects({ workspace }) {
       setChatContextStartIndex(Math.min(projectData.chatContextStartIndex ?? 0, migrated.versions.length));
       setCurrentChatSessionId(migrated.currentChatSessionId);
       setStudioMode(normalizeStudioMode(projectData.studioMode));
+      setSingleFileProject(projectData.singleFile === true);
       if (projectData.studioMode === 'agent') openAgentChat(projectId, projectData.agent);
       else setAgentSession?.(null);
       setCodebaseMeta(projectData.codebase || null);
@@ -122,7 +123,7 @@ export default function useProjects({ workspace }) {
     } catch (err) {
       logError(`Could not load project ${projectId}`, err);
     }
-  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
+  }, [clearStreamingState, setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setCodebaseMeta, setGalleryImages, setSeoProfile, setChatUsage, setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt, openAgentChat, setAgentSession]);
 
   const saveProject = useCallback(async (params = {}) => {
     const {
@@ -133,6 +134,7 @@ export default function useProjects({ workspace }) {
       chatContextStartToSave = chatContextStartIndex,
       sessionIdToSave = currentChatSessionId,
       studioModeToSave = studioMode,
+      singleFileToSave = singleFileProject,
       codebaseToSave = codebaseMeta,
       imagesToSave = galleryRef.current,
       seoToSave = seoRef.current,
@@ -155,6 +157,7 @@ export default function useProjects({ workspace }) {
         studioMode: mode,
       };
       if (mode === 'codebase' && codebaseToSave) projectData.codebase = codebaseToSave;
+      if (singleFileToSave && mode !== 'codebase' && mode !== 'agent') projectData.singleFile = true;
       if (mode !== 'codebase' && imagesToSave?.length) projectData.images = imagesToSave;
       if (mode !== 'codebase' && seoToSave) projectData.seo = seoToSave;
       if (chatUsageToSave && Object.keys(chatUsageToSave).length) projectData.chatUsage = chatUsageToSave;
@@ -211,7 +214,7 @@ export default function useProjects({ workspace }) {
         ? 'This project could not be saved: the browser\'s storage for AppBlips is full. Export your projects from Settings → Data, delete some, and try again.'
         : `This project could not be saved: ${err?.message || err}. Export it from Settings → Data before leaving the page.`);
     }
-  }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, codebaseMeta, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
+  }, [versions, currentVersionIndex, projectName, currentProjectId, studioMode, singleFileProject, codebaseMeta, chatContextStartIndex, currentChatSessionId, chatUsageRef, loadUserProjects, setCurrentProjectId]);
 
   // Saves an Agent chat as a project row ({ items, messages } from
   // AgentWorkspace). -> the project id. Adopts it as the open project, like
@@ -331,6 +334,7 @@ export default function useProjects({ workspace }) {
     setChatContextStartIndex(Math.min(project.chatContextStartIndex ?? 0, migrated.versions.length));
     setCurrentChatSessionId(migrated.currentChatSessionId);
     setStudioMode(normalizeStudioMode(project.studioMode));
+    setSingleFileProject(project.singleFile === true);
     if (project.studioMode === 'agent') openAgentChat(project.id, project.agent);
     else setAgentSession?.(null);
     setCodebaseMeta(project.codebase || null);

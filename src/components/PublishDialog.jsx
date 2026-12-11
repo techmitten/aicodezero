@@ -270,7 +270,7 @@ function PublishOptions({ icon, onIcon, searchable, onSearchable, pwa, onPwa, re
 // Once a project is online, "Submit to the App Store" opens the submission form
 // with its address filled in; `studioMode` pre-picks app or game. The App
 // Store lists only apps and games, so websites don't get the link.
-export default function PublishDialog({ projectId, projectName, buildFiles, buildSite = null, galleryFiles, extraFiles, onClose, connectOnly = false, studioMode = '' }) {
+export default function PublishDialog({ projectId, projectName, buildFiles, buildSite = null, galleryFiles, extraFiles, onClose, connectOnly = false, studioMode = '', singleFile = false }) {
   // loading | signin | account | manage | unpublish | removed | ready | publishing | done
   const [step, setStep] = useState('loading');
   // The address this project is live at (without .surge.sh), or ''.
@@ -433,7 +433,7 @@ export default function PublishDialog({ projectId, projectName, buildFiles, buil
       extras['sw.js'] = buildServiceWorker();
     }
     if (remixWidget && !locked) {
-      extras[REMIX_MANIFEST_PATH] = buildRemixManifest({ projectName, studioMode, files: cleanPages });
+      extras[REMIX_MANIFEST_PATH] = buildRemixManifest({ projectName, studioMode, files: cleanPages, singleFile });
     }
     const siteAssets = {};
     if (rawAssets && typeof rawAssets === 'object') {

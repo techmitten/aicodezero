@@ -4,13 +4,17 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 
 const browser = await chromium.launch();
 const directory = await mkdtemp(join(tmpdir(), 'appblips-new-codebase-'));
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const invalidPreviewSizes = [];
+  page.on('console', (message) => {
+    if (/NaN.*invalid value.*css style property/i.test(message.text())) invalidPreviewSizes.push(message.text());
+  });
   await page.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('appblips-web-provider', JSON.stringify({ enabled: false, onboardingComplete: true }));
@@ -33,6 +37,18 @@ try {
     if (system.includes('Generate a single self-contained HTML file')) {
       singleFileBuilds++;
       delta = { content: '<!doctype html><html><head><title>Single-file counter</title></head><body><h1>Single-file counter</h1></body></html>' };
+    }
+    if (system.includes('SINGLE FILE:')) {
+      assert.ok(!tools?.some(({ function: fn }) => fn.name === 'create_file' || fn.name === 'create_page'));
+      if (system.startsWith('You are an expert game developer')) {
+        if (tools && !messages.some(({ role }) => role === 'tool')) {
+          delta = { tool_calls: [{ index: 0, id: 'change_color', type: 'function', function: { name: 'apply_surgical_edits', arguments: JSON.stringify({ file: 'index.html', edits: [{ search: 'color: purple', replace: 'color: navy' }] }) } }] };
+        } else if (!tools) {
+          delta = { content: '<!doctype html><html><head><title>Tap game</title><style>body { min-height: 100vh; display: grid; place-content: center } button { color: purple }</style></head><body><h1>Tap game</h1><button id="score">Score 0</button><script>let score = 0; document.getElementById("score").onclick = (event) => { event.currentTarget.textContent = `Score ${++score}`; };</script></body></html>' };
+        }
+      } else {
+        delta = { content: '<!doctype html><html><head><title>Single-page bakery</title></head><body><h1>Single-page bakery</h1><nav><a href="#menu">Menu</a></nav><section id="menu"><h2>Fresh bread</h2></section></body></html>' };
+      }
     }
     if (system.startsWith('You are working on a React + Vite web project.')
         && tools && !messages.some(({ role }) => role === 'tool')) {
@@ -70,7 +86,7 @@ export default function Counter() {
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('tab', { name: 'AI', exact: true }).click();
   };
-  const multiFileSetting = page.getByRole('switch', { name: 'Multi-file apps', exact: true });
+  const multiFileSetting = page.getByRole('switch', { name: 'Multi-file projects', exact: true });
   const settingsDone = page.getByRole('button', { name: 'Done', exact: true });
   const appStudio = page.getByRole('button', { name: 'App studio', exact: true });
   await appStudio.waitFor();
@@ -131,13 +147,47 @@ export default function Counter() {
   await preview.getByRole('heading', { name: 'Single-file counter' }).waitFor({ timeout: 60000 });
   assert.equal(singleFileBuilds, 1);
 
+  const startProject = async (studio, prompt, button) => {
+    await page.getByRole('button', { name: 'New project', exact: true }).click();
+    await page.getByRole('button', { name: studio, exact: true }).click();
+    await page.locator('#prompt').fill(prompt);
+    await page.getByRole('button', { name: button, exact: true }).click();
+  };
+  const downloadHtml = async () => {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export app', exact: true }).click();
+    const html = await pending;
+    assert.match(html.suggestedFilename(), /\.html$/);
+    return readFile(await html.path(), 'utf8');
+  };
+
+  await startProject('Website studio', 'Build a bakery website with a menu page', 'Build Website');
+  await preview.getByRole('heading', { name: 'Single-page bakery' }).waitFor({ timeout: 60000 });
+  assert.equal(await preview.getByRole('link', { name: 'Menu' }).getAttribute('href'), '#menu');
+  await preview.getByRole('heading', { name: 'Fresh bread' }).waitFor();
+  assert.match(await downloadHtml(), /<section id="menu">/);
+
+  await startProject('Game studio', 'Build a tap game with a score', 'Build Game');
+  await preview.getByRole('button', { name: 'Score 0' }).press('Enter', { timeout: 60000 });
+  await preview.getByRole('button', { name: 'Score 1' }).waitFor();
+  assert.match(await downloadHtml(), /<script>let score = 0;/);
+
   await openAppSettings();
   await multiFileSetting.click();
   await settingsDone.click();
+  await page.waitForFunction(() => localStorage.getItem('orion-current-project-id'));
+  await page.reload();
+  if (await welcome.isVisible()) await welcome.click();
+  await preview.getByRole('heading', { name: 'Tap game' }).waitFor({ timeout: 60000 });
+  await page.locator('#prompt').fill('Change the score button color to navy');
+  await page.getByRole('button', { name: 'Update Game', exact: true }).click();
+  await expect(preview.locator('#score')).toHaveCSS('color', 'rgb(0, 0, 128)', { timeout: 60000 });
+  assert.match(await downloadHtml(), /color: navy/);
   await startSmartApp();
   await preview.getByRole('heading', { name: 'Pocket Counter' }).waitFor({ timeout: 60000 });
   assert.equal(firstBuilds, 2);
-  console.log('testNewCodebase: App and Smart defaults, persisted toggle, existing app edits and ZIP build passed');
+  assert.deepEqual(invalidPreviewSizes, []);
+  console.log('testNewCodebase: App and Smart defaults, single-file apps, websites and games, existing app edits and ZIP build passed');
 } finally {
   await browser.close();
   await rm(directory, { recursive: true, force: true });

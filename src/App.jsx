@@ -67,7 +67,7 @@ import {
 import {
   STARTER_PRESETS, ASK_STARTER_PRESETS, WEBSITE_STARTER_PRESETS, GAME_STARTER_PRESETS, STARTER_SAMPLE_SIZE, HTML_STREAM_START_RE, PREVIEW_MODES, PREVIEW_SHUTTER_MS, STUDIO_MODES, DOCS_URL, normalizeStudioMode
 } from './lib/constants';
-import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileApps, MULTI_FILE_APPS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
+import { safeStorage, loadShowCodeView, SHOW_CODE_VIEW_KEY, loadAskClarifyingQuestions, ASK_CLARIFYING_QUESTIONS_KEY, loadPromptSuggestions, PROMPT_SUGGESTIONS_KEY, loadWebSearch, WEB_SEARCH_KEY, loadMultiFileProjects, MULTI_FILE_PROJECTS_KEY, loadGameEngineRouter, GAME_ENGINE_ROUTER_KEY, loadWebsiteAddonRouter, WEBSITE_ADDON_ROUTER_KEY, loadAutoFollowCode, AUTO_FOLLOW_CODE_KEY, loadCodeAutocomplete, CODE_AUTOCOMPLETE_KEY, loadLiveCodePreview, LIVE_CODE_PREVIEW_KEY, loadConfirmDragMoves, saveConfirmDragMoves, loadSplashScreen, saveSplashScreen, loadReasoningEffort, BUILD_REASONING_EFFORT_KEY, loadChatMode, saveChatMode, loadBuildPaneSide, BUILD_PANE_SIDE_KEY, loadBuildPaneCollapsed, saveBuildPaneCollapsed, markStartFresh, isWideLayout } from './lib/config';
 
 import useTheme from './hooks/useTheme';
 import useProviderWeb from './hooks/useProviderWeb';
@@ -127,7 +127,7 @@ export default function App({ coldStart = false }) {
   const [aiImages, setAiImages] = useState(loadAiImages);
   const [promptSuggestions, setPromptSuggestions] = useState(loadPromptSuggestions);
   const [gameEngineRouter, setGameEngineRouter] = useState(loadGameEngineRouter);
-  const [multiFileApps, setMultiFileApps] = useState(loadMultiFileApps);
+  const [multiFileProjects, setMultiFileProjects] = useState(loadMultiFileProjects);
   const [websiteAddonRouter, setWebsiteAddonRouter] = useState(loadWebsiteAddonRouter);
   const [webSearchOn, setWebSearchOn] = useState(loadWebSearch);
   const [autoFollowCode, setAutoFollowCode] = useState(loadAutoFollowCode);
@@ -258,6 +258,7 @@ export default function App({ coldStart = false }) {
   // home page opens in the App studio (see the pending-job effect). The other
   // studios are reached from the side rail, which asks before discarding work.
   const [studioMode, setStudioMode] = useState(null);
+  const [singleFileProject, setSingleFileProject] = useState(false);
   const studioModeRef = useRef(null);
   studioModeRef.current = studioMode;
   // React + Vite projects (studioMode 'codebase', lib/codebase/):
@@ -587,8 +588,8 @@ export default function App({ coldStart = false }) {
     loadProject, saveProject, saveAgentChat, saveChatUsage, renameProject, deleteProject, deleteAllProjects,
   } = useProjects({
     workspace: {
-      versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, codebaseMeta: codebaseMetaToSave, galleryImages, seoProfile, chatUsageRef,
-      setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setGalleryImages, setSeoProfile, setChatUsage,
+      versions, currentVersionIndex, chatContextStartIndex, currentChatSessionId, projectName, currentProjectId, studioMode, singleFileProject, codebaseMeta: codebaseMetaToSave, galleryImages, seoProfile, chatUsageRef,
+      setProjectName, setVersions, setCurrentVersionIndex, setChatContextStartIndex, setCurrentChatSessionId, setStudioMode, setSingleFileProject, setGalleryImages, setSeoProfile, setChatUsage,
       setCodebaseMeta: applyCodebaseMeta,
       setFiles, setActivePage, setCurrentProjectId, setHasSentFirstPrompt,
       setIsResumingProject, clearStreamingState, setAgentSession,
@@ -1920,7 +1921,7 @@ export default function App({ coldStart = false }) {
   // A game's tabs are its files (index.html, style.css, scripts); picking one
   // only changes the code view, since the preview always runs index.html.
   const isGameStudio = studioMode === 'game';
-  const multiFileStudio = studioMode === 'website' || isGameStudio;
+  const multiFileStudio = !singleFileProject && (studioMode === 'website' || isGameStudio);
   const tabNames = isGameStudio ? fileNames : pageNames;
   const writingPage = isGenerating && multiFileStudio ? (liveCodePage?.page ?? null) : null;
   const codeTabs = (() => {
@@ -2189,11 +2190,14 @@ export default function App({ coldStart = false }) {
     }
     if (!currentPrompt.trim()) return;
 
-    const preferredAppMode = multiFileApps ? 'codebase' : 'app';
+    const preferredSingleFile = resumingJob && studioMode === 'auto' ? singleFileProject : !multiFileProjects;
+    const preferredAppMode = preferredSingleFile ? 'app' : 'codebase';
     let activeStudioMode = studioMode;
-    if (!resumingJob && !isAutoFix && !currentProjectId && !versions.length
-        && (studioMode === 'app' || studioMode === 'codebase')) {
-      activeStudioMode = preferredAppMode;
+    let activeSingleFile = singleFileProject;
+    if (!resumingJob && !isAutoFix && !currentProjectId && !versions.length) {
+      if (studioMode === 'app' || studioMode === 'codebase') activeStudioMode = preferredAppMode;
+      activeSingleFile = preferredSingleFile;
+      setSingleFileProject(activeSingleFile);
       if (activeStudioMode !== studioMode) {
         setStudioMode(activeStudioMode);
         studioModeRef.current = activeStudioMode;
@@ -2244,6 +2248,7 @@ export default function App({ coldStart = false }) {
       isAutoFix,
       chatMode,
       studioMode: activeStudioMode,
+      singleFile: activeSingleFile,
       startedAt: Date.now(),
     });
     const updatedVersions = versions.slice(0, currentVersionIndex + 1);
@@ -2377,6 +2382,7 @@ export default function App({ coldStart = false }) {
             isAutoFix,
             chatMode,
             studioMode: activeStudioMode,
+            singleFile: activeSingleFile,
             startedAt: Date.now(),
           });
         }
@@ -2553,7 +2559,7 @@ export default function App({ coldStart = false }) {
             maxReadOnlyTurns: isAutoFix && codebaseMeta?.environmentResolution === 'ai' ? 3 : 0,
             reasoningEffort: effectiveReasoningEffort,
           })
-        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote);
+        : await (await import('./lib/llm')).generateAppCode(currentPrompt, generatedCode, chatHistory, handleChunk, 'both', signal, chatMode === 'ask', shouldAskClarifyingQuestions, attachmentForRequest, isAutoFix, { build: effectiveReasoningEffort }, activeStudioMode, files, activeProjectName, gameEngineRouter, websiteAddonRouter, seoNote, confirmGalleryImages, galleryCheckPrompt, studioNote, activeSingleFile);
       const imageNote = imageNotePromise ? await imageNotePromise : '';
       if (signal.aborted || runId !== generationRunRef.current) return;
 
@@ -2621,6 +2627,7 @@ export default function App({ coldStart = false }) {
         indexToSave: updatedVersions.length,
         nameToSave: activeProjectName,
         studioModeToSave: activeStudioMode,
+        singleFileToSave: activeSingleFile,
         ...(starter && isBuildVersion ? { codebaseToSave: starter.meta } : {}),
         ...(seoToSave ? { seoToSave } : {})
       });
@@ -2838,7 +2845,7 @@ export default function App({ coldStart = false }) {
     const uploads = galleryExportFiles(pages, galleryImages, blobBytes);
     const baseName = slugifyName(projectName) || 'app';
     const names = fileNames(pages);
-    const extras = seoExtras(pages);
+    const extras = singleFileProject ? [] : seoExtras(pages);
     // sitemap.xml and robots.txt are separate files, so they need a .zip too.
     const asZip = names.length > 1 || extras.length > 0;
     const outputFiles = asZip ? pointAtCopies(pages, images) : inlineGalleryImages(inlineImages(pages, images), uploads);
@@ -3001,6 +3008,7 @@ export default function App({ coldStart = false }) {
         uniqueName = isDraft ? `${remixed.name} (${n})` : `${remixed.name} (Remix ${n})`;
       }
       const mode = remixed.studioMode || 'app';
+      const singleFile = remixed.singleFile === true;
       const projectId = Date.now().toString();
       const sessionId = newChatSessionId();
       const pageCount = Object.keys(remixed.files).length;
@@ -3020,6 +3028,7 @@ export default function App({ coldStart = false }) {
       };
       flushSync(() => {
         resetCurrentWorkspaceRef.current?.(mode);
+        setSingleFileProject(singleFile);
         setCurrentProjectId(projectId);
         setCurrentChatSessionId(sessionId);
         setProjectName(uniqueName);
@@ -3039,6 +3048,7 @@ export default function App({ coldStart = false }) {
         chatContextStartToSave: 0,
         sessionIdToSave: sessionId,
         studioModeToSave: mode,
+        singleFileToSave: singleFile,
         imagesToSave: [],
       });
     } catch (err) {
@@ -3337,6 +3347,7 @@ export default function App({ coldStart = false }) {
     clearPendingJob();
     setChatMode(jobChatMode);
     setStudioMode(jobStudioMode);
+    setSingleFileProject(interruptedJob.singleFile === true);
     const autoFix = isAutomaticRepair(interruptedJob);
     if (!autoFix) setPrompt(jobPrompt);
     // Use setTimeout so state setters flush before handleGenerate reads them.
@@ -3367,6 +3378,8 @@ export default function App({ coldStart = false }) {
     clearStreamingState();
     clearFiles();
     applyCodebaseMeta(null);
+    setSingleFileProject(false);
+    setActiveTab('preview');
     setPrompt('');
     setAttachment(null);
     setAttachmentError(null);
@@ -3623,10 +3636,10 @@ export default function App({ coldStart = false }) {
         onAskClarifyingQuestionsChange={setAskClarifyingQuestions}
         promptSuggestions={promptSuggestions}
         onPromptSuggestionsChange={setPromptSuggestions}
-        multiFileApps={multiFileApps}
-        onMultiFileAppsChange={(enabled) => {
-          setMultiFileApps(enabled);
-          try { safeStorage('local')?.setItem(MULTI_FILE_APPS_KEY, String(enabled)); } catch { /* session only */ }
+        multiFileProjects={multiFileProjects}
+        onMultiFileProjectsChange={(enabled) => {
+          setMultiFileProjects(enabled);
+          try { safeStorage('local')?.setItem(MULTI_FILE_PROJECTS_KEY, String(enabled)); } catch { /* session only */ }
         }}
         gameEngineRouter={gameEngineRouter}
         onGameEngineRouterChange={setGameEngineRouter}
@@ -3876,6 +3889,7 @@ export default function App({ coldStart = false }) {
             extraFiles={publishExtras}
             onClose={() => setIsPublishOpen(false)}
             studioMode={studioMode}
+            singleFile={singleFileProject}
           />
         </Suspense>
       )}

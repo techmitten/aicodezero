@@ -645,8 +645,8 @@ export const GAME_REFINEMENT_TOOLS = [
   LIST_FILES_TOOL
 ];
 
-export const getRefinementTools = (studioMode = 'app') =>
-  studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : studioMode === 'game' ? GAME_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
+export const getRefinementTools = (studioMode = 'app', singleFile = false) =>
+  singleFile ? REFINEMENT_TOOLS : studioMode === 'website' ? WEBSITE_REFINEMENT_TOOLS : studioMode === 'game' ? GAME_REFINEMENT_TOOLS : REFINEMENT_TOOLS;
 
 // The extra pages of an initial build are requested as plain streamed text, like
 // the landing page: some providers do not stream tool-call arguments, so a
@@ -851,11 +851,11 @@ ${REPLY_GUIDELINES}`;
 // that the result is an actually playable game with a real update loop, not a
 // static mockup of one -- the model's default failure mode when asked for a
 // game is a pretty screenshot with no interactivity.
-export const GAME_HTML_SYSTEM_PROMPT = `You are an expert game developer and frontend engineer.
-Build the user's requested game as a small static web project with no build step: index.html, one stylesheet and a few JavaScript files, laid out as GAME FILES below describes. The scripts may pull real libraries from a CDN (see rule 4). The game must be genuinely PLAYABLE, not a screenshot or a mockup of a game.
+const gameHtmlSystemPrompt = (singleFile = false) => `You are an expert game developer and frontend engineer.
+Build the user's requested game as ${singleFile ? 'one HTML document (index.html) with inline CSS and game logic' : 'a small static web project with no build step: index.html, one stylesheet and a few JavaScript files, laid out as GAME FILES below describes'}. The scripts may pull real libraries from a CDN (see rule 4). The game must be genuinely PLAYABLE, not a screenshot or a mockup of a game.
 
 CRITICAL RULES:
-1. Write and change the game only with tool calls: create_file for each file of a new game (see GAME FILES), and the editing tools for changes. Never answer with the code as text, a description of the files or a diff. A note for the user goes in the text of a turn that calls a tool (see REPLY GUIDELINES below).
+1. ${singleFile ? 'For a new game, output the complete HTML starting with <!DOCTYPE html>. For edits, use the editing tools against index.html. Define game scenes and state in inline scripts in dependency order.' : 'Write and change the game only with tool calls: create_file for each file of a new game (see GAME FILES), and the editing tools for changes. Never answer with the code as text, a description of the files or a diff. A note for the user goes in the text of a turn that calls a tool (see REPLY GUIDELINES below).'}
 2. DO NOT wrap any file in markdown formatting (e.g., no \`\`\`html, \`\`\`js or \`\`\` blocks).
 3. A REAL GAME LOOP IS MANDATORY. Something must advance the simulation and redraw continuously: Phaser's scene update loop if you use Phaser (see PHASER GUIDELINES), or your own requestAnimationFrame loop driven by delta time (clamped so a background tab cannot teleport the world). Never build a game whose main action is a static screen, a CSS transition, or a setTimeout that only re-renders once.
 4. ENGINE CHOICE -- if the request carries an ENGINE line, follow it exactly. Otherwise pick the lightest tool that truly fits the genre:
@@ -913,7 +913,7 @@ PHASER GUIDELINES (use these only when the game is built on Phaser 3):
 - Input: this.input.keyboard.createCursorKeys() and this.input.keyboard.addKeys('W,A,S,D,SPACE'), plus pointer events (this.input.on('pointerdown', ...)). For touch, add large Tailwind-styled DOM buttons around the canvas that set input flags the active scene reads; do not rely on hidden keyboard input being available on phones.
 - Use Arcade Physics for movement and collision (this.physics.add.sprite, groups, collider, overlap) rather than writing collision math by hand. Use this.tweens for easing and this.add.particles for juice.
 - Do not use Phaser's audio loader (there are no audio files); keep the Web Audio approach from rule 7 for procedural sound effects and the mute toggle.
-- Keep the Phaser.Game instance on the shared namespace (Game.phaser) so every file can reach it, and load the files that define the scenes before main.js, where the game config references them.
+- ${singleFile ? 'Define all scenes in the inline script before constructing the Phaser.Game instance that uses them.' : 'Keep the Phaser.Game instance on the shared namespace (Game.phaser) so every file can reach it, and load the files that define the scenes before main.js, where the game config references them.'}
 
 ${CONTENT_POLICY_SECTION}
 
@@ -928,6 +928,8 @@ SURGICAL EDIT GUIDELINES:
 - NEVER break the game loop: an edit that stops requestAnimationFrame from being scheduled, throws inside the update/draw functions, or leaves input listeners detached turns a working game into a frozen screen. Keep the loop and input wiring intact.
 
 ${REPLY_GUIDELINES}`;
+
+export const GAME_HTML_SYSTEM_PROMPT = gameHtmlSystemPrompt();
 
 const GAME_FILES_PROMPT = `GAME FILES:
 - A game is a set of flat files with no folders: index.html, style.css, and 2 to 6 JavaScript files, each with one job, such as config.js (constants and tuning), audio.js, input.js, entities.js (player, enemies, projectiles), levels.js, ui.js (menus, HUD, overlays) and main.js (state machine, game loop, start-up). Pick names that fit the game. A very small game may use fewer scripts, but always at least main.js.
@@ -950,6 +952,11 @@ const MULTI_PAGE_PROMPT = `MULTIPLE PAGES:
 - Each page has its own <title>, meta description, Open Graph tags and single <h1>.
 - Initial generation: output only index.html. If the request needs other pages, link to them from the navigation by filename; they are created in a follow-up step.
 - Editing: use list_pages to see the pages, and pass file to view_code, list_sections and apply_surgical_edits to target a page (omit it for index.html). Use create_page for a new page and delete_page to remove one, then fix any links that pointed at it.`;
+
+const SINGLE_FILE_PROMPT = `SINGLE FILE:
+- Keep all project code in index.html. Put custom styles and scripts in inline <style> and <script> blocks. Use the allowed CDN libraries and connectors as described above. Do not reference local scripts, stylesheets or additional HTML files.
+- Build requested website pages as sections with unique ids, and link to them with #section anchors. Keep every requested section and its content in index.html.
+- All edits must preserve this single-file format.`;
 
 // Instructions for the services linked in Settings → Extensions (see
 // connectors.js). `connectors` is [{ id, key }], already validated. Games have
@@ -1141,11 +1148,11 @@ export const PHOTO_LIBRARY_PROMPT = `PHOTO LIBRARY: Real photographs come from t
 - Give each photo alt text based on its description, and a background colour or gradient behind it in the site's palette.
 - CREDITS (required): every library photo on the page credits its photographer and Unsplash, with the links the library gave you: Photo by <a href="PHOTOGRAPHER_URL">PHOTOGRAPHER</a> on <a href="UNSPLASH_URL">Unsplash</a>. Put it in a small, quiet caption on or just under the photo (text-xs, muted, links not bold). For background images where a caption doesn't fit, list them on one "Photos:" line in the footer instead. Write credits as static HTML, keep them when editing, and remove a credit when its photo is removed.`;
 
-export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable()) => {
+export const buildHtmlSystemPrompt = (studioMode = "app", connectors = [], gallery = getActiveGallery(), photos = photoLibraryAvailable(), singleFile = false) => {
   const base = studioMode === "website"
-    ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + MULTI_PAGE_PROMPT
+    ? WEBSITE_HTML_SYSTEM_PROMPT + "\n\n" + (singleFile ? SINGLE_FILE_PROMPT : MULTI_PAGE_PROMPT)
     : studioMode === "game"
-      ? GAME_HTML_SYSTEM_PROMPT + "\n\n" + GAME_FILES_PROMPT
+      ? singleFile ? gameHtmlSystemPrompt(true) + "\n\n" + SINGLE_FILE_PROMPT : GAME_HTML_SYSTEM_PROMPT + "\n\n" + GAME_FILES_PROMPT
       : HTML_SYSTEM_PROMPT;
   const extras = [
     buildConnectorDirective(connectors, studioMode),
@@ -1252,5 +1259,5 @@ Build it like a real game, not a mockup:
 - Add procedural Web Audio sound effects with a visible mute toggle (sound starts on the first user interaction).
 - Make it self-contained: draw the art in code and synthesize the sound, with no external image or audio assets and no runtime data fetches, unless a USER IMAGES or CONNECTORS section in your instructions allows one. Never use alert(), confirm() or prompt().
 - Make it look and play great on BOTH a desktop monitor and a phone (rule 16): fill the whole screen, use landscape space on desktop instead of a narrow phone-width column, keep HUD panels from overlapping the playfield or the menus, and show touch controls only on touch devices.
-- Split it into files as GAME FILES says: index.html, style.css and a few scripts with one job each.${nameInstruction}`;
+- Follow the project format in the system instructions.${nameInstruction}`;
 };

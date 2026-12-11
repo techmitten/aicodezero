@@ -18,7 +18,7 @@ const looksLikeDocument =(html) => typeof html === 'string' && /<html[\s>]|<!doc
 // Runs one tool call against the site's files. Returns the (possibly updated)
 // files, whether anything changed, and the JSON-able result reported back to
 // the model. Never mutates the input map.
-export const executeFilesTool = (files, toolCall) => {
+export const executeFilesTool = (files, toolCall, singleFile = false) => {
   const name = toolCall.function?.name;
   let args;
   try {
@@ -28,6 +28,9 @@ export const executeFilesTool = (files, toolCall) => {
     return { files, applied: false, result: { success: false, error: invalidArgumentsError(e) } };
   }
   const fail = (error) => ({ files, applied: false, result: { success: false, error } });
+  if (singleFile && (name === 'create_page' || name === 'create_file')) {
+    return fail('This project uses one HTML file. Add the requested content to index.html with apply_surgical_edits.');
+  }
   const pages = pageNames(files);
   const all = fileNames(files);
 
@@ -170,13 +173,14 @@ export function checkStudioBuildFiles(files, studioMode, requiredPages = []) {
   };
 }
 
-export const buildBrokenLinkInstruction = (broken, studioMode = 'website') => {
+export const buildBrokenLinkInstruction = (broken, studioMode = 'website', singleFile = false) => {
+  if (singleFile) return `Replace these missing page links with #section anchors in index.html: ${broken.map(({ target }) => target).join(', ')}. Add any missing sections with apply_surgical_edits.`;
   const create = studioMode === 'website' ? 'create_page' : studioMode === 'game' ? 'create_file' : null;
   return `Some pages link to pages that do not exist: ${broken.map((b) => `${b.page} -> ${b.target}`).join(', ')}. ${create ? `Create the missing pages with ${create}, or ` : ''}correct any mistaken links with apply_surgical_edits (pass the file parameter).`;
 };
 
-export const buildMissingAssetsInstruction = (missing, studioMode = 'game') => {
-  const instructions = studioMode === 'game'
+export const buildMissingAssetsInstruction = (missing, studioMode = 'game', singleFile = false) => {
+  const instructions = studioMode === 'game' && !singleFile
     ? 'Create the necessary files with create_file (use flat names), or correct the references with apply_surgical_edits.'
     : 'Inline the required script or stylesheet, or correct the reference with apply_surgical_edits.';
   return `Some pages load files that do not exist: ${missing.map((m) => `${m.page} -> ${m.target}`).join(', ')}. ${instructions}`;

@@ -210,6 +210,31 @@ try {
   const contact = '<!DOCTYPE html><html><body><script>const value = 1;</script></body></html>';
   const buildWebsite = (current = null) => generateAppCode('Build a contact page', current?.['index.html'], [], null, 'both', null, false, false, null, false, { build: 'none' }, 'website', current, '', false, false);
 
+  const buildSingleFile = (studio) => generateAppCode('Build it', null, [], null, 'both', null, false, false, null, false, { build: 'none' }, studio, null, '', false, false, '', false, null, '', true);
+  const section = '<a href="#contact">Contact</a><section id="contact">Email us</section>';
+  responses = [
+    replyText(home),
+    callTool('create_page', { name: 'contact.html', html: contact }),
+    editCode('index.html', '<a href="contact.html">Contact</a>', section),
+    replyText('Built your site.'),
+  ];
+  requests = [];
+  result = await buildSingleFile('website');
+  assert.deepEqual(result.files, { 'index.html': home.replace('<a href="contact.html">Contact</a>', section) });
+  assert.match(requests[1].messages.at(-1).content, /#section anchors/);
+  assert.ok(!requests[1].tools.some((tool) => tool.function.name === 'create_page'));
+  assert.match(requests[2].messages.find((message) => message.role === 'tool').content, /uses one HTML file/);
+  assert.equal(responses.length, 0);
+
+  const inlineGame = gameIndex.replace('<script src="main.js"></script>', `<script>${gameMain}</script>`);
+  responses = [replyText(inlineGame), replyText('Built your game.')];
+  requests = [];
+  result = await buildSingleFile('game');
+  assert.deepEqual(result.files, { 'index.html': inlineGame });
+  assert.match(requests[0].messages[0].content, /For a new game, output the complete HTML/);
+  assert.ok(!requests[0].tools);
+  assert.equal(responses.length, 0);
+
   responses = [replyText(home), replyText(''), replyText(''), callTool('create_page', { name: 'contact.html', html: contact }), replyText('Built your site.')];
   requests = [];
   result = await buildWebsite();

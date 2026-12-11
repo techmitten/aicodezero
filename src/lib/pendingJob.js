@@ -18,7 +18,8 @@ const PENDING_JOB_KEY = 'orion-pending-job';
  * @property {string}      [typed]     - What the user typed, for the content check on a retry.
  * @property {boolean}     [isAutoFix] - Automatic repair; diagnostics stay internal when displayed or retried.
  * @property {string}      chatMode    - 'build' or 'ask'.
- * @property {string}      [studioMode] - 'app', 'website' or 'game' (legacy records predate this field).
+ * @property {string}      [studioMode] - Studio handling the pending build.
+ * @property {boolean}     [singleFile] - Format selected when the build began.
  * @property {number}      startedAt   - Date.now() timestamp when the job began.
  */
 

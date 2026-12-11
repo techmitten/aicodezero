@@ -130,8 +130,8 @@ export default function SettingsModal({
   onAskClarifyingQuestionsChange,
   promptSuggestions,
   onPromptSuggestionsChange,
-  multiFileApps,
-  onMultiFileAppsChange,
+  multiFileProjects,
+  onMultiFileProjectsChange,
   gameEngineRouter,
   onGameEngineRouterChange,
   websiteAddonRouter,
@@ -423,8 +423,8 @@ export default function SettingsModal({
               <OutputTokenSettings provider={providerInfo} />
               <BuildStepSetting />
               <ReasoningSetting value={buildReasoningEffort} onChange={onBuildReasoningEffortChange} reasoning={reasoningLevels} />
-              <SettingRow id="set-multi-file-apps" title="Multi-file apps" description="New apps start as React projects with editable files. Turn this off to build new apps as a single HTML file.">
-                <Switch checked={multiFileApps} onChange={onMultiFileAppsChange} labelledBy="set-multi-file-apps" />
+              <SettingRow id="set-multi-file-projects" title="Multi-file projects" description="Applies to new apps, websites, and games, including those started by Smart studio. Turn this off to build each project as one HTML file.">
+                <Switch checked={multiFileProjects} onChange={onMultiFileProjectsChange} labelledBy="set-multi-file-projects" />
               </SettingRow>
               <SettingRow id="set-prompt-suggestions" title="Suggested prompts" description="Show AI-suggested next prompts above the chat box after each build. Each build makes one extra AI request of about 2,000 tokens.">
                 <Switch checked={promptSuggestions} onChange={onPromptSuggestionsChange} labelledBy="set-prompt-suggestions" />

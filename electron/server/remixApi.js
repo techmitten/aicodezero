@@ -109,6 +109,7 @@ export function createRemixApi({ fetchImpl = fetch } = {}) {
       : target.hostname;
     const studioMode = VALID_STUDIO_MODES.has(data.studioMode) ? data.studioMode : 'app';
 
-    return json({ name, studioMode, files, sourceUrl: target.origin });
+    const singleFile = data.singleFile === true && Object.keys(files).length === 1 && Boolean(files['index.html']);
+    return json({ name, studioMode, files, sourceUrl: target.origin, ...(singleFile ? { singleFile } : {}) });
   };
 }
