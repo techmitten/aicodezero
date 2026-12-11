@@ -1000,15 +1000,6 @@ export default function DesktopOnboarding({ providerInfo, onComplete: finishSetu
             <img src="/appblips-wordmark-dark.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-dark" />
             <img src="/appblips-wordmark-light.svg" alt="AppBlips" width={1203} height={276} className="onboarding-wordmark-light" />
           </div>
-          {/* One segment per step, filled up to this one. The step line above
-              each heading already says "Step n of m" to screen readers. */}
-          {!isWelcome && !termsOnly && (
-            <ol className="onboarding-progress" aria-hidden="true">
-              {steps.map((id, index) => (
-                <li key={id} className={index < stepNumber ? 'is-done' : undefined} />
-              ))}
-            </ol>
-          )}
           {isWelcome && <WelcomeFoot className="is-header" />}
           {onExit && (
             <div className="onboarding-topbar-actions">

@@ -133,24 +133,6 @@
 }
 :root:not(.dark) .onboarding-topbar img.onboarding-brand-mark { box-shadow: none; }
 
-/* The step bar: one segment per setup slide, centred in the top bar. */
-.onboarding-progress {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: 5px;
-  width: min(280px, 32vw);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  transform: translate(-50%, -50%);
-}
-.onboarding-progress li { height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.14); transition: background-color 0.3s ease; }
-.onboarding-progress li.is-done { background: var(--ob-red); }
-
 /* Light/dark switch: a square ghost key the height of "Exit setup". */
 .onboarding-theme-toggle { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: #c7c7c7; cursor: pointer; transition: background .18s ease, color .18s ease; }
 .onboarding-theme-toggle:hover { color: #f5f5f5; background: var(--ob-soft); }
@@ -207,18 +189,16 @@
   padding: 1.5rem clamp(1.5rem, 3.2vw, 2.75rem) 1.5rem clamp(1.5rem, 4.4vw, 3.75rem);
 }
 
-/* The setup step's "planet": a huge dark disc rising behind the copy with a
-   white rim light, plus a smaller one in the bottom corner. */
-.desktop-onboarding-card.is-setup::before,
-.desktop-onboarding-card.is-setup::after {
+/* The planet rises behind the copy with a white rim light. */
+.desktop-onboarding-card.is-setup::before {
   content: '';
   position: absolute;
   z-index: 1;
   border-radius: 50%;
   pointer-events: none;
 }
-/* The lunar texture is prerendered so the browser can reuse it as the planet
-   and moon move. The gradient underneath gives the ground its theme colour. */
+/* The prerendered texture moves with the planet. The gradient underneath
+   gives the ground its theme colour. */
 .desktop-onboarding-card {
   --moon-surface: url("../../assets/onboarding-moon.webp");
 }
@@ -227,19 +207,6 @@
   background-size: 100% 100%;
   box-shadow: inset -3px 3px 2px -1px rgb(255 255 255 / 0.3), inset -40px 40px 90px -40px rgb(255 255 255 / 0.07), 0 0 90px -20px rgb(255 255 255 / 0.06);
 }
-.desktop-onboarding-card.is-setup::after {
-  width: 420px;
-  height: 420px;
-  left: 0;
-  bottom: 0;
-  transform-origin: bottom left;
-  transform: translate(var(--moon-x, -700px), var(--moon-y, 520px)) scale(var(--moon-scale, 1));
-  will-change: transform;
-  background: var(--moon-surface), radial-gradient(circle at 50% 40%, #5c5c61, #424247 50%, #26262a 80%, #141416);
-  background-size: 100% 100%;
-  box-shadow: inset -2px 2px 2px -1px rgb(255 255 255 / 0.25), inset -24px 24px 60px -30px rgb(255 255 255 / 0.06);
-}
-
 /* Size the title relative to its own column (not the viewport) so it keeps the
    same proportions and line breaks at every window size and breakpoint. */
 .onboarding-copy { align-self: center; min-width: 0; container-type: inline-size; }
@@ -343,20 +310,6 @@
     grid-template-columns: minmax(300px, 40rem) minmax(420px, 32rem);
     justify-content: center;
     gap: clamp(2.5rem, 5vw, 5rem);
-    /* The planet's rim reaches 1180px past its left edge. The copy starts
-       just right of the rim, so the text never runs over the planet. */
-    padding-left: calc(var(--terms-planet-left) + 1180px + 1.5rem);
-  }
-  /* On narrower cards the planet slides further off the left edge, which
-     leaves room for the copy and the panel beside it. From 1290px wide up
-     it stays in its usual place. Defined on every step, not only Terms:
-     the outgoing Terms slide is a clone that keeps animating after the card
-     has moved on, and it still needs this to keep its padding. */
-  .desktop-onboarding-card.is-setup {
-    --terms-planet-left: clamp(-1140px, 100cqw - 2050px, -760px);
-  }
-  .desktop-onboarding-card[data-step="terms"] {
-    --planet-x: var(--terms-planet-left);
   }
 }
 .onboarding-terms-panel > .onboarding-key-help { margin: 0; padding-top: 1.1rem; border-top: 1px solid rgb(255 255 255 / 0.1); }
@@ -619,7 +572,7 @@
   .onboarding-greeting { justify-content: center; }
   .desktop-onboarding-card.is-setup .onboarding-stage { padding-block: 1.5rem; }.desktop-onboarding-setup { max-width: 590px; width: 100%; margin: 0 auto; }
   /* The form sits below the copy here, so point the nudge down at it. */
-  .desktop-onboarding-card.is-setup::before, .desktop-onboarding-card.is-setup::after { display: none; }
+  .desktop-onboarding-card.is-setup::before { display: none; }
   .is-setup .onboarding-copy > p { margin-inline: auto; }
   /* The footer is the bottom of the screen here, so keep the buttons well
      clear of the edge and of the phone's home-indicator area. */
@@ -794,22 +747,11 @@
     inset 70px -70px 140px -60px rgb(15 23 42 / 0.28),
     0 0 100px -20px rgb(217 71 47 / 0.18);
 }
-:root:not(.dark) .desktop-onboarding-card.is-setup::after {
-  background: var(--moon-surface), radial-gradient(circle at 50% 40%, #d6d8dc, #b4b7bd 50%, #92959c 80%);
-  background-size: 100% 100%;
-  box-shadow:
-    inset -2px 2px 2px -1px rgb(255 255 255 / 0.85),
-    inset 24px -24px 50px -30px rgb(15 23 42 / 0.28),
-    0 0 50px -15px rgb(217 71 47 / 0.16);
-}
-
 /* Two wordmarks; one shows per theme. */
 .onboarding-wordmark-light { display: none; }
 :root:not(.dark) .onboarding-wordmark-dark { display: none; }
 :root:not(.dark) .onboarding-wordmark-light { display: block; }
 
-:root:not(.dark) .onboarding-progress li { background: rgb(15 23 42 / 0.12); }
-:root:not(.dark) .onboarding-progress li.is-done { background: #d9472f; }
 :root:not(.dark) :is(.onboarding-exit, .onboarding-skip, .onboarding-theme-toggle) { color: #4b5468; }
 :root:not(.dark) :is(.onboarding-exit, .onboarding-skip, .onboarding-theme-toggle):hover:not(:disabled) { color: #0b1220; background: var(--ob-soft); }
 
@@ -984,15 +926,14 @@
 /* The handoff from the welcome slide to the first setup slide (and back) is
    the longest move of the journey: the planet rolls from the wide horizon to
    the left. It runs slower and on a softer curve than the later steps, and
-   the setup chrome the welcome slide hides (footer, step bar, top-bar rule)
-   fades in once the push is under way instead of popping in. */
+   the setup footer fades in once the push is under way. */
 .desktop-onboarding-card.is-handoff {
   --journey-duration: 1.35s;
   --journey-ease: cubic-bezier(.45,0,.2,1);
 }
 .onboarding-topbar { transition: border-color 0.8s ease; }
 @media (prefers-reduced-motion: no-preference) {
-  .desktop-onboarding-card.is-handoff:not(.is-intro) :is(.onboarding-footer, .onboarding-progress) {
+  .desktop-onboarding-card.is-handoff:not(.is-intro) .onboarding-footer {
     animation: onboarding-chrome-in 0.8s ease 0.45s both;
   }
 }
@@ -1008,7 +949,7 @@
               sunrise in the top-left corner lights it from the other side,
               with a lens streak sweeping across as the sun comes up.
      profile  the camera drops: the planet sinks into a wide horizon along
-              the bottom with a dawn glow, and the moon rises over it.
+              the bottom with a dawn glow.
      storage  it lifts back to the left, smaller and further off, and rings
               appear around it.
      ai       the camera rushes in: the planet fills the left of the frame,
@@ -1038,6 +979,11 @@
   transform: translate(var(--planet-x, -760px), var(--planet-y, 75px)) scale(var(--planet-scale, 1));
   transition: transform var(--journey-duration) var(--journey-ease);
   will-change: transform;
+}
+
+/* Terms: frame more of the planet offscreen on narrower cards. */
+.desktop-onboarding-card[data-step="terms"] {
+  --planet-x: clamp(-1140px, 100cqw - 2050px, -760px);
 }
 
 /* Theme: across to the right, lit from the left. */
@@ -1102,26 +1048,6 @@
     inset -50px 50px 100px -50px rgb(255 255 255 / 0.45),
     inset 70px -70px 140px -60px rgb(15 23 42 / 0.28),
     0 0 140px -10px rgb(217 71 47 / 0.32);
-}
-
-/* The moon follows on a slower curve. */
-.desktop-onboarding-card.is-setup::after {
-  transition: transform 1.3s cubic-bezier(.65,0,.35,1);
-}
-.desktop-onboarding-card[data-step="profile"] {
-  --moon-x: calc(80cqw - 90px);
-  --moon-y: -170px;
-  --moon-scale: calc(180 / 420);
-}
-.desktop-onboarding-card[data-step="storage"] {
-  --moon-x: 380px;
-  --moon-y: calc(230px - 100cqh);
-  --moon-scale: calc(96 / 420);
-}
-.desktop-onboarding-card[data-step="ai"] {
-  --moon-x: calc(100cqw - 330px);
-  --moon-y: calc(300px - 100cqh);
-  --moon-scale: calc(150 / 420);
 }
 
 /* Sunrise, on the theme step. */
@@ -1246,9 +1172,8 @@
   .cosmos-satellite > i { animation: none; opacity: 1; }
 }
 
-/* The planet's surface on slide 1: the same moon as in setup, but only its
-   top shows here, seen nearly edge-on, so it has its own SVG: a strip along
-   the crest with grey highlands, darker seas, and craters squashed flat by
+/* The planet is seen nearly edge-on on slide 1. The strip along the crest
+   shows grey highlands, darker seas, and craters squashed flat by
    the angle (flattest at the horizon, rounder lower down), each with a
    shaded floor and a lit far wall. Over it, shading that follows the sphere:
    a pale limb all along the arc and shadow deepening toward the middle.
@@ -1257,8 +1182,6 @@
   --planet-x: calc(50cqw - 1300px);
   --planet-y: 76cqh;
   --planet-scale: calc(2600 / 1180);
-  --moon-x: -300px;
-  --moon-y: 480px;
   --planet-surface:
     radial-gradient(circle closest-side, rgb(6 6 8 / 0.45) 82%, rgb(6 6 8 / 0) 91.5%, var(--planet-haze-clear) 93%, var(--planet-haze) 99.6%),
     url("../../assets/onboarding-horizon.webp");
@@ -1350,11 +1273,11 @@
    fixed height and keep the vh fallbacks. */
 @media (min-width: 851px) {
   .desktop-onboarding-card.is-setup .onboarding-stage.is-intro { container-type: size; }
-  /* Keep the whole hero above the moon's horizon. The horizon sits at 76% of
+  /* Keep the whole hero above the planet's horizon. The horizon sits at 76% of
      the card's height, so the card is the size container here and the stage
      reserves the bottom 24% of it plus a margin. The hero's own type is sized
      from the stage's content box, so it shrinks into what's left instead of
-     running onto the moon.
+     running onto the planet.
      The card stays the container on every slide, not just while it is
      .is-intro: the welcome slide's outgoing clone keeps these cqh paddings
      as it slides off, and if the card stopped being a container they would
@@ -1528,8 +1451,7 @@
 :root:not(.dark) .welcome-hero .welcome-cta:focus-visible { outline-color: #0b1220; }
 .desktop-onboarding-card.is-intro .onboarding-footer { display: none; }
 
-/* In the top bar (wide windows): centred between the brand and Exit setup,
-   where the setup steps show their progress bar. */
+/* In the top bar (wide windows): centred between the brand and Exit setup. */
 .welcome-foot.is-header {
   position: absolute;
   left: 50%;
@@ -1658,8 +1580,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desktop-onboarding-card.is-setup::before,
-  .desktop-onboarding-card.is-setup::after { transition: none; }
+  .desktop-onboarding-card.is-setup::before { transition: none; }
   .welcome-logo,
   .welcome-logo-dot,
   .welcome-headline,
@@ -1672,9 +1593,8 @@
 /* ===== Phones: a quiet, document-style setup =====
    On a phone the cinematic layer (galaxy, horizon, planets, glass panels,
    glows) gives way to a flat sheet: left-aligned copy, hairline-separated
-   rows instead of nested cards, a segmented progress bar for the steps, and a
-   sticky footer with full-width keys. Colour lives in the --m-* tokens below;
-   the brand coral is kept for progress and selection only. Every selector is
+   rows instead of nested cards, and a sticky footer with full-width keys.
+   Colour lives in the --m-* tokens below. Every selector is
    prefixed with .desktop-onboarding so it outranks the desktop, stacked, short
    screen and light-theme rules above. */
 
@@ -1712,7 +1632,6 @@
   .desktop-onboarding .onboarding-backdrop,
   .desktop-onboarding .onboarding-sky,
   .desktop-onboarding .desktop-onboarding-card.is-setup::before,
-  .desktop-onboarding .desktop-onboarding-card.is-setup::after,
   .desktop-onboarding .desktop-onboarding-setup::after { display: none; }
   .desktop-onboarding .desktop-onboarding-card.is-setup,
   :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-setup {
@@ -1726,7 +1645,7 @@
     backdrop-filter: none;
   }
 
-  /* Top bar: logo, then the progress bar on its own row. */
+  /* Top bar: logo and optional exit button. */
   .desktop-onboarding .onboarding-topbar,
   :root:not(.dark) .desktop-onboarding .desktop-onboarding-card.is-intro .onboarding-topbar {
     flex-wrap: wrap;
@@ -1738,27 +1657,6 @@
   .desktop-onboarding .onboarding-topbar img { height: 15px; }
   .desktop-onboarding .onboarding-topbar img.onboarding-brand-mark { height: 22px; border-radius: 6px; }
   .desktop-onboarding .onboarding-exit { height: 32px; padding: 0 8px; color: var(--m-muted); font-size: 0.8rem; }
-  .desktop-onboarding .onboarding-progress {
-    position: static;
-    width: auto;
-    transform: none;
-    flex-basis: 100%;
-    display: grid;
-    grid-auto-columns: 1fr;
-    grid-auto-flow: column;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .desktop-onboarding .onboarding-progress li {
-    height: 3px;
-    border-radius: 2px;
-    background: var(--m-line);
-    transition: background-color 0.3s ease;
-  }
-  .desktop-onboarding .onboarding-progress li.is-done { background: var(--m-brand); }
-
   /* Slide body: one left-aligned column; the page scrolls, not the slide, so
      text never has to shrink to fit a short screen. */
   .desktop-onboarding .onboarding-stage,
