@@ -22,7 +22,7 @@
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="下载 Windows 版" src=".github/readme/download-windows.svg" width="165" height="40"></a>
   <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="下载 Ubuntu 版" src=".github/readme/download-ubuntu.svg" width="165" height="40"></a>
   <a href="https://web.appblips.com/"><img alt="在浏览器中体验" src=".github/readme/browser-demo.svg" width="165" height="40"></a>
-  <a href="https://snapcraft.io/appblips"><img alt="从 Snap Store 获取" src=".github/readme/snap-store.svg" width="128" height="40"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="从 Snap Store 获取" src=".github/readme/snap-store.svg" width="165" height="40"></a>
 </p>
 
 
