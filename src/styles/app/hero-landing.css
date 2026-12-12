@@ -644,9 +644,7 @@
   background: var(--hero-rail-sep);
 }
 
-/* Brand emblem badge + wordmark in the sidebar header; the
-   .studio-logo-dark/-light classes (studio-choice.css) pick the SVG for the
-   active theme. */
+/* Brand emblem badge in the sidebar header. */
 .hero-rail-brand-mark {
   gap: 0.5rem;
   border-radius: 0.65rem;
@@ -702,25 +700,6 @@
   height: 100%;
   display: block;
   border-radius: inherit;
-  flex-shrink: 0;
-}
-
-.hero-rail-wordmark {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  opacity: 0.94;
-  transition: opacity 180ms ease;
-}
-
-.hero-rail-brand-mark:hover .hero-rail-wordmark,
-.hero-rail-brand-mark:focus-visible .hero-rail-wordmark {
-  opacity: 1;
-}
-
-.hero-rail-logo-img {
-  height: 1.125rem;
-  width: auto;
   flex-shrink: 0;
 }
 
@@ -901,10 +880,6 @@
     height: var(--chrome-row-h);
   }
 
-  .hero-rail-wordmark {
-    display: none;
-  }
-
   /* The keys scroll as one column in a short window rather than pushing the
      bottom keys off screen. */
   .hero-rail-nav {
@@ -959,17 +934,12 @@
 
 }
 
-/* Smartphone: when the Chat/Preview switch is in the header, keep only the icon
-   mark so the switch and action buttons have room, and center the switch
+/* Smartphone: when the Chat/Preview switch is in the header, center it
    horizontally. */
 @media (max-width: 639px) {
   .hero-rail {
     padding-top: max(0.875rem, env(safe-area-inset-top));
     padding-bottom: 0.875rem;
-  }
-
-  .hero-rail:has(.header-view-switch) .hero-rail-wordmark {
-    display: none;
   }
 
   .hero-rail:has(.header-view-switch) {

@@ -200,17 +200,12 @@ export default function HeroSidebar({
       aria-label="Studio navigation"
     >
       <div className="hero-rail-brand flex items-center gap-2 px-1.5">
-        {/* The brand: the wave mark, plus the "AppBlips" wordmark in the
-            mobile top bar (the desktop strip has room for the mark only). */}
+        {/* The brand: the wave mark alone, on every width. */}
         {(() => {
           const brandContent = (
             <>
               <span className="hero-rail-brand-badge" aria-hidden="true">
                 <img src="/favicon.svg" alt="" width={512} height={512} className="hero-rail-logo-mark" draggable={false} />
-              </span>
-              <span className="hero-rail-wordmark" aria-hidden="true">
-                <img src="/appblips-wordmark-dark.svg" alt="" width={1203} height={276} className="hero-rail-logo-img studio-logo-dark" draggable={false} />
-                <img src="/appblips-wordmark-light.svg" alt="" width={1203} height={276} className="hero-rail-logo-img studio-logo-light" draggable={false} />
               </span>
             </>
           );
