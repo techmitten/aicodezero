@@ -67,17 +67,21 @@ try {
     await expect(page.getByRole('button', { name: 'Start voice input' })).toBeVisible();
   };
 
+  // The status line under the prompt (VoiceStatus.jsx), by state, while open.
+  const voiceState = (state) => page.locator(`.voice-status.is-open .voice-status-row[data-state="${state}"]`);
+
   const recordOnce = async () => {
     await page.getByRole('button', { name: 'Start voice input' }).click();
-    const stopHint = page.getByText('Tap or click the mic again when you’re done.', { exact: false });
+    const stopHint = voiceState('listening');
     await expect(stopHint).toBeVisible();
+    await expect(stopHint).toContainText('the mic to finish');
     // The clip is 11 s; the fake device loops it, so record all of it once.
     await page.waitForTimeout(11500);
     await page.getByRole('button', { name: 'Stop voice input' }).click();
     await expect(stopHint).toHaveCount(0);
-    await expect(page.getByText('Transcribing…')).toBeVisible();
+    await expect(voiceState('transcribing')).toBeVisible();
     await expect(page.locator('#prompt')).toHaveValue(/what your country can do for you/i, { timeout: 120_000 });
-    await expect(page.getByText('Transcribing…')).toHaveCount(0);
+    await expect(voiceState('transcribing')).toHaveCount(0);
     console.log('Transcript:', await page.locator('#prompt').inputValue());
   };
 
@@ -93,7 +97,7 @@ try {
   await expect(page.getByText('Download the voice model?')).toHaveCount(0);
   await page.waitForTimeout(1000);
   assert.deepEqual(offsite.filter(isVoiceRequest), [], '"Not now" downloads nothing');
-  await expect(page.getByText('Listening…')).toHaveCount(0);
+  await expect(voiceState('listening')).toHaveCount(0);
 
   // "Download": progress shows, the mic stays closed, then voice input is ready.
   await page.getByRole('button', { name: 'Start voice input' }).click();
@@ -103,12 +107,11 @@ try {
     await page.screenshot({ path: process.env.VOICE_SCREENSHOT });
   }
   await page.getByRole('button', { name: 'Download', exact: true }).click();
-  await expect(page.getByText(/Downloading voice model… \d+%|Preparing voice input…/)).toBeVisible();
-  await expect(page.getByText('Listening…')).toHaveCount(0);
-  // One short line at a time: the news, then the next step takes its place.
-  await expect(page.getByText(/^(Voice input is ready|Click the microphone)$/)).toBeVisible({ timeout: 300_000 });
-  await expect(page.getByText('Click the microphone', { exact: true })).toBeVisible();
-  await expect(page.getByText('Voice input is ready', { exact: true })).toHaveCount(0);
+  await expect(voiceState('downloading')).toContainText(/Downloading voice model\s*\d+%|Preparing voice input…/);
+  await expect(voiceState('listening')).toHaveCount(0);
+  // One line: the news and the next step together, with nothing swapping on a timer.
+  await expect(voiceState('ready')).toBeVisible({ timeout: 300_000 });
+  await expect(voiceState('ready')).toContainText(/Voice input ready.*the mic to speak/);
 
   // The UI's own fonts etc. may come from elsewhere; voice input only from
   // the pinned model revision on Hugging Face (and the CDN it redirects to).
