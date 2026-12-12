@@ -1132,12 +1132,25 @@
 
 /* In both themes, idle footer icons use the same gray. Send keeps its fill,
    and web search and the mic have their own active colors. */
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"]) {
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], .hero-studio-cycle) {
   color: var(--hero-switch-fg);
 }
 
-.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], [aria-pressed="true"].hero-studio-switch-btn):hover:not(:disabled) {
+.hero-landing .hero-composer .prompt-input-footer :is(.composer-key, .chat-mode-option, .hero-studio-switch-btn):not(.prompt-input-send, .voice-listening, .prompt-web-search[aria-pressed="true"], [aria-pressed="true"].hero-studio-switch-btn, .hero-studio-cycle):hover:not(:disabled) {
   color: var(--hero-switch-fg-strong);
+}
+
+/* The phone's studio key shows the current studio by its icon colour alone
+   (its tint, --studio-a from SWITCH_TINT in HeroLanding.jsx). The tints are
+   pastels picked for the dark stage, so light darkens them to stay legible
+   on white. */
+.hero-landing .hero-composer .prompt-input-footer .hero-studio-cycle {
+  color: var(--studio-a);
+  transition: color 0.9s ease;
+}
+
+.hero-landing:not(.dark) .hero-composer .prompt-input-footer .hero-studio-cycle {
+  color: color-mix(in srgb, var(--studio-a) 70%, #0f172a);
 }
 
 .hero-landing:not(.dark) .hero-composer .prompt-input-send:disabled {
