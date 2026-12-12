@@ -494,19 +494,191 @@
   .chat-mode-switch-option { transition: none; }
 }
 
-/* Voice-ready hand-off: each half fades in as it takes the line. */
-.voice-ready-swap {
-  display: inline-block;
-  animation: voice-ready-in 240ms ease-out;
+/* Voice status (VoiceStatus.jsx): one line under the prompt, lined up with
+   its text. It opens and closes by easing its row height (0fr <-> 1fr), so
+   the composer grows smoothly instead of jumping, and each state fades in
+   on the same line. Left-aligned behind a fixed mark, so a longer or shorter
+   label never shifts what came before it. */
+.voice-status {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
 }
 
-@keyframes voice-ready-in {
-  from { opacity: 0; transform: translateY(3px); }
+.voice-status.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.voice-status-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.voice-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  margin: 2px 20px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-slate-700);
+  animation: voice-status-in 200ms ease-out;
+}
+
+@keyframes voice-status-in {
+  from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: none; }
 }
 
+.voice-status-label {
+  flex: none;
+}
+
+/* The next step, in a softer tone; the one part allowed to shorten. */
+.voice-status-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--color-slate-500);
+}
+
+.voice-status-hint::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+/* The mark: a small dot whose colour says what is happening. It breathes
+   while something is in progress, pulses red while listening, and holds
+   steady green once voice input is ready. */
+.voice-status-mark {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--color-slate-400);
+  animation: voice-status-breathe 1.2s ease-in-out infinite;
+}
+
+.voice-status-row[data-state="listening"] .voice-status-mark {
+  background: var(--color-red-600);
+  animation: none;
+}
+
+.voice-status-row[data-state="listening"] .voice-status-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: voice-status-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.voice-status-row[data-state="ready"] .voice-status-mark {
+  background: var(--color-emerald-500);
+  animation: none;
+}
+
+@keyframes voice-status-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+@keyframes voice-status-ping {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+/* Download: a slim bar of fixed width, and a percentage in tabular figures
+   wide enough for "100%", so the line keeps its shape as it counts. Before
+   the first byte the bar slides a short segment instead. */
+.voice-status-bar {
+  position: relative;
+  flex: 0 1 88px;
+  min-width: 40px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 0.1);
+}
+
+.voice-status-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--color-slate-700);
+  transition: width 300ms ease;
+}
+
+.voice-status-bar.is-indeterminate > span {
+  width: 35%;
+  animation: voice-status-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes voice-status-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+.voice-status-pct {
+  flex: none;
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-slate-500);
+}
+
+:is(html.dark, .force-dark) .voice-status-row {
+  color: rgb(255 255 255 / 0.82);
+}
+
+:is(html.dark, .force-dark) :is(.voice-status-hint, .voice-status-pct) {
+  color: rgb(255 255 255 / 0.5);
+}
+
+:is(html.dark, .force-dark) .voice-status-mark {
+  background: rgb(255 255 255 / 0.5);
+}
+
+:is(html.dark, .force-dark) .voice-status-row[data-state="listening"] .voice-status-mark {
+  background: var(--color-red-400);
+}
+
+:is(html.dark, .force-dark) .voice-status-row[data-state="ready"] .voice-status-mark {
+  background: var(--color-emerald-400);
+}
+
+:is(html.dark, .force-dark) .voice-status-bar {
+  background: rgb(255 255 255 / 0.12);
+}
+
+:is(html.dark, .force-dark) .voice-status-bar > span {
+  background: rgb(255 255 255 / 0.78);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .voice-ready-swap { animation: none; }
+  .voice-status,
+  .voice-status-bar > span {
+    transition: none;
+  }
+
+  .voice-status-row,
+  .voice-status-mark,
+  .voice-status-row[data-state="listening"] .voice-status-mark::after {
+    animation: none;
+  }
+
+  .voice-status-bar.is-indeterminate > span {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
 }
 
 .prompt-input-actions .composer-key.voice-listening,

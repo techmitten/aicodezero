@@ -7,28 +7,7 @@ import ConfirmModal from './ConfirmModal';
 import { MODEL_SIZE_LABEL } from '../lib/whisperModel';
 import { matchSkillCommands } from '../lib/skills';
 import ChatModeToggle from './ChatModeToggle';
-
-// Shown once the voice model has downloaded. The two halves take turns in one
-// short line: the news first, then the next step, which stays until the mic
-// is clicked.
-// Screen readers get the whole sentence once.
-const VOICE_READY_HANDOFF_MS = 2400;
-
-function VoiceReadyLabel() {
-  const [showHint, setShowHint] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShowHint(true), VOICE_READY_HANDOFF_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <>
-      <span className="sr-only">Voice input is ready. Click the microphone to speak.</span>
-      <span key={showHint ? 'hint' : 'ready'} aria-hidden="true" className="voice-ready-swap">
-        {showHint ? 'Click the microphone' : 'Voice input is ready'}
-      </span>
-    </>
-  );
-}
+import VoiceStatus from './VoiceStatus';
 
 // Names for the web search tooltip, by provider id (lib/providerWeb.js).
 const WEB_SEARCH_PROVIDERS = { deepseek: 'DeepSeek', anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', xai: 'xAI', openrouter: 'OpenRouter' };
@@ -363,22 +342,10 @@ export default function PromptInput({
         />
       </div>
       {showVoice && (
-        <div role="status" className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-          {(voiceStarting || listening || transcribing || downloading || modelReady) && (
-            <div className="px-3 pb-1 text-right sm:px-3.5">
-              {voiceStarting && 'Starting microphone…'}
-              {listening && (
-                <span>
-                  <span className="text-rose-700 dark:text-rose-400">Listening…</span>{' '}
-                  Tap or click the mic again when you’re done.
-                </span>
-              )}
-              {transcribing && 'Transcribing…'}
-              {downloading && (modelProgress != null ? `Downloading voice model… ${modelProgress}%` : 'Preparing voice input…')}
-              {modelReady && <VoiceReadyLabel />}
-            </div>
-          )}
-        </div>
+        <VoiceStatus
+          state={voiceStarting ? 'starting' : listening ? 'listening' : transcribing ? 'transcribing' : downloading ? 'downloading' : modelReady ? 'ready' : null}
+          progress={modelProgress}
+        />
       )}
       <div className="prompt-input-footer flex items-end justify-between gap-2 px-3 sm:px-3.5 pb-3 pt-1.5">
         <div className="prompt-input-tools flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2">
