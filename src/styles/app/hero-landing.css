@@ -270,13 +270,13 @@
     display: none;
   }
 
+  /* A bare icon, like the other footer keys (no tinted, outlined key). */
   .hero-studio-cycle {
     display: inline-flex;
-    background: linear-gradient(135deg,
-      color-mix(in srgb, var(--studio-a) 26%, transparent),
-      color-mix(in srgb, var(--studio-b) 26%, transparent));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--studio-a) 35%, transparent);
-    transition: background 0.9s ease, box-shadow 0.9s ease;
+  }
+
+  .hero-studio-cycle:hover:not(:disabled) {
+    background: transparent;
   }
 }
 
@@ -529,10 +529,10 @@
       display: none;
     }
 
+    /* Bare icons on phones, like attach and the mic: a filled, outlined
+       key took more room and made neighbouring keys look like they touch. */
     .chat-mode-cycle {
       display: inline-flex;
-      background: var(--hero-switch-hover);
-      border-color: var(--hero-switch-divider);
     }
 
     .prompt-input-mode {
