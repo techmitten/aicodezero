@@ -121,6 +121,14 @@
   padding-bottom: clamp(2.5rem, 8vh, 5rem);
 }
 
+/* On a phone the block fills most of the stage, so the lift above reads as
+   off centre: equal padding centres it between the crumbs and the footer. */
+@media (max-width: 639px) {
+  .hero-column {
+    padding-bottom: 3rem;
+  }
+}
+
 /* The studio you are in, in the stage's top-left corner. It replaces a
    decorative eyebrow above the title. */
 .hero-crumbs {
