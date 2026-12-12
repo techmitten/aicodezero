@@ -23,7 +23,6 @@
   <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Für Ubuntu herunterladen" src=".github/readme/download-ubuntu.svg" width="165" height="40"></a>
   <a href="https://web.appblips.com/"><img alt="Im Browser ausprobieren" src=".github/readme/browser-demo.svg" width="165" height="40"></a>
   <a href="https://snapcraft.io/appblips"><img alt="Im Snap Store holen" src=".github/readme/snap-store.svg" width="128" height="40"></a>
-  <a href="https://pinokio.co/apps/github-com-techmitten-ai-code-zero-pinokio"><img alt="Auf Pinokio herunterladen" src=".github/readme/pinokio.png" width="122" height="40"></a>
 </p>
 
 
