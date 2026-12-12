@@ -22,7 +22,7 @@
   <a href="https://apps.microsoft.com/detail/9nk9ss4v2n1k?hl=en-US&amp;gl=US"><img alt="Windows के लिए डाउनलोड करें" src=".github/readme/download-windows.svg" width="165" height="40"></a>
   <a href="https://github.com/TechMitten/appblips/releases/latest"><img alt="Ubuntu के लिए डाउनलोड करें" src=".github/readme/download-ubuntu.svg" width="165" height="40"></a>
   <a href="https://web.appblips.com/"><img alt="अपने ब्राउज़र में आज़माएँ" src=".github/readme/browser-demo.svg" width="165" height="40"></a>
-  <a href="https://snapcraft.io/appblips"><img alt="Snap Store से प्राप्त करें" src=".github/readme/snap-store.svg" width="165" height="40"></a>
+  <a href="https://snapcraft.io/appblips"><img alt="Snap Store से प्राप्त करें" src=".github/readme/download-snap.svg" width="165" height="40"></a>
 </p>
 
 
