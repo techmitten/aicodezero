@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logError } from '../lib/errorLog';
 import { isModelSaved } from '../lib/whisperModel';
+import { cleanTranscript } from '../lib/voiceTranscript';
 
 // Speech-to-text with Whisper running on this computer (src/lib/whisperWorker.js).
 // The Web Speech API this replaced sends audio to the browser vendor and has
@@ -285,11 +286,8 @@ export default function useSpeechRecognition({ onTranscript, onLevel }) {
         const audio = await decodeToMono16k(new Blob(session.chunks, { type: recorder.mimeType }));
         const language = (navigator.language || '').split('-')[0].toLowerCase() || undefined;
         const { text } = await whisperRequest({ type: 'transcribe', audio, language }, [audio.buffer]);
-        // Whisper can emit this marker for pauses as well as silent recordings.
-        const transcript = text.replace(/[ \t]*(?:\[BLANK_AUDIO\][ \t]*)+/gi, (marker, offset) => {
-          const next = text[offset + marker.length] ?? '';
-          return /[.,!?;:…。，、！？\s]/u.test(next) ? '' : ' ';
-        }).trim();
+        // Sound tags ("[MUSIC]", "[Clears throat]", pauses...) aren't speech.
+        const transcript = cleanTranscript(text);
         if (!session.cancelled && transcript) onTranscriptRef.current?.(transcript);
       } catch (err) {
         logError('Voice input failed', err);
