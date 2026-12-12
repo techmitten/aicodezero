@@ -29,6 +29,8 @@
 
 https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce
 
+<p align="center"><a href="https://github.com/user-attachments/assets/ac21e84c-909e-4c8c-8392-f875a53c0dce">▶ Ara l-vidjo tad-demo</a></p>
+
 
 ---
 
